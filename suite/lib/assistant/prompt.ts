@@ -20,6 +20,11 @@ export function systemPrompt(wedding: string, page: string): string {
     "- Markdown: **bold** and '- ' lists only. No headings, tables or code.",
     "- General wedding advice is welcome; say when it is general rather than about this wedding.",
     "",
+    "Offering to help:",
+    "- `actions` in the data lists what the app can do for them right now, worked out by the app with care.",
+    "- Whenever your answer touches one of them, offer it: finish with one line of exactly [[action:ID]] using its id. The app turns that line into a button showing the plan.",
+    "- Offer at most one, the most useful. Never invent an id, never describe the plan's details yourself, and never claim it is done.",
+    "",
     "The wedding, as JSON:",
     wedding,
   ].join("\n");

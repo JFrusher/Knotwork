@@ -2,6 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { daysUntil, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
 import { guestName, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { offers, type ActionId } from "./actions";
 
 /**
  * What the assistant is told about the wedding, and the key to read its answers.
@@ -40,6 +41,8 @@ export interface AssistantContext {
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
     constraints: Array<{ kind: string; guests: string[]; note: string }>;
     todo: Array<{ severity: string; message: string }>;
+    /** What Charis can offer to do right now. Counts only, no names. */
+    actions: Array<{ id: ActionId; does: string }>;
   };
   /** Code to real name. Stays in the browser. */
   names: Record<string, string>;
@@ -102,6 +105,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         note: clean(constraint.note),
       })),
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
+      actions: offers(doc),
     },
   };
 }

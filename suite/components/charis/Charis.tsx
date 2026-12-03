@@ -9,6 +9,8 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
+import { ActionCard } from "./ActionCard";
+import { isActionId } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
 import { useCharis, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
@@ -358,7 +360,14 @@ function Conversation({
 
 function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: () => void }) {
   const doc = useKnotworkStore((s) => s.doc);
-  const text = reveal(turn.text, turn.names ?? {}, live);
+  // `[[action:id]]` is Charis offering to do something: a card, never words.
+  const offered = /\[\[action:([a-z-]+)\]\]/.exec(turn.text)?.[1];
+  const action = offered && isActionId(offered) ? offered : null;
+  const text = reveal(
+    turn.text.replace(/\s*\[\[action:[a-z-]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""),
+    turn.names ?? {},
+    live,
+  );
 
   if (turn.error) {
     return (
@@ -390,7 +399,13 @@ function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: 
       className="text-[0.95rem] leading-relaxed text-charcoal/90"
     >
       <AnswerText text={text} />
-      {live ? <span aria-hidden className={styles.caret} /> : <AnswerCards doc={doc} text={text} onGo={onGo} />}
+      {live ? (
+        <span aria-hidden className={styles.caret} />
+      ) : action ? (
+        <ActionCard id={action} />
+      ) : (
+        <AnswerCards doc={doc} text={text} onGo={onGo} />
+      )}
     </motion.div>
   );
 }

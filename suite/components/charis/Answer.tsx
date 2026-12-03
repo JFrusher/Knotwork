@@ -150,8 +150,11 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-/** A table from above: a gold top, a seat for each place, filled where someone sits. */
-function TableGlyph({ seated, capacity }: { seated: number; capacity: number }) {
+/**
+ * A table from above: a gold top, a seat for each place, filled where someone
+ * sits. The last `pending` of them are gold: where Charis would put people.
+ */
+export function TableGlyph({ seated, capacity, pending = 0 }: { seated: number; capacity: number; pending?: number }) {
   const shown = Math.min(capacity, 12);
   return (
     <svg viewBox="0 0 40 40" className="size-10 shrink-0" aria-hidden>
@@ -159,13 +162,14 @@ function TableGlyph({ seated, capacity }: { seated: number; capacity: number }) 
       {Array.from({ length: shown }, (_, i) => {
         const a = (i / shown) * Math.PI * 2 - Math.PI / 2;
         const full = i < seated;
+        const coming = full && i >= seated - pending;
         return (
           <circle
             key={i}
             cx={20 + 15 * Math.cos(a)}
             cy={20 + 15 * Math.sin(a)}
-            r="2.6"
-            fill={full ? "#1C1917" : "#fdfbf7"}
+            r={coming ? 3.1 : 2.6}
+            fill={coming ? "#D4AF37" : full ? "#1C1917" : "#fdfbf7"}
             stroke={full ? "none" : "#a8a29a"}
             strokeWidth="1"
           />
