@@ -26,10 +26,11 @@ const LAND_GAP_MS = 160;
 
 export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const doc = useKnotworkStore((s) => s.doc);
-  const [leave, setLeave] = useState<string[]>([]);
+  // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
+  const [left, setLeft] = useState<Step[]>([]);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
   const full = useMemo(() => planAction(id, doc, steer), [id, doc, steer]);
-  const live = useMemo(() => (leave.length ? planAction(id, doc, { ...steer, leave }) : full), [id, doc, steer, leave, full]);
+  const live = useMemo(() => (left.length ? planAction(id, doc, { ...steer, leave: left.map((s) => s.key) }) : full), [id, doc, steer, left, full]);
   const [done, setDone] = useState<ActionPlan | null>(null);
   // The history entry this card's change made: Undo is offered while it is still the latest.
   const [entry, setEntry] = useState<unknown>(null);
@@ -72,13 +73,13 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
     setDone(plan);
   };
 
-  const rows = done ? done.steps.map((step) => ({ step, left: false })) : rowsOf(plan, live, leave);
+  const rows = done ? done.steps.map((step) => ({ step, left: false })) : rowsOf(plan, live, left);
   const steps = all ? rows : rows.slice(0, SHOWN);
   const more = rows.length - steps.length;
   const doable = live !== null && (live.kind === "copy" || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
-  const toggle = (key: string) => setLeave(leave.includes(key) ? leave.filter((k) => k !== key) : [...leave, key]);
+  const toggle = (step: Step) => setLeft(left.some((s) => s.key === step.key) ? left.filter((s) => s.key !== step.key) : [...left, step]);
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
   return (
@@ -151,7 +152,7 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                         role="checkbox"
                         aria-checked={!left}
                         aria-label={`${left ? "Include" : "Leave out"} ${step.name}`}
-                        onClick={() => toggle(step.key)}
+                        onClick={() => toggle(step)}
                         className={`grid size-5 shrink-0 place-items-center rounded-md border transition ${left ? "border-charcoal/20 bg-white" : "border-gold bg-gold text-charcoal"}`}
                       >
                         {left ? null : <Check size={12} strokeWidth={3} />}
@@ -245,14 +246,16 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
  * with the ones left out still there to tick back, in the full plan's order.
  * Made again without a step, a plan can take in one it had no room for, and drop another.
  */
-export function rowsOf(full: ActionPlan, live: ActionPlan | null, leave: string[]): Array<{ step: Step; left: boolean }> {
+export function rowsOf(full: ActionPlan, live: ActionPlan | null, left: Step[]): Array<{ step: Step; left: boolean }> {
+  const inFull = (key: string) => full.steps.some((p) => p.key === key);
   return [
     ...full.steps.flatMap((step) => {
-      if (leave.includes(step.key)) return [{ step, left: true }];
+      if (left.some((s) => s.key === step.key)) return [{ step, left: true }];
       const now = live?.steps.find((s) => s.key === step.key);
       return now ? [{ step: now, left: false }] : [];
     }),
-    ...(live?.steps ?? []).filter((s) => !full.steps.some((p) => p.key === s.key)).map((step) => ({ step, left: false })),
+    ...(live?.steps ?? []).filter((s) => !inFull(s.key)).map((step) => ({ step, left: false })),
+    ...left.filter((s) => !inFull(s.key)).map((step) => ({ step, left: true })),
   ];
 }
 
