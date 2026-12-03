@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Crosshair, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
-import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
@@ -66,16 +66,16 @@ export function Charis() {
     setSkill(null);
     speech.hush();
     const note = toRemember(text);
-    if (note) remember(text, note);
+    if (note) remember(text, note, options.picks);
     else void ask(text, doc, raw, pageName(pathname), options);
   };
   // "Remember that…" is kept here, in the wedding, with no call to her: she has it from the next question on.
   // Two guests to keep apart or together is a seating rule too, checked on every move.
-  const remember = (said: string, note: string) => {
+  const remember = (said: string, note: string, picks: Record<string, string | null> = {}) => {
     const why = cannotKeep(note, readNotes(doc));
     if (why) return useCharis.getState().aside(said, why);
     const { people, ids } = assistantContext(doc, raw);
-    const rule = ruleIn(note, people, ids, readSeating(doc).constraints);
+    const rule = ruleIn(note, people, ids, readSeating(doc).constraints, picks);
     const id = newId("cst");
     const slices: Array<[SliceName, unknown]> = [["charis", withNote(raw["charis"], note, rule ? id : undefined)]];
     if (rule) slices.push(["seating", withRule(raw["seating"], rule, id, note)]);
@@ -568,18 +568,22 @@ function Conversation({
  */
 function RuleWatch() {
   const doc = useKnotworkStore((s) => s.doc);
-  const edits = useKnotworkStore((s) => s.past.length);
+  const last = useKnotworkStore((s) => s.past.at(-1));
   const now = useMemo(() => broken(doc), [doc]);
-  const before = useRef<{ ids: Set<string>; edits: number } | null>(null);
+  const before = useRef<{ ids: Set<string>; last: HistoryEntry | undefined } | null>(null);
   const [told, setTold] = useState<Array<{ note: Note; where: string }>>([]);
+  // The edit that broke the rule: Undo is offered while it is still the latest.
+  const [entry, setEntry] = useState<HistoryEntry | null>(null);
+  const canUndo = entry !== null && last === entry;
   useEffect(() => {
     const ids = new Set(now.map(({ note }) => note.id));
     // Only an edit breaks a rule: a wedding opened as it was is not news.
-    const edited = before.current !== null && edits > before.current.edits;
+    const edited = before.current !== null && newEdit(before.current.last, last);
     const fresh = edited ? now.filter(({ note }) => !before.current!.ids.has(note.id)) : [];
+    if (fresh.length > 0) setEntry(last ?? null);
     setTold((shown) => [...shown.filter(({ note }) => ids.has(note.id)), ...fresh]);
-    before.current = { ids, edits };
-  }, [now, edits]);
+    before.current = { ids, last };
+  }, [now, last]);
 
   return (
     <AnimatePresence>
@@ -603,8 +607,10 @@ function RuleWatch() {
               <div className="mt-2.5 flex gap-2">
                 <button
                   type="button"
+                  disabled={!canUndo}
+                  title={canUndo ? undefined : "Something else has changed since; use Undo in the header"}
                   onClick={() => useKnotworkStore.getState().undo()}
-                  className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs text-parchment transition hover:bg-slate"
+                  className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs text-parchment transition hover:bg-slate disabled:opacity-40"
                 >
                   Undo that move
                 </button>
@@ -618,6 +624,15 @@ function RuleWatch() {
       ) : null}
     </AnimatePresence>
   );
+}
+
+
+/**
+ * Whether the latest entry on the undo history is a new edit rather than an undo. Its length is no
+ * guide: it stops growing at its limit, and a quick repeat folds into the entry before.
+ */
+export function newEdit(was: { at: number } | undefined, last: { at: number } | undefined): boolean {
+  return last !== undefined && last !== was && (was === undefined || last.at >= was.at);
 }
 
 /**
@@ -666,8 +681,10 @@ function PointLayer({ onAsk }: { onAsk: (text: string, about: Pointed) => void }
     };
   }, [pointing]);
 
+  // While she is answering, the question waits in the bubble: sent then, it would be lost.
+  const busy = useCharis((s) => s.status === "thinking" || s.status === "streaming");
   const ask = (text: string) => {
-    if (!picked || !text.trim()) return;
+    if (!picked || !text.trim() || busy) return;
     onAsk(text, picked.pointed);
     useCharis.getState().point(false);
   };
@@ -718,8 +735,10 @@ function PointLayer({ onAsk }: { onAsk: (text: string, about: Pointed) => void }
                 <button
                   key={question}
                   type="button"
+                  disabled={busy}
+                  title={busy ? "Charis is still answering" : undefined}
                   onClick={() => ask(question)}
-                  className="rounded-full border border-charcoal/10 bg-white/70 px-3 py-1 text-left text-sm text-charcoal transition hover:border-gold"
+                  className="rounded-full border border-charcoal/10 bg-white/70 px-3 py-1 text-left text-sm text-charcoal transition hover:border-gold disabled:opacity-40"
                 >
                   {question}
                 </button>
@@ -740,7 +759,13 @@ function PointLayer({ onAsk }: { onAsk: (text: string, about: Pointed) => void }
                 aria-label={`Ask about ${about.shown}`}
                 className="min-w-0 flex-1 rounded-full border border-charcoal/10 bg-white/80 px-3 py-1.5 text-sm text-charcoal outline-none focus:border-gold"
               />
-              <button type="submit" aria-label="Ask" className="grid size-8 place-items-center rounded-full bg-charcoal text-parchment">
+              <button
+                type="submit"
+                aria-label="Ask"
+                disabled={busy}
+                title={busy ? "Charis is still answering" : undefined}
+                className="grid size-8 place-items-center rounded-full bg-charcoal text-parchment disabled:opacity-40"
+              >
                 <ArrowUp size={15} />
               </button>
             </form>
@@ -753,10 +778,15 @@ function PointLayer({ onAsk }: { onAsk: (text: string, about: Pointed) => void }
 
 const KIND_WORDS: Record<About["kind"], string> = { guest: "Guest", table: "Table", task: "Task", job: "On the day", block: "On the day" };
 
-/** Beside what was tapped: below it if there is room, else above; never off the screen. */
-function bubbleAt(rect: DOMRect): CSSProperties {
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - 328));
-  return rect.bottom + 280 < window.innerHeight ? { left, top: rect.bottom + 8 } : { left, bottom: Math.max(8, window.innerHeight - rect.top + 8) };
+const BUBBLE_H = 280;
+
+/** Beside what was tapped: below it if there is room, else above if there is, else over it; never off the screen. */
+export function bubbleAt(rect: Pick<DOMRect, "left" | "top" | "bottom">, screen = { width: window.innerWidth, height: window.innerHeight }): CSSProperties {
+  const left = Math.max(8, Math.min(rect.left, screen.width - 328));
+  if (rect.bottom + 8 + BUBBLE_H <= screen.height - 8) return { left, top: rect.bottom + 8 };
+  if (rect.top - 8 - BUBBLE_H >= 8) return { left, bottom: screen.height - rect.top + 8 };
+  // Something tall on a short screen: from the top, scrolling inside if it must.
+  return { left, top: 8, maxHeight: screen.height - 16, overflowY: "auto" };
 }
 
 /** What the couple asked her to remember, each to forget with a tap; a rule goes with its note. */

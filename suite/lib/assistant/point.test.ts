@@ -31,7 +31,7 @@ describe("pointing at something", () => {
     expect(aboutOf(doc, context, { kind: "job", id: task.id })!.kind).toBe("task");
     expect(aboutOf(doc, context, { kind: "job", id: jobs.find((j) => j.blockId !== null)!.id })!.sent).toMatch(/^the job ".+" on the day$/);
     const call = readTimeline(doc).blocks.find((b) => b.label === "Call to dinner")!;
-    expect(aboutOf(doc, context, { kind: "block", id: call.id })!.sent).toBe('"Call to dinner" on the day');
+    expect(aboutOf(doc, context, { kind: "block", id: call.id })!.sent).toBe('"Call to dinner" at 16:45 on the day');
   });
 
   it("knows nothing of what is not there", () => {

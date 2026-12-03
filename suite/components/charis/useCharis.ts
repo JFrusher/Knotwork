@@ -5,6 +5,7 @@ import { redact } from "@/lib/assistant/mentions";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
+import { offerIn } from "@/lib/assistant/actions";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -112,11 +113,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
 
     // Names come out here, in the browser: the question as well as the wedding.
     const context = assistantContext(doc, raw);
-    // Codes are numbered afresh each time: once a guest comes or goes, G1 in an old answer may be
-    // someone else now, so the conversation starts again from there.
-    const earlier = get().turns.filter((turn) => !turn.error && !turn.aside);
-    const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(context.names));
-    const kept = earlier.slice(recoded + 1);
+    const kept = sinceRecoded(get().turns, context.names);
     const pointed = about ? aboutOf(doc, context, about) : null;
     const plain = redact(question, context.people, picks, recentCodes(kept));
     const coded = pointed ? aboutQuestion(pointed, plain) : plain;
@@ -129,7 +126,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
         history.map((turn) => ({
           role: turn.role,
           // Her cards are the app's; to her, only her words.
-          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : turn.text.replace(/\s*\[\[[^\]]*\]\]/g, "").trim(),
+          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herWords(turn.text),
         })),
       ),
     };
@@ -211,16 +208,38 @@ export const useCharis = create<CharisState>()((set, get) => ({
  * a long chat would spend a minute's tokens on every question.
  */
 export const HISTORY_CHARS = 6000;
+/** As many as /api/assistant takes. */
+export const HISTORY_MESSAGES = 40;
 
 export function lastFew<T extends { content: string }>(messages: T[]): T[] {
   const kept: T[] = [];
   let total = 0;
   for (const message of messages.filter((m) => m.content).reverse()) {
-    if (kept.length > 0 && total + message.content.length > HISTORY_CHARS) break;
+    if (kept.length === HISTORY_MESSAGES || (kept.length > 0 && total + message.content.length > HISTORY_CHARS)) break;
     kept.unshift(message);
     total += message.content.length;
   }
   return kept;
+}
+
+/**
+ * The conversation since the codes were last as they are now. Codes are numbered afresh each time:
+ * once a guest comes or goes, G1 in an old answer may be someone else, so it starts again from there.
+ */
+export function sinceRecoded(turns: Turn[], names: Record<string, string>): Turn[] {
+  const earlier = turns.filter((turn) => !turn.error && !turn.aside);
+  const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(names));
+  return earlier.slice(recoded + 1);
+}
+
+/** Her answer as it goes back to her: her cards are the app's, but a plan's tasks stay, in words, for "move the second one". */
+export function herWords(text: string): string {
+  return text
+    .replace(/\s*\[\[[^\]]*\]\]/g, (tag) => {
+      const offer = offerIn(tag);
+      return offer?.id === "add-tasks" ? `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)` : "";
+    })
+    .trim();
 }
 
 /** The people Charis named in her last answer: who "her" or a shared first name most likely means. */

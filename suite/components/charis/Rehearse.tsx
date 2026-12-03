@@ -27,6 +27,13 @@ export function Rehearse({ script, onNotes, onClose }: { script: string; onNotes
     return () => window.clearInterval(tick);
   }, [voice.listening]);
 
+  // Stopped with no words heard: the voice says nothing then, so the coaching says to check the microphone.
+  const listened = useRef(false);
+  useEffect(() => {
+    if (listened.current && !voice.listening && !result) setResult({ said: "", coaching: coach("", (Date.now() - started.current) / 1000) });
+    listened.current = voice.listening;
+  }, [voice.listening, result]);
+
   const begin = () => {
     setResult(null);
     setElapsed(0);

@@ -173,12 +173,14 @@ function Day({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
   const blocks = useMemo(() => [...dayPlaces(doc)].map(([id, place]) => ({ id, ...place })).sort((a, b) => a.startMin - b.startMin), [doc]);
   if (blocks.length === 0) return null;
   const today = doc.event.date === todayIso();
-  const now = today ? blocks.findIndex((block) => block.endMin > minutes) : 0;
+  // The latest block under way, as a long one can still be running from earlier; between blocks, the next.
+  const running = blocks.findLastIndex((block) => block.startMin <= minutes && minutes < block.endMin);
+  const now = !today ? 0 : running !== -1 ? running : blocks.findIndex((block) => block.endMin > minutes);
   const from = Math.max(0, Math.min(now === -1 ? blocks.length : now, blocks.length) - 1);
   const shown = blocks.slice(from, from + AROUND);
   const rest = blocks.length - from - shown.length;
   return (
-    <Card href="/timeline" title={today ? "Today" : "The day"} detail={`${blocks.length} moments, ${hhmm(blocks[0]!.startMin)} to ${hhmm(blocks.at(-1)!.endMin)}`} onGo={onGo}>
+    <Card href="/timeline" title={today ? "Today" : "The day"} detail={`${blocks.length} moments, ${hhmm(blocks[0]!.startMin)} to ${hhmm(Math.max(...blocks.map((block) => block.endMin)))}`} onGo={onGo}>
       <ol className="relative space-y-1 border-l border-gold/40 pl-3">
         {shown.map((block) => {
           const live = today && block.startMin <= minutes && minutes < block.endMin;

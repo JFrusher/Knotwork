@@ -51,9 +51,13 @@ const TOGETHER = /\b(together|with|next to|beside|same table|near)\b/i;
  * who, kept apart or together. Null for anything else, which stays a note for
  * Charis to keep in mind. Found here, on the device: no call to her.
  */
-export function ruleIn(text: string, people: Matcher, ids: Record<string, string>, made: Constraint[]): Rule | null {
-  const sure = people.find(text).filter((mention) => mention.codes.length === 1 && !mention.plural && !mention.guess);
-  const guests = [...new Set(sure.map((mention) => mention.codes[0]!).filter((code) => code.startsWith("G")))];
+export function ruleIn(text: string, people: Matcher, ids: Record<string, string>, made: Constraint[], picks: Record<string, string | null> = {}): Rule | null {
+  // Who each name is, where that is sure: the one the person picked, or the only one it can be.
+  const sure = people.find(text).flatMap((mention) => {
+    if (mention.key in picks) return picks[mention.key] ? [picks[mention.key]!] : [];
+    return mention.codes.length === 1 && !mention.plural && !mention.guess ? mention.codes : [];
+  });
+  const guests = [...new Set(sure.filter((code) => code.startsWith("G")))];
   if (guests.length !== 2) return null;
   const kind = APART.test(text) ? "apart" : TOGETHER.test(text) ? "together" : null;
   if (!kind) return null;

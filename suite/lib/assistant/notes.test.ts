@@ -61,6 +61,10 @@ describe("a note that is a seating rule", () => {
     expect(rule(text)).toBeNull();
   });
 
+  it("knows which Helen when the person picked her", () => {
+    expect(ruleIn("Keep Tobias and Helen apart", people, ids, [], { helen: "G3" })).toEqual({ kind: "apart", guestIds: ["tobias", "helen-p"] });
+  });
+
   it("makes one rule to a pair, as the seating plan does", () => {
     expect(ruleIn("Keep Tobias and Helen Morgan apart", people, ids, [{ id: "c", kind: "together", guestIds: ["helen-m", "tobias"], note: "" }])).toBeNull();
   });

@@ -1,5 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { readCrew, readSeating, readTimeline } from "@/lib/model/slices";
+import { hhmm } from "@/lib/dates";
+import { dayPlaces, readCrew, readSeating, readTimeline } from "@/lib/model/slices";
 import type { AssistantContext } from "./context";
 import { redact } from "./mentions";
 
@@ -42,7 +43,10 @@ export function aboutOf(doc: Knotwork, context: Pick<AssistantContext, "ids" | "
       : { kind: "job", shown: job.label, sent: `the job "${clean(job.label)}" on the day` };
   }
   const block = readTimeline(doc).blocks.find((b) => b.id === pointed.id);
-  return block ? { kind: "block", shown: block.label, sent: `"${clean(block.label)}" on the day` } : null;
+  if (!block) return null;
+  // With its time, as the day goes to her: two blocks can share a label.
+  const place = dayPlaces(doc).get(block.id);
+  return { kind: "block", shown: block.label, sent: `"${clean(block.label)}"${place ? ` at ${hhmm(place.startMin)}` : ""} on the day` };
 }
 
 /** What to ask about each, a tap away. */

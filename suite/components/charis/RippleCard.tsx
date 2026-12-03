@@ -47,7 +47,7 @@ export function RippleCard({ start }: { start: number }) {
               key={by}
               type="button"
               aria-label={label}
-              onClick={() => setChange(change + by)}
+              onClick={() => setChange(r.change + by)}
               className="grid size-8 place-items-center rounded-full border border-charcoal/10 bg-white text-charcoal transition hover:border-gold"
             >
               <Icon size={14} />
