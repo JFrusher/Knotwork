@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { TOOLS } from "@/lib/tools";
-import { assistantContext, redact, reveal } from "./context";
+import { assistantContext, reveal } from "./context";
+import { redact } from "./mentions";
 import { contactDetails } from "./guard";
 
 /** A wedding with personal data in every place it can be. None of it may reach the model. */
@@ -60,15 +61,13 @@ describe("what the assistant is told", () => {
   });
 
   it("swaps names in what the person types, too", () => {
-    expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.aliases)).toBe("Where is G1 sitting, and G2?");
+    expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.people)).toBe("Where is G1 sitting, and G2?");
   });
 
-  it("swaps a first name on its own, in any case, unless it is also a word", () => {
-    expect(redact("Where is Tobias sitting? tobias is fine", context.aliases)).toBe("Where is G2 sitting? G2 is fine");
-    const will = { ...full, guests: { ...full.guests, g3: { id: "g3", firstName: "Will", lastName: "Reed" } } };
-    expect(redact("Will said I will", assistantContext(migrate(will), will, "2027-01-01").aliases)).toBe("G3 said I will");
-    const twins = { ...full, guests: { ...full.guests, g3: { id: "g3", firstName: "Tobias", lastName: "Reed" } } };
-    expect(redact("Seat Tobias", assistantContext(migrate(twins), twins, "2027-01-01").aliases)).toBe("Seat G2 or G3");
+  it("gives the couple codes of their own when they are not on the guest list, and says who they are", () => {
+    expect(context.wedding.couple).toEqual(["C1", "C2"]);
+    expect(redact("Alex wants Sam's gran near us", context.people)).toBe("C1 wants C2's gran near us");
+    expect(reveal("C1 and C2", context.names)).toBe("Alex and Sam");
   });
 
   it("waits for a streaming code to finish arriving", () => {

@@ -1,6 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
-import { assistantContext, redact } from "@/lib/assistant/context";
+import { assistantContext } from "@/lib/assistant/context";
+import { redact } from "@/lib/assistant/mentions";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -13,6 +14,8 @@ export interface Turn {
   role: "user" | "assistant";
   /** The person's words as typed; Charis's as she sent them, people still as codes. */
   text: string;
+  /** The person's words as they went to her, people as codes: who they picked stays picked. */
+  coded?: string;
   /** Code to name, for revealing this answer. */
   names?: Record<string, string>;
   /** Code to id, for the people an offer names. */
@@ -43,7 +46,8 @@ interface CharisState {
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
-  ask: (text: string, doc: Knotwork, raw: unknown, page: string) => Promise<void>;
+  /** `picks`: for a name the person chose a guest for, folded name to code (null: not a guest). */
+  ask: (text: string, doc: Knotwork, raw: unknown, page: string, picks?: Record<string, string | null>) => Promise<void>;
   stop: () => void;
 }
 
@@ -70,7 +74,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
     set({ status: "idle" });
   },
 
-  ask: async (text, doc, raw, page) => {
+  ask: async (text, doc, raw, page, picks = {}) => {
     const question = text.trim();
     if (!question || get().status === "thinking" || get().status === "streaming") return;
 
@@ -80,13 +84,15 @@ export const useCharis = create<CharisState>()((set, get) => ({
     // someone else now, so the conversation starts again from there.
     const earlier = get().turns.filter((turn) => !turn.error);
     const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(context.names));
-    const history = [...earlier.slice(recoded + 1), { id: nextId++, role: "user" as const, text: question }];
+    const kept = earlier.slice(recoded + 1);
+    const coded = redact(question, context.people, picks, recentCodes(kept));
+    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded }];
     const sent = {
       wedding: context.wedding,
       page,
       messages: history.slice(-20).map((turn) => ({
         role: turn.role,
-        content: turn.role === "user" ? redact(turn.text, context.aliases) : turn.text,
+        content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : turn.text,
       })),
     };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
@@ -140,3 +146,9 @@ export const useCharis = create<CharisState>()((set, get) => ({
     }
   },
 }));
+
+/** The people Charis named in her last answer: who "her" or a shared first name most likely means. */
+export function recentCodes(turns: Turn[]): Set<string> {
+  const last = turns.findLast((turn) => turn.role === "assistant" && !turn.error);
+  return new Set(last?.text.match(/\b[GPC]\d+\b/g) ?? []);
+}

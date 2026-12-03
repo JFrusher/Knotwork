@@ -3,6 +3,7 @@ import { daysUntil, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
 import { guestName, readCrew, readGuests, readSeating } from "@/lib/model/slices";
 import { offers, type ActionId } from "./actions";
+import { fold, matcher, redact, type Matcher, type Named } from "./mentions";
 
 /**
  * What the assistant is told about the wedding, and the key to read its answers.
@@ -29,6 +30,8 @@ export interface AssistantContext {
     date: string;
     daysUntil: number | null;
     venue: string;
+    /** The two getting married, as codes. */
+    couple: string[];
     guests: Array<{
       code: string;
       rsvp: string;
@@ -48,8 +51,8 @@ export interface AssistantContext {
   names: Record<string, string>;
   /** Code to guest or helper id, so Charis can say who she means. Stays in the browser. */
   ids: Record<string, string>;
-  /** Real name to code, longest first: what `redact` swaps. Stays in the browser. */
-  aliases: Alias[];
+  /** Finds people in what is typed, to swap for codes. Stays in the browser. */
+  people: Matcher;
 }
 
 export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso()): AssistantContext {
@@ -59,10 +62,12 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
 
   const names: Record<string, string> = {};
   const codeOf = new Map<string, string>();
+  const named: Named[] = [];
   guests.forEach((guest, i) => {
     const code = `G${i + 1}`;
     codeOf.set(guest.id, code);
     names[code] = guestName(guest);
+    named.push({ code, full: guestName(guest), first: guest.firstName, last: guest.lastName, knownAs: guest.knownAs });
   });
   // A crew member who is also a guest already has a guest code.
   crew.people
@@ -71,21 +76,33 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
       const code = `P${i + 1}`;
       codeOf.set(person.id, code);
       names[code] = person.name;
+      const [first, ...rest] = person.name.trim().split(/\s+/);
+      named.push({ code, full: person.name, first, last: rest.join(" ") });
     });
+  // The couple: their guest code when the guest list has them once, else a code of their own.
+  const couple = doc.event.partners.filter((name) => name.trim()).map((name, i) => {
+    const them = named.filter((n) => n.code.startsWith("G") && [n.first, n.full, n.knownAs].some((w) => w && fold(w) === fold(name)));
+    if (them.length === 1) return them[0]!.code;
+    const code = `C${i + 1}`;
+    names[code] = name;
+    named.push({ code, full: name, first: name.trim().split(/\s+/)[0] });
+    return code;
+  });
 
-  const aliases = aliasesOf(guests, names);
-  const clean = (text: string) => redact(text, aliases);
+  const people = matcher(named);
+  const clean = (text: string) => redact(text, people);
   const tableLabel = (id: string | null) => (id && seating.tables[id] ? clean(seating.tables[id].label) : null);
   const groupName = (id: string | null) => (id && seating.groups[id] ? clean(seating.groups[id].name) : null);
 
   return {
     names,
     ids: Object.fromEntries([...codeOf].map(([id, code]) => [code, id])),
-    aliases,
+    people,
     wedding: {
       date: doc.event.date,
       daysUntil: doc.event.date ? daysUntil(doc.event.date, today) : null,
       venue: clean(doc.event.venueName),
+      couple,
       guests: guests.map((guest) => ({
         code: codeOf.get(guest.id)!,
         rsvp: guest.rsvpStatus,
@@ -114,61 +131,13 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
 }
 
 /**
- * First names that are also words a person types about their wedding.
- * shortcut: a fixed list, so a rarer one ("Bill" the noun) is swapped in lower case; add to it as found.
- */
-const WORDS = new Set([
-  "will", "grace", "hope", "faith", "joy", "may", "june", "april", "august", "rose", "lily", "ivy", "holly",
-  "iris", "dawn", "summer", "autumn", "pat", "mark", "bill", "frank", "ray", "rich", "guy", "chase", "max",
-  "sunny", "honey", "cherry", "jack", "don", "rob", "sue", "bob", "art", "eve", "ruby", "pearl", "amber",
-]);
-
-/** A name, the code it becomes, and whether only that exact case counts. */
-export type Alias = [name: string, code: string, exact?: boolean];
-
-/**
- * Every way a person is written down, longest first so "Jo Smith" goes before "Jo".
- *
- * A first name on its own counts in any case ("zainab" is still her), except
- * the few that are also everyday words: those count only capitalised, so Will
- * goes but "will" stays a word. Two guests with the same one become both
- * codes, "G3 or G7", and the prompt says how to choose.
- */
-function aliasesOf(guests: ReturnType<typeof readGuests>[string][], names: Record<string, string>): Alias[] {
-  const byName = new Map<string, Alias>();
-  const firsts = new Map<string, string[]>();
-  guests.forEach((guest, i) => {
-    const first = guest.firstName.trim();
-    if (first) firsts.set(first, [...(firsts.get(first) ?? []), `G${i + 1}`]);
-  });
-  for (const [first, codes] of firsts) byName.set(first, [first, codes.join(" or "), WORDS.has(first.toLowerCase())]);
-  for (const [code, name] of Object.entries(names)) if (name.trim()) byName.set(name.trim(), [name.trim(), code]);
-  guests.forEach((guest, i) => {
-    if (guest.knownAs.trim()) byName.set(guest.knownAs.trim(), [guest.knownAs.trim(), `G${i + 1}`]);
-  });
-  return [...byName.values()].sort(([a], [b]) => b.length - a.length);
-}
-
-/** Real names in `text` swapped for codes, as whole words, ignoring case. */
-export function redact(text: string, aliases: Alias[]): string {
-  return aliases.reduce(
-    (out, [name, code, exact]) =>
-      out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, exact ? "gu" : "giu"), code),
-    text,
-  );
-}
-
-/**
  * Codes in the model's answer swapped back for names, for the person reading it.
  *
  * `streaming`: a code at the very end may be half-arrived ("G1" of "G12"), so it
  * is left until the next word shows where it ends.
  */
 export function reveal(text: string, names: Record<string, string>, streaming = false): string {
-  const code = streaming ? /\b[GP]\d+\b(?=\D)/g : /\b[GP]\d+\b/g;
+  const code = streaming ? /\b[GPC]\d+\b(?=\D)/g : /\b[GPC]\d+\b/g;
   return text.replace(code, (found) => names[found] || found);
 }
 
-function escape(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}

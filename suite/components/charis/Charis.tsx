@@ -14,6 +14,7 @@ import { offerIn, offers, pinsFor, type Steer } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
 import { useCharis, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
+import { WhoSheReads } from "./WhoSheReads";
 import styles from "./charis.module.css";
 
 /**
@@ -32,12 +33,15 @@ export function Charis() {
   const raw = useKnotworkStore((s) => s.raw);
   const pathname = usePathname();
   const [draft, setDraft] = useState("");
+  // Who the person chose for a name in the draft: folded name to code (null: not a guest).
+  const [picks, setPicks] = useState<Record<string, string | null>>({});
   const [tall, setTall] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
 
-  const send = (text: string) => {
+  const send = (text: string, chosen: Record<string, string | null> = {}) => {
     setDraft("");
-    void ask(text, doc, raw, pageName(pathname));
+    setPicks({});
+    void ask(text, doc, raw, pageName(pathname), chosen);
   };
   const voice = useVoice(send);
   const sendRef = useRef(send);
@@ -179,10 +183,12 @@ export function Charis() {
                 ref={input}
                 draft={draft}
                 setDraft={setDraft}
+                picks={picks}
+                setPicks={setPicks}
                 mark={mark}
                 busy={busy}
                 voice={voice}
-                onSend={() => send(draft)}
+                onSend={() => send(draft, picks)}
                 onStop={stop}
               />
             </motion.div>
@@ -473,6 +479,8 @@ function Composer({
   ref,
   draft,
   setDraft,
+  picks,
+  setPicks,
   mark,
   busy,
   voice,
@@ -482,6 +490,8 @@ function Composer({
   ref: React.Ref<HTMLTextAreaElement>;
   draft: string;
   setDraft: (text: string) => void;
+  picks: Record<string, string | null>;
+  setPicks: (picks: Record<string, string | null>) => void;
   mark: MarkState;
   busy: boolean;
   voice: Voice;
@@ -491,6 +501,7 @@ function Composer({
   const ready = draft.trim().length > 0;
   return (
     <div className="shrink-0 p-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
+      {voice.listening ? null : <WhoSheReads draft={draft} picks={picks} setPicks={setPicks} />}
       <div className="flex items-end gap-2 rounded-[1.4rem] border border-charcoal/10 bg-white/80 p-1.5 pl-3 shadow-[inset_0_1px_2px_rgb(28_25_23/0.04)] transition focus-within:border-gold/60 focus-within:shadow-[0_0_0_4px_rgb(212_175_55/0.12)]">
         <div className="mb-1.5 shrink-0">
           <CharisMark state={mark} level={voice.level} size={24} />
