@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
-import { offerIn, offers, pinsFor, planAction } from "./actions";
+import { aloneAtTables, offerIn, offers, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
 
 const wedding = (extra: Record<string, unknown>) => {
@@ -215,5 +215,75 @@ describe("steered by the conversation", () => {
     expect(plan.steps[1]!.href).toBeUndefined();
     // Without a message to send, it is the plain list.
     expect(planAction("chase-list", doc)!.title).toBe("Copy the 2 guests still to reply");
+  });
+});
+
+describe("keep company", () => {
+  const groups = { uni: { id: "uni", name: "Uni" }, work: { id: "work", name: "Work" } };
+
+  it("moves a guest who knows nobody at their table to their own people, and says who cannot be helped", () => {
+    const { raw, doc } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", assignedTableId: "t2", rsvpStatus: "confirmed" } },
+      seating: { tables: { ...TABLES, t2: { ...TABLES.t2, assignedGuestIds: ["c", "d"] } }, groups },
+    });
+    expect(aloneAtTables(doc).map((g) => g.id).sort()).toEqual(["c", "d"]);
+    const { plan, doc: after } = applied("keep-company", raw);
+    expect(readGuests(after).d!.assignedTableId).toBe("t1");
+    expect(plan.steps.map((s) => [s.name, s.to, s.why])).toEqual([
+      ["Cal", null, "knows nobody at Table 2, and no table with their people has room"],
+      ["Dee", "Table 1", "with 2 from Uni"],
+    ]);
+  });
+
+  it("counts sitting with the couple as company, even at a table nobody marked as theirs", () => {
+    const { doc } = wedding({
+      event: { ...emptyKnotwork().event, partners: ["Alex", "Sam"] },
+      guests: {
+        alex: { id: "alex", firstName: "Alex", lastName: "Morgan", familyId: "morgans", assignedTableId: "t2", rsvpStatus: "confirmed" },
+        best: { id: "best", firstName: "Raff", groupId: "uni", assignedTableId: "t2", rsvpStatus: "confirmed" },
+      },
+      seating: { tables: TABLES, groups },
+    });
+    expect(aloneAtTables(doc)).toEqual([]);
+  });
+
+  it("leaves the top table, and guests the wedding says nothing about", () => {
+    const { doc } = wedding({
+      guests: {
+        a: { id: "a", firstName: "Ann", groupId: "uni", assignedTableId: "top", rsvpStatus: "confirmed" },
+        z: { id: "z", firstName: "Zed", assignedTableId: "t2", rsvpStatus: "confirmed" },
+      },
+      seating: { tables: TABLES, groups },
+    });
+    expect(aloneAtTables(doc)).toEqual([]);
+    expect(planAction("keep-company", doc)).toBeNull();
+  });
+});
+
+describe("add tasks", () => {
+  it("adds what Charis drafted to the checklist, dated where the date is real, once each", () => {
+    const { raw, doc } = wedding({
+      crew: { jobs: [{ id: "j1", blockId: null, label: "Order the cake", notes: "", teamId: null, personIds: [], status: "todo", dueOn: "" }] },
+    });
+    const plan = planAction("add-tasks", doc, {
+      tasks: [
+        ["Book the florist", "2027-03-01"],
+        ["book the florist", "2027-03-02"],
+        ["Taste the menu", "2027-02-30"],
+        ["order the cake", "2027-01-01"],
+        ["  ", "2027-01-01"],
+      ],
+    });
+    if (!plan || plan.kind !== "write") throw new Error("no plan");
+    expect(plan.steps.map((s) => [s.name, s.why])).toEqual([
+      ["Book the florist", "by 1 March 2027"],
+      ["Taste the menu", "no date yet"],
+    ]);
+    const tasks = readCrew(migrate({ ...raw, ...Object.fromEntries(plan.slices(raw)) })).jobs.map((j) => [j.label, j.dueOn]);
+    expect(tasks).toEqual([["Order the cake", ""], ["Book the florist", "2027-03-01"], ["Taste the menu", ""]]);
+  });
+
+  it("is never offered unasked: Charis has to draft the tasks", () => {
+    expect(planAction("add-tasks", wedding({}).doc)).toBeNull();
   });
 });

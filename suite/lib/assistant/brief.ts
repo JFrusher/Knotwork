@@ -1,0 +1,105 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { daysUntil, longDate } from "@/lib/dates";
+import { checklist } from "@/lib/checklist/checklist";
+import { money } from "@/lib/money/money";
+import { isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { aloneAtTables } from "./actions";
+import type { SkillId } from "./skills";
+
+/**
+ * What Charis says when you open her: how long to go, then the few things that
+ * matter today, good news first. Worked out here from the wedding, with no
+ * model and nothing sent, so it is there the moment she opens.
+ */
+export interface Moment {
+  tone: "celebrate" | "nudge";
+  /** Shown: may name people and suppliers, as it never leaves the device. */
+  text: string;
+  /** Asked of Charis on a tap, with the skill for it. Never names anyone. */
+  ask: string;
+  skill: SkillId;
+}
+
+export interface Brief {
+  /** "162 days to go.", or "" with no date set. */
+  headline: string;
+  moments: Moment[];
+}
+
+const MILESTONES = new Set([365, 200, 100, 50, 30, 14, 7]);
+const SHOWN = 3;
+const SOON_DAYS = 30;
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export function brief(doc: Knotwork, today: string): Brief {
+  const days = doc.event.date ? daysUntil(doc.event.date, today) : null;
+  const headline =
+    days === null ? "" : days > 1 ? `${days} days to go.` : days === 1 ? "Tomorrow's the day." : days === 0 ? "Today's the day." : "";
+  if (days === 0) {
+    return {
+      headline,
+      moments: [
+        { tone: "celebrate", text: "I've got the run of the day. Ask me what's on, any time.", ask: "What's happening now, and what's next?", skill: "day" },
+      ],
+    };
+  }
+  if (days !== null && days < 0) return { headline, moments: [] };
+
+  const guests = Object.values(readGuests(doc));
+  const coming = guests.filter(isComing);
+  const waiting = guests.filter((guest) => guest.rsvpStatus === "pending").length;
+  const tables = Object.keys(readSeating(doc).tables).length;
+  const unseated = coming.filter((guest) => guest.assignedTableId === null).length;
+  const crew = readCrew(doc);
+  const tasks = checklist(crew, today);
+  const due = money(crew).toPay.find((payment) => payment.dueOn !== "" && daysUntil(payment.dueOn, today) <= SOON_DAYS);
+  const alone = aloneAtTables(doc).length;
+
+  const good: Moment[] = [];
+  if (days !== null && MILESTONES.has(days)) {
+    good.push({ tone: "celebrate", text: `${days} days. A milestone worth a moment.`, ask: "What have we done so far, and what's left?", skill: "talk" });
+  }
+  if (guests.length > 0 && waiting === 0) {
+    good.push({ tone: "celebrate", text: "Every guest has replied.", ask: "Who's coming, in numbers?", skill: "guests" });
+  }
+  if (tables > 0 && coming.length > 0 && unseated === 0 && alone === 0) {
+    good.push({ tone: "celebrate", text: "Everyone coming has a seat with people they know.", ask: "Is the seating plan finished?", skill: "seating" });
+  }
+
+  const todo: Moment[] = [];
+  if (tasks.overdue.length > 0) {
+    const first = tasks.overdue[0]!.label;
+    todo.push({
+      tone: "nudge",
+      text: tasks.overdue.length === 1 ? `“${first}” is overdue.` : `${plural(tasks.overdue.length, "task")} overdue, starting with “${first}”.`,
+      ask: "What's overdue, and what should I do first?",
+      skill: "talk",
+    });
+  }
+  if (due) {
+    todo.push({
+      tone: "nudge",
+      text: `${due.amount.toLocaleString()} to ${due.team} is due ${daysUntil(due.dueOn, today) < 0 ? "already" : `by ${longDate(due.dueOn)}`}.`,
+      ask: "What payments are coming up?",
+      skill: "money",
+    });
+  }
+  if (tables > 0 && unseated > 0) {
+    todo.push({ tone: "nudge", text: `${plural(unseated, "guest")} still ${unseated === 1 ? "needs" : "need"} a table.`, ask: "Who's still without a table?", skill: "seating" });
+  }
+  if (alone > 0) {
+    todo.push({
+      tone: "nudge",
+      text: `${plural(alone, "guest")} ${alone === 1 ? "knows" : "know"} nobody at their table.`,
+      ask: "Who might feel alone at their table?",
+      skill: "seating",
+    });
+  }
+  if (waiting > 0) {
+    todo.push({ tone: "nudge", text: `${plural(waiting, "guest")} yet to reply.`, ask: "Write a nudge for the guests who haven't replied", skill: "chase" });
+  }
+
+  // One piece of good news, then what needs doing.
+  return { headline, moments: [...good.slice(0, 1), ...todo].slice(0, SHOWN) };
+}

@@ -2,6 +2,8 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
 import { assistantContext } from "@/lib/assistant/context";
 import { redact } from "@/lib/assistant/mentions";
+import type { HarnessEvent } from "@/lib/assistant/harness";
+import type { SkillId } from "@/lib/assistant/skills";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -26,6 +28,17 @@ export interface Turn {
   fix?: { label: string; href: string };
   /** Exactly what went to the server for this answer, to show the person. */
   sent?: unknown;
+  /** The skill: the one the person picked, on their question; the one that answered, on hers. */
+  skill?: SkillId;
+  /** What she did on the way to this answer, as she did it. */
+  steps?: string[];
+}
+
+export interface AskOptions {
+  /** For a name the person chose a guest for: folded name to code (null: not a guest). */
+  picks?: Record<string, string | null>;
+  /** The skill the person picked, if they did. */
+  skill?: SkillId;
 }
 
 export type Status = "idle" | "thinking" | "streaming";
@@ -46,8 +59,7 @@ interface CharisState {
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
-  /** `picks`: for a name the person chose a guest for, folded name to code (null: not a guest). */
-  ask: (text: string, doc: Knotwork, raw: unknown, page: string, picks?: Record<string, string | null>) => Promise<void>;
+  ask: (text: string, doc: Knotwork, raw: unknown, page: string, options?: AskOptions) => Promise<void>;
   stop: () => void;
 }
 
@@ -74,7 +86,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
     set({ status: "idle" });
   },
 
-  ask: async (text, doc, raw, page, picks = {}) => {
+  ask: async (text, doc, raw, page, { picks = {}, skill } = {}) => {
     const question = text.trim();
     if (!question || get().status === "thinking" || get().status === "streaming") return;
 
@@ -86,10 +98,11 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(context.names));
     const kept = earlier.slice(recoded + 1);
     const coded = redact(question, context.people, picks, recentCodes(kept));
-    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded }];
+    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill }];
     const sent = {
       wedding: context.wedding,
       page,
+      skill,
       messages: history.slice(-20).map((turn) => ({
         role: turn.role,
         content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : turn.text,
@@ -120,16 +133,36 @@ export const useCharis = create<CharisState>()((set, get) => ({
         return;
       }
 
+      // One event a line: what she is doing, which skill, her words, or why she stopped.
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let reply = "";
+      let pending = "";
+      let failed = false;
+      const steps: string[] = [];
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        reply += value;
-        update({ text: reply });
-        if (get().status !== "streaming") set({ status: "streaming" });
+        pending += value;
+        const lines = pending.split("\n");
+        pending = lines.pop()!;
+        for (const line of lines.filter(Boolean)) {
+          const event = JSON.parse(line) as HarnessEvent;
+          if ("text" in event) {
+            reply += event.text;
+            update({ text: reply });
+            if (get().status !== "streaming") set({ status: "streaming" });
+          } else if ("step" in event) {
+            steps.push(event.step);
+            update({ steps: [...steps] });
+          } else if ("skill" in event) {
+            update({ skill: event.skill });
+          } else {
+            failed = true;
+            update({ error: event.error });
+          }
+        }
       }
-      if (!reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
+      if (!failed && !reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
         update({ error: "Charis could not be reached. Check your connection and try again." });
@@ -150,5 +183,5 @@ export const useCharis = create<CharisState>()((set, get) => ({
 /** The people Charis named in her last answer: who "her" or a shared first name most likely means. */
 export function recentCodes(turns: Turn[]): Set<string> {
   const last = turns.findLast((turn) => turn.role === "assistant" && !turn.error);
-  return new Set(last?.text.match(/\b[GPC]\d+\b/g) ?? []);
+  return new Set(last?.text.match(/\b[GPCS]\d+\b/g) ?? []);
 }

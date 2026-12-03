@@ -31,6 +31,9 @@ const full = {
   },
   crew: {
     people: [{ id: "p1", name: "Bob", phone: "+44 20 7946 0958", email: "bob@helper.test", notes: "knows where the keys are" }],
+    teams: [{ id: "s1", name: "Okafor Flowers", phone: "07700 900456", email: "hello@okafor.test", notes: "", cost: 900, deposit: 100, depositPaidOn: "", balanceDueOn: "2027-05-01", balancePaidOn: "", confirmedOn: "" }],
+    jobs: [{ id: "j1", blockId: null, label: "Ring Granny Jo about the cake", notes: "", teamId: null, personIds: [], status: "todo", dueOn: "2026-12-01" }],
+    budget: 5000,
   },
 };
 
@@ -53,11 +56,16 @@ describe("what the assistant is told", () => {
   });
 
   it("keeps what planning needs", () => {
-    expect(context.wedding.guests[1]).toEqual({
-      code: "G2", rsvp: "pending", dietary: "", side: "", table: "Table 1", group: null, plusOneOf: "G1",
-    });
-    expect(context.wedding.guests[0]!.dietary).toBe("gluten-free");
+    expect(context.wedding.guests.rows[1]).toEqual(["G2", "pending", "", "", "Table 1", null, "G1"]);
+    expect(context.wedding.guests.rows[0]![2]).toBe("gluten-free");
+    expect(context.wedding.counts).toMatchObject({ guests: 2, yes: 1, waiting: 1, seated: 1, dietary: { "gluten-free": 1 } });
     expect(context.wedding.daysUntil).toBe(162);
+  });
+
+  it("gives suppliers codes, and keeps names out of tasks", () => {
+    expect(context.wedding.money.toPay.map((payment) => payment.supplier)).toEqual(["S1", "S1"]);
+    expect(reveal("Pay S1", context.names)).toBe("Pay Okafor Flowers");
+    expect(context.wedding.checklist.overdue).toEqual([{ task: "Ring G1 about the cake", due: "2026-12-01" }]);
   });
 
   it("swaps names in what the person types, too", () => {

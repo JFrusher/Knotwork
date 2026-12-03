@@ -1,0 +1,170 @@
+import type { AssistantContext } from "./context";
+
+/**
+ * What Charis can do, one skill at a time.
+ *
+ * An open-weight model does best with one job, the facts for that job and
+ * nothing else, so each question goes to one skill: chosen by the couple in the
+ * composer, or by a small model reading the question. The skill decides what of
+ * the wedding the big model reads (less to read, better answers, and more
+ * questions a day from the provider's token allowance), its instructions, and
+ * whether it answers in words or as a plan the app checks before it is shown.
+ *
+ * Shared by the browser (the picker) and the server (the harness).
+ */
+export type Wedding = AssistantContext["wedding"];
+type Slice = keyof Wedding;
+
+export const SKILL_IDS = ["talk", "guests", "seating", "plan", "chase", "money", "day", "write", "breathe"] as const;
+export type SkillId = (typeof SKILL_IDS)[number];
+
+export interface Skill {
+  /** For the couple, in the composer's picker. */
+  label: string;
+  hint: string;
+  placeholder: string;
+  /** For the router: when this is the one. */
+  when: string;
+  /** What of the wedding it reads, beyond what every skill reads. */
+  reads: Slice[];
+  /** Its own instructions, after the ones every skill has. */
+  guide: string[];
+  /** What she is doing while it works, in order, for the person to watch. */
+  steps: string[];
+  /** How hard the model thinks: more for plans and writing, less to chat quickly. */
+  effort: "low" | "medium";
+  /** Answered as a draft the app checks, not streamed words. */
+  draft?: "tasks" | "nudge";
+}
+
+/** What every skill reads: small, and enough for the basics of any question. */
+export const BASICS: Slice[] = ["date", "daysUntil", "now", "venue", "couple", "counts", "todo", "actions"];
+
+export const SKILLS: Record<SkillId, Skill> = {
+  talk: {
+    label: "Ask",
+    hint: "Anything about your wedding",
+    placeholder: "Ask about your wedding…",
+    when: "A general question about the wedding or planning it, what to do next, or anything no other skill fits.",
+    reads: ["tables", "constraints", "alone", "money", "checklist", "day"],
+    guide: [],
+    steps: ["Looking over your whole wedding"],
+    effort: "low",
+  },
+  guests: {
+    label: "Guests",
+    hint: "Replies, dietary needs, plus-ones",
+    placeholder: "Who hasn't replied? Who's vegan?",
+    when: "Who is coming, replies, dietary needs, plus-ones, sides, groups, or one particular guest.",
+    reads: ["guests"],
+    guide: ["`guests` is a table: `columns` names each place in a row."],
+    steps: ["Reading your guest list"],
+    effort: "low",
+  },
+  seating: {
+    label: "Seating",
+    hint: "Tables, who sits where, who might feel alone",
+    placeholder: "Who's without a table? Who knows nobody at theirs?",
+    when: "Tables, seats, who sits with whom, moving someone, clashes, or guests who know nobody at their table.",
+    reads: ["guests", "tables", "constraints", "alone"],
+    guide: [
+      "`guests` is a table: `columns` names each place in a row.",
+      "`alone` lists guests who know nobody at their table: no family, group or plus-one there. Mention them kindly when it fits; keep-company moves them to their people.",
+    ],
+    steps: ["Reading your seating plan"],
+    effort: "low",
+  },
+  plan: {
+    label: "Plan",
+    hint: "Turn a goal into dated tasks",
+    placeholder: "What shall we plan? Say, everything for the flowers",
+    when: "Making a plan, a to-do list or steps for something, or working out what to do by when.",
+    reads: ["checklist"],
+    guide: [
+      "Turn what they want into concrete tasks for their checklist.",
+      "Each task: a short action that starts with a verb (\"Book the florist\"), and `due`, the date to do it by as YYYY-MM-DD, from today up to the wedding, in the order they should happen, spaced so nothing piles up.",
+      "Between three and eight tasks unless they ask for more. Leave out anything already on their checklist.",
+      "`say`: one or two warm sentences introducing the plan. Do not list the tasks in it; the app shows them.",
+      'Example: asked "plan the flowers" with the wedding on 2027-06-12 and today 2026-12-03 → {"say":"Here is a calm way to get the flowers sorted, with the big decisions early.","tasks":[{"task":"Choose a colour palette","due":"2027-01-10"},{"task":"Shortlist three florists","due":"2027-01-31"},{"task":"Book the florist","due":"2027-02-28"},{"task":"Confirm final flower numbers","due":"2027-05-29"}]}',
+    ],
+    steps: ["Reading your checklist", "Drafting your plan", "Checking every date"],
+    effort: "medium",
+    draft: "tasks",
+  },
+  chase: {
+    label: "Chase replies",
+    hint: "A warm nudge for guests yet to reply",
+    placeholder: "Anything to say in it? A reply-by date?",
+    when: "Chasing, reminding or writing to guests who have not replied.",
+    reads: [],
+    guide: [
+      "Write one short, warm message for every guest yet to reply, to send themselves.",
+      "Start it exactly \"Hi {name},\" and sign it \"{couple}\": the app puts in each guest's first name and the couple's names. Use no codes, and no other names.",
+      "Ask them to reply, with a date if the person gave one. Light, never guilt.",
+    ],
+    steps: ["Counting who's yet to reply", "Writing your nudge", "Checking it's ready to send"],
+    effort: "medium",
+    draft: "nudge",
+  },
+  money: {
+    label: "Money",
+    hint: "Budget, what's paid and what's due",
+    placeholder: "Are we on budget? What's due next?",
+    when: "The budget, costs, suppliers' payments, deposits, or what is due when.",
+    reads: ["money"],
+    guide: [
+      "Amounts are in the couple's own currency: give numbers without a currency sign.",
+      "`toPay` is soonest first. Say plainly what is due next and what is left in the budget.",
+    ],
+    steps: ["Reading your money"],
+    effort: "low",
+  },
+  day: {
+    label: "The day",
+    hint: "Run of show, now and next, who does what",
+    placeholder: "What's happening now? Who's on the buttonholes?",
+    when: "The wedding day itself: timings, what happens when or where, what is on now or next, or who is doing a job on the day.",
+    reads: ["day"],
+    guide: [
+      "`day` is the run of show in order. On the wedding day, `now.time` is the time where they are: say what is happening now and what is next, with times.",
+      "Keep it short enough to read at a glance while busy.",
+    ],
+    steps: ["Reading the run of the day"],
+    effort: "low",
+  },
+  write: {
+    label: "Write",
+    hint: "Vows, speeches, thank-yous, supplier emails",
+    placeholder: "Thank-you note for the florist? A toast?",
+    when: "Writing something: vows, a speech or toast, thank-you notes, an email or message to a supplier, wording for invitations or signs.",
+    reads: [],
+    guide: [
+      "Write the piece itself, ready to use, in plain warm English. Longer answers are fine here.",
+      "Never make up stories, memories or facts about them. Where a personal detail belongs, leave a short [bracketed] gap for them to fill in.",
+      "Refer to people by code as always; the app shows the names.",
+    ],
+    steps: ["Finding the right words"],
+    effort: "medium",
+  },
+  breathe: {
+    label: "Breathe",
+    hint: "Feeling it? Talk it through",
+    placeholder: "What's on your mind?",
+    when: "Stress, worry, feeling overwhelmed, family tension, arguments, doubts, or wanting reassurance.",
+    reads: ["checklist"],
+    guide: [
+      "Listen first. Say back what they are feeling in a few plain words, without therapy-speak.",
+      "Reassure them with something true from their own wedding: what is already done, how much time there is.",
+      "Then offer one small, kind next step, or none if they just need to vent.",
+      "If they mention harm, crisis or not being safe, gently say this matters more than the wedding and suggest someone they trust or a professional.",
+    ],
+    steps: ["Taking a breath with you"],
+    effort: "low",
+  },
+};
+
+/** The wedding as one skill reads it. */
+export function focus(wedding: Wedding, skill: SkillId): Partial<Wedding> {
+  const keys = new Set<Slice>([...BASICS, ...SKILLS[skill].reads]);
+  return Object.fromEntries(Object.entries(wedding).filter(([key]) => keys.has(key as Slice))) as Partial<Wedding>;
+}

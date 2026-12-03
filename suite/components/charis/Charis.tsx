@@ -12,9 +12,14 @@ import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
 import { offerIn, offers, pinsFor, type Steer } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
-import { useCharis, type Turn } from "./useCharis";
+import { useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
+import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
+import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches } from "./Skills";
+import { brief } from "@/lib/assistant/brief";
+import { SKILLS, type SkillId } from "@/lib/assistant/skills";
+import { todayIso } from "@/lib/dates";
 import styles from "./charis.module.css";
 
 /**
@@ -35,15 +40,41 @@ export function Charis() {
   const [draft, setDraft] = useState("");
   // Who the person chose for a name in the draft: folded name to code (null: not a guest).
   const [picks, setPicks] = useState<Record<string, string | null>>({});
+  // The skill the person picked for their next question, if any.
+  const [skill, setSkill] = useState<SkillId | null>(null);
   const [tall, setTall] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const speech = useSpeech();
+  // Asked aloud: answered aloud.
+  const spoken = useRef(false);
 
-  const send = (text: string, chosen: Record<string, string | null> = {}) => {
+  const send = (text: string, options: AskOptions = {}) => {
     setDraft("");
     setPicks({});
-    void ask(text, doc, raw, pageName(pathname), chosen);
+    setSkill(null);
+    speech.hush();
+    void ask(text, doc, raw, pageName(pathname), options);
   };
-  const voice = useVoice(send);
+  const voice = useVoice((text) => {
+    spoken.current = true;
+    send(text, { skill: skill ?? undefined });
+  });
+  const pickSkill = (id: SkillId) => {
+    setSkill(id);
+    setDraft("");
+    input.current?.focus();
+  };
+
+  // When an answer she was asked aloud is whole, she says it.
+  const last = turns.at(-1);
+  useEffect(() => {
+    if (status !== "idle" || !spoken.current || last?.role !== "assistant") return;
+    spoken.current = false;
+    speech.say(last.error ?? answerText(last));
+  }, [status, last, speech]);
+  useEffect(() => {
+    if (!open || voice.listening) speech.hush();
+  }, [open, voice.listening, speech]);
   const sendRef = useRef(send);
   sendRef.current = send;
 
@@ -177,7 +208,14 @@ export function Charis() {
                 onClose={hide}
               />
 
-              <Conversation turns={turns} status={status} pathname={pathname} onAsk={send} onGo={() => (docked ? undefined : hide())} />
+              <Conversation
+                turns={turns}
+                status={status}
+                pathname={pathname}
+                onAsk={(text, id) => send(text, { skill: id })}
+                onPick={pickSkill}
+                onGo={() => (docked ? undefined : hide())}
+              />
 
               <Composer
                 ref={input}
@@ -185,10 +223,12 @@ export function Charis() {
                 setDraft={setDraft}
                 picks={picks}
                 setPicks={setPicks}
+                skill={skill}
+                setSkill={setSkill}
                 mark={mark}
                 busy={busy}
                 voice={voice}
-                onSend={() => send(draft, picks)}
+                onSend={() => send(draft, { picks, skill: skill ?? undefined })}
                 onStop={stop}
               />
             </motion.div>
@@ -328,16 +368,20 @@ function Conversation({
   status,
   pathname,
   onAsk,
+  onPick,
   onGo,
 }: {
   turns: Turn[];
   status: string;
   pathname: string;
-  onAsk: (text: string) => void;
+  onAsk: (text: string, skill?: SkillId) => void;
+  onPick: (skill: SkillId) => void;
   onGo: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const noticed = useNoticed();
+  const doc = useKnotworkStore((s) => s.doc);
+  const today = useMemo(() => brief(doc, todayIso()), [doc]);
   const last = turns.at(-1);
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
@@ -351,8 +395,34 @@ function Conversation({
           animate={{ opacity: 1, y: 0, transition: { delay: 0.15, duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
           className="font-display text-[1.7rem] leading-tight text-charcoal"
         >
-          {greeting()} <span className="text-slate/70">How can I help?</span>
+          {greeting()} <span className="text-slate/70">{today.headline || "How can I help?"}</span>
         </motion.p>
+        {today.moments.length > 0 ? (
+          <ul className="mt-4 space-y-1.5">
+            {today.moments.map((moment, i) => (
+              <motion.li
+                key={moment.text}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0, transition: { delay: 0.2 + i * 0.08, duration: 0.4, ease: [0.22, 1, 0.36, 1] } }}
+              >
+                <button
+                  type="button"
+                  onClick={() => onAsk(moment.ask, moment.skill)}
+                  className="group flex w-full items-center gap-3 rounded-2xl border border-charcoal/5 bg-white/50 px-3.5 py-2.5 text-left text-sm text-charcoal transition hover:border-gold/50 hover:bg-white"
+                >
+                  <span
+                    aria-hidden
+                    className={`grid size-6 shrink-0 place-items-center rounded-full ${moment.tone === "celebrate" ? "bg-gradient-to-br from-[#f6e7b0] to-gold" : "bg-stone"}`}
+                  >
+                    <span className={`size-1.5 rounded-full ${moment.tone === "celebrate" ? "bg-white" : "bg-gold"}`} />
+                  </span>
+                  <span className="min-w-0 flex-1">{moment.text}</span>
+                  <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Ask →</span>
+                </button>
+              </motion.li>
+            ))}
+          </ul>
+        ) : null}
         <div className="mt-4 flex flex-wrap gap-2">
           {suggestionsFor(pathname).map((text, i) => (
             <motion.button
@@ -367,6 +437,10 @@ function Conversation({
               {text}
             </motion.button>
           ))}
+        </div>
+        <div className="mt-5">
+          <div className="mb-2 text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">Or pick a skill · type / any time</div>
+          <SkillChips onPick={onPick} />
         </div>
         {noticed.length > 0 ? (
           <div className="mt-6">
@@ -391,6 +465,7 @@ function Conversation({
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="ml-auto w-fit max-w-[85%] rounded-[1.25rem] rounded-br-md bg-charcoal px-4 py-2 text-[0.95rem] text-parchment"
           >
+            {turn.skill ? <span className="mr-1.5 text-xs text-gold">{SKILLS[turn.skill].label} ·</span> : null}
             {turn.text}
           </motion.div>
         ) : (
@@ -415,10 +490,15 @@ function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: 
   // `[[action:…]]` is Charis offering to do something: a card, never words.
   const offer = offerIn(turn.text);
   const text = answerText(turn, live);
-  const steer = useMemo<Steer>(
-    () => ({ pins: pinsFor(doc, turn.ids ?? {}, offerIn(turn.text)?.pins ?? []), draft: text }),
-    [doc, turn.ids, turn.text, text],
-  );
+  const steer = useMemo<Steer>(() => {
+    const pins = offerIn(turn.text)?.pins ?? [];
+    return {
+      pins: pinsFor(doc, turn.ids ?? {}, pins),
+      draft: text,
+      // A plan's tasks, with anyone in them by name again.
+      tasks: pins.map(([label, due]): [string, string] => [reveal(label, turn.names ?? {}), due]),
+    };
+  }, [doc, turn.ids, turn.names, turn.text, text]);
 
   if (turn.error) {
     return (
@@ -435,9 +515,11 @@ function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: 
 
   if (!turn.text) {
     return (
-      <div className="flex items-center gap-3 text-sm text-slate/80" aria-busy>
+      <div className="flex items-start gap-3 text-sm text-slate/80" aria-busy>
         <CharisMark state="thinking" size={30} />
-        <span className="animate-pulse">Thinking about your wedding…</span>
+        <div className="pt-1">
+          {turn.steps?.length ? <Steps steps={turn.steps} /> : <span className="animate-pulse">Thinking about your wedding…</span>}
+        </div>
       </div>
     );
   }
@@ -465,6 +547,7 @@ function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: 
           </summary>
           <p className="mt-2">
             This, and nothing else, left your device for this answer. People are codes; names are swapped back here.
+            {turn.skill ? ` ${SKILLS[turn.skill].label} answered${turn.steps?.length ? `: ${turn.steps.join(", ").toLowerCase()}` : ""}.` : ""}
           </p>
           <pre className="mt-2 max-h-64 overflow-auto rounded-xl bg-charcoal p-3 font-mono text-[0.68rem] leading-relaxed text-parchment/90 [scrollbar-width:thin]">
             {JSON.stringify(turn.sent, null, 2)}
@@ -481,6 +564,8 @@ function Composer({
   setDraft,
   picks,
   setPicks,
+  skill,
+  setSkill,
   mark,
   busy,
   voice,
@@ -492,20 +577,29 @@ function Composer({
   setDraft: (text: string) => void;
   picks: Record<string, string | null>;
   setPicks: (picks: Record<string, string | null>) => void;
+  skill: SkillId | null;
+  setSkill: (skill: SkillId | null) => void;
   mark: MarkState;
   busy: boolean;
   voice: Voice;
   onSend: () => void;
   onStop: () => void;
 }) {
-  const ready = draft.trim().length > 0;
+  const slash = slashMatches(draft);
+  const ready = draft.trim().length > 0 && slash.length === 0;
+  const pick = (id: SkillId) => {
+    setSkill(id);
+    setDraft("");
+  };
   return (
     <div className="shrink-0 p-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
-      {voice.listening ? null : <WhoSheReads draft={draft} picks={picks} setPicks={setPicks} />}
+      {voice.listening ? null : <SlashMenu matches={slash} onPick={pick} />}
+      {voice.listening || slash.length > 0 ? null : <WhoSheReads draft={draft} picks={picks} setPicks={setPicks} />}
       <div className="flex items-end gap-2 rounded-[1.4rem] border border-charcoal/10 bg-white/80 p-1.5 pl-3 shadow-[inset_0_1px_2px_rgb(28_25_23/0.04)] transition focus-within:border-gold/60 focus-within:shadow-[0_0_0_4px_rgb(212_175_55/0.12)]">
         <div className="mb-1.5 shrink-0">
           <CharisMark state={mark} level={voice.level} size={24} />
         </div>
+        {skill ? <SkillPill skill={skill} onClear={() => setSkill(null)} /> : null}
         {voice.listening ? (
           <p className="min-h-[2.25rem] flex-1 self-center py-1.5 text-[0.95rem] text-charcoal" aria-live="polite">
             {voice.transcript || <span className="text-slate/60">Listening… let go to send</span>}
@@ -515,7 +609,7 @@ function Composer({
             ref={ref}
             rows={1}
             value={draft}
-            placeholder="Ask about your wedding…"
+            placeholder={skill ? SKILLS[skill].placeholder : "Ask about your wedding… or / for a skill"}
             aria-label="Ask Charis"
             onChange={(event) => {
               setDraft(event.target.value);
@@ -523,7 +617,12 @@ function Composer({
               event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`;
             }}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
+              if ((event.key === "Enter" || event.key === "Tab") && slash.length > 0) {
+                event.preventDefault();
+                pick(slash[0]!);
+              } else if (event.key === "Backspace" && draft === "" && skill) {
+                setSkill(null);
+              } else if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
                 if (ready && !busy) onSend();
               }

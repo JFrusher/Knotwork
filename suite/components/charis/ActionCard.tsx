@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Sparkles, Undo2 } from "lucide-react";
+import { ArrowRight, ListChecks, Sparkles, Undo2 } from "lucide-react";
 import { planAction, type ActionId, type ActionPlan, type Steer } from "@/lib/assistant/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
@@ -128,7 +128,8 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                     className="flex items-center gap-2.5 rounded-xl bg-stone/60 px-2.5 py-1.5"
                   >
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white font-display text-[0.7rem] text-charcoal shadow-[0_0_0_1px_rgb(28_25_23/0.08)]">
-                      {initials(step.name)}
+                      {/* A job or a task is a thing to do, not a person. */}
+                      {plan.id === "add-tasks" || plan.id === "crew-jobs" ? <ListChecks size={13} className="text-gold" aria-hidden /> : initials(step.name)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-charcoal">{step.name}</span>

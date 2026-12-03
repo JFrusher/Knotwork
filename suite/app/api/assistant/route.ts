@@ -6,27 +6,29 @@ import { check } from "@/lib/server/check";
 import { allow, ASSISTANT_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { contactDetails } from "@/lib/assistant/guard";
-import { systemPrompt } from "@/lib/assistant/prompt";
-import { ProviderError, stream } from "@/lib/assistant/provider";
+import { answer, weddingSchema } from "@/lib/assistant/harness";
+import { SKILL_IDS } from "@/lib/assistant/skills";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const askSchema = z.object({
   /** `assistantContext().wedding`, already pseudonymised in the browser. */
-  wedding: z.record(z.string(), z.unknown()),
+  wedding: weddingSchema,
   /** The page the person is looking at, so "this table" has a meaning. */
   page: z.string().max(100),
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) }))
     .min(1)
     .max(40),
+  /** The skill the couple chose in the composer; otherwise the harness picks one. */
+  skill: z.enum(SKILL_IDS).optional(),
 });
 
 /**
- * One turn of the assistant. Relays to the model and keeps nothing: the
- * wedding arrives with the question and is gone with the answer, which is
- * streamed back as plain text.
+ * One turn of the assistant. Runs the harness and keeps nothing: the wedding
+ * arrives with the question and is gone with the answer, which is streamed back
+ * as it happens, one JSON event a line.
  */
 export async function POST(request: Request) {
   try {
@@ -59,17 +61,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const reply = await stream(env().GROQ_API_KEY!, [
-      { role: "system", content: systemPrompt(wedding, input.value.page) },
-      ...input.value.messages,
-    ]);
-    return new Response(reply.pipeThrough(new TextEncoderStream()), {
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    const events = answer(
+      { apiKey: env().GROQ_API_KEY!, wedding: input.value.wedding, page: input.value.page, messages: input.value.messages, skill: input.value.skill },
+      (error) => requestLog(request).error({ err: error }, "[assistant] harness"),
+    );
+    return new Response(events.pipeThrough(new TextEncoderStream()), {
+      headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
     });
   } catch (error) {
-    if (error instanceof ProviderError && error.resting) {
-      return NextResponse.json({ error: "The assistant is resting. Try again in a few minutes." }, { status: 503 });
-    }
     requestLog(request).error({ err: error }, "[assistant] POST /api/assistant");
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }

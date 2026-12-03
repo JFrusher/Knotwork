@@ -1,9 +1,11 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { daysUntil, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
-import { guestName, readCrew, readGuests, readSeating } from "@/lib/model/slices";
-import { offers, type ActionId } from "./actions";
-import { fold, matcher, redact, type Matcher, type Named } from "./mentions";
+import { dayPlaces, guestName, isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { checklist } from "@/lib/checklist/checklist";
+import { money } from "@/lib/money/money";
+import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
+import { matcher, redact, type Matcher, type Named } from "./mentions";
 
 /**
  * What the assistant is told about the wedding, and the key to read its answers.
@@ -18,8 +20,8 @@ import { fold, matcher, redact, type Matcher, type Named } from "./mentions";
  *   maps them back, and never leaves the device.
  *
  * shortcut: free text the couple wrote themselves (table labels, group names,
- * the `readiness()` messages built from job and block labels) is sent with known
- * names swapped for codes. A name that is on no list, typed into a label, still
+ * checklist tasks, the day's blocks, jobs and places, and the `readiness()`
+ * messages built from them) is sent with known names swapped for codes. A name that is on no list, typed into a label, still
  * gets through. The server's `contactDetails` check catches emails, phones,
  * links and postcodes; it cannot catch a bare name. Upgrade if a label field is
  * ever found carrying them in practice.
@@ -29,20 +31,37 @@ export interface AssistantContext {
   wedding: {
     date: string;
     daysUntil: number | null;
+    /** Today and the time where the couple are: on the day, what is happening now. */
+    now: { date: string; time: string };
     venue: string;
     /** The two getting married, as codes. */
     couple: string[];
-    guests: Array<{
-      code: string;
-      rsvp: string;
-      dietary: string;
-      side: string;
-      table: string | null;
-      group: string | null;
-      plusOneOf: string | null;
-    }>;
+    /** The guest list in figures: enough for most questions without the list itself. */
+    counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number> };
+    /** One row per guest, in `GUEST_COLUMNS` order: a table, not repeated keys, as it is the biggest thing sent. */
+    guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null]> };
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
     constraints: Array<{ kind: string; guests: string[] }>;
+    /** Guests coming who know nobody at their table. */
+    alone: string[];
+    /** Agreed costs and payments, in the couple's own currency. Suppliers as codes (S2). */
+    money: {
+      budget: number | null;
+      committed: number;
+      paid: number;
+      left: number | null;
+      toPay: Array<{ supplier: string; what: string; amount: number; due: string | null }>;
+    };
+    /** Their tasks before the day: open ones by when, and how many are done. */
+    checklist: {
+      overdue: Array<{ task: string; due: string }>;
+      comingUp: Array<{ task: string; due: string }>;
+      later: Array<{ task: string; due: string }>;
+      undated: string[];
+      done: number;
+    };
+    /** The day itself, in order: when, what, where, and who is on each job then. */
+    day: Array<{ time: string; what: string; where: string; jobs: Array<{ job: string; who: string[] }> }>;
     todo: Array<{ severity: string; message: string }>;
     /** What Charis can offer to do right now. Counts only, no names. */
     actions: Array<{ id: ActionId; does: string }>;
@@ -55,7 +74,7 @@ export interface AssistantContext {
   people: Matcher;
 }
 
-export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso()): AssistantContext {
+export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso(), time: string = clock()): AssistantContext {
   const guests = Object.values(readGuests(doc));
   const seating = readSeating(doc);
   const crew = readCrew(doc);
@@ -70,19 +89,22 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
     named.push({ code, full: guestName(guest), first: guest.firstName, last: guest.lastName, knownAs: guest.knownAs });
   });
   // A crew member who is also a guest already has a guest code.
+  const personCode = new Map(crew.people.filter((p) => p.guestId && codeOf.has(p.guestId)).map((p) => [p.id, codeOf.get(p.guestId!)!]));
   crew.people
     .filter((person) => !person.guestId || !codeOf.has(person.guestId))
     .forEach((person, i) => {
       const code = `P${i + 1}`;
       codeOf.set(person.id, code);
+      personCode.set(person.id, code);
       names[code] = person.name;
       const [first, ...rest] = person.name.trim().split(/\s+/);
       named.push({ code, full: person.name, first, last: rest.join(" ") });
     });
   // The couple: their guest code when the guest list has them once, else a code of their own.
+  const partners = coupleGuests(doc);
   const couple = doc.event.partners.filter((name) => name.trim()).map((name, i) => {
-    const them = named.filter((n) => n.code.startsWith("G") && [n.first, n.full, n.knownAs].some((w) => w && fold(w) === fold(name)));
-    if (them.length === 1) return them[0]!.code;
+    const guest = partners[i];
+    if (guest) return codeOf.get(guest.id)!;
     const code = `C${i + 1}`;
     names[code] = name;
     named.push({ code, full: name, first: name.trim().split(/\s+/)[0] });
@@ -93,6 +115,15 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   const clean = (text: string) => redact(text, people);
   const tableLabel = (id: string | null) => (id && seating.tables[id] ? clean(seating.tables[id].label) : null);
   const groupName = (id: string | null) => (id && seating.groups[id] ? clean(seating.groups[id].name) : null);
+  const accounts = money(crew);
+  // Suppliers are businesses, but a business can be named for a person: a code each, like everyone else.
+  const supplierCode = new Map(accounts.suppliers.map(({ team }, i) => [team.id, `S${i + 1}`]));
+  for (const { team } of accounts.suppliers) names[supplierCode.get(team.id)!] = team.name;
+  const coming = guests.filter(isComing);
+  const dietary: Record<string, number> = {};
+  for (const guest of coming) if (guest.dietary) dietary[guest.dietary] = (dietary[guest.dietary] ?? 0) + 1;
+  const tasks = checklist(crew, today);
+  const dated = (list: typeof tasks.overdue) => list.slice(0, LISTED).map((task) => ({ task: clean(task.label), due: task.dueOn }));
 
   return {
     names,
@@ -103,16 +134,27 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
       daysUntil: doc.event.date ? daysUntil(doc.event.date, today) : null,
       venue: clean(doc.event.venueName),
       couple,
-      guests: guests.map((guest) => ({
-        code: codeOf.get(guest.id)!,
-        rsvp: guest.rsvpStatus,
-        // The category only. What the guest actually wrote (`dietaryRaw`) can be medical.
-        dietary: guest.dietary,
-        side: guest.side,
-        table: tableLabel(guest.assignedTableId),
-        group: groupName(guest.groupId),
-        plusOneOf: guest.plusOneOf ? (codeOf.get(guest.plusOneOf) ?? null) : null,
-      })),
+      counts: {
+        guests: guests.length,
+        yes: guests.filter((guest) => guest.rsvpStatus === "confirmed").length,
+        no: guests.length - coming.length,
+        waiting: guests.filter((guest) => guest.rsvpStatus === "pending").length,
+        seated: coming.filter((guest) => guest.assignedTableId !== null).length,
+        dietary,
+      },
+      guests: {
+        columns: GUEST_COLUMNS,
+        rows: guests.map((guest) => [
+          codeOf.get(guest.id)!,
+          guest.rsvpStatus,
+          // The category only. What the guest actually wrote (`dietaryRaw`) can be medical.
+          guest.dietary,
+          guest.side,
+          tableLabel(guest.assignedTableId),
+          groupName(guest.groupId),
+          guest.plusOneOf ? (codeOf.get(guest.plusOneOf) ?? null) : null,
+        ]),
+      },
       tables: Object.values(seating.tables).map((table) => ({
         label: clean(table.label),
         capacity: table.capacity,
@@ -124,10 +166,51 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         guests: constraint.guestIds.map((id) => codeOf.get(id) ?? "unknown"),
         // No note: it is the couple's own words about two people, and can say why.
       })),
+      alone: aloneAtTables(doc).map((guest) => codeOf.get(guest.id)!),
+      money: {
+        budget: accounts.budget,
+        committed: accounts.committed,
+        paid: accounts.paid,
+        left: accounts.left,
+        toPay: accounts.toPay
+          .slice(0, LISTED)
+          .map((payment) => ({ supplier: supplierCode.get(payment.teamId)!, what: payment.kind, amount: payment.amount, due: payment.dueOn || null })),
+      },
+      checklist: {
+        overdue: dated(tasks.overdue),
+        comingUp: dated(tasks.comingUp),
+        later: dated(tasks.later),
+        undated: tasks.undated.slice(0, LISTED).map((task) => clean(task.label)),
+        done: tasks.done.length,
+      },
+      day: [...dayPlaces(doc)]
+        .sort(([, a], [, b]) => a.startMin - b.startMin)
+        .map(([id, place]) => ({
+          time: `${hhmm(place.startMin)}–${hhmm(place.endMin)}`,
+          what: clean(place.label),
+          where: clean(place.location),
+          jobs: crew.jobs
+            .filter((job) => job.blockId === id)
+            .map((job) => ({ job: clean(job.label), who: job.personIds.map((pid) => personCode.get(pid) ?? "unknown") })),
+        })),
+      now: { date: today, time },
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
       actions: offers(doc),
     },
   };
+}
+
+export const GUEST_COLUMNS = ["code", "rsvp", "dietary", "side", "table", "group", "plusOneOf"] as const;
+
+/** How many of a list are sent: enough to plan with, not the whole history. */
+const LISTED = 15;
+
+const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** The time on this device, as 14:05. */
+function clock(): string {
+  const now = new Date();
+  return hhmm(now.getHours() * 60 + now.getMinutes());
 }
 
 /**
@@ -137,7 +220,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
  * is left until the next word shows where it ends.
  */
 export function reveal(text: string, names: Record<string, string>, streaming = false): string {
-  const code = streaming ? /\b[GPC]\d+\b(?=\D)/g : /\b[GPC]\d+\b/g;
+  const code = streaming ? /\b[GPCS]\d+\b(?=\D)/g : /\b[GPCS]\d+\b/g;
   return text.replace(code, (found) => names[found] || found);
 }
 
