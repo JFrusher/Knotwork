@@ -73,6 +73,7 @@ function GuestCardBase({
       onContextMenu={onContextMenu}
       style={dotColour ? { borderLeftColor: dotColour, borderLeftWidth: 4 } : undefined}
       data-guest-id={guest.id}
+      data-charis={`guest:${guest.id}`}
     >
       <button
         ref={setActivatorNodeRef}

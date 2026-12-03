@@ -4,13 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
+import { ArrowUp, Crosshair, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { reveal } from "@/lib/assistant/context";
+import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
 import { RippleCard } from "./RippleCard";
+import { Shows } from "./Show";
+import { showsIn } from "@/lib/assistant/show";
 import { NowNext } from "./NowNext";
 import { Rehearse } from "./Rehearse";
 import { offerIn, offers, ON_REQUEST, pinsFor, type Steer } from "@/lib/assistant/actions";
@@ -23,7 +25,11 @@ import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches } from "./Skills"
 import { brief } from "@/lib/assistant/brief";
 import { SKILLS, type SkillId } from "@/lib/assistant/skills";
 import { todayIso } from "@/lib/dates";
-import { cannotKeep, readNotes, toRemember, withNote, withoutNote } from "@/lib/assistant/notes";
+import { broken, cannotKeep, readNotes, ruleIn, toRemember, withNote, withoutNote, withoutRule, withRule, type Note } from "@/lib/assistant/notes";
+import { readSeating } from "@/lib/model/slices";
+import { newId } from "@/lib/model/ids";
+import { aboutOf, pointedAt, QUESTIONS, type About, type Pointed } from "@/lib/assistant/point";
+import type { SliceName } from "@jfrusher/knotwork";
 import styles from "./charis.module.css";
 
 /**
@@ -64,15 +70,34 @@ export function Charis() {
     else void ask(text, doc, raw, pageName(pathname), options);
   };
   // "Remember that…" is kept here, in the wedding, with no call to her: she has it from the next question on.
+  // Two guests to keep apart or together is a seating rule too, checked on every move.
   const remember = (said: string, note: string) => {
     const why = cannotKeep(note, readNotes(doc));
-    if (!why) useKnotworkStore.getState().setSlices([["charis", withNote(raw["charis"], note)]], { label: "Charis: something to remember" });
-    useCharis.getState().aside(said, why ?? "I'll remember that. You'll find it under What I remember when you start a new conversation.");
+    if (why) return useCharis.getState().aside(said, why);
+    const { people, ids } = assistantContext(doc, raw);
+    const rule = ruleIn(note, people, ids, readSeating(doc).constraints);
+    const id = newId("cst");
+    const slices: Array<[SliceName, unknown]> = [["charis", withNote(raw["charis"], note, rule ? id : undefined)]];
+    if (rule) slices.push(["seating", withRule(raw["seating"], rule, id, note)]);
+    useKnotworkStore.getState().setSlices(slices, { label: "Charis: something to remember" });
+    useCharis
+      .getState()
+      .aside(
+        said,
+        rule
+          ? `I'll remember that, and hold you to it: it's a seating rule now, and I'll speak up if a move ${rule.kind === "apart" ? "puts them at one table" : "splits them up"}.`
+          : "I'll remember that. You'll find it under What I remember when you start a new conversation.",
+      );
   };
   const voice = useVoice((text) => {
     spoken.current = true;
     send(text, { skill: skill ?? undefined });
   });
+  // The page under a floating panel is what they point at, so the panel steps aside.
+  const startPointing = () => {
+    if (!docked) hide();
+    useCharis.getState().point(true);
+  };
   const pickSkill = (id: SkillId) => {
     setSkill(id);
     setDraft("");
@@ -173,6 +198,10 @@ export function Charis() {
         {!open ? <Orb key="orb" onOpen={show} voice={voice} /> : null}
       </AnimatePresence>
 
+      <RuleWatch />
+
+      <PointLayer onAsk={(text, about) => send(text, { about })} />
+
       <AnimatePresence>
         {open ? (
           <motion.section
@@ -215,6 +244,7 @@ export function Charis() {
                 docked={docked}
                 tall={tall}
                 started={turns.length > 0}
+                onPoint={startPointing}
                 onDock={() => setDocked(!docked)}
                 onTall={() => setTall(!tall)}
                 onClear={() => {
@@ -340,6 +370,7 @@ function Bar(props: {
   docked: boolean;
   tall: boolean;
   started: boolean;
+  onPoint: () => void;
   onDock: () => void;
   onTall: () => void;
   onClear: () => void;
@@ -364,6 +395,9 @@ function Bar(props: {
           </motion.div>
         </AnimatePresence>
       </div>
+      <button type="button" className={icon} onClick={props.onPoint} aria-label="Point at something to ask about it" title="Point at something to ask about it">
+        <Crosshair size={15} />
+      </button>
       {props.started ? (
         <button type="button" className={icon} onClick={props.onClear} aria-label="New conversation" title="New conversation">
           <RotateCcw size={15} />
@@ -507,6 +541,11 @@ function Conversation({
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="ml-auto w-fit max-w-[85%] rounded-[1.25rem] rounded-br-md bg-charcoal px-4 py-2 text-[0.95rem] text-parchment"
           >
+            {turn.about ? (
+              <span className="mb-0.5 flex items-center gap-1 text-xs text-gold">
+                <Crosshair size={11} aria-hidden /> {turn.about}
+              </span>
+            ) : null}
             {turn.skill ? <span className="mr-1.5 text-xs text-gold">{SKILLS[turn.skill].label} ·</span> : null}
             {turn.text}
           </motion.div>
@@ -522,13 +561,213 @@ function Conversation({
   );
 }
 
-/** What the couple asked her to remember, each to forget with a tap. */
+/**
+ * Her rules, kept: when an edit seats two guests she was asked to keep apart
+ * at one table (or splits up two to keep together), she says so at once, with
+ * the edit to undo. Worked out here on every change; no call to her.
+ */
+function RuleWatch() {
+  const doc = useKnotworkStore((s) => s.doc);
+  const edits = useKnotworkStore((s) => s.past.length);
+  const now = useMemo(() => broken(doc), [doc]);
+  const before = useRef<{ ids: Set<string>; edits: number } | null>(null);
+  const [told, setTold] = useState<Array<{ note: Note; where: string }>>([]);
+  useEffect(() => {
+    const ids = new Set(now.map(({ note }) => note.id));
+    // Only an edit breaks a rule: a wedding opened as it was is not news.
+    const edited = before.current !== null && edits > before.current.edits;
+    const fresh = edited ? now.filter(({ note }) => !before.current!.ids.has(note.id)) : [];
+    setTold((shown) => [...shown.filter(({ note }) => ids.has(note.id)), ...fresh]);
+    before.current = { ids, edits };
+  }, [now, edits]);
+
+  return (
+    <AnimatePresence>
+      {told.length > 0 ? (
+        <motion.div
+          key="rule"
+          role="status"
+          initial={{ opacity: 0, y: -12, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={SPRING}
+          className="fixed top-[calc(var(--shell-header-h,3.5rem)+0.75rem)] left-1/2 z-[60] w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[1.35rem] border border-gold/50 bg-parchment/95 p-3.5 shadow-[0_16px_40px_-12px_rgb(212_175_55/0.6)] backdrop-blur-xl"
+        >
+          <div className="flex items-start gap-3">
+            <CharisMark state="idle" size={26} />
+            <div className="min-w-0 flex-1 text-sm text-charcoal">
+              <p>
+                You asked me to remember: <span className="font-display">“{told[0]!.note.text}”</span>
+              </p>
+              <p className="mt-0.5 text-slate">{told[0]!.where}</p>
+              <div className="mt-2.5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => useKnotworkStore.getState().undo()}
+                  className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs text-parchment transition hover:bg-slate"
+                >
+                  Undo that move
+                </button>
+                <button type="button" onClick={() => setTold([])} className="rounded-full px-3 py-1.5 text-xs text-slate transition hover:bg-stone hover:text-charcoal">
+                  Leave it
+                </button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * Point and ask: while pointing, a tap on a guest, table, task or job opens a
+ * bubble beside it with questions about it, and "this" is what was tapped. The
+ * page holds still meanwhile: a tap anywhere else, or Esc, stops pointing.
+ */
+function PointLayer({ onAsk }: { onAsk: (text: string, about: Pointed) => void }) {
+  const pointing = useCharis((s) => s.pointing);
+  const doc = useKnotworkStore((s) => s.doc);
+  const raw = useKnotworkStore((s) => s.raw);
+  const [picked, setPicked] = useState<{ pointed: Pointed; rect: DOMRect } | null>(null);
+  const [draft, setDraft] = useState("");
+  const own = useRef<HTMLDivElement>(null);
+  const about = useMemo(() => (picked ? aboutOf(doc, assistantContext(doc, raw), picked.pointed) : null), [picked, doc, raw]);
+
+  useEffect(() => {
+    if (!pointing) return;
+    const stop = () => useCharis.getState().point(false);
+    // Capturing, so a tap picks rather than drags a guest or opens a row.
+    const take = (event: Event) => {
+      const target = event.target as Element;
+      if (own.current?.contains(target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type !== "click") return;
+      const marked = target.closest("[data-charis]");
+      const pointed = pointedAt(marked?.getAttribute("data-charis"));
+      if (marked && pointed) setPicked({ pointed, rect: marked.getBoundingClientRect() });
+      else stop();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      stop();
+    };
+    document.documentElement.classList.add("charis-pointing");
+    for (const type of ["pointerdown", "mousedown", "click"]) window.addEventListener(type, take, true);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      document.documentElement.classList.remove("charis-pointing");
+      for (const type of ["pointerdown", "mousedown", "click"]) window.removeEventListener(type, take, true);
+      window.removeEventListener("keydown", key, true);
+      setPicked(null);
+      setDraft("");
+    };
+  }, [pointing]);
+
+  const ask = (text: string) => {
+    if (!picked || !text.trim()) return;
+    onAsk(text, picked.pointed);
+    useCharis.getState().point(false);
+  };
+
+  return (
+    <div ref={own}>
+      <AnimatePresence>
+        {pointing && !about ? (
+          <motion.div
+            key="hint"
+            role="status"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={SPRING}
+            className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-full border border-gold/50 bg-charcoal py-2 pr-2 pl-4 text-sm text-parchment shadow-lg"
+          >
+            <Crosshair size={15} className="text-gold" aria-hidden />
+            Point at a guest, table, task or job
+            <button
+              type="button"
+              onClick={() => useCharis.getState().point(false)}
+              className="rounded-full bg-parchment/10 px-3 py-1 text-xs transition hover:bg-parchment/20"
+            >
+              Cancel · Esc
+            </button>
+          </motion.div>
+        ) : null}
+        {pointing && picked && about ? (
+          <motion.div
+            key={`${picked.pointed.kind}:${picked.pointed.id}`}
+            role="dialog"
+            aria-label={`Ask Charis about ${about.shown}`}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={SPRING}
+            style={bubbleAt(picked.rect)}
+            className="fixed z-[60] w-80 rounded-[1.35rem] border border-gold/50 bg-parchment/95 p-3.5 shadow-[0_16px_40px_-12px_rgb(212_175_55/0.6)] backdrop-blur-xl"
+          >
+            <div className="flex items-center gap-2.5">
+              <CharisMark state="idle" size={22} />
+              <div className="min-w-0 flex-1 truncate font-display text-[1.05rem] text-charcoal">{about.shown}</div>
+              <span className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">{KIND_WORDS[about.kind]}</span>
+            </div>
+            <div className="mt-2.5 flex flex-col items-start gap-1.5">
+              {QUESTIONS[about.kind].map((question) => (
+                <button
+                  key={question}
+                  type="button"
+                  onClick={() => ask(question)}
+                  className="rounded-full border border-charcoal/10 bg-white/70 px-3 py-1 text-left text-sm text-charcoal transition hover:border-gold"
+                >
+                  {question}
+                </button>
+              ))}
+            </div>
+            <form
+              className="mt-2.5 flex items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                ask(draft);
+              }}
+            >
+              <input
+                autoFocus
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Or ask about this…"
+                aria-label={`Ask about ${about.shown}`}
+                className="min-w-0 flex-1 rounded-full border border-charcoal/10 bg-white/80 px-3 py-1.5 text-sm text-charcoal outline-none focus:border-gold"
+              />
+              <button type="submit" aria-label="Ask" className="grid size-8 place-items-center rounded-full bg-charcoal text-parchment">
+                <ArrowUp size={15} />
+              </button>
+            </form>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+const KIND_WORDS: Record<About["kind"], string> = { guest: "Guest", table: "Table", task: "Task", job: "On the day", block: "On the day" };
+
+/** Beside what was tapped: below it if there is room, else above; never off the screen. */
+function bubbleAt(rect: DOMRect): CSSProperties {
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - 328));
+  return rect.bottom + 280 < window.innerHeight ? { left, top: rect.bottom + 8 } : { left, bottom: Math.max(8, window.innerHeight - rect.top + 8) };
+}
+
+/** What the couple asked her to remember, each to forget with a tap; a rule goes with its note. */
 function Remembered() {
   const doc = useKnotworkStore((s) => s.doc);
   const notes = useMemo(() => readNotes(doc), [doc]);
-  const forget = (id: string) => {
+  const forget = (note: Note) => {
     const { raw, setSlices } = useKnotworkStore.getState();
-    setSlices([["charis", withoutNote(raw["charis"], id)]], { label: "Charis: forgot something" });
+    const slices: Array<[SliceName, unknown]> = [["charis", withoutNote(raw["charis"], note.id)]];
+    if (note.rule) slices.push(["seating", withoutRule(raw["seating"], note.rule)]);
+    setSlices(slices, { label: "Charis: forgot something" });
   };
   return (
     <div className="mt-5">
@@ -541,9 +780,14 @@ function Remembered() {
             <li key={note.id} className="flex items-center gap-2 rounded-xl border border-charcoal/5 bg-white/50 px-3 py-1.5 text-sm text-charcoal">
               <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-gold" />
               <span className="min-w-0 flex-1">{note.text}</span>
+              {note.rule ? (
+                <span title="A seating rule: I check it on every move" className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-[0.65rem] tracking-wide text-charcoal uppercase">
+                  Rule
+                </span>
+              ) : null}
               <button
                 type="button"
-                onClick={() => forget(note.id)}
+                onClick={() => forget(note)}
                 aria-label={`Forget “${note.text}”`}
                 className="shrink-0 rounded-full px-2 py-0.5 text-xs text-slate transition hover:bg-stone hover:text-charcoal"
               >
@@ -568,6 +812,7 @@ function AssistantTurn({ turn, live, onGo, onRehearse }: { turn: Turn; live: boo
   const offer = offerIn(turn.text);
   // `[[ripple:N]]` is the app's own: the what-if card, to turn up and down.
   const rippled = /\[\[ripple:(-?\d+)\]\]/.exec(turn.text);
+  const shown = showsIn(turn.text).length > 0;
   const text = answerText(turn, live);
   const steer = useMemo<Steer>(() => {
     const pins = offerIn(turn.text)?.pins ?? [];
@@ -613,12 +858,18 @@ function AssistantTurn({ turn, live, onGo, onRehearse }: { turn: Turn; live: boo
       <AnswerText text={text} />
       {live ? (
         <span aria-hidden className={styles.caret} />
-      ) : offer ? (
-        <ActionCard id={offer.id} steer={steer} />
-      ) : rippled ? (
-        <RippleCard start={Number(rippled[1])} />
       ) : (
-        <AnswerCards doc={doc} text={text} onGo={onGo} />
+        <>
+          {/* `[[show:…]]`: a part of the wedding drawn here, with names; it says more than the cards. */}
+          {shown ? <Shows text={turn.text} onGo={onGo} /> : null}
+          {offer ? (
+            <ActionCard id={offer.id} steer={steer} />
+          ) : rippled ? (
+            <RippleCard start={Number(rippled[1])} />
+          ) : shown ? null : (
+            <AnswerCards doc={doc} text={text} onGo={onGo} />
+          )}
+        </>
       )}
       {!live && turn.skill === "write" ? (
         <button

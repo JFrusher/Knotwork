@@ -54,6 +54,13 @@ describe("every way a person is written", () => {
     expect(said("Will will sit in the hall, Ms Hall too")).toBe("G6 will sit in the hall, Ms G5 too");
   });
 
+  it("does not take an everyday word at the start of a label for a short name", () => {
+    // The example wedding's "Call to dinner" went to Charis as four Callums going to dinner.
+    const callum = matcher([{ code: "G1", full: "Callum Whitlock", first: "Callum", last: "Whitlock" }]);
+    expect(redact("Call to dinner", callum)).toBe("Call to dinner");
+    expect(redact("Cally and Callum", callum)).toBe("G1 and G1");
+  });
+
   it("leaves ordinary words, tables and codes alone", () => {
     for (const text of ["Where are the tables?", "Table 12 is full", "Seat G12 at Table 4", "Saturday weather", "Thanks! Dinner is Tomorrow", "Who has Zero replies?"]) expect(said(text)).toBe(text);
   });

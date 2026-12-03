@@ -62,7 +62,15 @@ export async function POST(request: Request) {
     }
 
     const events = answer(
-      { apiKey: env().GROQ_API_KEY!, wedding: input.value.wedding, page: input.value.page, messages: input.value.messages, skill: input.value.skill },
+      {
+        apiKey: env().GROQ_API_KEY!,
+        wedding: input.value.wedding,
+        page: input.value.page,
+        messages: input.value.messages,
+        skill: input.value.skill,
+        // What each call cost, to read in the logs: tokens by skill, and any answer cut short.
+        meter: (call, usage) => requestLog(request).info({ call, ...usage }, "[assistant] usage"),
+      },
       (error) => requestLog(request).error({ err: error }, "[assistant] harness"),
     );
     return new Response(events.pipeThrough(new TextEncoderStream()), {

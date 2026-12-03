@@ -31,8 +31,12 @@ export interface Skill {
   guide: string[];
   /** What she is doing while it works, in order, for the person to watch. */
   steps: string[];
+  /** Which model answers: the small one is quicker, with its own token allowance, where the eval shows it is as right. */
+  model: "big" | "small";
   /** How hard the model thinks: more for plans and writing, less to chat quickly. */
   effort: "low" | "medium";
+  /** The most a streamed answer may cost, thinking included: a ceiling, set above what the eval measured. */
+  max: number;
   /** Answered as a draft the app checks, not streamed words. */
   draft?: "tasks" | "nudge";
   /** Facts the app works out for the question before she answers it. */
@@ -51,7 +55,9 @@ export const SKILLS: Record<SkillId, Skill> = {
     reads: ["tables", "constraints", "alone", "money", "checklist", "day"],
     guide: [],
     steps: ["Looking over your whole wedding"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
   guests: {
     label: "Guests",
@@ -61,7 +67,9 @@ export const SKILLS: Record<SkillId, Skill> = {
     reads: ["guests"],
     guide: ["`guests` is a table: `columns` names each place in a row."],
     steps: ["Reading your guest list"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
   seating: {
     label: "Seating",
@@ -74,7 +82,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "`alone` lists guests who know nobody at their table: no family, group or plus-one there. Mention them kindly when it fits; keep-company moves them to their people.",
     ],
     steps: ["Reading your seating plan"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
   plan: {
     label: "Plan",
@@ -90,7 +100,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       'Example: asked "plan the flowers" with the wedding on 2027-06-12 and today 2026-12-03 → {"say":"Here is a calm way to get the flowers sorted, with the big decisions early.","tasks":[{"task":"Choose a colour palette","due":"2027-01-10"},{"task":"Shortlist three florists","due":"2027-01-31"},{"task":"Book the florist","due":"2027-02-28"},{"task":"Confirm final flower numbers","due":"2027-05-29"}]}',
     ],
     steps: ["Reading your checklist", "Drafting your plan", "Checking every date"],
+    model: "big",
     effort: "medium",
+    max: 4096,
     draft: "tasks",
   },
   together: {
@@ -104,7 +116,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "Then offer it: [[action:planning-date]]. The app shows the agenda and puts a weekly date in their calendars.",
     ],
     steps: ["Setting up your planning date"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
   whatif: {
     label: "What if",
@@ -118,7 +132,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "If there is no ripple, ask how many more or fewer guests they have in mind.",
     ],
     steps: ["Reading your numbers", "Working out what changes", "Following the ripple"],
+    model: "big",
     effort: "low",
+    max: 4096,
     facts: "ripple",
   },
   chase: {
@@ -133,7 +149,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "Ask them to reply, with a date if the person gave one. Light, never guilt.",
     ],
     steps: ["Counting who's yet to reply", "Writing your nudge", "Checking it's ready to send"],
+    model: "big",
     effort: "medium",
+    max: 4096,
     draft: "nudge",
   },
   send: {
@@ -148,7 +166,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "If none of the offers fits, say what you can send instead.",
     ],
     steps: ["Writing it ready to send"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
   money: {
     label: "Money",
@@ -161,7 +181,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "`toPay` is soonest first. Say plainly what is due next and what is left in the budget.",
     ],
     steps: ["Reading your money"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
   day: {
     label: "The day",
@@ -174,7 +196,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "Keep it short enough to read at a glance while busy.",
     ],
     steps: ["Reading the run of the day"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
   write: {
     label: "Write",
@@ -188,7 +212,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "Refer to people by code as always; the app shows the names.",
     ],
     steps: ["Finding the right words"],
+    model: "big",
     effort: "medium",
+    max: 4096,
   },
   breathe: {
     label: "Breathe",
@@ -203,7 +229,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "If they mention harm, crisis or not being safe, gently say this matters more than the wedding and suggest someone they trust or a professional.",
     ],
     steps: ["Taking a breath with you"],
+    model: "big",
     effort: "low",
+    max: 4096,
   },
 };
 

@@ -47,6 +47,11 @@ function offering(): string[] {
     "- At most one, the most useful. Never invent an id, never describe the plan's details, never say it is done.",
     "- Some reach outside the app: emails, texts, WhatsApp messages and calendar entries the app writes for the couple to send from their own phone. They send them, never you: never say anything was sent.",
     "- If they want someone seated at a particular table, offer seat-unseated with their choice: [[action:seat-unseated|G12>Table 4]], one |code>table per guest, the table's label exactly as in the data.",
+    "",
+    "## Showing, not only telling",
+    "- When a picture of their own wedding answers better than a list, add a line with one of these, and the app draws it with real names:",
+    "  [[show:table:LABEL]] who sits at one table, its label exactly as in the data; [[show:tables]] every table and how full; [[show:money]] the budget, what is paid and what is due next; [[show:day]] the run of the day, with what is on now.",
+    "- At most two. Still answer in words first, briefly: the picture adds the detail.",
   ];
 }
 

@@ -4,6 +4,7 @@ import { assistantContext } from "@/lib/assistant/context";
 import { redact } from "@/lib/assistant/mentions";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
+import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -34,6 +35,8 @@ export interface Turn {
   steps?: string[];
   /** Said and answered on this device, such as something to remember: never sent as history. */
   aside?: boolean;
+  /** What the person pointed at, as they see it: "this" in their question. */
+  about?: string;
 }
 
 export interface AskOptions {
@@ -41,6 +44,8 @@ export interface AskOptions {
   picks?: Record<string, string | null>;
   /** The skill the person picked, if they did. */
   skill?: SkillId;
+  /** What they pointed at: "this" in the question. */
+  about?: Pointed;
 }
 
 export type Status = "idle" | "thinking" | "streaming";
@@ -55,6 +60,9 @@ interface CharisState {
   /** For each card on show, table id to the names it would seat there: lit on the floor plan. */
   preview: Record<string, Record<string, string[]> | undefined>;
   setPreview: (card: string, lit: Record<string, string[]> | null) => void;
+  /** Pointing at something in the page to ask about it. */
+  pointing: boolean;
+  point: (on: boolean) => void;
   /** Guests Charis has just seated, to the order they land in on the floor plan. */
   landed: Record<string, number>;
   setLanded: (landed: Record<string, number>) => void;
@@ -78,6 +86,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
   turns: [],
   preview: {},
   landed: {},
+  pointing: false,
+  point: (pointing) => set({ pointing }),
   setLanded: (landed) => set({ landed }),
   setPreview: (card, lit) => set({ preview: { ...get().preview, [card]: lit ?? undefined } }),
   show: () => set({ open: true }),
@@ -96,7 +106,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
     set({ status: "idle" });
   },
 
-  ask: async (text, doc, raw, page, { picks = {}, skill } = {}) => {
+  ask: async (text, doc, raw, page, { picks = {}, skill, about } = {}) => {
     const question = text.trim();
     if (!question || get().status === "thinking" || get().status === "streaming") return;
 
@@ -107,16 +117,21 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const earlier = get().turns.filter((turn) => !turn.error && !turn.aside);
     const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(context.names));
     const kept = earlier.slice(recoded + 1);
-    const coded = redact(question, context.people, picks, recentCodes(kept));
-    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill }];
+    const pointed = about ? aboutOf(doc, context, about) : null;
+    const plain = redact(question, context.people, picks, recentCodes(kept));
+    const coded = pointed ? aboutQuestion(pointed, plain) : plain;
+    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown }];
     const sent = {
       wedding: context.wedding,
       page,
       skill,
-      messages: history.slice(-20).map((turn) => ({
-        role: turn.role,
-        content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : turn.text,
-      })),
+      messages: lastFew(
+        history.map((turn) => ({
+          role: turn.role,
+          // Her cards are the app's; to her, only her words.
+          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : turn.text.replace(/\s*\[\[[^\]]*\]\]/g, "").trim(),
+        })),
+      ),
     };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
     set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
@@ -189,6 +204,24 @@ export const useCharis = create<CharisState>()((set, get) => ({
     }
   },
 }));
+
+/**
+ * How much of the conversation goes with each question: the newest messages
+ * that fit, the question itself always. Enough to follow the thread; past it,
+ * a long chat would spend a minute's tokens on every question.
+ */
+export const HISTORY_CHARS = 6000;
+
+export function lastFew<T extends { content: string }>(messages: T[]): T[] {
+  const kept: T[] = [];
+  let total = 0;
+  for (const message of messages.filter((m) => m.content).reverse()) {
+    if (kept.length > 0 && total + message.content.length > HISTORY_CHARS) break;
+    kept.unshift(message);
+    total += message.content.length;
+  }
+  return kept;
+}
 
 /** The people Charis named in her last answer: who "her" or a shared first name most likely means. */
 export function recentCodes(turns: Turn[]): Set<string> {

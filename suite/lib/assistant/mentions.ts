@@ -46,7 +46,7 @@ const WORDS = new Set([
   "sunny", "honey", "cherry", "jack", "don", "rob", "sue", "bob", "art", "eve", "ruby", "pearl", "amber",
   "hall", "wood", "bell", "king", "young", "brown", "green", "white", "black", "long", "little", "hill",
   "lane", "park", "field", "rice", "cook", "baker", "best", "love", "day", "west", "north", "south", "fox",
-  "table", "top", "head", "bride", "groom", "seat", "guest", "guests", "plus", "one", "all", "the", "and",
+  "table", "top", "head", "bride", "groom", "seat", "guest", "guests", "plus", "one", "all", "the", "and", "call",
 ]);
 
 /** Lower case, accents off, hyphens as spaces: one character for one, so offsets still line up. */

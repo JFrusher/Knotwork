@@ -308,6 +308,7 @@ function TableNodeBase({
   return (
     <div
       ref={setNodeRef}
+      data-charis={`table:${tableId}`}
       className={clsx(styles.node, isSelected && styles.selected, guestDragOver && styles.dragOver)}
       style={{
         left: table.x,

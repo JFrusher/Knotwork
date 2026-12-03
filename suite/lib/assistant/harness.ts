@@ -2,9 +2,10 @@ import { z } from "zod";
 import { offerIn } from "./actions";
 import { NUDGE, nudgeProblems, nudgeReply, TASKS, taskProblems, tasksReply, type Facts, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
-import { complete, ProviderError, stream, type Message, type Schema } from "./provider";
+import { complete, ProviderError, stream, type Ask, type Message, type Schema, type Usage } from "./provider";
 import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
 import { ripple, rippleLines } from "./ripple";
+import { showsIn } from "./show";
 
 /**
  * One turn of Charis, from question to answer, as a chain of small steps:
@@ -41,11 +42,26 @@ export interface Turn {
   messages: Message[];
   /** The skill the couple chose, if they did. */
   skill?: SkillId;
+  /** Told what each call to the provider cost: `call` is the skill, or the step ("route", "money:change"). */
+  meter: (call: string, usage: Usage) => void;
 }
 
 /** How many of the latest messages the router reads, and how much of each. */
 const ROUTER_MESSAGES = 4;
 const ROUTER_CHARS = 600;
+
+/** The most a small model's pick may cost, thinking included: a word of JSON. */
+const PICK_MAX = 512;
+/** The most a checked plan may cost, thinking included. */
+const DRAFT_MAX = 4096;
+
+/** A call to the provider, its cost told to the turn's meter as `call`. */
+const asking = (turn: Turn, call: string, model: Ask["model"], effort: Ask["effort"], max: number): Ask => ({
+  model,
+  effort,
+  max,
+  meter: (usage) => turn.meter(call, usage),
+});
 
 export function answer(turn: Turn, log: (error: unknown) => void): ReadableStream<string> {
   return new ReadableStream<string>({
@@ -85,7 +101,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
 
   if (spec.draft === "tasks") {
     send({ step: spec.steps[1]! });
-    const draft = await drafted<TasksDraft>(turn, chat, TASKS, (d) => [...taskProblems(d, facts).values()], send);
+    const draft = await drafted<TasksDraft>(turn, skill, chat, TASKS, (d) => [...taskProblems(d, facts).values()], send);
     send({ step: spec.steps[2]! });
     send({ text: tasksReply(draft, facts) });
   } else if (spec.draft === "nudge") {
@@ -94,7 +110,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
       return;
     }
     send({ step: spec.steps[1]! });
-    const draft = await drafted<NudgeDraft>(turn, chat, NUDGE, nudgeProblems, send);
+    const draft = await drafted<NudgeDraft>(turn, skill, chat, NUDGE, nudgeProblems, send);
     send({ step: spec.steps[2]! });
     send({ text: nudgeReply(draft) });
   } else {
@@ -104,7 +120,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
       send({ step: spec.steps[2]! });
       chat[0] = { role: "system", content: `${chat[0]!.content}\n\n## The ripple of ${change > 0 ? "+" : ""}${change} guests, worked out by the app\n${rippleLines(ripple(turn.wedding, change)).map((line) => `- ${line}`).join("\n")}` };
     }
-    const words = (await stream(turn.apiKey, chat, { model: "big", effort: spec.effort })).pipeThrough(offerGuard(turn.wedding)).getReader();
+    const words = (await stream(turn.apiKey, chat, asking(turn, skill, spec.model, spec.effort, spec.max))).pipeThrough(offerGuard(turn.wedding)).getReader();
     for (;;) {
       const { done, value } = await words.read();
       if (done) break;
@@ -133,7 +149,7 @@ async function guestChange(turn: Turn, send: (event: HarnessEvent) => void, step
       },
       ...recent,
     ],
-    { model: "small", effort: "low" },
+    asking(turn, "whatif:change", "small", "low", PICK_MAX),
     schema,
   );
   return Number.isInteger(guests) ? Math.max(-MAX_CHANGE, Math.min(MAX_CHANGE, guests)) : 0;
@@ -143,7 +159,7 @@ async function guestChange(turn: Turn, send: (event: HarnessEvent) => void, step
 const MAX_CHANGE = 500;
 
 /** The small model's pick of skill, from the conversation alone. Strict mode keeps it to the list. */
-async function route(turn: Turn): Promise<SkillId> {
+export async function route(turn: Turn): Promise<SkillId> {
   const recent = turn.messages.slice(-ROUTER_MESSAGES).map((m) => ({ role: m.role, content: m.content.slice(0, ROUTER_CHARS) }));
   const schema: Schema = {
     name: "route",
@@ -157,16 +173,22 @@ async function route(turn: Turn): Promise<SkillId> {
   const { skill } = await complete<{ skill: SkillId }>(
     turn.apiKey,
     [{ role: "system", content: routerPrompt() }, ...recent],
-    { model: "small", effort: "low" },
+    asking(turn, "route", "small", "low", PICK_MAX),
     schema,
   );
   return skill;
 }
 
 /** A draft, and if it does not check out, once more with what is wrong. */
-async function drafted<T>(turn: Turn, chat: Message[], schema: Schema, problems: (draft: T) => string[], send: (event: HarnessEvent) => void): Promise<T> {
-  const ask = { model: "big", effort: "medium" } as const;
-  const first = await complete<T>(turn.apiKey, chat, ask, schema);
+async function drafted<T>(
+  turn: Turn,
+  skill: SkillId,
+  chat: Message[],
+  schema: Schema,
+  problems: (draft: T) => string[],
+  send: (event: HarnessEvent) => void,
+): Promise<T> {
+  const first = await complete<T>(turn.apiKey, chat, asking(turn, `${skill}:draft`, "big", "medium", DRAFT_MAX), schema);
   const wrong = problems(first);
   if (wrong.length === 0) return first;
   send({ step: "Putting right what didn't check out" });
@@ -177,7 +199,7 @@ async function drafted<T>(turn: Turn, chat: Message[], schema: Schema, problems:
       { role: "assistant", content: JSON.stringify(first) },
       { role: "user", content: `Some of that does not check out:\n- ${wrong.join("\n- ")}\nSend the whole answer again, put right.` },
     ],
-    ask,
+    asking(turn, `${skill}:repair`, "big", "medium", DRAFT_MAX),
     schema,
   );
 }
@@ -187,15 +209,23 @@ function codesIn(text: string): string[] {
 }
 
 /**
- * Offers in streamed words, held back until whole and checked: an action the
- * app is offering now, with only the guests and tables that exist. Anything
+ * Tags in streamed words, held back until whole and checked: an action the
+ * app is offering now, with only the guests and tables that exist, or a part
+ * of the wedding to show, a table by its label as the app has it. Anything
  * else in double brackets is dropped.
  */
 export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const offered = new Set(wedding.actions.map((action) => action.id));
   const guests = new Set(wedding.guests.rows.map((row) => row[0]));
-  const tables = new Set(wedding.tables.map((table) => table.label.trim().toLowerCase()));
+  const labels = new Map(wedding.tables.map((table) => [table.label.trim().toLowerCase(), table.label]));
+  const tables = new Set(labels.keys());
   const checked = (tag: string) => {
+    const [show] = showsIn(tag);
+    if (show) {
+      if (show.kind !== "table") return `[[show:${show.kind}]]`;
+      const label = labels.get(show.label.toLowerCase());
+      return label ? `[[show:table:${label}]]` : "";
+    }
     const offer = offerIn(tag);
     if (!offer || !offered.has(offer.id)) return "";
     const pins = offer.pins.filter(([code, table]) => guests.has(code) && tables.has(table.toLowerCase()));

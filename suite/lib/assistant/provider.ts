@@ -18,6 +18,44 @@ export interface Message {
 export interface Ask {
   model: keyof typeof MODELS;
   effort: "low" | "medium";
+  /** The most it may write, thinking included: a ceiling on a runaway answer. */
+  max: number;
+  /** Told what the call cost, once it is done. */
+  meter: Meter;
+}
+
+/** What one call cost, as the provider counted it. */
+export interface Usage {
+  model: string;
+  prompt: number;
+  /** Of `prompt`, read from the provider's cache: not counted against the limits. */
+  cached: number;
+  completion: number;
+  /** Of `completion`, spent thinking. */
+  reasoning: number;
+  /** Why it stopped: "stop", or "length" when `max` cut it short. */
+  finish: string;
+  ms: number;
+}
+export type Meter = (usage: Usage) => void;
+
+interface RawUsage {
+  prompt_tokens: number;
+  completion_tokens: number;
+  prompt_tokens_details?: { cached_tokens?: number };
+  completion_tokens_details?: { reasoning_tokens?: number };
+}
+
+function usage(ask: Ask, raw: RawUsage, finish: string, started: number): Usage {
+  return {
+    model: MODELS[ask.model],
+    prompt: raw.prompt_tokens,
+    cached: raw.prompt_tokens_details?.cached_tokens ?? 0,
+    completion: raw.completion_tokens,
+    reasoning: raw.completion_tokens_details?.reasoning_tokens ?? 0,
+    finish,
+    ms: Date.now() - started,
+  };
 }
 
 /** A JSON schema in strict mode: every property required, no others. The provider keeps to it exactly. */
@@ -31,8 +69,10 @@ export class ProviderError extends Error {
   constructor(
     readonly status: number,
     readonly resting: boolean,
+    /** What the provider said was wrong, for the logs. */
+    said = "",
   ) {
-    super(`Assistant provider answered ${status}`);
+    super(`Assistant provider answered ${status}${said ? `: ${said}` : ""}`);
   }
 }
 
@@ -40,10 +80,11 @@ async function call(apiKey: string, messages: Message[], ask: Ask, extra: Record
   const response = await fetch(ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELS[ask.model], messages, reasoning_effort: ask.effort, ...extra }),
+    body: JSON.stringify({ model: MODELS[ask.model], messages, reasoning_effort: ask.effort, max_completion_tokens: ask.max, ...extra }),
   });
   if (!response.ok || !response.body) {
-    throw new ProviderError(response.status, response.status === 429 || response.status >= 500);
+    const said = ((await response.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
+    throw new ProviderError(response.status, response.status === 429 || response.status >= 500, said.slice(0, 300));
   }
   return response;
 }
@@ -54,22 +95,27 @@ async function call(apiKey: string, messages: Message[], ask: Ask, extra: Record
  * Throws `ProviderError` before the first word if the provider refuses.
  */
 export async function stream(apiKey: string, messages: Message[], ask: Ask): Promise<ReadableStream<string>> {
-  const response = await call(apiKey, messages, ask, { stream: true });
-  return response.body!.pipeThrough(new TextDecoderStream()).pipeThrough(serverSentText());
+  const started = Date.now();
+  const response = await call(apiKey, messages, ask, { stream: true, stream_options: { include_usage: true } });
+  return response.body!.pipeThrough(new TextDecoderStream()).pipeThrough(serverSentText((raw, finish) => ask.meter(usage(ask, raw, finish, started))));
 }
 
 /** One whole reply as JSON in the shape of `schema`, which strict mode guarantees. */
 export async function complete<T>(apiKey: string, messages: Message[], ask: Ask, schema: Schema): Promise<T> {
+  const started = Date.now();
   const response = await call(apiKey, messages, ask, {
     response_format: { type: "json_schema", json_schema: { ...schema, strict: true } },
   });
-  const body = (await response.json()) as { choices: Array<{ message: { content: string } }> };
-  return JSON.parse(body.choices[0]!.message.content) as T;
+  const body = (await response.json()) as { choices: Array<{ message: { content: string }; finish_reason: string }>; usage: RawUsage };
+  const choice = body.choices[0]!;
+  ask.meter(usage(ask, body.usage, choice.finish_reason, started));
+  return JSON.parse(choice.message.content) as T;
 }
 
-/** Server-sent events in, the text of each `delta` out. */
-export function serverSentText(): TransformStream<string, string> {
+/** Server-sent events in, the text of each `delta` out; the usage, sent last, to `done`. */
+export function serverSentText(done: (usage: RawUsage, finish: string) => void): TransformStream<string, string> {
   let buffer = "";
+  let finish = "";
   return new TransformStream({
     transform(chunk, out) {
       buffer += chunk;
@@ -79,8 +125,11 @@ export function serverSentText(): TransformStream<string, string> {
         if (!line.startsWith("data:")) continue;
         const data = line.slice(5).trim();
         if (data === "[DONE]") continue;
-        const text = (JSON.parse(data) as { choices?: Array<{ delta?: { content?: string } }> }).choices?.[0]?.delta?.content;
-        if (text) out.enqueue(text);
+        const chunk = JSON.parse(data) as { choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>; usage?: RawUsage | null };
+        const choice = chunk.choices?.[0];
+        if (choice?.finish_reason) finish = choice.finish_reason;
+        if (chunk.usage) done(chunk.usage, finish);
+        if (choice?.delta?.content) out.enqueue(choice.delta.content);
       }
     },
   });

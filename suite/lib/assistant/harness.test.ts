@@ -31,7 +31,7 @@ const words = (...parts: string[]) =>
 
 /** Every event of a turn, in order. */
 async function events(skill?: string, question = "Are we on budget?") {
-  const turn = { apiKey: "k", wedding: WEDDING, page: "money", messages: [{ role: "user" as const, content: question }], skill: skill as never };
+  const turn = { apiKey: "k", wedding: WEDDING, page: "money", messages: [{ role: "user" as const, content: question }], skill: skill as never, meter: () => {} };
   const text = await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
   return text.trim().split("\n").map((line) => JSON.parse(line) as Record<string, string>);
 }
@@ -87,7 +87,7 @@ describe("a turn", () => {
 
     complete.mockReset();
     const done = { ...WEDDING, counts: { ...WEDDING.counts, waiting: 0 } };
-    const turn = { apiKey: "k", wedding: done, page: "guests", messages: [{ role: "user" as const, content: "chase" }], skill: "chase" as const };
+    const turn = { apiKey: "k", wedding: done, page: "guests", messages: [{ role: "user" as const, content: "chase" }], skill: "chase" as const, meter: () => {} };
     const text = await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
     expect(text).toContain("Everyone has replied");
     expect(complete).not.toHaveBeenCalled();
@@ -130,5 +130,10 @@ describe("the offer guard", () => {
   it("drops an offer the app is not making, and a half-written one", async () => {
     expect(await guarded("Done. [[action:crew-jobs]]")).toBe("Done. ");
     expect(await guarded("Done. [[action:seat-")).toBe("Done. ");
+  });
+
+  it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {
+    expect(await guarded("Here. [[show:table:", "table 4]] [[show:money]]")).toBe("Here. [[show:table:Table 4]] [[show:money]]");
+    expect(await guarded("Here. [[show:table:Table 9]][[show:guests]]")).toBe("Here. ");
   });
 });

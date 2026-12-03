@@ -95,6 +95,7 @@ export function BlocksPanel() {
                 return (
                   <li
                     key={block.id}
+                    data-charis={`block:${block.id}`}
                     className={[
                       styles.item,
                       selectedId === block.id ? styles.selected : "",
