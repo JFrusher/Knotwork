@@ -26,6 +26,8 @@ import ContextMenu, { useContextMenu, type MenuItem } from '../ui/ContextMenu'
 import Icon from '../ui/Icon'
 import { useTableWarnings } from '../../store/warningsContext'
 import styles from './TableNode.module.css'
+import { useShallow } from 'zustand/react/shallow'
+import { useCharis } from '@/components/charis/useCharis'
 
 const RING_PAD = 7
 
@@ -82,6 +84,8 @@ function TableNodeBase({
   const setSeatMode = useStore((s) => s.setSeatMode)
   const openModal = useStore((s) => s.openModal)
 
+  // Who Charis is offering to seat here, while her plan is on show.
+  const incoming = useCharis(useShallow((s) => Object.values(s.preview).flatMap((lit) => lit?.[tableId] ?? [])))
   const warnings = useTableWarnings(tableId)
   const { menu, openAt, close } = useContextMenu()
   const [editing, setEditing] = useState(false)
@@ -362,7 +366,20 @@ function TableNodeBase({
         {ringColour && (
           <Shape geom={geom} inflate={RING_PAD} fill="none" stroke={ringColour} strokeWidth={2} />
         )}
+        {incoming.length > 0 && (
+          <Shape geom={geom} inflate={RING_PAD + 3} fill="none" stroke="#D4AF37" strokeWidth={3} className={styles.charisRing} />
+        )}
       </svg>
+
+      {incoming.length > 0 && (
+        <span
+          className={styles.charisBadge}
+          style={{ transform: `translate(50%, -50%) rotate(${-rot}deg)` }}
+          title={`Charis would seat ${incoming.join(', ')} here`}
+        >
+          +{incoming.length}
+        </span>
+      )}
 
       {(showChairs || seatMode) && (
         <ChairNubs

@@ -6,6 +6,10 @@ import { create } from "zustand";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { entries, search, type Entry } from "@/lib/palette/search";
 import { Dialog } from "@/components/ui/Dialog";
+import { useCharis } from "@/components/charis/useCharis";
+import { CharisMark } from "@/components/charis/CharisMark";
+import { pageName } from "@/components/charis/suggestions";
+import { usePathname } from "next/navigation";
 
 /** Whether the palette is open: from its header button, or Ctrl/⌘ K anywhere. */
 export const usePalette = create<{ open: boolean; show: () => void; hide: () => void }>()((set) => ({
@@ -36,11 +40,18 @@ function Finder({ onGo }: { onGo: () => void }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const found = useMemo(() => search(all, query), [all, query]);
+  // A question rather than a name: offered first, so search and Charis are one box.
+  // Not while she is answering: she takes one question at a time, and this one would be lost.
+  const charis = useCharis((s) => s.available && s.status === "idle") && query.trim() !== "";
+  const raw = useKnotworkStore((s) => s.raw);
+  const pathname = usePathname();
+  const options: Array<Entry | "ask"> = charis ? ["ask", ...found] : found;
 
-  const go = (entry: Entry | undefined) => {
+  const go = (entry: Entry | "ask" | undefined) => {
     if (!entry) return;
     onGo();
-    router.push(entry.href);
+    if (entry === "ask") void useCharis.getState().ask(query, doc, raw, pageName(pathname));
+    else router.push(entry.href);
   };
 
   return (
@@ -50,9 +61,9 @@ function Finder({ onGo }: { onGo: () => void }) {
       </h2>
       <input
         role="combobox"
-        aria-expanded={found.length > 0}
+        aria-expanded={options.length > 0}
         aria-controls="palette-results"
-        aria-activedescendant={found[active] ? `palette-${active}` : undefined}
+        aria-activedescendant={options[active] ? `palette-${active}` : undefined}
         aria-label="Find a guest, table, block, job or page"
         autoFocus
         value={query}
@@ -64,22 +75,40 @@ function Finder({ onGo }: { onGo: () => void }) {
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") {
             event.preventDefault();
-            setActive((index) => Math.min(index + 1, found.length - 1));
+            setActive((index) => Math.min(index + 1, options.length - 1));
           } else if (event.key === "ArrowUp") {
             event.preventDefault();
             setActive((index) => Math.max(index - 1, 0));
           } else if (event.key === "Enter") {
             event.preventDefault();
-            go(found[active]);
+            go(options[active]);
           }
         }}
         className="w-full rounded border border-charcoal/15 bg-parchment px-3 py-2 text-base text-charcoal focus:border-gold"
       />
-      {found.length === 0 ? (
+      {options.length === 0 ? (
         <p className="px-1 pt-4 text-sm text-slate">Nothing in the wedding is called that.</p>
       ) : (
         <ul id="palette-results" role="listbox" aria-label="Found" className="mt-3 max-h-96 overflow-y-auto">
-          {found.map((entry, index) => (
+          {charis ? (
+            <li
+              id="palette-0"
+              role="option"
+              aria-selected={active === 0}
+              onMouseEnter={() => setActive(0)}
+              onClick={() => go("ask")}
+              className={`flex cursor-pointer items-center gap-3 rounded px-3 py-2 ${active === 0 ? "bg-stone" : ""}`}
+            >
+              <CharisMark size={20} />
+              <span className="min-w-0 flex-1 truncate text-sm text-charcoal">
+                Ask Charis: <span className="text-slate">“{query.trim()}”</span>
+              </span>
+              <span className="shrink-0 text-xs text-slate">⌘J</span>
+            </li>
+          ) : null}
+          {found.map((entry, i) => {
+            const index = charis ? i + 1 : i;
+            return (
             <li
               key={`${entry.kind}-${entry.href}-${entry.name}`}
               id={`palette-${index}`}
@@ -93,7 +122,8 @@ function Finder({ onGo }: { onGo: () => void }) {
               <span className="min-w-0 flex-1 truncate text-sm text-charcoal">{entry.name}</span>
               {entry.detail ? <span className="shrink-0 text-xs text-slate">{entry.detail}</span> : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

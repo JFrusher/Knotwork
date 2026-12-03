@@ -40,6 +40,12 @@ export function Footer() {
             Terms
           </Link>
           <Link
+            href="/charis"
+            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
+          >
+            Charis
+          </Link>
+          <Link
             href="/support"
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
           >

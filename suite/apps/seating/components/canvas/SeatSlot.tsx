@@ -7,6 +7,7 @@ import { initials } from '../../utils/guestFilters'
 import { SEAT_RADIUS } from '../../utils/seatPositions'
 import { readableTextColour } from '../../utils/colour'
 import styles from './SeatSlot.module.css'
+import { useCharis } from '@/components/charis/useCharis'
 
 /**
  * A single seat — a circular drop zone positioned around a table. Empty seats
@@ -30,6 +31,7 @@ export default function SeatSlot({
 }) {
   const occupant = useStore((s) => (occupantId ? s.guests[occupantId] : null))
   const select = useStore((s) => s.select)
+  const landed = useCharis((s) => (occupantId ? s.landed[occupantId] : undefined))
   const unassignGuest = useStore((s) => s.unassignGuest)
   const showGroupColours = useStore((s) => s.settings.showGroupColours)
   // Group colour ring on occupied seats for an at-a-glance read of groupings.
@@ -103,9 +105,11 @@ export default function SeatSlot({
             occupant && styles.occupied,
             isOver && canDrop && styles.over,
             isOver && occupant && !sameTableSwap && dragging && styles.blocked,
-            isDragging && styles.dragging
+            isDragging && styles.dragging,
+            landed !== undefined && styles.landed
           )}
           style={{
+            ...(landed !== undefined ? { animationDelay: `${landed * 160}ms` } : null),
             left: `calc(50% + ${x}px)`,
             top: `calc(50% + ${y}px)`,
             width: SEAT_RADIUS * 2,

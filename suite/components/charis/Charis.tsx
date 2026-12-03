@@ -1,0 +1,558 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUp, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { reveal } from "@/lib/assistant/context";
+import { CharisMark, type MarkState } from "./CharisMark";
+import { AnswerCards, AnswerText } from "./Answer";
+import { ActionCard } from "./ActionCard";
+import { offerIn, offers, pinsFor, type Steer } from "@/lib/assistant/actions";
+import { pageName, suggestionsFor } from "./suggestions";
+import { useCharis, type Turn } from "./useCharis";
+import { useVoice } from "./useVoice";
+import styles from "./charis.module.css";
+
+/**
+ * Charis, the assistant: a mark in the corner of every page that opens into a
+ * capsule over whatever you are doing, and docks to the side for a longer
+ * conversation. On a phone, a sheet from the bottom.
+ *
+ * Summoned by the mark (tap to type, press and hold to talk), ⌘/Ctrl J, holding
+ * Space anywhere that is not a text field, or "Ask Charis" in ⌘K.
+ */
+const SPRING = { type: "spring", stiffness: 380, damping: 34, mass: 0.9 } as const;
+
+export function Charis() {
+  const { open, docked, status, turns, show, hide, setDocked, ask, stop } = useCharis();
+  const doc = useKnotworkStore((s) => s.doc);
+  const raw = useKnotworkStore((s) => s.raw);
+  const pathname = usePathname();
+  const [draft, setDraft] = useState("");
+  const [tall, setTall] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  const send = (text: string) => {
+    setDraft("");
+    void ask(text, doc, raw, pageName(pathname));
+  };
+  const voice = useVoice(send);
+  const sendRef = useRef(send);
+  sendRef.current = send;
+
+  useEffect(() => {
+    useCharis.setState({ available: true });
+    return () => useCharis.setState({ available: false });
+  }, []);
+
+  // ⌘/Ctrl J, Escape, and holding Space to talk.
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  useEffect(() => {
+    // Space belongs to whatever has focus: typing, and pressing a button or link.
+    const typing = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.closest("input, textarea, select, button, a[href], summary, [role='button']") !== null);
+    const down = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
+        event.preventDefault();
+        if (useCharis.getState().open) useCharis.getState().hide();
+        else useCharis.getState().show();
+      } else if (event.key === "Escape" && useCharis.getState().open && !useCharis.getState().docked) {
+        useCharis.getState().hide();
+      } else if (
+        event.code === "Space" &&
+        !event.repeat &&
+        !event.defaultPrevented &&
+        voiceRef.current.supported &&
+        useCharis.getState().status === "idle" &&
+        !typing(event.target) &&
+        !document.querySelector("dialog[open]")
+      ) {
+        event.preventDefault();
+        useCharis.getState().show();
+        void voiceRef.current.start();
+      }
+    };
+    const up = (event: KeyboardEvent) => {
+      if (event.code === "Space" && voiceRef.current.listening) voiceRef.current.stop();
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (open && !voice.listening) input.current?.focus({ preventScroll: true });
+  }, [open, docked, voice.listening]);
+
+  // Docked, she takes a column of the page rather than covering it.
+  const dockedOpen = open && docked;
+  useEffect(() => {
+    document.documentElement.classList.toggle("charis-docked", dockedOpen);
+    return () => document.documentElement.classList.remove("charis-docked");
+  }, [dockedOpen]);
+
+  const mark: MarkState = voice.listening ? "listening" : status === "thinking" || status === "streaming" ? "thinking" : "idle";
+  const busy = status === "thinking" || status === "streaming";
+
+  return (
+    <>
+      <AnimatePresence>
+        {voice.listening ? (
+          <motion.div
+            key="edge"
+            className={styles.edge}
+            style={{ "--level": voice.level } as CSSProperties}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.5 } }}
+            aria-hidden
+          />
+        ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {!open ? <Orb key="orb" onOpen={show} voice={voice} /> : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {open ? (
+          <motion.section
+            key="panel"
+            layoutId="charis"
+            aria-label="Charis, your wedding assistant"
+            transition={SPRING}
+            style={{ borderRadius: docked ? 0 : 28 }}
+            className={[
+              "fixed z-50 flex flex-col overflow-hidden border border-charcoal/10 bg-parchment/90 text-slate backdrop-blur-2xl backdrop-saturate-150",
+              styles.glow,
+              busy ? styles.thinking : "",
+              docked
+                ? // Docking is for wide screens; narrower, the same panel is the bottom sheet.
+                  "inset-x-0 bottom-0 max-h-[88dvh] w-full lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:top-[var(--shell-header-h)] lg:max-h-none lg:w-[26rem] lg:border-y-0 lg:border-r-0"
+                : `inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full !rounded-b-none sm:bottom-6 sm:max-h-[min(42rem,calc(100dvh-7rem))] sm:w-[min(40rem,calc(100vw-2rem))] sm:!rounded-b-[28px] ${tall ? "h-[100dvh] max-h-none sm:h-auto" : ""}`,
+            ].join(" ")}
+          >
+            {busy ? <div aria-hidden className={`absolute inset-x-0 top-0 h-px ${styles.sheen}`} /> : null}
+
+            {/* Phones: a handle to pull the sheet up to the whole screen. */}
+            {!docked ? (
+              <button
+                type="button"
+                onClick={() => setTall(!tall)}
+                aria-label={tall ? "Make smaller" : "Full screen"}
+                className="mx-auto mt-2 block h-1.5 w-10 shrink-0 rounded-full bg-charcoal/15 sm:hidden"
+              />
+            ) : null}
+
+            <motion.div
+              className="flex min-h-0 flex-1 flex-col"
+              initial={{ opacity: 0, filter: "blur(6px)" }}
+              animate={{ opacity: 1, filter: "blur(0px)", transition: { delay: 0.12, duration: 0.3 } }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            >
+              <Bar
+                mark={mark}
+                status={voice.listening ? "listening" : status}
+                docked={docked}
+                tall={tall}
+                started={turns.length > 0}
+                onDock={() => setDocked(!docked)}
+                onTall={() => setTall(!tall)}
+                onClear={() => {
+                  stop();
+                  useCharis.setState({ turns: [] });
+                }}
+                onClose={hide}
+              />
+
+              <Conversation turns={turns} status={status} pathname={pathname} onAsk={send} onGo={() => (docked ? undefined : hide())} />
+
+              <Composer
+                ref={input}
+                draft={draft}
+                setDraft={setDraft}
+                mark={mark}
+                busy={busy}
+                voice={voice}
+                onSend={() => send(draft)}
+                onStop={stop}
+              />
+            </motion.div>
+          </motion.section>
+        ) : null}
+      </AnimatePresence>
+    </>
+  );
+}
+
+type Voice = ReturnType<typeof useVoice>;
+
+/** The mark in the corner. Tap to open; press and hold to talk. */
+/** What Charis can see needs doing, worked out here: no model, nothing sent. */
+function useNoticed() {
+  const doc = useKnotworkStore((s) => s.doc);
+  return useMemo(() => offers(doc), [doc]);
+}
+
+function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
+  const held = useRef<number | null>(null);
+  const noticed = useNoticed().length;
+  const talking = useRef(false);
+  return (
+    <motion.button
+      layoutId="charis"
+      type="button"
+      transition={SPRING}
+      style={{ borderRadius: 18 }}
+      aria-label="Ask Charis (⌘J). Press and hold to talk."
+      title="Ask Charis · ⌘J · hold Space to talk"
+      onPointerDown={() => {
+        if (!voice.supported) return;
+        held.current = window.setTimeout(() => {
+          talking.current = true;
+          onOpen();
+          void voice.start();
+        }, 350);
+      }}
+      onPointerUp={() => {
+        if (held.current) window.clearTimeout(held.current);
+        if (talking.current) {
+          talking.current = false;
+          voice.stop();
+        }
+      }}
+      onClick={() => {
+        if (!talking.current) onOpen();
+      }}
+      whileHover={{ y: -2, scale: 1.04 }}
+      whileTap={{ scale: 0.94 }}
+      className="group fixed right-5 bottom-5 z-50 grid size-14 place-items-center overflow-hidden bg-charcoal shadow-[0_10px_30px_-8px_rgb(28_25_23/0.55),0_0_0_1px_rgb(212_175_55/0.35)] sm:right-6 sm:bottom-6"
+    >
+      <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgb(212_175_55/0.28),transparent_65%)] opacity-0 transition group-hover:opacity-100" />
+      <CharisMark tile state="idle" size={56} />
+      {noticed > 0 ? (
+        <motion.span
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          aria-label={`Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}`}
+          className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-gold text-[0.6rem] font-semibold text-charcoal shadow-[0_0_10px_rgb(212_175_55/0.9)]"
+        >
+          {noticed}
+        </motion.span>
+      ) : null}
+    </motion.button>
+  );
+}
+
+const STATUS_WORDS: Record<string, string> = {
+  listening: "Listening…",
+  thinking: "Thinking…",
+  streaming: "Answering…",
+};
+
+function Bar(props: {
+  mark: MarkState;
+  status: string;
+  docked: boolean;
+  tall: boolean;
+  started: boolean;
+  onDock: () => void;
+  onTall: () => void;
+  onClear: () => void;
+  onClose: () => void;
+}) {
+  const icon = "grid size-8 place-items-center rounded-full text-slate transition hover:bg-charcoal/5 hover:text-charcoal";
+  return (
+    <div className="flex shrink-0 items-center gap-2.5 px-4 pt-3 pb-1">
+      <CharisMark state={props.mark} size={26} />
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="font-display text-[1.05rem] text-charcoal">Charis</div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={props.status}
+            initial={{ opacity: 0, y: 3 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            className="text-xs text-slate/80"
+            aria-live="polite"
+          >
+            {STATUS_WORDS[props.status] ?? "Your wedding, in one conversation"}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      {props.started ? (
+        <button type="button" className={icon} onClick={props.onClear} aria-label="New conversation" title="New conversation">
+          <RotateCcw size={15} />
+        </button>
+      ) : null}
+      <button type="button" className={`${icon} sm:hidden`} onClick={props.onTall} aria-label={props.tall ? "Make smaller" : "Full screen"}>
+        {props.tall ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+      </button>
+      <button
+        type="button"
+        className={`${icon} hidden lg:grid`}
+        onClick={props.onDock}
+        aria-label={props.docked ? "Float over the page" : "Dock to the side"}
+        title={props.docked ? "Float over the page" : "Dock to the side"}
+      >
+        {props.docked ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+      </button>
+      <button type="button" className={icon} onClick={props.onClose} aria-label="Close Charis" title="Close · Esc">
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
+}
+
+function Conversation({
+  turns,
+  status,
+  pathname,
+  onAsk,
+  onGo,
+}: {
+  turns: Turn[];
+  status: string;
+  pathname: string;
+  onAsk: (text: string) => void;
+  onGo: () => void;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const noticed = useNoticed();
+  const last = turns.at(-1);
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
+  }, [turns.length, last?.text, last?.error]);
+
+  if (turns.length === 0) {
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-4 [scrollbar-width:thin]">
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0, transition: { delay: 0.15, duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
+          className="font-display text-[1.7rem] leading-tight text-charcoal"
+        >
+          {greeting()} <span className="text-slate/70">How can I help?</span>
+        </motion.p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {suggestionsFor(pathname).map((text, i) => (
+            <motion.button
+              key={text}
+              type="button"
+              onClick={() => onAsk(text)}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0, transition: { delay: 0.25 + i * 0.07, duration: 0.4, ease: [0.22, 1, 0.36, 1] } }}
+              whileHover={{ y: -1 }}
+              className="rounded-full border border-charcoal/10 bg-white/60 px-3.5 py-1.5 text-sm text-charcoal transition-colors hover:border-gold/60 hover:bg-white"
+            >
+              {text}
+            </motion.button>
+          ))}
+        </div>
+        {noticed.length > 0 ? (
+          <div className="mt-6">
+            <div className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">I noticed</div>
+            {noticed.slice(0, 3).map((offer) => (
+              <ActionCard key={offer.id} id={offer.id} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={scroller} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 [scrollbar-width:thin]">
+      {turns.map((turn, i) =>
+        turn.role === "user" ? (
+          <motion.div
+            key={turn.id}
+            initial={{ opacity: 0, y: 8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="ml-auto w-fit max-w-[85%] rounded-[1.25rem] rounded-br-md bg-charcoal px-4 py-2 text-[0.95rem] text-parchment"
+          >
+            {turn.text}
+          </motion.div>
+        ) : (
+          <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} />
+        ),
+      )}
+      {/* Each answer read out once it is whole, not word by word as it streams. */}
+      <p className="sr-only" aria-live="polite">
+        {status === "idle" && last?.role === "assistant" ? (last.error ?? answerText(last)) : ""}
+      </p>
+    </div>
+  );
+}
+
+/** An answer as the person reads it: names back, the offer tag taken out. */
+function answerText(turn: Turn, live = false): string {
+  return reveal(turn.text.replace(/\s*\[\[action:[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live);
+}
+
+function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: () => void }) {
+  const doc = useKnotworkStore((s) => s.doc);
+  // `[[action:…]]` is Charis offering to do something: a card, never words.
+  const offer = offerIn(turn.text);
+  const text = answerText(turn, live);
+  const steer = useMemo<Steer>(
+    () => ({ pins: pinsFor(doc, turn.ids ?? {}, offerIn(turn.text)?.pins ?? []), draft: text }),
+    [doc, turn.ids, turn.text, text],
+  );
+
+  if (turn.error) {
+    return (
+      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-warn/20 bg-warn-soft/70 px-4 py-3 text-sm text-warn">
+        {turn.error}
+        {turn.fix ? (
+          <Link href={turn.fix.href} className="ml-2 font-semibold underline underline-offset-2">
+            {turn.fix.label}
+          </Link>
+        ) : null}
+      </motion.div>
+    );
+  }
+
+  if (!turn.text) {
+    return (
+      <div className="flex items-center gap-3 text-sm text-slate/80" aria-busy>
+        <CharisMark state="thinking" size={30} />
+        <span className="animate-pulse">Thinking about your wedding…</span>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      aria-busy={live}
+      className="text-[0.95rem] leading-relaxed text-charcoal/90"
+    >
+      <AnswerText text={text} />
+      {live ? (
+        <span aria-hidden className={styles.caret} />
+      ) : offer ? (
+        <ActionCard id={offer.id} steer={steer} />
+      ) : (
+        <AnswerCards doc={doc} text={text} onGo={onGo} />
+      )}
+      {!live && turn.sent ? (
+        <details className="group mt-3 text-xs text-slate">
+          <summary className="w-fit cursor-pointer list-none rounded-full px-2 py-0.5 text-slate/70 transition select-none hover:bg-stone hover:text-charcoal">
+            <span className="group-open:hidden">What Charis saw</span>
+            <span className="hidden group-open:inline">Hide what Charis saw</span>
+          </summary>
+          <p className="mt-2">
+            This, and nothing else, left your device for this answer. People are codes; names are swapped back here.
+          </p>
+          <pre className="mt-2 max-h-64 overflow-auto rounded-xl bg-charcoal p-3 font-mono text-[0.68rem] leading-relaxed text-parchment/90 [scrollbar-width:thin]">
+            {JSON.stringify(turn.sent, null, 2)}
+          </pre>
+        </details>
+      ) : null}
+    </motion.div>
+  );
+}
+
+function Composer({
+  ref,
+  draft,
+  setDraft,
+  mark,
+  busy,
+  voice,
+  onSend,
+  onStop,
+}: {
+  ref: React.Ref<HTMLTextAreaElement>;
+  draft: string;
+  setDraft: (text: string) => void;
+  mark: MarkState;
+  busy: boolean;
+  voice: Voice;
+  onSend: () => void;
+  onStop: () => void;
+}) {
+  const ready = draft.trim().length > 0;
+  return (
+    <div className="shrink-0 p-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
+      <div className="flex items-end gap-2 rounded-[1.4rem] border border-charcoal/10 bg-white/80 p-1.5 pl-3 shadow-[inset_0_1px_2px_rgb(28_25_23/0.04)] transition focus-within:border-gold/60 focus-within:shadow-[0_0_0_4px_rgb(212_175_55/0.12)]">
+        <div className="mb-1.5 shrink-0">
+          <CharisMark state={mark} level={voice.level} size={24} />
+        </div>
+        {voice.listening ? (
+          <p className="min-h-[2.25rem] flex-1 self-center py-1.5 text-[0.95rem] text-charcoal" aria-live="polite">
+            {voice.transcript || <span className="text-slate/60">Listening… let go to send</span>}
+          </p>
+        ) : (
+          <textarea
+            ref={ref}
+            rows={1}
+            value={draft}
+            placeholder="Ask about your wedding…"
+            aria-label="Ask Charis"
+            onChange={(event) => {
+              setDraft(event.target.value);
+              event.target.style.height = "auto";
+              event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`;
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                if (ready && !busy) onSend();
+              }
+            }}
+            className="max-h-36 min-h-[2.25rem] flex-1 resize-none bg-transparent py-2 text-[0.95rem] text-charcoal outline-none placeholder:text-slate/55 focus-visible:outline-none!"
+          />
+        )}
+        {voice.supported ? (
+          <button
+            type="button"
+            onClick={() => (voice.listening ? voice.stop() : void voice.start())}
+            // While she answers, a spoken question would have nowhere to go.
+            disabled={busy && !voice.listening}
+            aria-label={voice.listening ? "Stop listening" : "Talk to Charis"}
+            title="Talk · or hold Space"
+            className={`grid size-9 shrink-0 place-items-center rounded-full transition disabled:opacity-40 ${voice.listening ? "bg-gold text-charcoal" : "text-slate hover:bg-charcoal/5 hover:text-charcoal"}`}
+          >
+            <Mic size={17} />
+          </button>
+        ) : null}
+        {busy ? (
+          <button type="button" onClick={onStop} aria-label="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-charcoal text-parchment transition hover:bg-slate">
+            <Square size={13} fill="currentColor" />
+          </button>
+        ) : (
+          <motion.button
+            type="button"
+            onClick={onSend}
+            disabled={!ready}
+            aria-label="Send"
+            animate={{ scale: ready ? 1 : 0.9, opacity: ready ? 1 : 0.4 }}
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-gold text-charcoal shadow-[0_4px_14px_-4px_rgb(212_175_55/0.8)] disabled:shadow-none"
+          >
+            <ArrowUp size={17} strokeWidth={2.4} />
+          </motion.button>
+        )}
+      </div>
+      <p className="mt-1.5 hidden text-center text-[0.7rem] text-slate/60 sm:block">
+        Names stay on this device. Charis sees codes, never contact details.
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,219 @@
+import { describe, expect, it } from "vitest";
+import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
+import { offerIn, offers, pinsFor, planAction } from "./actions";
+import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
+
+const wedding = (extra: Record<string, unknown>) => {
+  const raw = { ...emptyKnotwork(), ...extra } as Record<string, unknown>;
+  return { raw, doc: migrate(raw) };
+};
+
+/** Apply a write plan and read the result back, as the store would. */
+function applied(id: Parameters<typeof planAction>[0], raw: Record<string, unknown>) {
+  const plan = planAction(id, migrate(raw));
+  if (!plan || plan.kind !== "write") throw new Error(`no write plan for ${id}`);
+  const next = { ...raw, ...Object.fromEntries(plan.slices(raw)) };
+  return { plan, doc: migrate(next) };
+}
+
+const TABLES = {
+  t1: { id: "t1", label: "Table 1", capacity: 3, assignedGuestIds: ["a", "b"] },
+  t2: { id: "t2", label: "Table 2", capacity: 3, assignedGuestIds: ["c"] },
+  top: { id: "top", label: "Top table", capacity: 10, designation: "top-table", assignedGuestIds: [] },
+};
+const GUESTS = {
+  a: { id: "a", firstName: "Ann", groupId: "uni", assignedTableId: "t1", rsvpStatus: "confirmed" },
+  b: { id: "b", firstName: "Bea", groupId: "uni", assignedTableId: "t1", rsvpStatus: "confirmed" },
+  c: { id: "c", firstName: "Cal", groupId: "work", assignedTableId: "t2", rsvpStatus: "confirmed" },
+};
+
+describe("seat the unseated", () => {
+  it("puts a guest with their group, and a plus-one with who they came with", () => {
+    const { raw } = wedding({
+      guests: {
+        ...GUESTS,
+        d: { id: "d", firstName: "Dee", groupId: "work", rsvpStatus: "confirmed" },
+        e: { id: "e", firstName: "Eve", plusOneOf: "d", rsvpStatus: "confirmed" },
+        f: { id: "f", firstName: "Fay", groupId: "uni", rsvpStatus: "declined" },
+      },
+      seating: { tables: TABLES, groups: { uni: { id: "uni", name: "Uni" }, work: { id: "work", name: "Work" } } },
+    });
+    const { plan, doc } = applied("seat-unseated", raw);
+    const guests = readGuests(doc);
+    expect(guests.d!.assignedTableId).toBe("t2");
+    expect(guests.e!.assignedTableId).toBe("t2");
+    expect(guests.f!.assignedTableId).toBeNull(); // not coming
+    expect(plan.steps.map((s) => s.why)).toEqual(["with 1 from Work", "with the guest they're coming with"]);
+    // The table and the guest agree, as Seating keeps them.
+    expect(readSeating(doc).tables.t2!.assignedGuestIds).toEqual(["c", "d", "e"]);
+  });
+
+  it("leaves the wedding as it found it, so the same plan comes out twice", () => {
+    const { doc } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "work", rsvpStatus: "confirmed" } },
+      seating: { tables: TABLES },
+    });
+    expect(planAction("seat-unseated", doc)!.steps).toHaveLength(1);
+    expect(readGuests(doc).d!.assignedTableId).toBeNull();
+    expect(planAction("seat-unseated", doc)!.steps).toHaveLength(1);
+  });
+
+  it("never seats someone with a guest they must be kept apart from", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", rsvpStatus: "confirmed" } },
+      seating: { tables: { ...TABLES, t1: { ...TABLES.t1, capacity: 4 } }, constraints: [{ id: "x", kind: "apart", guestIds: ["d", "a"], note: "" }] },
+    });
+    expect(readGuests(applied("seat-unseated", raw).doc).d!.assignedTableId).not.toBe("t1");
+  });
+
+  it("says who it could not place rather than squeezing them in", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", rsvpStatus: "confirmed" } },
+      seating: { tables: { t1: { ...TABLES.t1, capacity: 2 } } },
+    });
+    const plan = planAction("seat-unseated", migrate(raw))!;
+    expect(plan.steps).toEqual([{ name: "Dee", guestId: "d", to: null, why: "no table has a free seat", table: undefined }]);
+    expect(offers(migrate(raw))).toEqual([]);
+  });
+});
+
+describe("sort out clashes", () => {
+  it("moves one of a pair kept apart to another table", () => {
+    const { raw } = wedding({ guests: GUESTS, seating: { tables: TABLES, constraints: [{ id: "x", kind: "apart", guestIds: ["a", "b"], note: "" }] } });
+    const { plan, doc } = applied("separate-clashes", raw);
+    const guests = readGuests(doc);
+    expect(guests.a!.assignedTableId).toBe("t1");
+    expect(guests.b!.assignedTableId).not.toBe("t1");
+    // The step names the table it lights on the floor plan: where they went.
+    expect(plan.steps[0]!.table?.id).toBe(guests.b!.assignedTableId);
+  });
+
+  it("follows a guest it has moved, so chained together rules end at one table", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", assignedTableId: "top", rsvpStatus: "confirmed" } },
+      seating: {
+        tables: { ...TABLES, t1: { ...TABLES.t1, capacity: 4 } },
+        constraints: [
+          { id: "x", kind: "together", guestIds: ["a", "c"], note: "" },
+          { id: "y", kind: "together", guestIds: ["c", "d"], note: "" },
+        ],
+      },
+    });
+    const { doc } = applied("separate-clashes", raw);
+    const guests = readGuests(doc);
+    expect(guests.c!.assignedTableId).toBe("t1");
+    expect(guests.d!.assignedTableId).toBe("t1");
+  });
+
+  it("will not sit someone with a guest they must be kept apart from to keep a together rule", () => {
+    const { raw } = wedding({
+      guests: GUESTS,
+      seating: {
+        tables: TABLES,
+        constraints: [
+          { id: "x", kind: "apart", guestIds: ["c", "b"], note: "" },
+          { id: "y", kind: "together", guestIds: ["a", "c"], note: "" },
+        ],
+      },
+    });
+    const plan = planAction("separate-clashes", migrate(raw))!;
+    expect(plan.steps).toEqual([expect.objectContaining({ guestId: "c", to: null })]);
+  });
+});
+
+describe("crew the jobs", () => {
+  it("gives each job to someone free then, with the least to do", () => {
+    const { raw } = wedding({
+      crew: {
+        people: [{ id: "p1", name: "Pat" }, { id: "p2", name: "Sam" }],
+        jobs: [
+          { id: "j0", blockId: "b1", label: "Ushers", personIds: ["p1"] },
+          { id: "j1", blockId: "b1", label: "Guest book", personIds: [] },
+          { id: "j2", blockId: "b2", label: "Rings", personIds: [] },
+        ],
+      },
+    });
+    const { plan, doc } = applied("crew-jobs", raw);
+    const jobs = readCrew(doc).jobs;
+    expect(jobs.find((j) => j.id === "j1")!.personIds).toEqual(["p2"]); // Pat is busy in b1
+    expect(jobs.find((j) => j.id === "j2")!.personIds).toEqual(["p1"]); // Sam has one now, Pat one: first free
+    expect(plan.steps.map((s) => s.to)).toEqual(["Sam", "Pat"]);
+  });
+
+  it("counts someone busy in a part of the day that overlaps, not only the same one", () => {
+    const { raw } = wedding({
+      timeline: {
+        blocks: [
+          { id: "b1", label: "Drinks", anchorMin: 840, durationMin: 60 },
+          { id: "b2", label: "Photos", anchorMin: 870, durationMin: 60, lane: "Photos" },
+          { id: "b3", label: "Dinner", anchorMin: 1140, durationMin: 60 },
+        ],
+      },
+      crew: {
+        people: [{ id: "p1", name: "Pat" }, { id: "p2", name: "Sam" }, { id: "p3", name: "Jo" }],
+        jobs: [
+          { id: "j0", blockId: "b1", label: "Ushers", personIds: ["p1"] },
+          { id: "j1", blockId: "b1", label: "Bar", personIds: ["p2"] },
+          { id: "j3", blockId: "b3", label: "Speeches", personIds: ["p3"] },
+          { id: "j2", blockId: "b2", label: "Rings", personIds: [] },
+        ],
+      },
+    });
+    expect(planAction("crew-jobs", migrate(raw))!.steps.map((s) => s.to)).toEqual(["Jo"]);
+  });
+});
+
+describe("lists", () => {
+  it("copies dietary needs by table, in the guests' own words", () => {
+    const { doc } = wedding({
+      guests: { a: { id: "a", firstName: "Ann", lastName: "Lee", dietary: "vegetarian", dietaryRaw: "no fish either", assignedTableId: "t1" } },
+      seating: { tables: { t1: TABLES.t1 } },
+    });
+    const plan = planAction("caterer-list", doc)!;
+    expect(plan.kind === "copy" && plan.text).toBe("Dietary requirements (1)\n\nTable 1: Ann Lee — Vegetarian (no fish either)");
+  });
+});
+
+describe("steered by the conversation", () => {
+  it("reads an offer, and the tables she was asked to use", () => {
+    expect(offerIn("Done. [[action:caterer-list]]")).toEqual({ id: "caterer-list", pins: [] });
+    expect(offerIn("[[action:seat-unseated|G2>Table 2| G9 > Top table ]]")).toEqual({
+      id: "seat-unseated",
+      pins: [["G2", "Table 2"], ["G9", "Top table"]],
+    });
+    expect(offerIn("[[action:launch-rockets]]")).toBeNull();
+  });
+
+  it("seats someone where they were asked, when there is room, and otherwise by judgement", () => {
+    const { doc } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "work", rsvpStatus: "confirmed" } },
+      seating: { tables: { ...TABLES, t1: { ...TABLES.t1, capacity: 2 } } },
+    });
+    const ids = { G4: "d" };
+    const asked = planAction("seat-unseated", doc, { pins: pinsFor(doc, ids, [["G4", "top table"]]) })!;
+    expect(asked.steps[0]).toMatchObject({ to: "Top table", why: "where you asked" });
+    // Table 1 is full: she says where they went instead.
+    const full = planAction("seat-unseated", doc, { pins: pinsFor(doc, ids, [["G4", "Table 1"]]) })!;
+    expect(full.steps[0]!.to).toBe("Table 2");
+    expect(pinsFor(doc, ids, [["G99", "Table 1"], ["G4", "Table 99"]])).toEqual({});
+  });
+
+  it("writes her message to each guest yet to reply by name, with their email ready", () => {
+    const { doc } = wedding({
+      guests: {
+        a: { id: "a", firstName: "Ann", lastName: "Lee", email: "ann@example.com", rsvpStatus: "pending" },
+        b: { id: "b", firstName: "Robert", knownAs: "Bob", rsvpStatus: "pending" },
+        c: { id: "c", firstName: "Cal", rsvpStatus: "confirmed" },
+      },
+    });
+    const plan = planAction("chase-list", doc, { draft: "Hi {name}, can you make it?" })!;
+    expect(plan.kind === "copy" && plan.text).toBe(
+      `To Ann Lee <ann@example.com>\n\nHi Ann, can you make it?\n\n---\n\nTo ${plan.steps[1]!.name}\n\nHi Bob, can you make it?`,
+    );
+    expect(plan.steps[0]!.href).toContain("mailto:ann@example.com");
+    expect(decodeURIComponent(plan.steps[0]!.href!)).toContain("Hi Ann, can you make it?");
+    expect(plan.steps[1]!.href).toBeUndefined();
+    // Without a message to send, it is the plain list.
+    expect(planAction("chase-list", doc)!.title).toBe("Copy the 2 guests still to reply");
+  });
+});

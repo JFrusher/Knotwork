@@ -121,3 +121,13 @@
   --grey-6: var(--color-slate);
   --grey-8: var(--color-charcoal);
 }
+
+/**
+ * Charis docked: the page gives up a column to her rather than sitting under
+ * her. Wide screens only — below that she does not dock.
+ */
+@media (min-width: 1024px) {
+  .charis-docked main {
+    margin-right: 26rem;
+  }
+}

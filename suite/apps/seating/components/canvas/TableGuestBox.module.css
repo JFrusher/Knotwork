@@ -64,3 +64,32 @@
   text-align: center;
   overflow: hidden;
 }
+
+/* Seated by Charis just now: drops into place in gold, one after another. */
+.landed {
+  animation: charisLand 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes charisLand {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.3);
+    box-shadow: 0 0 0 3px #d4af37, 0 0 22px #d4af37;
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.12);
+    box-shadow: 0 0 0 3px #d4af37, 0 0 22px #d4af37;
+  }
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 2px #d4af37, 0 0 10px rgb(212 175 55 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landed {
+    animation: none;
+    box-shadow: 0 0 0 2px #d4af37;
+  }
+}

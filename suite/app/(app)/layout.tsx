@@ -8,6 +8,8 @@ import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
 import { TourProvider } from "@/lib/tour/useTour";
 import { TourOverlay } from "@/components/tour/TourOverlay";
 import { ConfirmProvider } from "@/components/ui/Confirm";
+import { Charis } from "@/components/charis/Charis";
+import { charisAvailable } from "@/lib/env";
 
 /**
  * The planning application: the header, the tools, and the local document.
@@ -46,6 +48,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <main id="main">{children}</main>
           <Footer />
           <TourOverlay />
+          {/* Only where she can answer: a model key, and accounts to limit her by. */}
+          {charisAvailable() ? <Charis /> : null}
         </TourProvider>
       </ConfirmProvider>
     </div>
