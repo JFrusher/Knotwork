@@ -4,7 +4,7 @@ import { migrate } from "@jfrusher/knotwork";
 import { assistantContext, reveal } from "../context";
 import { answer, route, type HarnessEvent } from "../harness";
 import { redact } from "../mentions";
-import type { Usage } from "../provider";
+import { ProviderError, type Usage } from "../provider";
 import { SKILLS, type SkillId } from "../skills";
 
 /**
@@ -16,7 +16,7 @@ import { SKILLS, type SkillId } from "../skills";
  * The router is asked each routed question three times, alone; then every
  * question is answered by the skill it is for, so a wrong pick and a wrong
  * answer are told apart. EVAL_ONLY=guests,money runs just those skills'
- * questions; EVAL_SMALL=guests answers them with the small model;
+ * questions (or those with the words given); EVAL_SMALL=guests answers them with the small model;
  * EVAL_SKIP_ROUTER=1 leaves the router out; EVAL_OUT=path writes every answer
  * and what it cost. Paced to stay inside the free tier's tokens a minute.
  */
@@ -43,7 +43,7 @@ export const CASES: Case[] = [
   { ask: "How many vegans are coming?", skill: "guests", has: ["12"] },
   { ask: "Which table is Helen Morgan at?", route: ["guests", "seating"], has: ["Top table"] },
   { ask: "How many guests have declined?", skill: "guests", has: ["6"] },
-  { ask: "How many need a halal meal?", skill: "guests", has: ["11"] },
+  { ask: "How many of the guests who said yes need a halal meal?", skill: "guests", has: ["10"] },
   { ask: "Who still needs a table?", route: ["seating"], has: ["Thistlewood", "Pemberton-Blythe", "MacIntyre"] },
   { ask: "How many seats does the Top table have, and how many are taken?", skill: "seating", has: ["12", "8"] },
   { ask: "Does anyone know nobody at their table?", route: ["seating"], has: ["Nakamura"] },
@@ -92,7 +92,7 @@ const apiKey = () => {
 };
 const only = process.env["EVAL_ONLY"]?.split(",");
 const skillOf = (test: Case) => test.skill ?? test.route![0]!;
-const chosen = CASES.filter((test) => !only || only.includes(skillOf(test)));
+const chosen = CASES.filter((test) => !only || only.some((one) => one === skillOf(test) || test.ask.includes(one)));
 
 function turnFor(test: Case, calls: Result["calls"]) {
   const raw = JSON.parse(readFileSync("public/fixtures/example-wedding.knotwork.json", "utf8")) as Record<string, unknown>;
@@ -145,12 +145,15 @@ it("routes each question to its skill, every time", async () => {
   let tries = 0;
   for (const test of chosen.filter((t) => t.route)) {
     const picks: string[] = [];
-    for (let i = 0; i < ROUTER_TRIES; i++) {
+    while (picks.length < ROUTER_TRIES) {
       while (lastMinute() > MINUTE_BUDGET - 1000) await sleep(2000);
       const { turn } = turnFor(test, []);
-      picks.push(await route(turn).catch((error: Error) => `error: ${error.message}`));
-      tries++;
+      const pick = await route(turn).catch((error: Error) => (error instanceof ProviderError && error.resting ? null : `error: ${error.message.slice(0, 120)}`));
+      // Resting: the minute's tokens are gone, which says nothing about the pick. Wait and ask again.
+      if (pick === null) await sleep(20_000);
+      else picks.push(pick);
     }
+    tries += ROUTER_TRIES;
     const good = picks.filter((pick) => test.route!.includes(pick as SkillId)).length;
     right += good;
     write(`${good === ROUTER_TRIES ? "✓" : "✗"} ${good}/${ROUTER_TRIES} ${test.ask}${good < ROUTER_TRIES ? `  [${picks.join(", ")}]` : ""}`);

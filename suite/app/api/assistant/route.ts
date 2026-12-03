@@ -20,7 +20,8 @@ const askSchema = z.object({
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) }))
     .min(1)
-    .max(40),
+    .max(40)
+    .refine((messages) => messages.at(-1)!.role === "user", "The last message must be the question."),
   /** The skill the couple chose in the composer; otherwise the harness picks one. */
   skill: z.enum(SKILL_IDS).optional(),
 });

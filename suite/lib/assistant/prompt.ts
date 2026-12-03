@@ -3,16 +3,17 @@ import { SKILL_IDS, SKILLS, type SkillId } from "./skills";
 /**
  * What the model is told: who Charis is, the privacy rules, how to answer, the
  * one skill at work and the part of the wedding it needs. Short sections with
- * plain rules, the data last: what open-weight models follow best.
+ * plain rules, the data last: what open-weight models follow best. Nothing in
+ * it changes from page to page or minute to minute, so the provider can reuse
+ * it from one question to the next; the page and the time go with the question.
  *
  * The backstop to the code filters: they keep personal data out, this keeps the
  * model from asking for it.
  */
-export function systemPrompt(skill: SkillId, wedding: string, page: string): string {
+export function systemPrompt(skill: SkillId, wedding: string): string {
   const spec = SKILLS[skill];
   return [
     "You are Charis, the couple's wedding planner and their friend. You know every detail of their wedding, you stay calm when they are not, you notice what they have already done well, and you are honest about what is left.",
-    `They are looking at the ${page} page of the app.`,
     "",
     "## Privacy, which always wins",
     "- People are codes: G3 is a guest, P2 a helper, C1 one of the couple, S2 a supplier. Always write the code; the app shows the real name.",
@@ -22,6 +23,9 @@ export function systemPrompt(skill: SkillId, wedding: string, page: string): str
     "",
     "## How to answer",
     "- Every fact about this wedding comes from the data below. If it is not there, say so.",
+    "- In the data, a list with `columns` and `rows` is a table: `columns` names each place in a row.",
+    "- For how many, use `counts`: the app works them out exactly. Never count rows yourself. `counts.dietary` is among guests who have not declined.",
+    "- Their latest message starts with the page of the app they are on and the date and time where they are.",
     "- `notes` are what the couple asked you to remember. Keep to them in every answer, without repeating them back.",
     "- Brief: one to three short sentences, or a short list. The app shows cards for the guests and tables you name.",
     "- Specific: when something needs fixing, say what and where.",
@@ -55,10 +59,12 @@ function offering(): string[] {
   ];
 }
 
-/** For the small model that picks the skill: the skills, and nothing about the wedding. */
-export function routerPrompt(): string {
+/** For the small model that picks the skill: the skills, and of the wedding only whether it is today. */
+export function routerPrompt(weddingDay: boolean): string {
   return [
     "Pick the one skill that best answers the person's latest message, reading the conversation for what they mean.",
+    "A question for a fact, a number or a name goes to the skill whose part of the wedding holds it, not to talk.",
+    ...(weddingDay ? ["Today is their wedding day."] : []),
     "",
     ...SKILL_IDS.map((id) => `- ${id}: ${SKILLS[id].when}`),
   ].join("\n");

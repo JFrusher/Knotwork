@@ -31,11 +31,11 @@ export interface Skill {
   guide: string[];
   /** What she is doing while it works, in order, for the person to watch. */
   steps: string[];
-  /** Which model answers: the small one is quicker, with its own token allowance, where the eval shows it is as right. */
+  /** Which model answers: the small one, with its own token allowance, where the eval shows it is as right (guests, money, day: 15 of 15). */
   model: "big" | "small";
   /** How hard the model thinks: more for plans and writing, less to chat quickly. */
   effort: "low" | "medium";
-  /** The most a streamed answer may cost, thinking included: a ceiling, set above what the eval measured. */
+  /** The most a streamed answer may cost, thinking included: a ceiling on a runaway, about four times the most the eval measured. */
   max: number;
   /** Answered as a draft the app checks, not streamed words. */
   draft?: "tasks" | "nudge";
@@ -44,20 +44,20 @@ export interface Skill {
 }
 
 /** What every skill reads: small, and enough for the basics of any question. */
-export const BASICS: Slice[] = ["date", "daysUntil", "now", "venue", "couple", "counts", "todo", "actions", "notes"];
+export const BASICS: Slice[] = ["date", "daysUntil", "venue", "couple", "counts", "todo", "actions", "notes"];
 
 export const SKILLS: Record<SkillId, Skill> = {
   talk: {
     label: "Ask",
     hint: "Anything about your wedding",
     placeholder: "Ask about your wedding…",
-    when: "A general question about the wedding or planning it, what to do next, or anything no other skill fits.",
+    when: "A general question about the wedding or planning it: the date, the venue, how long is left, what to do next, or anything no other skill fits.",
     reads: ["tables", "constraints", "alone", "money", "checklist", "day"],
     guide: [],
     steps: ["Looking over your whole wedding"],
     model: "big",
     effort: "low",
-    max: 4096,
+    max: 2048,
   },
   guests: {
     label: "Guests",
@@ -65,11 +65,11 @@ export const SKILLS: Record<SkillId, Skill> = {
     placeholder: "Who hasn't replied? Who's vegan?",
     when: "Who is coming, replies, dietary needs, plus-ones, sides, groups, or one particular guest.",
     reads: ["guests"],
-    guide: ["`guests` is a table: `columns` names each place in a row."],
+    guide: [],
     steps: ["Reading your guest list"],
-    model: "big",
+    model: "small",
     effort: "low",
-    max: 4096,
+    max: 1024,
   },
   seating: {
     label: "Seating",
@@ -78,13 +78,12 @@ export const SKILLS: Record<SkillId, Skill> = {
     when: "Tables, seats, who sits with whom, moving someone, clashes, or guests who know nobody at their table.",
     reads: ["guests", "tables", "constraints", "alone"],
     guide: [
-      "`guests` is a table: `columns` names each place in a row.",
       "`alone` lists guests who know nobody at their table: no family, group or plus-one there. Mention them kindly when it fits; keep-company moves them to their people.",
     ],
     steps: ["Reading your seating plan"],
     model: "big",
     effort: "low",
-    max: 4096,
+    max: 1024,
   },
   plan: {
     label: "Plan",
@@ -102,7 +101,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     steps: ["Reading your checklist", "Drafting your plan", "Checking every date"],
     model: "big",
     effort: "medium",
-    max: 4096,
+    max: 1024,
     draft: "tasks",
   },
   together: {
@@ -118,7 +117,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     steps: ["Setting up your planning date"],
     model: "big",
     effort: "low",
-    max: 4096,
+    max: 1024,
   },
   whatif: {
     label: "What if",
@@ -134,7 +133,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     steps: ["Reading your numbers", "Working out what changes", "Following the ripple"],
     model: "big",
     effort: "low",
-    max: 4096,
+    max: 1024,
     facts: "ripple",
   },
   chase: {
@@ -151,7 +150,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     steps: ["Counting who's yet to reply", "Writing your nudge", "Checking it's ready to send"],
     model: "big",
     effort: "medium",
-    max: 4096,
+    max: 1024,
     draft: "nudge",
   },
   send: {
@@ -168,7 +167,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     steps: ["Writing it ready to send"],
     model: "big",
     effort: "low",
-    max: 4096,
+    max: 1024,
   },
   money: {
     label: "Money",
@@ -181,9 +180,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "`toPay` is soonest first. Say plainly what is due next and what is left in the budget.",
     ],
     steps: ["Reading your money"],
-    model: "big",
+    model: "small",
     effort: "low",
-    max: 4096,
+    max: 1024,
   },
   day: {
     label: "The day",
@@ -192,13 +191,13 @@ export const SKILLS: Record<SkillId, Skill> = {
     when: "The wedding day itself: timings, what happens when or where, what is on now or next, or who is doing a job on the day.",
     reads: ["day"],
     guide: [
-      "`day` is the run of show in order. On the wedding day, `now.time` is the time where they are: say what is happening now and what is next, with times.",
+      "`day` is the run of show in order. On the wedding day, say what is happening now and what is next, with times, by the time where they are.",
       "Keep it short enough to read at a glance while busy.",
     ],
     steps: ["Reading the run of the day"],
-    model: "big",
+    model: "small",
     effort: "low",
-    max: 4096,
+    max: 1024,
   },
   write: {
     label: "Write",
@@ -231,12 +230,39 @@ export const SKILLS: Record<SkillId, Skill> = {
     steps: ["Taking a breath with you"],
     model: "big",
     effort: "low",
-    max: 4096,
+    max: 2048,
   },
 };
 
-/** The wedding as one skill reads it. */
-export function focus(wedding: Wedding, skill: SkillId): Partial<Wedding> {
+/**
+ * The wedding as one skill reads it, as few tokens as reads clearly: lists of
+ * like things as tables, column names once, a column empty in every row left
+ * out. The time is not here but with the question, so this stays the same from
+ * minute to minute and the provider can reuse it.
+ */
+export function focus(wedding: Wedding, skill: SkillId): Record<string, unknown> {
   const keys = new Set<Slice>([...BASICS, ...SKILLS[skill].reads]);
-  return Object.fromEntries(Object.entries(wedding).filter(([key]) => keys.has(key as Slice))) as Partial<Wedding>;
+  return Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, AS_TABLE[key]?.(wedding) ?? wedding[key]]));
+}
+
+const AS_TABLE: Partial<Record<Slice, (wedding: Wedding) => unknown>> = {
+  guests: ({ guests }) => rows(guests.columns, guests.rows),
+  tables: ({ tables }) =>
+    rows(
+      ["label", "capacity", "seated", "designation"],
+      tables.map((t) => [t.label, t.capacity, t.seated, t.designation]),
+    ),
+  day: ({ day }) =>
+    rows(
+      ["time", "what", "where", "jobs"],
+      day.map((d) => [d.time, d.what, d.where, d.jobs.map((j) => `${j.job}: ${j.who.join(" ")}`).join("; ")]),
+    ),
+};
+
+const empty = (value: unknown) => value === null || value === "";
+
+/** A table for the model: a column empty in every row says nothing, so it is left out. */
+export function rows(columns: readonly string[], all: ReadonlyArray<readonly unknown[]>) {
+  const kept = columns.map((_, i) => all.some((row) => !empty(row[i])));
+  return { columns: columns.filter((_, i) => kept[i]), rows: all.map((row) => row.filter((_, i) => kept[i])) };
 }

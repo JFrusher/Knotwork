@@ -59,8 +59,9 @@ test("runs the harness with the wedding and page, and streams what happens as it
   expect(key).toBe("test-key");
   expect(messages[0]!.role).toBe("system");
   expect(messages[0]!.content).toContain('"rows":[["G1"]]');
-  expect(messages[0]!.content).toContain("the Seating page");
-  expect(messages[1]).toEqual({ role: "user", content: "What is left?" });
+  // The page and the time go with the question, so the system prompt is the same on every page, every minute.
+  expect(messages[0]!.content).not.toContain("Seating page");
+  expect(messages[1]).toEqual({ role: "user", content: `[Seating page · ${WEDDING.now.date} ${WEDDING.now.time}]\nWhat is left?` });
 });
 
 test("skips choosing when the couple picked a skill, and refuses one that does not exist", async () => {

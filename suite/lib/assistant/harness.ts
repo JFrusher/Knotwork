@@ -89,9 +89,12 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
   const spec = SKILLS[skill];
   send({ step: spec.steps[0]! });
 
+  // The page and the time go with the question, after all that stays the same, so the provider can reuse the rest.
+  const question = turn.messages.at(-1)!;
   const chat: Message[] = [
-    { role: "system", content: systemPrompt(skill, JSON.stringify(focus(turn.wedding as unknown as Wedding, skill)), turn.page) },
-    ...turn.messages,
+    { role: "system", content: systemPrompt(skill, JSON.stringify(focus(turn.wedding as unknown as Wedding, skill))) },
+    ...turn.messages.slice(0, -1),
+    { ...question, content: `[${turn.page} page · ${turn.wedding.now.date} ${turn.wedding.now.time}]\n${question.content}` },
   ];
   const facts: Facts = {
     today: turn.wedding.now.date,
@@ -172,7 +175,7 @@ export async function route(turn: Turn): Promise<SkillId> {
   };
   const { skill } = await complete<{ skill: SkillId }>(
     turn.apiKey,
-    [{ role: "system", content: routerPrompt() }, ...recent],
+    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date) }, ...recent],
     asking(turn, "route", "small", "low", PICK_MAX),
     schema,
   );

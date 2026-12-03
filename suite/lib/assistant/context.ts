@@ -39,7 +39,8 @@ export interface AssistantContext {
     /** The two getting married, as codes. */
     couple: string[];
     /** The guest list in figures: enough for most questions without the list itself. */
-    counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number> };
+    /** Worked out here, exactly: the model reads totals rather than counting rows, which it gets wrong. */
+    counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number>; tables: number; seats: number };
     /** One row per guest, in `GUEST_COLUMNS` order: a table, not repeated keys, as it is the biggest thing sent. */
     guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null]> };
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
@@ -147,6 +148,8 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         waiting: guests.filter((guest) => guest.rsvpStatus === "pending").length,
         seated: coming.filter((guest) => guest.assignedTableId !== null).length,
         dietary,
+        tables: Object.keys(seating.tables).length,
+        seats: Object.values(seating.tables).reduce((sum, table) => sum + table.capacity, 0),
       },
       guests: {
         columns: GUEST_COLUMNS,
