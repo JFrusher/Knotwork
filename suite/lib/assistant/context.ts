@@ -1,0 +1,131 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { daysUntil, todayIso } from "@/lib/dates";
+import { readiness } from "@/lib/model/readiness";
+import { guestName, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+
+/**
+ * What the assistant is told about the wedding, and the key to read its answers.
+ *
+ * Built in the browser, so personal data never reaches Knotwork's server, let
+ * alone the model. Two rules make that hold:
+ *
+ * - An allowlist. Every field sent is named below; nothing is spread from a
+ *   slice, because the readers keep fields they have no opinion about and an
+ *   imported column could be anything.
+ * - Pseudonyms. Every guest and crew member is a code (`G3`, `P2`). `names`
+ *   maps them back, and never leaves the device.
+ *
+ * shortcut: free text the couple wrote themselves (table labels, group names,
+ * the `readiness()` messages built from job and block labels) is sent with known
+ * names swapped for codes. A name that is on no list, typed into a label, still
+ * gets through. The server's `contactDetails` check catches emails, phones,
+ * links and postcodes; it cannot catch a bare name. Upgrade if a label field is
+ * ever found carrying them in practice.
+ */
+export interface AssistantContext {
+  /** Sent to the model. */
+  wedding: {
+    date: string;
+    daysUntil: number | null;
+    venue: string;
+    guests: Array<{
+      code: string;
+      rsvp: string;
+      dietary: string;
+      side: string;
+      table: string | null;
+      group: string | null;
+      plusOneOf: string | null;
+    }>;
+    tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
+    constraints: Array<{ kind: string; guests: string[]; note: string }>;
+    todo: Array<{ severity: string; message: string }>;
+  };
+  /** Code to real name. Stays in the browser. */
+  names: Record<string, string>;
+}
+
+export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso()): AssistantContext {
+  const guests = Object.values(readGuests(doc));
+  const seating = readSeating(doc);
+  const crew = readCrew(doc);
+
+  const names: Record<string, string> = {};
+  const codeOf = new Map<string, string>();
+  guests.forEach((guest, i) => {
+    const code = `G${i + 1}`;
+    codeOf.set(guest.id, code);
+    names[code] = guestName(guest);
+  });
+  // A crew member who is also a guest already has a guest code.
+  crew.people
+    .filter((person) => !person.guestId || !codeOf.has(person.guestId))
+    .forEach((person, i) => {
+      const code = `P${i + 1}`;
+      codeOf.set(person.id, code);
+      names[code] = person.name;
+    });
+
+  const aliases = aliasesOf(guests, names);
+  const clean = (text: string) => redact(text, aliases);
+  const tableLabel = (id: string | null) => (id && seating.tables[id] ? clean(seating.tables[id].label) : null);
+  const groupName = (id: string | null) => (id && seating.groups[id] ? clean(seating.groups[id].name) : null);
+
+  return {
+    names,
+    wedding: {
+      date: doc.event.date,
+      daysUntil: doc.event.date ? daysUntil(doc.event.date, today) : null,
+      venue: clean(doc.event.venueName),
+      guests: guests.map((guest) => ({
+        code: codeOf.get(guest.id)!,
+        rsvp: guest.rsvpStatus,
+        // The category only. What the guest actually wrote (`dietaryRaw`) can be medical.
+        dietary: guest.dietary,
+        side: guest.side,
+        table: tableLabel(guest.assignedTableId),
+        group: groupName(guest.groupId),
+        plusOneOf: guest.plusOneOf ? (codeOf.get(guest.plusOneOf) ?? null) : null,
+      })),
+      tables: Object.values(seating.tables).map((table) => ({
+        label: clean(table.label),
+        capacity: table.capacity,
+        seated: guests.filter((guest) => guest.assignedTableId === table.id).length,
+        designation: table.designation,
+      })),
+      constraints: seating.constraints.map((constraint) => ({
+        kind: constraint.kind,
+        guests: constraint.guestIds.map((id) => codeOf.get(id) ?? "unknown"),
+        note: clean(constraint.note),
+      })),
+      todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
+    },
+  };
+}
+
+/** Every way a person is written down, longest first so "Jo Smith" goes before "Jo". */
+function aliasesOf(guests: ReturnType<typeof readGuests>[string][], names: Record<string, string>): Array<[string, string]> {
+  const byName = new Map<string, string>();
+  for (const [code, name] of Object.entries(names)) if (name.trim()) byName.set(name.trim(), code);
+  guests.forEach((guest, i) => {
+    if (guest.knownAs.trim()) byName.set(guest.knownAs.trim(), `G${i + 1}`);
+  });
+  return [...byName].sort(([a], [b]) => b.length - a.length);
+}
+
+/** Real names in `text` swapped for codes, as whole words, ignoring case. */
+export function redact(text: string, aliases: Array<[string, string]>): string {
+  return aliases.reduce(
+    (out, [name, code]) => out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, "giu"), code),
+    text,
+  );
+}
+
+/** Codes in the model's answer swapped back for names, for the person reading it. */
+export function reveal(text: string, names: Record<string, string>): string {
+  return text.replace(/\b[GP]\d+\b/g, (code) => names[code] || code);
+}
+
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

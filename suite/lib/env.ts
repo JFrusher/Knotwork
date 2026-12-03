@@ -87,6 +87,12 @@ const schema = z
      */
     VERCEL: absent(z.literal("1")),
 
+    /**
+     * The assistant's model provider (Groq). Unset means no assistant: the
+     * button does not appear and the endpoint answers 501.
+     */
+    GROQ_API_KEY: absent(z.string().min(1)),
+
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   })
   .superRefine((env, ctx) => {
@@ -144,6 +150,11 @@ export function onVercel(): boolean {
 export function accountsConfigured(): boolean {
   const { SUPABASE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } = env();
   return Boolean(SUPABASE_URL && NEXT_PUBLIC_SUPABASE_URL && NEXT_PUBLIC_SUPABASE_ANON_KEY);
+}
+
+/** Whether this deployment has the AI assistant. */
+export function assistantConfigured(): boolean {
+  return Boolean(env().GROQ_API_KEY);
 }
 
 /**

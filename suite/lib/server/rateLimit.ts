@@ -73,6 +73,9 @@ export const CONFIRM_LIMIT: Limit = { max: 20, windowMs: 60 * 60 * 1000 };
 /** Saving to a planner's library: a working day's worth, not a flood. */
 export const LIBRARY_LIMIT: Limit = { max: 60, windowMs: 60 * 60 * 1000 };
 
+/** Asking the assistant: each one spends the deployment's shared free quota. */
+export const ASSISTANT_LIMIT: Limit = { max: 50, windowMs: 24 * 60 * 60 * 1000 };
+
 export function allow(key: string, limit: Limit): boolean {
   const now = Date.now();
   sweep(now);
