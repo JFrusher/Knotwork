@@ -73,6 +73,16 @@ describe("what the assistant is told", () => {
     expect(context.wedding.checklist.overdue).toEqual([{ task: "Ring G1 about the cake", due: "2026-12-01" }]);
   });
 
+  it("gives a supplier named for a person their code wherever the name is written", () => {
+    const team = { ...full.crew.teams[0]!, name: "Eleanor Vane Photography", balanceDueOn: "2027-04-28" };
+    const doc = { ...full, crew: { ...full.crew, teams: [team] } };
+    // Four days before the balance falls due, so the to-do list names the supplier.
+    const due = assistantContext(migrate(doc), doc, "2027-04-24");
+    expect(due.wedding.todo.map((item) => item.message)).toContain("S1’s balance of 800 is due on 28 April 2027.");
+    expect(JSON.stringify(due.wedding)).not.toContain("Vane");
+    expect(redact("Has Eleanor Vane Photography sent the contract?", due.people)).toBe("Has S1 sent the contract?");
+  });
+
   it("swaps names in what the person types, too", () => {
     expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.people)).toBe("Where is G1 sitting, and G2?");
   });

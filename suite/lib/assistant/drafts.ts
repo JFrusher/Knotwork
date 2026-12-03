@@ -77,7 +77,7 @@ export function tasksReply(draft: TasksDraft, facts: Facts): string {
   if (good.length === 0) return "I could not make a plan with dates that work. Tell me a little more about what you need, and by when?";
   // The offer's own separators, out of the words.
   const safe = (text: string) => text.replace(/[[\]|>]/g, " ").replace(/\s+/g, " ").trim();
-  return `${draft.say.trim()}\n[[action:add-tasks${good.map(({ task, due }) => `|${safe(task)}>${due}`).join("")}]]`;
+  return `${untagged(draft.say)}\n[[action:add-tasks${good.map(({ task, due }) => `|${safe(task)}>${due}`).join("")}]]`;
 }
 
 // ── A nudge to guests yet to reply ───────────────────────────────────────────
@@ -106,7 +106,12 @@ export function nudgeProblems(draft: NudgeDraft): string[] {
 /** The nudge, then the offer to send it: only once it checks out. */
 export function nudgeReply(draft: NudgeDraft): string {
   if (nudgeProblems(draft).length > 0) return "I could not get that message right. Tell me what you would like it to say?";
-  return `${draft.message.trim()}\n[[action:chase-list]]`;
+  return `${untagged(draft.message)}\n[[action:chase-list]]`;
+}
+
+/** Her words with no tags of their own: the app reads the first offer in a reply, and that must be the checked one. */
+function untagged(text: string): string {
+  return text.replace(/\[\[|\]\]/g, " ").trim();
 }
 
 /** An ISO date that is on the calendar: the model can write 2027-02-30. */

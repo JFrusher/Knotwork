@@ -118,14 +118,20 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
     return code;
   });
 
+  const accounts = money(crew);
+  // Suppliers are businesses, but a business can be named for a person: a code each, like everyone else.
+  // By the whole name only: "Okafor Flowers" alone, not "flowers" in every question.
+  const supplierCode = new Map(accounts.suppliers.map(({ team }, i) => [team.id, `S${i + 1}`]));
+  for (const { team } of accounts.suppliers) {
+    const code = supplierCode.get(team.id)!;
+    names[code] = team.name;
+    named.push({ code, full: team.name });
+  }
+
   const people = matcher(named);
   const clean = (text: string) => redact(text, people);
   const tableLabel = (id: string | null) => (id && seating.tables[id] ? clean(seating.tables[id].label) : null);
   const groupName = (id: string | null) => (id && seating.groups[id] ? clean(seating.groups[id].name) : null);
-  const accounts = money(crew);
-  // Suppliers are businesses, but a business can be named for a person: a code each, like everyone else.
-  const supplierCode = new Map(accounts.suppliers.map(({ team }, i) => [team.id, `S${i + 1}`]));
-  for (const { team } of accounts.suppliers) names[supplierCode.get(team.id)!] = team.name;
   const coming = guests.filter(isComing);
   const dietary: Record<string, number> = {};
   const dietaryYes: Record<string, number> = {};
