@@ -113,15 +113,26 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   };
 }
 
+/**
+ * First names that are also words a person types about their wedding.
+ * shortcut: a fixed list, so a rarer one ("Bill" the noun) is swapped in lower case; add to it as found.
+ */
+const WORDS = new Set([
+  "will", "grace", "hope", "faith", "joy", "may", "june", "april", "august", "rose", "lily", "ivy", "holly",
+  "iris", "dawn", "summer", "autumn", "pat", "mark", "bill", "frank", "ray", "rich", "guy", "chase", "max",
+  "sunny", "honey", "cherry", "jack", "don", "rob", "sue", "bob", "art", "eve", "ruby", "pearl", "amber",
+]);
+
 /** A name, the code it becomes, and whether only that exact case counts. */
 export type Alias = [name: string, code: string, exact?: boolean];
 
 /**
  * Every way a person is written down, longest first so "Jo Smith" goes before "Jo".
  *
- * A first name on its own counts only capitalised, so Will and Grace go but
- * "will" and "grace" stay words. Two guests with the same one become both
- * codes, "G3 or G7": the model can ask which.
+ * A first name on its own counts in any case ("zainab" is still her), except
+ * the few that are also everyday words: those count only capitalised, so Will
+ * goes but "will" stays a word. Two guests with the same one become both
+ * codes, "G3 or G7", and the prompt says how to choose.
  */
 function aliasesOf(guests: ReturnType<typeof readGuests>[string][], names: Record<string, string>): Alias[] {
   const byName = new Map<string, Alias>();
@@ -130,7 +141,7 @@ function aliasesOf(guests: ReturnType<typeof readGuests>[string][], names: Recor
     const first = guest.firstName.trim();
     if (first) firsts.set(first, [...(firsts.get(first) ?? []), `G${i + 1}`]);
   });
-  for (const [first, codes] of firsts) byName.set(first, [first, codes.join(" or "), true]);
+  for (const [first, codes] of firsts) byName.set(first, [first, codes.join(" or "), WORDS.has(first.toLowerCase())]);
   for (const [code, name] of Object.entries(names)) if (name.trim()) byName.set(name.trim(), [name.trim(), code]);
   guests.forEach((guest, i) => {
     if (guest.knownAs.trim()) byName.set(guest.knownAs.trim(), [guest.knownAs.trim(), `G${i + 1}`]);

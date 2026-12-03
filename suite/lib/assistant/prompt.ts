@@ -9,6 +9,7 @@ export function systemPrompt(wedding: string, page: string): string {
     "",
     "Privacy rules, which always win:",
     "- People are written as codes (G3 is a guest, P2 is a helper). Always refer to people by their code; the app shows the real name.",
+    "- \"G3 or G7\" in what the person wrote means they used a first name several guests share. Take the one the conversation is about (say, the one without a table); only if that still leaves more than one, ask which, naming the codes.",
     "- Never ask for, guess or repeat an email address, phone number, home address or medical detail.",
     "- Dietary needs are categories only. Do not ask what the condition behind one is.",
     "",

@@ -63,8 +63,10 @@ describe("what the assistant is told", () => {
     expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.aliases)).toBe("Where is G1 sitting, and G2?");
   });
 
-  it("swaps a first name on its own, only when written as a name", () => {
-    expect(redact("Where is Tobias sitting? tobias is fine", context.aliases)).toBe("Where is G2 sitting? tobias is fine");
+  it("swaps a first name on its own, in any case, unless it is also a word", () => {
+    expect(redact("Where is Tobias sitting? tobias is fine", context.aliases)).toBe("Where is G2 sitting? G2 is fine");
+    const will = { ...full, guests: { ...full.guests, g3: { id: "g3", firstName: "Will", lastName: "Reed" } } };
+    expect(redact("Will said I will", assistantContext(migrate(will), will, "2027-01-01").aliases)).toBe("G3 said I will");
     const twins = { ...full, guests: { ...full.guests, g3: { id: "g3", firstName: "Tobias", lastName: "Reed" } } };
     expect(redact("Seat Tobias", assistantContext(migrate(twins), twins, "2027-01-01").aliases)).toBe("Seat G2 or G3");
   });
