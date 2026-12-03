@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, CalendarPlus, Check, ListChecks, Mail, MessageCircle, MessageSquare, Phone, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
-import { planAction, type ActionId, type ActionPlan, type Steer } from "@/lib/assistant/actions";
+import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { useCharis } from "./useCharis";
@@ -72,11 +72,9 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
     setDone(plan);
   };
 
-  const steps = (all ? plan.steps : plan.steps.slice(0, SHOWN)).map((step) => ({
-    step: done || leave.includes(step.key) ? step : (live?.steps.find((s) => s.key === step.key) ?? step),
-    left: !done && leave.includes(step.key),
-  }));
-  const more = plan.steps.length - steps.length;
+  const rows = done ? done.steps.map((step) => ({ step, left: false })) : rowsOf(plan, live, leave);
+  const steps = all ? rows : rows.slice(0, SHOWN);
+  const more = rows.length - steps.length;
   const doable = live !== null && (live.kind === "copy" || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
@@ -240,6 +238,22 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
       </div>
     </motion.div>
   );
+}
+
+/**
+ * The steps to show before applying: what applying would do (the live plan),
+ * with the ones left out still there to tick back, in the full plan's order.
+ * Made again without a step, a plan can take in one it had no room for, and drop another.
+ */
+export function rowsOf(full: ActionPlan, live: ActionPlan | null, leave: string[]): Array<{ step: Step; left: boolean }> {
+  return [
+    ...full.steps.flatMap((step) => {
+      if (leave.includes(step.key)) return [{ step, left: true }];
+      const now = live?.steps.find((s) => s.key === step.key);
+      return now ? [{ step: now, left: false }] : [];
+    }),
+    ...(live?.steps ?? []).filter((s) => !full.steps.some((p) => p.key === s.key)).map((step) => ({ step, left: false })),
+  ];
 }
 
 const VIA: Record<Via, { icon: LucideIcon; label: string }> = {

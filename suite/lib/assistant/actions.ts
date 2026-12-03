@@ -295,6 +295,13 @@ function separateClashes(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   const at = roomOf(seating, guests);
   const moves: Array<{ id: string; tableId: string }> = [];
   const steps: Step[] = [];
+  // One step a guest, saying where they end up: two rules can move the same guest twice.
+  const put = (step: Step) => {
+    const before = steps.findIndex((s) => s.key === step.key);
+    if (before >= 0 && !step.to) return;
+    if (before >= 0) steps.splice(before, 1);
+    steps.push(step);
+  };
 
   for (const constraint of seating.constraints) {
     const [a, b] = constraint.guestIds.map((id) => guests[id]);
@@ -307,7 +314,7 @@ function separateClashes(doc: Knotwork, leave: Set<string>): ActionPlan | null {
         guests[b.id] = { ...b, assignedTableId: fit.table.id };
         moves.push({ id: b.id, tableId: fit.table.id });
       }
-      steps.push({
+      put({
         key: b.id,
         name: guestName(b),
         guestId: b.id,
@@ -326,7 +333,7 @@ function separateClashes(doc: Knotwork, leave: Set<string>): ActionPlan | null {
         guests[b.id] = { ...b, assignedTableId: table.id };
         moves.push({ id: b.id, tableId: table.id });
       }
-      steps.push({
+      put({
         key: b.id,
         name: guestName(b),
         guestId: b.id,
@@ -416,6 +423,9 @@ function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
   const guests = { ...readGuests(doc) };
   const seating = readSeating(doc);
+  const theirs = couplesTables(doc);
+  // Only ordinary tables to go to: nobody is moved onto the top table, the children's or the couple's for company.
+  const open = { ...seating, tables: Object.fromEntries(Object.entries(seating.tables).filter(([id, table]) => !chosen(table) && !theirs.has(id))) };
   const at = roomOf(seating, guests);
   const people = (tableId: string) => at.get(tableId)!.map((id) => guests[id]!).filter(isComing);
   const moves: Array<{ id: string; tableId: string }> = [];
@@ -424,8 +434,8 @@ function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
     const from = guest.assignedTableId!;
     // Someone moved before them may have joined them.
     if (knows(guest, people(from), seating)) continue;
-    const fit = bestTable(guest, seating, guests, at, couplesTables(doc), from);
-    const good = fit !== null && !chosen(fit.table) && knows(guest, people(fit.table.id), seating);
+    const fit = bestTable(guest, open, guests, at, theirs, from);
+    const good = fit !== null && knows(guest, people(fit.table.id), seating);
     if (good) {
       at.set(from, at.get(from)!.filter((id) => id !== guest.id));
       at.get(fit.table.id)!.push(guest.id);

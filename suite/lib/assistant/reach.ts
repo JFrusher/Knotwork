@@ -18,7 +18,8 @@ const enc = encodeURIComponent;
 
 export const email = (to: string, subject: string, body: string): Reach => ({
   via: "email",
-  href: `mailto:${to.trim()}?subject=${enc(subject)}&body=${enc(body)}`,
+  // Each side of the @ encoded, so a ? or & in an address stays part of it.
+  href: `mailto:${to.trim().split("@").map(enc).join("@")}?subject=${enc(subject)}&body=${enc(body)}`,
 });
 
 /** A text: to their number when there is one, else the person picks who in their messages app. */
@@ -81,7 +82,8 @@ export function calendar(events: CalendarEvent[], file: string): Reach {
     } else {
       lines.push(`DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${nextDay(event.date)}`);
     }
-    if (event.weeklyUntil) lines.push(`RRULE:FREQ=WEEKLY;UNTIL=${event.weeklyUntil.replace(/-/g, "")}`);
+    // UNTIL takes the same form as the start: a time of day for a timed entry, else a date.
+    if (event.weeklyUntil) lines.push(`RRULE:FREQ=WEEKLY;UNTIL=${event.weeklyUntil.replace(/-/g, "")}${event.time ? "T235959" : ""}`);
     lines.push(`SUMMARY:${escape(event.title)}`);
     if (event.notes) lines.push(`DESCRIPTION:${escape(event.notes)}`);
     lines.push("END:VEVENT");

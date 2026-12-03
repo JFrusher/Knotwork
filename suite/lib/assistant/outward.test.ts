@@ -16,7 +16,7 @@ describe("the supplier desk", () => {
     guests: {
       a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed", dietary: "vegan" },
       b: { id: "b", firstName: "Bea", rsvpStatus: "confirmed" },
-      c: { id: "c", firstName: "Cal", rsvpStatus: "pending" },
+      c: { id: "c", firstName: "Cal", rsvpStatus: "pending", dietary: "vegan" },
     },
     timeline: TIMELINE,
     crew: {
@@ -100,13 +100,18 @@ describe("the planning date", () => {
     const ics = decoded(plan.reach![0]!.href);
     expect(ics).toContain("DTSTART:20261206T190000");
     expect(ics).toContain("DTEND:20261206T193000");
-    expect(ics).toContain("RRULE:FREQ=WEEKLY;UNTIL=20280601");
+    expect(ics).toContain("RRULE:FREQ=WEEKLY;UNTIL=20280601T235959");
     // Left out, the rest are shared again.
     expect(planningDate(doc, new Set(["x2"]), "2026-12-03")!.steps.map((s) => s.to)).toEqual(["Alex", "Sam"]);
   });
 });
 
 describe("ways out", () => {
+  it("keeps a ? in an email address part of the address", () => {
+    const [mail] = message({ email: "alex?events@example.com" }, "Hi", "Hello");
+    expect(mail!.href.startsWith("mailto:alex%3Fevents@example.com?subject=Hi&body=Hello")).toBe(true);
+  });
+
   it("offers a text and WhatsApp to pick someone in, when there is no email or number", () => {
     expect(message({}, "Hi", "Hello").map((r) => r.via)).toEqual(["text", "whatsapp"]);
     // A number without its country code cannot be guessed for WhatsApp.

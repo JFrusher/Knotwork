@@ -105,6 +105,22 @@ describe("sort out clashes", () => {
     expect(guests.d!.assignedTableId).toBe("t1");
   });
 
+  it("shows a guest two rules move once, where they end up", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, e: { id: "e", firstName: "Eve", assignedTableId: "t3", rsvpStatus: "confirmed" } },
+      seating: {
+        tables: { ...TABLES, t3: { id: "t3", label: "Table 3", capacity: 3, assignedGuestIds: ["e"] } },
+        constraints: [
+          { id: "x", kind: "together", guestIds: ["a", "c"], note: "" },
+          { id: "y", kind: "together", guestIds: ["e", "c"], note: "" },
+        ],
+      },
+    });
+    const { plan, doc } = applied("separate-clashes", raw);
+    expect(plan.steps.map((step) => [step.key, step.to])).toEqual([["c", "Table 3"]]);
+    expect(readGuests(doc).c!.assignedTableId).toBe("t3");
+  });
+
   it("will not sit someone with a guest they must be kept apart from to keep a together rule", () => {
     const { raw } = wedding({
       guests: GUESTS,
@@ -236,6 +252,20 @@ describe("keep company", () => {
       ["Cal", null, "knows nobody at Table 2, and no table with their people has room"],
       ["Dee", "Table 1", "with 2 from Uni"],
     ]);
+  });
+
+  it("finds them their people at an ordinary table, though their plus-one is on the top table", () => {
+    const { raw } = wedding({
+      guests: {
+        ...GUESTS,
+        d: { id: "d", firstName: "Dee", groupId: "uni", plusOneOf: "q", assignedTableId: "t2", rsvpStatus: "confirmed" },
+        q: { id: "q", firstName: "Quin", assignedTableId: "top", rsvpStatus: "confirmed" },
+      },
+      seating: { tables: { ...TABLES, t2: { ...TABLES.t2, assignedGuestIds: ["c", "d"] }, top: { ...TABLES.top, assignedGuestIds: ["q"] } }, groups },
+    });
+    const { plan, doc: after } = applied("keep-company", raw);
+    expect(plan.steps.find((s) => s.key === "d")).toMatchObject({ to: "Table 1", why: "with 2 from Uni" });
+    expect(readGuests(after).d!.assignedTableId).toBe("t1");
   });
 
   it("counts sitting with the couple as company, even at a table nobody marked as theirs", () => {
