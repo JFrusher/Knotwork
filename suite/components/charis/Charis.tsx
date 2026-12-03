@@ -10,7 +10,7 @@ import { reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
-import { isActionId, offers } from "@/lib/assistant/actions";
+import { offerIn, offers, pinsFor, type Steer } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
 import { useCharis, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
@@ -386,13 +386,16 @@ function Conversation({
 
 function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: () => void }) {
   const doc = useKnotworkStore((s) => s.doc);
-  // `[[action:id]]` is Charis offering to do something: a card, never words.
-  const offered = /\[\[action:([a-z-]+)\]\]/.exec(turn.text)?.[1];
-  const action = offered && isActionId(offered) ? offered : null;
+  // `[[action:…]]` is Charis offering to do something: a card, never words.
+  const offer = offerIn(turn.text);
   const text = reveal(
-    turn.text.replace(/\s*\[\[action:[a-z-]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""),
+    turn.text.replace(/\s*\[\[action:[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""),
     turn.names ?? {},
     live,
+  );
+  const steer = useMemo<Steer>(
+    () => ({ pins: pinsFor(doc, turn.ids ?? {}, offerIn(turn.text)?.pins ?? []), draft: text }),
+    [doc, turn.ids, turn.text, text],
   );
 
   if (turn.error) {
@@ -427,8 +430,8 @@ function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: 
       <AnswerText text={text} />
       {live ? (
         <span aria-hidden className={styles.caret} />
-      ) : action ? (
-        <ActionCard id={action} />
+      ) : offer ? (
+        <ActionCard id={offer.id} steer={steer} />
       ) : (
         <AnswerCards doc={doc} text={text} onGo={onGo} />
       )}

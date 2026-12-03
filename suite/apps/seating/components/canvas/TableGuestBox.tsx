@@ -6,6 +6,7 @@ import Tooltip from '../ui/Tooltip'
 import { pickGuestLabel } from '../../utils/guestFilters'
 import { readableTextColour } from '../../utils/colour'
 import styles from './TableGuestBox.module.css'
+import { useCharis } from '@/components/charis/useCharis'
 
 /**
  * A single guest's name box inside a 'table'-mode table grid. It's draggable so
@@ -31,6 +32,7 @@ export default function TableGuestBox({
     (s) => s.selection.type === 'guest' && s.selection.id === guestId
   )
   const select = useStore((s) => s.select)
+  const landed = useCharis((s) => s.landed[guestId])
   const unassignGuest = useStore((s) => s.unassignGuest)
   const showGroupColours = useStore((s) => s.settings.showGroupColours)
   // Group colour for an at-a-glance read of which group a seated guest is in.
@@ -66,8 +68,9 @@ export default function TableGuestBox({
       <Tooltip label={guest.fullName}>
         <div
           ref={setNodeRef}
-          className={clsx(styles.box, isSelected && styles.selected, isDragging && styles.dragging)}
+          className={clsx(styles.box, isSelected && styles.selected, isDragging && styles.dragging, landed !== undefined && styles.landed)}
           style={{
+            ...(landed !== undefined ? { animationDelay: `${landed * 160}ms` } : null),
             ...(groupColour
               ? {
                   background: groupColour,

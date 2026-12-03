@@ -90,6 +90,7 @@ cp .env.example .env.local
 | `CRON_SECRET` | the retention sweep | At least 16 characters. Unset means the sweep endpoint refuses everything, including your scheduler. |
 | `NEXT_PUBLIC_SENTRY_DSN` | error reporting | Optional. Unset means no Sentry, browser or server. |
 | `LOG_LEVEL` | server logs | Optional. `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. Unset means `info` in production and `debug` elsewhere. |
+| `GROQ_API_KEY` | Charis, the assistant | Optional. Unset means no assistant. Works without accounts too: signed-out visitors get a few questions a day. Turn on Groq's Zero Data Retention first. |
 
 Two things that will catch you out:
 

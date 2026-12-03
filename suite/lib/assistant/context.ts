@@ -46,6 +46,8 @@ export interface AssistantContext {
   };
   /** Code to real name. Stays in the browser. */
   names: Record<string, string>;
+  /** Code to guest or helper id, so Charis can say who she means. Stays in the browser. */
+  ids: Record<string, string>;
   /** Real name to code, longest first: what `redact` swaps. Stays in the browser. */
   aliases: Array<[string, string]>;
 }
@@ -78,6 +80,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
 
   return {
     names,
+    ids: Object.fromEntries([...codeOf].map(([id, code]) => [code, id])),
     aliases,
     wedding: {
       date: doc.event.date,

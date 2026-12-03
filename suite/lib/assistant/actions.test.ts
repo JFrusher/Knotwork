@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
-import { offers, planAction } from "./actions";
+import { offerIn, offers, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
 
 const wedding = (extra: Record<string, unknown>) => {
@@ -72,7 +72,7 @@ describe("seat the unseated", () => {
       seating: { tables: { t1: { ...TABLES.t1, capacity: 2 } } },
     });
     const plan = planAction("seat-unseated", migrate(raw))!;
-    expect(plan.steps).toEqual([{ name: "Dee", to: null, why: "no table has a free seat", table: undefined }]);
+    expect(plan.steps).toEqual([{ name: "Dee", guestId: "d", to: null, why: "no table has a free seat", table: undefined }]);
     expect(offers(migrate(raw))).toEqual([]);
   });
 });
@@ -117,5 +117,49 @@ describe("lists", () => {
     });
     const plan = planAction("caterer-list", doc)!;
     expect(plan.kind === "copy" && plan.text).toBe("Dietary requirements (1)\n\nTable 1: Ann Lee — Vegetarian (no fish either)");
+  });
+});
+
+describe("steered by the conversation", () => {
+  it("reads an offer, and the tables she was asked to use", () => {
+    expect(offerIn("Done. [[action:caterer-list]]")).toEqual({ id: "caterer-list", pins: [] });
+    expect(offerIn("[[action:seat-unseated|G2>Table 2| G9 > Top table ]]")).toEqual({
+      id: "seat-unseated",
+      pins: [["G2", "Table 2"], ["G9", "Top table"]],
+    });
+    expect(offerIn("[[action:launch-rockets]]")).toBeNull();
+  });
+
+  it("seats someone where they were asked, when there is room, and otherwise by judgement", () => {
+    const { doc } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "work", rsvpStatus: "confirmed" } },
+      seating: { tables: { ...TABLES, t1: { ...TABLES.t1, capacity: 2 } } },
+    });
+    const ids = { G4: "d" };
+    const asked = planAction("seat-unseated", doc, { pins: pinsFor(doc, ids, [["G4", "top table"]]) })!;
+    expect(asked.steps[0]).toMatchObject({ to: "Top table", why: "where you asked" });
+    // Table 1 is full: she says where they went instead.
+    const full = planAction("seat-unseated", doc, { pins: pinsFor(doc, ids, [["G4", "Table 1"]]) })!;
+    expect(full.steps[0]!.to).toBe("Table 2");
+    expect(pinsFor(doc, ids, [["G99", "Table 1"], ["G4", "Table 99"]])).toEqual({});
+  });
+
+  it("writes her message to each guest yet to reply by name, with their email ready", () => {
+    const { doc } = wedding({
+      guests: {
+        a: { id: "a", firstName: "Ann", lastName: "Lee", email: "ann@example.com", rsvpStatus: "pending" },
+        b: { id: "b", firstName: "Robert", knownAs: "Bob", rsvpStatus: "pending" },
+        c: { id: "c", firstName: "Cal", rsvpStatus: "confirmed" },
+      },
+    });
+    const plan = planAction("chase-list", doc, { draft: "Hi {name}, can you make it?" })!;
+    expect(plan.kind === "copy" && plan.text).toBe(
+      `To Ann Lee <ann@example.com>\n\nHi Ann, can you make it?\n\n---\n\nTo ${plan.steps[1]!.name}\n\nHi Bob, can you make it?`,
+    );
+    expect(plan.steps[0]!.href).toContain("mailto:ann@example.com");
+    expect(decodeURIComponent(plan.steps[0]!.href!)).toContain("Hi Ann, can you make it?");
+    expect(plan.steps[1]!.href).toBeUndefined();
+    // Without a message to send, it is the plain list.
+    expect(planAction("chase-list", doc)!.title).toBe("Copy the 2 guests still to reply");
   });
 });

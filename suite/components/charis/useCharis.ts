@@ -16,6 +16,8 @@ export interface Turn {
   text: string;
   /** Code to name, for revealing this answer. */
   names?: Record<string, string>;
+  /** Code to id, for the people an offer names. */
+  ids?: Record<string, string>;
   /** Why this answer did not arrive, in words for the person. */
   error?: string;
   /** Where the error can be put right. */
@@ -36,6 +38,9 @@ interface CharisState {
   /** For each plan on show, table id to the names it would seat there: lit on the floor plan. */
   preview: Partial<Record<ActionId, Record<string, string[]>>>;
   setPreview: (id: ActionId, lit: Record<string, string[]> | null) => void;
+  /** Guests Charis has just seated, to the order they land in on the floor plan. */
+  landed: Record<string, number>;
+  setLanded: (landed: Record<string, number>) => void;
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
@@ -53,6 +58,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
   status: "idle",
   turns: [],
   preview: {},
+  landed: {},
+  setLanded: (landed) => set({ landed }),
   setPreview: (id, lit) => set({ preview: { ...get().preview, [id]: lit ?? undefined } }),
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
@@ -79,7 +86,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
         content: turn.role === "user" ? redact(turn.text, context.aliases) : turn.text,
       })),
     };
-    const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, sent };
+    const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
     set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 
     const update = (patch: Partial<Turn>) =>
@@ -95,10 +102,10 @@ export const useCharis = create<CharisState>()((set, get) => ({
       });
 
       if (!response.ok || !response.body) {
-        const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+        const { error, signIn } = (await response.json().catch(() => ({}))) as { error?: string; signIn?: boolean };
         update({
-          error: response.status === 401 ? "Sign in, and Charis can help with your wedding." : (error ?? "Charis could not answer just now."),
-          fix: response.status === 401 ? { label: "Sign in", href: "/login" } : undefined,
+          error: error ?? "Charis could not answer just now.",
+          fix: signIn ? { label: "Sign in", href: "/login" } : undefined,
         });
         set({ status: "idle" });
         return;

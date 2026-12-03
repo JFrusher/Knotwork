@@ -154,7 +154,7 @@ export function accountsConfigured(): boolean {
 
 /** Whether this deployment has Charis, the assistant: a model key, and accounts to limit it by. */
 export function charisAvailable(): boolean {
-  return Boolean(env().GROQ_API_KEY) && accountsConfigured();
+  return Boolean(env().GROQ_API_KEY);
 }
 
 /**

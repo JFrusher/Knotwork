@@ -116,6 +116,31 @@ and the shot list to tick off, on a phone, with or without signal.
 
 <p align="center"><img src="docs/images/binder.gif" width="420" alt="The Binder on a phone: now, the running order, who to ring, find a guest, the shot list"></p>
 
+### Charis, the assistant
+
+Ask about the whole wedding, typed or spoken, and when there is work in the
+answer, **Charis offers to do it**. Ask who still needs a table: she names
+them, shows where she would seat each one and why, and lights those tables in
+gold on the floor plan. Say "put them all on Table 12 instead", and the plan
+changes. Say yes, and they drop into their seats. One Undo puts it back.
+
+![Asking Charis who still needs a table, steering her plan to Table 12, and the guests landing in their seats](docs/images/charis.gif)
+
+- ✨ **She offers, you decide.** Seat the unseated, sort seating clashes, put
+  people on unstaffed jobs, the caterer's dietary list, and warm RSVP nudges
+  with each guest's name filled in and their email ready.
+- 🔔 **She notices first.** A gold count on her mark when something needs
+  doing, worked out on your device without asking the AI.
+- 🔒 **She never sees a name.** Guests become codes before anything leaves
+  your browser, a server check refuses contact details, and "What Charis saw"
+  shows exactly what was sent.
+- 🧠 **The model chooses, code decides.** The AI only picks from what the app
+  can do. Who goes where is worked out by tested code, so the same wedding
+  always gives the same plan.
+
+Try her on the example wedding with no account. The full write-up is at
+[`/charis`](suite/app/charis/page.tsx) in the app.
+
 ---
 
 ## Get started in two minutes

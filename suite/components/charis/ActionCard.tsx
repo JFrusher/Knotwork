@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Sparkles, Undo2 } from "lucide-react";
-import { planAction, type ActionId, type ActionPlan } from "@/lib/assistant/actions";
+import { planAction, type ActionId, type ActionPlan, type Steer } from "@/lib/assistant/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { useCharis } from "./useCharis";
@@ -19,10 +19,11 @@ import { useCharis } from "./useCharis";
  */
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOWN = 5;
+const LAND_GAP_MS = 160;
 
-export function ActionCard({ id }: { id: ActionId }) {
+export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const doc = useKnotworkStore((s) => s.doc);
-  const live = useMemo(() => planAction(id, doc), [id, doc]);
+  const live = useMemo(() => planAction(id, doc, steer), [id, doc, steer]);
   const [done, setDone] = useState<ActionPlan | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [all, setAll] = useState(false);
@@ -48,6 +49,10 @@ export function ActionCard({ id }: { id: ActionId }) {
     if (plan.kind === "write") {
       const { raw, setSlices } = useKnotworkStore.getState();
       setSlices(plan.slices(raw), { label });
+      // The people she moved land on the floor plan one by one, then settle.
+      const moved = plan.steps.filter((step) => step.guestId && step.table);
+      useCharis.getState().setLanded(Object.fromEntries(moved.map((step, i) => [step.guestId!, i])));
+      window.setTimeout(() => useCharis.getState().setLanded({}), 3000 + moved.length * LAND_GAP_MS);
     } else {
       await navigator.clipboard.writeText(plan.text);
     }
@@ -124,7 +129,14 @@ export function ActionCard({ id }: { id: ActionId }) {
                       <span className="block truncate text-sm text-charcoal">{step.name}</span>
                       <span className="block truncate text-[0.72rem] text-slate">{step.why}</span>
                     </span>
-                    {step.to ? (
+                    {step.href ? (
+                      <a
+                        href={step.href}
+                        className="shrink-0 rounded-full bg-gradient-to-br from-[#f6e7b0] to-gold px-3 py-1 text-xs font-medium text-charcoal shadow-[0_2px_8px_rgb(212_175_55/0.4)] transition hover:-translate-y-px"
+                      >
+                        {step.to}
+                      </a>
+                    ) : step.to ? (
                       <>
                         <motion.span
                           aria-hidden

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { charisAvailable, env } from "@/lib/env";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { check } from "@/lib/server/check";
-import { allow, ASSISTANT_LIMIT } from "@/lib/server/rateLimit";
+import { allow, ASSISTANT_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { contactDetails } from "@/lib/assistant/guard";
 import { systemPrompt } from "@/lib/assistant/prompt";
@@ -33,10 +33,18 @@ export async function POST(request: Request) {
     if (!charisAvailable()) {
       return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
     }
+    // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
     const user = await currentUser();
-    if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-    if (!allow(`assistant:${user.id}`, ASSISTANT_LIMIT)) {
-      return NextResponse.json({ error: "That is today's questions used up. Try again tomorrow." }, { status: 429 });
+    if (user ? !allow(`assistant:${user.id}`, ASSISTANT_LIMIT) : !allow(`assistant:visitor:${visitor(request)}`, VISITOR_LIMIT)) {
+      return NextResponse.json(
+        user
+          ? { error: "That is today's questions used up. Try again tomorrow." }
+          : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
+        { status: 429 },
+      );
+    }
+    if (!user && !allow("assistant:visitors", VISITORS_LIMIT)) {
+      return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
     }
 
     const input = check(askSchema, await request.json().catch(() => null));
@@ -65,4 +73,10 @@ export async function POST(request: Request) {
     requestLog(request).error({ err: error }, "[assistant] POST /api/assistant");
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
+}
+
+/** Who a signed-out caller is, as near as can be told. */
+function visitor(request: Request): string {
+  // shortcut: trusts x-forwarded-for, which Vercel sets itself; behind another proxy, read that proxy's header instead.
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }

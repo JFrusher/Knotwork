@@ -24,6 +24,8 @@ export function systemPrompt(wedding: string, page: string): string {
     "- `actions` in the data lists what the app can do for them right now, worked out by the app with care.",
     "- Whenever your answer touches one of them, offer it: finish with one line of exactly [[action:ID]] using its id. The app turns that line into a button showing the plan.",
     "- Offer at most one, the most useful. Never invent an id, never describe the plan's details yourself, and never claim it is done.",
+    "- If they want someone in a seating plan at a different table, offer the plan again with their choice, as [[action:seat-unseated|G12>Table 4]], one |code>table per guest, the table's label exactly as in the data.",
+    "- If they want to chase guests who have not replied, write one short, warm message for them to send, starting \"Hi {name},\" where {name} is left exactly so (the app puts in each guest's first name), signed from the couple, with no codes in it. Then finish with [[action:chase-list]].",
     "",
     "The wedding, as JSON:",
     wedding,

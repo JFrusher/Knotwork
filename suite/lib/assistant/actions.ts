@@ -19,10 +19,14 @@ export type ActionId = "seat-unseated" | "separate-clashes" | "crew-jobs" | "cat
 export interface Step {
   /** Who or what moves, by name: this is shown, never sent. */
   name: string;
+  /** The guest who moves, when it is a guest: they land in gold on the floor plan. */
+  guestId?: string;
   /** Where to: a table's label, a person's name. Null when there is nowhere. */
   to: string | null;
   /** The best reason, in a few words. */
   why: string;
+  /** A link to act on this step yourself, such as an email already written. */
+  href?: string;
   /** The table it goes to: drawn in the card, and lit on the floor plan. */
   table?: { id: string; seated: number; capacity: number };
 }
@@ -47,10 +51,47 @@ export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
 }
 
-export function planAction(id: ActionId, doc: Knotwork): ActionPlan | null {
+/**
+ * What the person has said that shapes a plan, through the conversation:
+ * guests they want at a particular table, and a message Charis drafted with
+ * `{name}` where each guest's first name goes.
+ */
+export interface Steer {
+  /** Guest id to table id. */
+  pins?: Record<string, string>;
+  draft?: string;
+}
+
+/**
+ * An offer in Charis's words: `[[action:ID]]`, or for a seating plan she was
+ * asked to change, `[[action:seat-unseated|G12>Table 4|G3>Top table]]`.
+ */
+export function offerIn(text: string): { id: ActionId; pins: Array<[code: string, table: string]> } | null {
+  const match = /\[\[action:([a-z-]+)((?:\|[^\]|]+)*)\]\]/.exec(text);
+  if (!match || !isActionId(match[1]!)) return null;
+  const pins = match[2]!
+    .split("|")
+    .map((pin) => pin.split(">").map((part) => part.trim()))
+    .filter((pin): pin is [string, string] => pin.length === 2 && Boolean(pin[0]) && Boolean(pin[1]));
+  return { id: match[1]!, pins };
+}
+
+/** Codes and table labels, as Charis wrote them, to ids. What matches nothing is dropped. */
+export function pinsFor(doc: Knotwork, ids: Record<string, string>, pins: Array<[string, string]>): Record<string, string> {
+  const tables = Object.values(readSeating(doc).tables);
+  const out: Record<string, string> = {};
+  for (const [code, label] of pins) {
+    const table = tables.find((t) => t.label.trim().toLowerCase() === label.toLowerCase());
+    const guest = ids[code];
+    if (guest && table) out[guest] = table.id;
+  }
+  return out;
+}
+
+export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): ActionPlan | null {
   switch (id) {
     case "seat-unseated":
-      return seatUnseated(doc);
+      return seatUnseated(doc, steer.pins ?? {});
     case "separate-clashes":
       return separateClashes(doc);
     case "crew-jobs":
@@ -58,7 +99,7 @@ export function planAction(id: ActionId, doc: Knotwork): ActionPlan | null {
     case "caterer-list":
       return catererList(doc);
     case "chase-list":
-      return chaseList(doc);
+      return chaseList(doc, steer.draft);
   }
 }
 
@@ -143,8 +184,15 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
   return best;
 }
 
+/** Where the person asked for someone to go, if that table has a seat. */
+function pinned(guest: Guest, tableId: string | undefined, seating: Seating, at: Map<string, string[]>) {
+  const table = tableId ? seating.tables[tableId] : undefined;
+  if (!table || at.get(table.id)!.length >= table.capacity) return null;
+  return { table, score: Infinity, why: "where you asked" };
+}
+
 /** Seat everyone coming who has no table, by family, group, plus-ones and the rules. */
-function seatUnseated(doc: Knotwork): ActionPlan | null {
+function seatUnseated(doc: Knotwork, pins: Record<string, string>): ActionPlan | null {
   // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
   const guests = { ...readGuests(doc) };
   const seating = readSeating(doc);
@@ -158,7 +206,7 @@ function seatUnseated(doc: Knotwork): ActionPlan | null {
   const placed: Array<{ id: string; tableId: string }> = [];
   const steps: Step[] = [];
   for (const guest of waiting) {
-    const fit = bestTable(guest, seating, guests, at);
+    const fit = pinned(guest, pins[guest.id], seating, at) ?? bestTable(guest, seating, guests, at);
     if (fit) {
       at.get(fit.table.id)!.push(guest.id);
       guests[guest.id] = { ...guest, assignedTableId: fit.table.id };
@@ -166,6 +214,7 @@ function seatUnseated(doc: Knotwork): ActionPlan | null {
     }
     steps.push({
       name: guestName(guest) || "A guest",
+      guestId: guest.id,
       to: fit?.table.label ?? null,
       why: fit?.why ?? "no table has a free seat",
       table: fit ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
@@ -206,6 +255,7 @@ function separateClashes(doc: Knotwork): ActionPlan | null {
       }
       steps.push({
         name: guestName(b),
+        guestId: b.id,
         to: fit?.table.label ?? null,
         why: fit ? `away from ${guestName(a)}` : "no other table has room",
         table: fit ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
@@ -220,6 +270,7 @@ function separateClashes(doc: Knotwork): ActionPlan | null {
       }
       steps.push({
         name: guestName(b),
+        guestId: b.id,
         to: room ? table.label : null,
         why: room ? `to sit with ${guestName(a)}` : `${table?.label ?? "Their table"} is full`,
         table: room ? { id: table.id, seated: at.get(table.id)!.length, capacity: table.capacity } : undefined,
@@ -326,16 +377,36 @@ function catererList(doc: Knotwork): ActionPlan | null {
 }
 
 /** Who has not replied, with their email where it is known, to chase. */
-function chaseList(doc: Knotwork): ActionPlan | null {
+function chaseList(doc: Knotwork, draft?: string): ActionPlan | null {
   const pending = Object.values(readGuests(doc)).filter((g) => g.rsvpStatus === "pending" && !g.plusOneOf);
   if (pending.length === 0) return null;
+
+  // Charis's message, with each guest's own name put in here, on this device.
+  if (draft?.includes("{name}")) {
+    const letter = (g: Guest) => draft.replaceAll("{name}", g.knownAs || g.firstName || guestName(g)).trim();
+    return {
+      id: "chase-list",
+      kind: "copy",
+      title: `Send ${plural(pending.length, "warm nudge")} to guests yet to reply`,
+      verb: "Copy every message",
+      done: "Copied every message",
+      steps: pending.map((g) => ({
+        name: guestName(g),
+        to: g.email ? "Email" : null,
+        why: g.email ? "written to them by name" : "no email: copy it instead",
+        href: g.email ? `mailto:${g.email}?subject=${encodeURIComponent("Will you be with us?")}&body=${encodeURIComponent(letter(g))}` : undefined,
+      })),
+      text: pending.map((g) => `To ${guestName(g)}${g.email ? ` <${g.email}>` : ""}\n\n${letter(g)}`).join("\n\n---\n\n"),
+    };
+  }
+
   return {
     id: "chase-list",
     kind: "copy",
     title: `Copy the ${plural(pending.length, "guest")} still to reply`,
     verb: "Copy the list",
     done: "Copied the chase list",
-    steps: pending.slice(0, 6).map((g) => ({ name: guestName(g), to: null, why: g.email ? "has an email" : "no email on file" })),
+    steps: pending.map((g) => ({ name: guestName(g), to: null, why: g.email ? "has an email" : "no email on file" })),
     text: pending.map((g) => (g.email ? `${guestName(g)} <${g.email}>` : guestName(g))).join("\n"),
   };
 }

@@ -18,8 +18,8 @@ vi.mock("@/lib/assistant/provider", async (original) => ({
 
 const { POST } = await import("./route");
 
-const ask = (body: unknown) =>
-  POST(new Request("http://localhost/api/assistant", { method: "POST", body: JSON.stringify(body) }));
+const ask = (body: unknown, ip = "203.0.113.1") =>
+  POST(new Request("http://localhost/api/assistant", { method: "POST", body: JSON.stringify(body), headers: { "x-forwarded-for": ip } }));
 const question = (content: string) => ({ wedding: { guests: [{ code: "G1" }] }, page: "Seating", messages: [{ role: "user", content }] });
 const words = (...parts: string[]) =>
   new ReadableStream<string>({
@@ -54,12 +54,18 @@ test("refuses contact details, in the question or the wedding, without sending a
   expect(stream).not.toHaveBeenCalled();
 });
 
-test("is off without a key, and for anyone not signed in", async () => {
+test("is off without a key", async () => {
   configured = false;
   expect((await ask(question("hi"))).status).toBe(501);
-  configured = true;
+});
+
+test("a visitor who is not signed in gets a few questions, counted by where they ask from", async () => {
   user = null;
-  expect((await ask(question("hi"))).status).toBe(401);
+  for (let i = 0; i < 8; i++) expect((await ask(question("hi"), "198.51.100.7")).status).toBe(200);
+  const spent = await ask(question("hi"), "198.51.100.7");
+  expect(spent.status).toBe(429);
+  expect(((await spent.json()) as { error: string }).error).toContain("Sign in");
+  expect((await ask(question("hi"), "198.51.100.8")).status).toBe(200);
 });
 
 test("says it is resting when the provider's quota is used up", async () => {
