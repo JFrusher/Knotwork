@@ -15,7 +15,7 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "plan", "chase", "money", "day", "write", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "plan", "together", "whatif", "chase", "send", "money", "day", "write", "breathe"] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
 export interface Skill {
@@ -35,10 +35,12 @@ export interface Skill {
   effort: "low" | "medium";
   /** Answered as a draft the app checks, not streamed words. */
   draft?: "tasks" | "nudge";
+  /** Facts the app works out for the question before she answers it. */
+  facts?: "ripple";
 }
 
 /** What every skill reads: small, and enough for the basics of any question. */
-export const BASICS: Slice[] = ["date", "daysUntil", "now", "venue", "couple", "counts", "todo", "actions"];
+export const BASICS: Slice[] = ["date", "daysUntil", "now", "venue", "couple", "counts", "todo", "actions", "notes"];
 
 export const SKILLS: Record<SkillId, Skill> = {
   talk: {
@@ -91,6 +93,34 @@ export const SKILLS: Record<SkillId, Skill> = {
     effort: "medium",
     draft: "tasks",
   },
+  together: {
+    label: "Planning date",
+    hint: "Half an hour a week, the tasks shared fairly",
+    placeholder: "Anything you want on this week's date?",
+    when: "Planning together as a couple: a weekly planning session or date, sharing out tasks between them, or who does what this week.",
+    reads: ["checklist"],
+    guide: [
+      "Introduce this week's planning date in two warm sentences: one true thing they have already done, and that the next few tasks are shared turn about.",
+      "Then offer it: [[action:planning-date]]. The app shows the agenda and puts a weekly date in their calendars.",
+    ],
+    steps: ["Setting up your planning date"],
+    effort: "low",
+  },
+  whatif: {
+    label: "What if",
+    hint: "Invite more, or fewer: see the knock-on",
+    placeholder: "What if we invite 10 more?",
+    when: "A what-if about the number of guests: inviting more, cutting the list, or what a different number would mean for tables, budget, drinks or invitations.",
+    reads: ["tables", "money"],
+    guide: [
+      "Below the data is the ripple, worked out by the app for the change they asked about. Give its figures exactly as written, in a short list, saying which are estimates. Never work out figures of your own.",
+      "Then one or two sentences on what it means for them, honestly: whether it fits, and the one thing to decide first.",
+      "If there is no ripple, ask how many more or fewer guests they have in mind.",
+    ],
+    steps: ["Reading your numbers", "Working out what changes", "Following the ripple"],
+    effort: "low",
+    facts: "ripple",
+  },
   chase: {
     label: "Chase replies",
     hint: "A warm nudge for guests yet to reply",
@@ -105,6 +135,20 @@ export const SKILLS: Record<SkillId, Skill> = {
     steps: ["Counting who's yet to reply", "Writing your nudge", "Checking it's ready to send"],
     effort: "medium",
     draft: "nudge",
+  },
+  send: {
+    label: "Send",
+    hint: "Emails, texts and invites for suppliers, helpers, guests",
+    placeholder: "Send the florist the final numbers? Text the ushers?",
+    when: "Sending something to someone outside the app: suppliers, helpers or guests, by email, text, WhatsApp or a calendar invite.",
+    reads: [],
+    guide: [
+      "Choose the offer in `actions` that sends what they want: supplier-desk gives every supplier the final numbers, dietary needs and their part of the day; crew-texts gives every helper their jobs and times; chase-list reaches guests yet to reply; caterer-list is the dietary list; planning-date is a calendar invite for the two of them.",
+      "Say in one or two sentences what the app has written and who it goes to. They send it themselves from their own email, messages or calendar: never say it is sent.",
+      "If none of the offers fits, say what you can send instead.",
+    ],
+    steps: ["Writing it ready to send"],
+    effort: "low",
   },
   money: {
     label: "Money",

@@ -10,7 +10,10 @@ import { reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
-import { offerIn, offers, pinsFor, type Steer } from "@/lib/assistant/actions";
+import { RippleCard } from "./RippleCard";
+import { NowNext } from "./NowNext";
+import { Rehearse } from "./Rehearse";
+import { offerIn, offers, ON_REQUEST, pinsFor, type Steer } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
 import { useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
@@ -20,6 +23,7 @@ import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches } from "./Skills"
 import { brief } from "@/lib/assistant/brief";
 import { SKILLS, type SkillId } from "@/lib/assistant/skills";
 import { todayIso } from "@/lib/dates";
+import { cannotKeep, readNotes, toRemember, withNote, withoutNote } from "@/lib/assistant/notes";
 import styles from "./charis.module.css";
 
 /**
@@ -43,6 +47,8 @@ export function Charis() {
   // The skill the person picked for their next question, if any.
   const [skill, setSkill] = useState<SkillId | null>(null);
   const [tall, setTall] = useState(false);
+  // Rehearsing a speech out loud: the words to time it against, or "" with none.
+  const [rehearsing, setRehearsing] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const speech = useSpeech();
   // Asked aloud: answered aloud.
@@ -53,7 +59,15 @@ export function Charis() {
     setPicks({});
     setSkill(null);
     speech.hush();
-    void ask(text, doc, raw, pageName(pathname), options);
+    const note = toRemember(text);
+    if (note) remember(text, note);
+    else void ask(text, doc, raw, pageName(pathname), options);
+  };
+  // "Remember that…" is kept here, in the wedding, with no call to her: she has it from the next question on.
+  const remember = (said: string, note: string) => {
+    const why = cannotKeep(note, readNotes(doc));
+    if (!why) useKnotworkStore.getState().setSlices([["charis", withNote(raw["charis"], note)]], { label: "Charis: something to remember" });
+    useCharis.getState().aside(said, why ?? "I'll remember that. You'll find it under What I remember when you start a new conversation.");
   };
   const voice = useVoice((text) => {
     spoken.current = true;
@@ -65,12 +79,14 @@ export function Charis() {
     input.current?.focus();
   };
 
-  // When an answer she was asked aloud is whole, she says it.
+  // When an answer she was asked aloud is whole, she says it, then listens for the reply: hands-free, as on the day.
   const last = turns.at(-1);
   useEffect(() => {
     if (status !== "idle" || !spoken.current || last?.role !== "assistant") return;
     spoken.current = false;
-    speech.say(last.error ?? answerText(last));
+    speech.say(last.error ?? answerText(last), () => {
+      if (useCharis.getState().open && useCharis.getState().status === "idle") void voiceRef.current.start();
+    });
   }, [status, last, speech]);
   useEffect(() => {
     if (!open || voice.listening) speech.hush();
@@ -208,29 +224,43 @@ export function Charis() {
                 onClose={hide}
               />
 
-              <Conversation
-                turns={turns}
-                status={status}
-                pathname={pathname}
-                onAsk={(text, id) => send(text, { skill: id })}
-                onPick={pickSkill}
-                onGo={() => (docked ? undefined : hide())}
-              />
+              {rehearsing !== null ? (
+                <Rehearse
+                  script={rehearsing}
+                  onClose={() => setRehearsing(null)}
+                  onNotes={(notes) => {
+                    setRehearsing(null);
+                    send(notes, { skill: "write" });
+                  }}
+                />
+              ) : (
+                <Conversation
+                  turns={turns}
+                  status={status}
+                  pathname={pathname}
+                  onAsk={(text, id) => send(text, { skill: id })}
+                  onPick={pickSkill}
+                  onRehearse={setRehearsing}
+                  onGo={() => (docked ? undefined : hide())}
+                />
+              )}
 
-              <Composer
-                ref={input}
-                draft={draft}
-                setDraft={setDraft}
-                picks={picks}
-                setPicks={setPicks}
-                skill={skill}
-                setSkill={setSkill}
-                mark={mark}
-                busy={busy}
-                voice={voice}
-                onSend={() => send(draft, { picks, skill: skill ?? undefined })}
-                onStop={stop}
-              />
+              {rehearsing !== null ? null : (
+                <Composer
+                  ref={input}
+                  draft={draft}
+                  setDraft={setDraft}
+                  picks={picks}
+                  setPicks={setPicks}
+                  skill={skill}
+                  setSkill={setSkill}
+                  mark={mark}
+                  busy={busy}
+                  voice={voice}
+                  onSend={() => send(draft, { picks, skill: skill ?? undefined })}
+                  onStop={stop}
+                />
+              )}
             </motion.div>
           </motion.section>
         ) : null}
@@ -245,7 +275,7 @@ type Voice = ReturnType<typeof useVoice>;
 /** What Charis can see needs doing, worked out here: no model, nothing sent. */
 function useNoticed() {
   const doc = useKnotworkStore((s) => s.doc);
-  return useMemo(() => offers(doc), [doc]);
+  return useMemo(() => offers(doc).filter((offer) => !ON_REQUEST.has(offer.id)), [doc]);
 }
 
 function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
@@ -369,6 +399,7 @@ function Conversation({
   pathname,
   onAsk,
   onPick,
+  onRehearse,
   onGo,
 }: {
   turns: Turn[];
@@ -376,6 +407,8 @@ function Conversation({
   pathname: string;
   onAsk: (text: string, skill?: SkillId) => void;
   onPick: (skill: SkillId) => void;
+  /** Open the speech coach, with the words to rehearse if there are some. */
+  onRehearse: (script: string) => void;
   onGo: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -397,6 +430,7 @@ function Conversation({
         >
           {greeting()} <span className="text-slate/70">{today.headline || "How can I help?"}</span>
         </motion.p>
+        {doc.event.date === todayIso() ? <NowNext /> : null}
         {today.moments.length > 0 ? (
           <ul className="mt-4 space-y-1.5">
             {today.moments.map((moment, i) => (
@@ -441,7 +475,15 @@ function Conversation({
         <div className="mt-5">
           <div className="mb-2 text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">Or pick a skill · type / any time</div>
           <SkillChips onPick={onPick} />
+          <button
+            type="button"
+            onClick={() => onRehearse("")}
+            className="mt-2 flex items-center gap-1.5 text-sm text-slate underline-offset-2 transition hover:text-charcoal hover:underline"
+          >
+            <Mic size={13} className="text-gold" aria-hidden /> Rehearse a speech out loud
+          </button>
         </div>
+        <Remembered />
         {noticed.length > 0 ? (
           <div className="mt-6">
             <div className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">I noticed</div>
@@ -469,7 +511,7 @@ function Conversation({
             {turn.text}
           </motion.div>
         ) : (
-          <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} />
+          <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} onRehearse={onRehearse} />
         ),
       )}
       {/* Each answer read out once it is whole, not word by word as it streams. */}
@@ -480,15 +522,52 @@ function Conversation({
   );
 }
 
-/** An answer as the person reads it: names back, the offer tag taken out. */
-function answerText(turn: Turn, live = false): string {
-  return reveal(turn.text.replace(/\s*\[\[action:[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live);
+/** What the couple asked her to remember, each to forget with a tap. */
+function Remembered() {
+  const doc = useKnotworkStore((s) => s.doc);
+  const notes = useMemo(() => readNotes(doc), [doc]);
+  const forget = (id: string) => {
+    const { raw, setSlices } = useKnotworkStore.getState();
+    setSlices([["charis", withoutNote(raw["charis"], id)]], { label: "Charis: forgot something" });
+  };
+  return (
+    <div className="mt-5">
+      <div className="mb-2 text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">What I remember</div>
+      {notes.length === 0 ? (
+        <p className="text-sm text-slate">Say “remember…” and I’ll keep it in mind for every question, for both of you.</p>
+      ) : (
+        <ul className="space-y-1">
+          {notes.map((note) => (
+            <li key={note.id} className="flex items-center gap-2 rounded-xl border border-charcoal/5 bg-white/50 px-3 py-1.5 text-sm text-charcoal">
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-gold" />
+              <span className="min-w-0 flex-1">{note.text}</span>
+              <button
+                type="button"
+                onClick={() => forget(note.id)}
+                aria-label={`Forget “${note.text}”`}
+                className="shrink-0 rounded-full px-2 py-0.5 text-xs text-slate transition hover:bg-stone hover:text-charcoal"
+              >
+                Forget
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
-function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: () => void }) {
+/** An answer as the person reads it: names back, the tags for cards taken out. */
+function answerText(turn: Turn, live = false): string {
+  return reveal(turn.text.replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
+}
+
+function AssistantTurn({ turn, live, onGo, onRehearse }: { turn: Turn; live: boolean; onGo: () => void; onRehearse: (script: string) => void }) {
   const doc = useKnotworkStore((s) => s.doc);
   // `[[action:…]]` is Charis offering to do something: a card, never words.
   const offer = offerIn(turn.text);
+  // `[[ripple:N]]` is the app's own: the what-if card, to turn up and down.
+  const rippled = /\[\[ripple:(-?\d+)\]\]/.exec(turn.text);
   const text = answerText(turn, live);
   const steer = useMemo<Steer>(() => {
     const pins = offerIn(turn.text)?.pins ?? [];
@@ -536,9 +615,20 @@ function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: 
         <span aria-hidden className={styles.caret} />
       ) : offer ? (
         <ActionCard id={offer.id} steer={steer} />
+      ) : rippled ? (
+        <RippleCard start={Number(rippled[1])} />
       ) : (
         <AnswerCards doc={doc} text={text} onGo={onGo} />
       )}
+      {!live && turn.skill === "write" ? (
+        <button
+          type="button"
+          onClick={() => onRehearse(text)}
+          className="mt-2 flex items-center gap-1.5 rounded-full border border-gold/40 bg-white/70 px-3 py-1 text-xs text-charcoal transition hover:border-gold"
+        >
+          <Mic size={12} className="text-gold" aria-hidden /> Rehearse this out loud
+        </button>
+      ) : null}
       {!live && turn.sent ? (
         <details className="group mt-3 text-xs text-slate">
           <summary className="w-fit cursor-pointer list-none rounded-full px-2 py-0.5 text-slate/70 transition select-none hover:bg-stone hover:text-charcoal">

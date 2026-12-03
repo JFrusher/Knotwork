@@ -25,9 +25,10 @@ const ask = (body: unknown, ip = "203.0.113.1") =>
 const WEDDING = {
   date: "2027-06-12",
   now: { date: "2027-01-10", time: "10:00" },
-  counts: { waiting: 0 },
+  counts: { waiting: 0, yes: 1, dietary: {} },
   guests: { columns: ["code"], rows: [["G1"]] },
   tables: [],
+  money: { budget: null, committed: 0, left: null, drinks: null },
   actions: [],
 };
 const question = (content: string) => ({ wedding: WEDDING, page: "Seating", messages: [{ role: "user", content }] });

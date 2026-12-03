@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Armchair, Banknote, Clock, Heart, ListChecks, MessageCircle, PenLine, Send, Users, X, type LucideIcon } from "lucide-react";
+import { Armchair, Banknote, CalendarHeart, Clock, Heart, ListChecks, MessageCircle, PenLine, Send, Share, Users, Waves, X, type LucideIcon } from "lucide-react";
 import { SKILL_IDS, SKILLS, type SkillId } from "@/lib/assistant/skills";
 
 /**
@@ -15,7 +15,10 @@ export const SKILL_ICON: Record<SkillId, LucideIcon> = {
   guests: Users,
   seating: Armchair,
   plan: ListChecks,
+  together: CalendarHeart,
+  whatif: Waves,
   chase: Send,
+  send: Share,
   money: Banknote,
   day: Clock,
   write: PenLine,

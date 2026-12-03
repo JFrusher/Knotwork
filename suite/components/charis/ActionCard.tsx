@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ListChecks, Sparkles, Undo2 } from "lucide-react";
+import { ArrowRight, CalendarPlus, Check, ListChecks, Mail, MessageCircle, MessageSquare, Phone, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
+import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer } from "@/lib/assistant/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
@@ -15,7 +16,9 @@ import { useCharis } from "./useCharis";
  * then one button. Done, it says so with a single Undo.
  *
  * The plan is worked out from the wedding as it is now, and frozen the moment
- * it is applied, so what was shown is what was done.
+ * it is applied, so what was shown is what was done. Untick a step and the plan
+ * is made again without it: the rest may land differently, and the card shows
+ * where.
  */
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOWN = 5;
@@ -23,19 +26,22 @@ const LAND_GAP_MS = 160;
 
 export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const doc = useKnotworkStore((s) => s.doc);
-  const live = useMemo(() => planAction(id, doc, steer), [id, doc, steer]);
+  const [leave, setLeave] = useState<string[]>([]);
+  // Every step, to tick or untick; and the plan as it stands without the unticked ones.
+  const full = useMemo(() => planAction(id, doc, steer), [id, doc, steer]);
+  const live = useMemo(() => (leave.length ? planAction(id, doc, { ...steer, leave }) : full), [id, doc, steer, leave, full]);
   const [done, setDone] = useState<ActionPlan | null>(null);
   // The history entry this card's change made: Undo is offered while it is still the latest.
   const [entry, setEntry] = useState<unknown>(null);
   const key = useId();
   const [dismissed, setDismissed] = useState(false);
   const [all, setAll] = useState(false);
-  const plan = done ?? live;
-  const label = plan ? `Charis: ${plan.done.toLowerCase()}` : "";
+  const plan = done ?? full;
+  const label = live ? `Charis: ${live.done.toLowerCase()}` : "";
   const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && entry !== null && s.past.at(-1) === entry);
 
   const pathname = usePathname();
-  const showing = plan && !done && !dismissed && plan.steps.some((step) => step.table) ? plan : null;
+  const showing = live && !done && !dismissed && live.steps.some((step) => step.table) ? live : null;
 
   // While the plan is on show, the tables it fills glow on the floor plan.
   useEffect(() => {
@@ -50,6 +56,8 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   if (!plan || dismissed) return null;
 
   const apply = async () => {
+    const plan = live;
+    if (!plan) return;
     if (plan.kind === "write") {
       const { raw, setSlices } = useKnotworkStore.getState();
       setSlices(plan.slices(raw), { label });
@@ -64,9 +72,16 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
     setDone(plan);
   };
 
-  const steps = all ? plan.steps : plan.steps.slice(0, SHOWN);
+  const steps = (all ? plan.steps : plan.steps.slice(0, SHOWN)).map((step) => ({
+    step: done || leave.includes(step.key) ? step : (live?.steps.find((s) => s.key === step.key) ?? step),
+    left: !done && leave.includes(step.key),
+  }));
   const more = plan.steps.length - steps.length;
-  const doable = plan.kind === "copy" || plan.steps.some((step) => step.to !== null);
+  const doable = live !== null && (live.kind === "copy" || live.steps.some((step) => step.to !== null));
+  // Nothing to choose between with one step, or once it is done.
+  const choosing = !done && plan.steps.length > 1;
+  const toggle = (key: string) => setLeave(leave.includes(key) ? leave.filter((k) => k !== key) : [...leave, key]);
+  const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
   return (
     <motion.div
@@ -90,6 +105,11 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
               <div className="min-w-0 flex-1">
                 <div className="font-display text-[1.05rem] text-charcoal">{done.done}</div>
                 <div className="text-xs text-slate">{done.kind === "write" ? "It's in your wedding now." : "Paste it wherever you need it."}</div>
+                {done.reach ? (
+                  <div className="mt-2">
+                    <Reaches reach={done.reach} labelled />
+                  </div>
+                ) : null}
               </div>
               {done.kind === "write" ? (
                 <button
@@ -114,34 +134,43 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                 </span>
                 <div className="min-w-0">
                   <div className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">Charis can do this</div>
-                  <div className="font-display text-[1.05rem] leading-snug text-charcoal">{plan.title}</div>
+                  <div className="font-display text-[1.05rem] leading-snug text-charcoal">{(live ?? plan).title}</div>
                 </div>
               </div>
 
               <ol className="mt-3 space-y-1.5">
-                {steps.map((step, i) => (
+                {steps.map(({ step, left }, i) => (
                   <motion.li
-                    key={`${step.name}-${i}`}
+                    key={step.key}
                     initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
+                    animate={{ opacity: left ? 0.55 : 1, x: 0 }}
                     transition={{ delay: 0.15 + i * 0.07, duration: 0.35, ease: EASE }}
                     className="flex items-center gap-2.5 rounded-xl bg-stone/60 px-2.5 py-1.5"
                   >
+                    {choosing ? (
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={!left}
+                        aria-label={`${left ? "Include" : "Leave out"} ${step.name}`}
+                        onClick={() => toggle(step.key)}
+                        className={`grid size-5 shrink-0 place-items-center rounded-md border transition ${left ? "border-charcoal/20 bg-white" : "border-gold bg-gold text-charcoal"}`}
+                      >
+                        {left ? null : <Check size={12} strokeWidth={3} />}
+                      </button>
+                    ) : null}
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white font-display text-[0.7rem] text-charcoal shadow-[0_0_0_1px_rgb(28_25_23/0.08)]">
                       {/* A job or a task is a thing to do, not a person. */}
-                      {plan.id === "add-tasks" || plan.id === "crew-jobs" ? <ListChecks size={13} className="text-gold" aria-hidden /> : initials(step.name)}
+                      {plan.id === "add-tasks" || plan.id === "crew-jobs" || plan.id === "planning-date" ? <ListChecks size={13} className="text-gold" aria-hidden /> : initials(step.name)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-charcoal">{step.name}</span>
                       <span className="block truncate text-[0.72rem] text-slate">{step.why}</span>
                     </span>
-                    {step.href ? (
-                      <a
-                        href={step.href}
-                        className="shrink-0 rounded-full bg-gradient-to-br from-[#f6e7b0] to-gold px-3 py-1 text-xs font-medium text-charcoal shadow-[0_2px_8px_rgb(212_175_55/0.4)] transition hover:-translate-y-px"
-                      >
-                        {step.to}
-                      </a>
+                    {left ? (
+                      <span className="shrink-0 text-xs text-slate">Left out</span>
+                    ) : step.reach?.length ? (
+                      <Reaches reach={step.reach} who={step.name} />
                     ) : step.to ? (
                       <>
                         <motion.span
@@ -180,7 +209,7 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                 )
               ) : null}
 
-              <div className="mt-3.5 flex items-center gap-2">
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
                 <motion.button
                   type="button"
                   disabled={!doable}
@@ -189,8 +218,18 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                   whileTap={{ scale: 0.97 }}
                   className="rounded-full bg-charcoal px-4 py-2 text-sm text-parchment shadow-[0_6px_16px_-6px_rgb(28_25_23/0.6)] transition hover:bg-slate disabled:opacity-40"
                 >
-                  {plan.verb}
+                  {(live ?? plan).verb}
                 </motion.button>
+                {live?.kind === "copy" && live.reach ? <Reaches reach={live.reach} labelled /> : null}
+                {live?.kind === "copy" && canShare ? (
+                  <button
+                    type="button"
+                    onClick={() => void navigator.share({ text: live.text }).catch(() => undefined)}
+                    className="flex items-center gap-1.5 rounded-full border border-charcoal/10 px-3 py-2 text-sm text-charcoal transition hover:border-gold/60"
+                  >
+                    <Share2 size={14} /> Share
+                  </button>
+                ) : null}
                 <button type="button" onClick={() => setDismissed(true)} className="rounded-full px-3 py-2 text-sm text-slate transition hover:text-charcoal">
                   Not now
                 </button>
@@ -200,6 +239,43 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
         </AnimatePresence>
       </div>
     </motion.div>
+  );
+}
+
+const VIA: Record<Via, { icon: LucideIcon; label: string }> = {
+  email: { icon: Mail, label: "Email" },
+  text: { icon: MessageSquare, label: "Text" },
+  whatsapp: { icon: MessageCircle, label: "WhatsApp" },
+  call: { icon: Phone, label: "Call" },
+  calendar: { icon: CalendarPlus, label: "Add to calendar" },
+};
+
+/**
+ * Ways out, already written: each opens their own email, messages, WhatsApp,
+ * phone or calendar with it filled in, for them to send.
+ */
+function Reaches({ reach, who, labelled = false }: { reach: Reach[]; who?: string; labelled?: boolean }) {
+  return (
+    <span className="flex shrink-0 flex-wrap items-center gap-1">
+      {reach.map(({ via, href, file }) => {
+        const { icon: Icon, label } = VIA[via];
+        return (
+          <a
+            key={via}
+            href={href}
+            download={file}
+            target={via === "whatsapp" ? "_blank" : undefined}
+            rel={via === "whatsapp" ? "noreferrer" : undefined}
+            aria-label={who ? `${label} ${who}` : label}
+            title={who ? `${label} ${who}` : label}
+            className={`flex items-center gap-1 rounded-full bg-gradient-to-br from-[#f6e7b0] to-gold text-xs font-medium text-charcoal shadow-[0_2px_8px_rgb(212_175_55/0.4)] transition hover:-translate-y-px ${labelled ? "px-3 py-1" : "size-7 justify-center"}`}
+          >
+            <Icon size={13} aria-hidden />
+            {labelled ? label : null}
+          </a>
+        );
+      })}
+    </span>
   );
 }
 

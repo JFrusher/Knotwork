@@ -14,11 +14,11 @@ const { answer, offerGuard } = await import("./harness");
 const WEDDING = {
   date: "2027-06-12",
   now: { date: "2027-01-10", time: "10:00" },
-  counts: { waiting: 3 },
+  counts: { waiting: 3, yes: 7, dietary: { vegan: 1 } },
   guests: { columns: ["code"], rows: [["G1"], ["G2"]] },
-  tables: [{ label: "Table 4" }],
+  tables: [{ label: "Table 4", capacity: 8, seated: 8 }],
   actions: [{ id: "seat-unseated", does: "Seat 1 guest" }],
-  money: { budget: 9000, toPay: [{ supplier: "S1", amount: 400 }] },
+  money: { budget: 9000, committed: 5000, left: 4000, drinks: 600, toPay: [{ supplier: "S1", amount: 400 }] },
 };
 
 const words = (...parts: string[]) =>
@@ -86,11 +86,30 @@ describe("a turn", () => {
     expect(said(await events("chase", "chase them"))).toBe("Hi {name}, we'd love to know if you can come. {couple}\n[[action:chase-list]]");
 
     complete.mockReset();
-    const done = { ...WEDDING, counts: { waiting: 0 } };
+    const done = { ...WEDDING, counts: { ...WEDDING.counts, waiting: 0 } };
     const turn = { apiKey: "k", wedding: done, page: "guests", messages: [{ role: "user" as const, content: "chase" }], skill: "chase" as const };
     const text = await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
     expect(text).toContain("Everyone has replied");
     expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("asks the small model what changes, works out the ripple in code, and has her say it, with the card to follow", async () => {
+    complete.mockResolvedValueOnce({ guests: 10 });
+    const all = await events("whatif", "what if we invite 10 more?");
+    expect(all.map((e) => e.step).filter(Boolean)).toEqual(["Reading your numbers", "Working out what changes", "Following the ripple"]);
+    const system = systemOf(stream.mock.calls[0]!);
+    expect(system).toContain("## The ripple of +10 guests, worked out by the app");
+    expect(system).toContain("- Guests: 10 expected now, 20 then.");
+    expect(system).toContain("- Seats: 12 short then, about 2 more tables of the usual size.");
+    expect(system).toContain("up to 5,000 more (estimate)");
+    expect(all.at(-1)).toEqual({ text: "\n[[ripple:10]]" });
+  });
+
+  it("answers a what-if with no number without a ripple", async () => {
+    complete.mockResolvedValueOnce({ guests: 0 });
+    const all = await events("whatif", "what if it was smaller?");
+    expect(systemOf(stream.mock.calls[0]!)).not.toContain("## The ripple");
+    expect(said(all)).toBe("You have 8600 left.");
   });
 
   it("says she is resting when the provider's allowance is used up", async () => {

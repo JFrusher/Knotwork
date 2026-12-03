@@ -4,6 +4,7 @@ import { NUDGE, nudgeProblems, nudgeReply, TASKS, taskProblems, tasksReply, type
 import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Message, type Schema } from "./provider";
 import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
+import { ripple, rippleLines } from "./ripple";
 
 /**
  * One turn of Charis, from question to answer, as a chain of small steps:
@@ -25,9 +26,10 @@ export type HarnessEvent = { step: string } | { skill: SkillId } | { text: strin
 export const weddingSchema = z.looseObject({
   date: z.string(),
   now: z.object({ date: z.string(), time: z.string() }),
-  counts: z.looseObject({ waiting: z.number() }),
+  counts: z.looseObject({ waiting: z.number(), yes: z.number(), dietary: z.record(z.string(), z.number()) }),
   guests: z.looseObject({ rows: z.array(z.array(z.string().nullable())) }),
-  tables: z.array(z.looseObject({ label: z.string() })),
+  tables: z.array(z.looseObject({ label: z.string(), capacity: z.number(), seated: z.number() })),
+  money: z.looseObject({ budget: z.number().nullable(), committed: z.number(), left: z.number().nullable(), drinks: z.number().nullable() }),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
 });
 type Sent = z.infer<typeof weddingSchema>;
@@ -96,14 +98,49 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     send({ step: spec.steps[2]! });
     send({ text: nudgeReply(draft) });
   } else {
+    // A what-if: the small model reads the change asked about, the app works out what follows, she says it.
+    const change = spec.facts === "ripple" ? await guestChange(turn, send, spec.steps[1]!) : 0;
+    if (change !== 0) {
+      send({ step: spec.steps[2]! });
+      chat[0] = { role: "system", content: `${chat[0]!.content}\n\n## The ripple of ${change > 0 ? "+" : ""}${change} guests, worked out by the app\n${rippleLines(ripple(turn.wedding, change)).map((line) => `- ${line}`).join("\n")}` };
+    }
     const words = (await stream(turn.apiKey, chat, { model: "big", effort: spec.effort })).pipeThrough(offerGuard(turn.wedding)).getReader();
     for (;;) {
       const { done, value } = await words.read();
       if (done) break;
       send({ text: value });
     }
+    // The card to turn the number up and down, from the app, not the model.
+    if (change !== 0) send({ text: `\n[[ripple:${change}]]` });
   }
 }
+
+/** How many guests the latest message adds (or, below 0, removes): 0 when it names no number. */
+async function guestChange(turn: Turn, send: (event: HarnessEvent) => void, step: string): Promise<number> {
+  send({ step });
+  const recent = turn.messages.slice(-ROUTER_MESSAGES).map((m) => ({ role: m.role, content: m.content.slice(0, ROUTER_CHARS) }));
+  const schema: Schema = {
+    name: "change",
+    schema: { type: "object", additionalProperties: false, required: ["guests"], properties: { guests: { type: "integer" } } },
+  };
+  const { guests } = await complete<{ guests: number }>(
+    turn.apiKey,
+    [
+      {
+        role: "system",
+        content:
+          'How many guests would the person\'s latest message add to the wedding? A positive number to add, negative to remove, 0 if it names no number. "Invite 10 more" is 10; "cut 15 from the list" is -15; "what if it was smaller?" is 0.',
+      },
+      ...recent,
+    ],
+    { model: "small", effort: "low" },
+    schema,
+  );
+  return Number.isInteger(guests) ? Math.max(-MAX_CHANGE, Math.min(MAX_CHANGE, guests)) : 0;
+}
+
+/** The most a what-if moves the list by: past it is a different wedding. */
+const MAX_CHANGE = 500;
 
 /** The small model's pick of skill, from the conversation alone. Strict mode keeps it to the list. */
 async function route(turn: Turn): Promise<SkillId> {

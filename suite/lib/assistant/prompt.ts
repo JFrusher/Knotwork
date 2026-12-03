@@ -22,6 +22,7 @@ export function systemPrompt(skill: SkillId, wedding: string, page: string): str
     "",
     "## How to answer",
     "- Every fact about this wedding comes from the data below. If it is not there, say so.",
+    "- `notes` are what the couple asked you to remember. Keep to them in every answer, without repeating them back.",
     "- Brief: one to three short sentences, or a short list. The app shows cards for the guests and tables you name.",
     "- Specific: when something needs fixing, say what and where.",
     "- Warm and calm, like a trusted friend who plans weddings. No exclamation marks, no emoji. Celebrate real progress in a few words.",
@@ -44,6 +45,7 @@ function offering(): string[] {
     "- `actions` lists what the app can do for them right now, worked out by the app with care.",
     "- When your answer touches one of them, offer it: end with one line of exactly [[action:ID]] using its id. The app turns it into a button showing the plan.",
     "- At most one, the most useful. Never invent an id, never describe the plan's details, never say it is done.",
+    "- Some reach outside the app: emails, texts, WhatsApp messages and calendar entries the app writes for the couple to send from their own phone. They send them, never you: never say anything was sent.",
     "- If they want someone seated at a particular table, offer seat-unseated with their choice: [[action:seat-unseated|G12>Table 4]], one |code>table per guest, the table's label exactly as in the data.",
   ];
 }

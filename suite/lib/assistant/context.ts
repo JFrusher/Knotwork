@@ -1,11 +1,13 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { daysUntil, todayIso } from "@/lib/dates";
+import { daysUntil, hhmm, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
 import { dayPlaces, guestName, isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
 import { checklist } from "@/lib/checklist/checklist";
 import { money } from "@/lib/money/money";
+import { drinksEstimate } from "@/lib/money/drinks";
 import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
 import { matcher, redact, type Matcher, type Named } from "./mentions";
+import { readNotes } from "./notes";
 
 /**
  * What the assistant is told about the wedding, and the key to read its answers.
@@ -20,7 +22,7 @@ import { matcher, redact, type Matcher, type Named } from "./mentions";
  *   maps them back, and never leaves the device.
  *
  * shortcut: free text the couple wrote themselves (table labels, group names,
- * checklist tasks, the day's blocks, jobs and places, and the `readiness()`
+ * checklist tasks, the day's blocks, jobs and places, notes for Charis, and the `readiness()`
  * messages built from them) is sent with known names swapped for codes. A name that is on no list, typed into a label, still
  * gets through. The server's `contactDetails` check catches emails, phones,
  * links and postcodes; it cannot catch a bare name. Upgrade if a label field is
@@ -50,6 +52,8 @@ export interface AssistantContext {
       committed: number;
       paid: number;
       left: number | null;
+      /** What the Bar estimates the drinks will cost, or null. */
+      drinks: number | null;
       toPay: Array<{ supplier: string; what: string; amount: number; due: string | null }>;
     };
     /** Their tasks before the day: open ones by when, and how many are done. */
@@ -65,6 +69,8 @@ export interface AssistantContext {
     todo: Array<{ severity: string; message: string }>;
     /** What Charis can offer to do right now. Counts only, no names. */
     actions: Array<{ id: ActionId; does: string }>;
+    /** What the couple asked her to remember, people as codes. */
+    notes: string[];
   };
   /** Code to real name. Stays in the browser. */
   names: Record<string, string>;
@@ -172,6 +178,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         committed: accounts.committed,
         paid: accounts.paid,
         left: accounts.left,
+        drinks: drinksEstimate(doc),
         toPay: accounts.toPay
           .slice(0, LISTED)
           .map((payment) => ({ supplier: supplierCode.get(payment.teamId)!, what: payment.kind, amount: payment.amount, due: payment.dueOn || null })),
@@ -196,6 +203,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
       now: { date: today, time },
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
       actions: offers(doc),
+      notes: readNotes(doc).map((note) => clean(note.text)),
     },
   };
 }
@@ -204,8 +212,6 @@ export const GUEST_COLUMNS = ["code", "rsvp", "dietary", "side", "table", "group
 
 /** How many of a list are sent: enough to plan with, not the whole history. */
 const LISTED = 15;
-
-const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 /** The time on this device, as 14:05. */
 function clock(): string {

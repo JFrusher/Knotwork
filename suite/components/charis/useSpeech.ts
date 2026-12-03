@@ -24,8 +24,9 @@ export function useSpeech() {
     return () => speechSynthesis.removeEventListener("voiceschanged", pick);
   }, []);
 
+  /** Says it, then `after` once she has finished, as when she listens again for the reply. */
   const say = useCallback(
-    (text: string) => {
+    (text: string, after?: () => void) => {
       if (!voice) return;
       speechSynthesis.cancel();
       // Read as it is meant, not as it is marked up.
@@ -33,6 +34,7 @@ export function useSpeech() {
       const utterance = new SpeechSynthesisUtterance(plain);
       utterance.voice = voice;
       utterance.lang = voice.lang;
+      if (after) utterance.onend = after;
       speechSynthesis.speak(utterance);
     },
     [voice],

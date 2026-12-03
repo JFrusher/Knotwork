@@ -32,6 +32,8 @@ export interface Turn {
   skill?: SkillId;
   /** What she did on the way to this answer, as she did it. */
   steps?: string[];
+  /** Said and answered on this device, such as something to remember: never sent as history. */
+  aside?: boolean;
 }
 
 export interface AskOptions {
@@ -60,6 +62,8 @@ interface CharisState {
   hide: () => void;
   setDocked: (docked: boolean) => void;
   ask: (text: string, doc: Knotwork, raw: unknown, page: string, options?: AskOptions) => Promise<void>;
+  /** An exchange answered here, without her: the person's words and the reply. */
+  aside: (said: string, reply: string) => void;
   stop: () => void;
 }
 
@@ -80,6 +84,12 @@ export const useCharis = create<CharisState>()((set, get) => ({
   hide: () => set({ open: false }),
   setDocked: (docked) => set({ docked }),
 
+  aside: (said, reply) =>
+    set({
+      open: true,
+      turns: [...get().turns, { id: nextId++, role: "user", text: said, aside: true }, { id: nextId++, role: "assistant", text: reply, aside: true }],
+    }),
+
   stop: () => {
     inFlight?.abort();
     inFlight = null;
@@ -94,7 +104,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const context = assistantContext(doc, raw);
     // Codes are numbered afresh each time: once a guest comes or goes, G1 in an old answer may be
     // someone else now, so the conversation starts again from there.
-    const earlier = get().turns.filter((turn) => !turn.error);
+    const earlier = get().turns.filter((turn) => !turn.error && !turn.aside);
     const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(context.names));
     const kept = earlier.slice(recoded + 1);
     const coded = redact(question, context.people, picks, recentCodes(kept));

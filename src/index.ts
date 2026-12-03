@@ -23,6 +23,7 @@ export {
 } from "./envelope.js";
 export {
   barSchema,
+  charisSchema,
   boxesSchema,
   castSchema,
   ceremonySchema,
@@ -34,6 +35,7 @@ export {
   timelineSchema,
   toolsSchema,
   type BarSlice,
+  type CharisSlice,
   type BoxesSlice,
   type CastSlice,
   type CeremonySlice,

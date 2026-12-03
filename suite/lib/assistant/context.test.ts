@@ -35,6 +35,7 @@ const full = {
     jobs: [{ id: "j1", blockId: null, label: "Ring Granny Jo about the cake", notes: "", teamId: null, personIds: [], status: "todo", dueOn: "2026-12-01" }],
     budget: 5000,
   },
+  charis: { notes: [{ id: "n1", text: "Keep Tobias Okafor away from the bar" }] },
 };
 
 const context = assistantContext(migrate(full), full, "2027-01-01");
@@ -43,6 +44,10 @@ const sent = JSON.stringify(context.wedding);
 describe("what the assistant is told", () => {
   it.each(SECRETS)("never includes %s", (secret) => {
     expect(sent).not.toContain(secret);
+  });
+
+  it("sends what she was asked to remember, with people as codes", () => {
+    expect(context.wedding.notes).toEqual(["Keep G2 away from the bar"]);
   });
 
   it("passes the server's contact-detail check", () => {
