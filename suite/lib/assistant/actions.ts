@@ -23,8 +23,8 @@ export interface Step {
   to: string | null;
   /** The best reason, in a few words. */
   why: string;
-  /** For drawing the table it goes to. */
-  table?: { seated: number; capacity: number };
+  /** The table it goes to: drawn in the card, and lit on the floor plan. */
+  table?: { id: string; seated: number; capacity: number };
 }
 
 interface Base {
@@ -168,7 +168,7 @@ function seatUnseated(doc: Knotwork): ActionPlan | null {
       name: guestName(guest) || "A guest",
       to: fit?.table.label ?? null,
       why: fit?.why ?? "no table has a free seat",
-      table: fit ? { seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
+      table: fit ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
     });
   }
 
@@ -198,22 +198,32 @@ function separateClashes(doc: Knotwork): ActionPlan | null {
     if (!a || !b || !a.assignedTableId || !b.assignedTableId) continue;
     if (constraint.kind === "apart" && a.assignedTableId === b.assignedTableId) {
       const fit = bestTable(b, seating, guests, at, b.assignedTableId);
-      steps.push({ name: guestName(b), to: fit?.table.label ?? null, why: fit ? `away from ${guestName(a)}` : "no other table has room" });
       if (fit) {
         at.set(b.assignedTableId, at.get(b.assignedTableId)!.filter((id) => id !== b.id));
         at.get(fit.table.id)!.push(b.id);
         guests[b.id] = { ...b, assignedTableId: fit.table.id };
         moves.push({ id: b.id, tableId: fit.table.id });
       }
+      steps.push({
+        name: guestName(b),
+        to: fit?.table.label ?? null,
+        why: fit ? `away from ${guestName(a)}` : "no other table has room",
+        table: fit ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
+      });
     } else if (constraint.kind === "together" && a.assignedTableId !== b.assignedTableId) {
       const table = seating.tables[a.assignedTableId];
       const room = table && at.get(table.id)!.length < table.capacity;
-      steps.push({ name: guestName(b), to: room ? table.label : null, why: room ? `to sit with ${guestName(a)}` : `${table?.label ?? "Their table"} is full` });
       if (room) {
         at.set(b.assignedTableId, at.get(b.assignedTableId)!.filter((id) => id !== b.id));
         at.get(table.id)!.push(b.id);
         moves.push({ id: b.id, tableId: table.id });
       }
+      steps.push({
+        name: guestName(b),
+        to: room ? table.label : null,
+        why: room ? `to sit with ${guestName(a)}` : `${table?.label ?? "Their table"} is full`,
+        table: room ? { id: table.id, seated: at.get(table.id)!.length, capacity: table.capacity } : undefined,
+      });
     }
   }
   if (steps.length === 0) return null;

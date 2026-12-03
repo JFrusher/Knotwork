@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Sparkles, Undo2 } from "lucide-react";
 import { planAction, type ActionId, type ActionPlan } from "@/lib/assistant/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
+import { useCharis } from "./useCharis";
 
 /**
  * Something Charis offers to do: the plan, step by step with a reason for each,
@@ -26,6 +29,18 @@ export function ActionCard({ id }: { id: ActionId }) {
   const plan = done ?? live;
   const label = plan ? `Charis: ${plan.done.toLowerCase()}` : "";
   const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && s.past.at(-1)?.label === label);
+
+  const pathname = usePathname();
+  const showing = plan && !done && !dismissed && plan.steps.some((step) => step.table) ? plan : null;
+
+  // While the plan is on show, the tables it fills glow on the floor plan.
+  useEffect(() => {
+    if (!showing) return;
+    const lit: Record<string, string[]> = {};
+    for (const step of showing.steps) if (step.table) (lit[step.table.id] ??= []).push(step.name);
+    useCharis.getState().setPreview(id, lit);
+    return () => useCharis.getState().setPreview(id, null);
+  }, [id, showing]);
 
   if (!plan || dismissed) return null;
 
@@ -135,6 +150,16 @@ export function ActionCard({ id }: { id: ActionId }) {
                 <button type="button" onClick={() => setAll(true)} className="mt-1.5 text-xs text-slate underline-offset-2 hover:underline">
                   and {more} more
                 </button>
+              ) : null}
+
+              {showing ? (
+                pathname === "/seating" ? (
+                  <p className="mt-2 text-xs text-slate">Lit in gold on your floor plan.</p>
+                ) : (
+                  <Link href="/seating" className="mt-2 inline-block text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+                    See it on the floor plan
+                  </Link>
+                )
               ) : null}
 
               <div className="mt-3.5 flex items-center gap-2">

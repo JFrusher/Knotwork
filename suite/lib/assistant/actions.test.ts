@@ -80,9 +80,12 @@ describe("seat the unseated", () => {
 describe("sort out clashes", () => {
   it("moves one of a pair kept apart to another table", () => {
     const { raw } = wedding({ guests: GUESTS, seating: { tables: TABLES, constraints: [{ id: "x", kind: "apart", guestIds: ["a", "b"], note: "" }] } });
-    const guests = readGuests(applied("separate-clashes", raw).doc);
+    const { plan, doc } = applied("separate-clashes", raw);
+    const guests = readGuests(doc);
     expect(guests.a!.assignedTableId).toBe("t1");
     expect(guests.b!.assignedTableId).not.toBe("t1");
+    // The step names the table it lights on the floor plan: where they went.
+    expect(plan.steps[0]!.table?.id).toBe(guests.b!.assignedTableId);
   });
 });
 

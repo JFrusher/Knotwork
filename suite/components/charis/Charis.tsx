@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -10,7 +10,7 @@ import { reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
-import { isActionId } from "@/lib/assistant/actions";
+import { isActionId, offers } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
 import { useCharis, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
@@ -185,8 +185,15 @@ export function Charis() {
 type Voice = ReturnType<typeof useVoice>;
 
 /** The mark in the corner. Tap to open; press and hold to talk. */
+/** What Charis can see needs doing, worked out here: no model, nothing sent. */
+function useNoticed() {
+  const doc = useKnotworkStore((s) => s.doc);
+  return useMemo(() => offers(doc), [doc]);
+}
+
 function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
   const held = useRef<number | null>(null);
+  const noticed = useNoticed().length;
   const talking = useRef(false);
   return (
     <motion.button
@@ -220,6 +227,16 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
     >
       <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgb(212_175_55/0.28),transparent_65%)] opacity-0 transition group-hover:opacity-100" />
       <CharisMark tile state="idle" size={56} />
+      {noticed > 0 ? (
+        <motion.span
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          aria-label={`Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}`}
+          className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-gold text-[0.6rem] font-semibold text-charcoal shadow-[0_0_10px_rgb(212_175_55/0.9)]"
+        >
+          {noticed}
+        </motion.span>
+      ) : null}
     </motion.button>
   );
 }
@@ -303,6 +320,7 @@ function Conversation({
   onGo: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const noticed = useNoticed();
   const last = turns.at(-1);
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
@@ -310,7 +328,7 @@ function Conversation({
 
   if (turns.length === 0) {
     return (
-      <div className="px-5 pt-3 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-4 [scrollbar-width:thin]">
         <motion.p
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0, transition: { delay: 0.15, duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
@@ -333,6 +351,14 @@ function Conversation({
             </motion.button>
           ))}
         </div>
+        {noticed.length > 0 ? (
+          <div className="mt-6">
+            <div className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">I noticed</div>
+            {noticed.slice(0, 3).map((offer) => (
+              <ActionCard key={offer.id} id={offer.id} />
+            ))}
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -406,6 +432,20 @@ function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: 
       ) : (
         <AnswerCards doc={doc} text={text} onGo={onGo} />
       )}
+      {!live && turn.sent ? (
+        <details className="group mt-3 text-xs text-slate">
+          <summary className="w-fit cursor-pointer list-none rounded-full px-2 py-0.5 text-slate/70 transition select-none hover:bg-stone hover:text-charcoal">
+            <span className="group-open:hidden">What Charis saw</span>
+            <span className="hidden group-open:inline">Hide what Charis saw</span>
+          </summary>
+          <p className="mt-2">
+            This, and nothing else, left your device for this answer. People are codes; names are swapped back here.
+          </p>
+          <pre className="mt-2 max-h-64 overflow-auto rounded-xl bg-charcoal p-3 font-mono text-[0.68rem] leading-relaxed text-parchment/90 [scrollbar-width:thin]">
+            {JSON.stringify(turn.sent, null, 2)}
+          </pre>
+        </details>
+      ) : null}
     </motion.div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
 import { assistantContext, redact } from "@/lib/assistant/context";
+import type { ActionId } from "@/lib/assistant/actions";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -19,6 +20,8 @@ export interface Turn {
   error?: string;
   /** Where the error can be put right. */
   fix?: { label: string; href: string };
+  /** Exactly what went to the server for this answer, to show the person. */
+  sent?: unknown;
 }
 
 export type Status = "idle" | "thinking" | "streaming";
@@ -30,6 +33,9 @@ interface CharisState {
   docked: boolean;
   status: Status;
   turns: Turn[];
+  /** For each plan on show, table id to the names it would seat there: lit on the floor plan. */
+  preview: Partial<Record<ActionId, Record<string, string[]>>>;
+  setPreview: (id: ActionId, lit: Record<string, string[]> | null) => void;
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
@@ -46,6 +52,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
   docked: false,
   status: "idle",
   turns: [],
+  preview: {},
+  setPreview: (id, lit) => set({ preview: { ...get().preview, [id]: lit ?? undefined } }),
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
   setDocked: (docked) => set({ docked }),
@@ -63,7 +71,15 @@ export const useCharis = create<CharisState>()((set, get) => ({
     // Names come out here, in the browser: the question as well as the wedding.
     const context = assistantContext(doc, raw);
     const history = [...get().turns.filter((turn) => !turn.error), { id: nextId++, role: "user" as const, text: question }];
-    const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names };
+    const sent = {
+      wedding: context.wedding,
+      page,
+      messages: history.slice(-20).map((turn) => ({
+        role: turn.role,
+        content: turn.role === "user" ? redact(turn.text, context.aliases) : turn.text,
+      })),
+    };
+    const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, sent };
     set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 
     const update = (patch: Partial<Turn>) =>
@@ -75,14 +91,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
         method: "POST",
         signal: inFlight.signal,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          wedding: context.wedding,
-          page,
-          messages: history.slice(-20).map((turn) => ({
-            role: turn.role,
-            content: turn.role === "user" ? redact(turn.text, context.aliases) : turn.text,
-          })),
-        }),
+        body: JSON.stringify(sent),
       });
 
       if (!response.ok || !response.body) {
