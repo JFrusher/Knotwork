@@ -24,7 +24,7 @@ export function systemPrompt(skill: SkillId, wedding: string): string {
     "## How to answer",
     "- Every fact about this wedding comes from the data below. If it is not there, say so.",
     "- In the data, a list with `columns` and `rows` is a table: `columns` names each place in a row.",
-    "- For how many, use `counts`: the app works them out exactly. Never count rows yourself. `counts.dietary` is among guests who have not declined.",
+    "- For how many, use `counts`: the app works them out exactly. Never count rows yourself. `counts.dietary` is among guests who have not declined; `counts.dietaryYes` among those who said yes.",
     "- Their latest message starts with the page of the app they are on and the date and time where they are.",
     "- `notes` are what the couple asked you to remember. Keep to them in every answer, without repeating them back.",
     "- Brief: one to three short sentences, or a short list. The app shows cards for the guests and tables you name.",

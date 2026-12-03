@@ -40,7 +40,7 @@ export interface AssistantContext {
     couple: string[];
     /** The guest list in figures: enough for most questions without the list itself. */
     /** Worked out here, exactly: the model reads totals rather than counting rows, which it gets wrong. */
-    counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number>; tables: number; seats: number };
+    counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number>; dietaryYes: Record<string, number>; tables: number; seats: number };
     /** One row per guest, in `GUEST_COLUMNS` order: a table, not repeated keys, as it is the biggest thing sent. */
     guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null]> };
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
@@ -128,7 +128,9 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   for (const { team } of accounts.suppliers) names[supplierCode.get(team.id)!] = team.name;
   const coming = guests.filter(isComing);
   const dietary: Record<string, number> = {};
+  const dietaryYes: Record<string, number> = {};
   for (const guest of coming) if (guest.dietary) dietary[guest.dietary] = (dietary[guest.dietary] ?? 0) + 1;
+  for (const guest of coming) if (guest.dietary && guest.rsvpStatus === "confirmed") dietaryYes[guest.dietary] = (dietaryYes[guest.dietary] ?? 0) + 1;
   const tasks = checklist(crew, today);
   const dated = (list: typeof tasks.overdue) => list.slice(0, LISTED).map((task) => ({ task: clean(task.label), due: task.dueOn }));
 
@@ -148,6 +150,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         waiting: guests.filter((guest) => guest.rsvpStatus === "pending").length,
         seated: coming.filter((guest) => guest.assignedTableId !== null).length,
         dietary,
+        dietaryYes,
         tables: Object.keys(seating.tables).length,
         seats: Object.values(seating.tables).reduce((sum, table) => sum + table.capacity, 0),
       },
