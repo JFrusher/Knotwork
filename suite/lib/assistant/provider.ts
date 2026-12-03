@@ -71,6 +71,8 @@ export class ProviderError extends Error {
     readonly resting: boolean,
     /** What the provider said was wrong, for the logs. */
     said = "",
+    /** The provider's own name for what went wrong, such as `json_validate_failed`. */
+    readonly code = "",
   ) {
     super(`Assistant provider answered ${status}${said ? `: ${said}` : ""}`);
   }
@@ -83,8 +85,8 @@ async function call(apiKey: string, messages: Message[], ask: Ask, extra: Record
     body: JSON.stringify({ model: MODELS[ask.model], messages, reasoning_effort: ask.effort, max_completion_tokens: ask.max, ...extra }),
   });
   if (!response.ok || !response.body) {
-    const said = ((await response.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
-    throw new ProviderError(response.status, response.status === 429 || response.status >= 500, said.slice(0, 300));
+    const error = ((await response.json().catch(() => null)) as { error?: { message?: string; code?: string } } | null)?.error;
+    throw new ProviderError(response.status, response.status === 429 || response.status >= 500, (error?.message ?? "").slice(0, 300), error?.code ?? "");
   }
   return response;
 }
@@ -100,11 +102,17 @@ export async function stream(apiKey: string, messages: Message[], ask: Ask): Pro
   return response.body!.pipeThrough(new TextDecoderStream()).pipeThrough(serverSentText((raw, finish) => ask.meter(usage(ask, raw, finish, started))));
 }
 
+/** The provider's codes for a reply that never became the JSON asked for. */
+const UNWRITTEN = new Set(["output_parse_failed", "json_validate_failed"]);
+
 /** One whole reply as JSON in the shape of `schema`, which strict mode guarantees. */
 export async function complete<T>(apiKey: string, messages: Message[], ask: Ask, schema: Schema): Promise<T> {
   const started = Date.now();
-  const response = await call(apiKey, messages, ask, {
-    response_format: { type: "json_schema", json_schema: { ...schema, strict: true } },
+  const extra = { response_format: { type: "json_schema", json_schema: { ...schema, strict: true } } };
+  // Now and then the model writes no JSON at all (about 1 router call in 80 in the eval); asked again, it does.
+  const response = await call(apiKey, messages, ask, extra).catch((error: unknown) => {
+    if (error instanceof ProviderError && UNWRITTEN.has(error.code)) return call(apiKey, messages, ask, extra);
+    throw error;
   });
   const body = (await response.json()) as { choices: Array<{ message: { content: string }; finish_reason: string }>; usage: RawUsage };
   const choice = body.choices[0]!;
