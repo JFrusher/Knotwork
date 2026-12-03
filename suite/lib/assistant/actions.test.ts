@@ -87,6 +87,38 @@ describe("sort out clashes", () => {
     // The step names the table it lights on the floor plan: where they went.
     expect(plan.steps[0]!.table?.id).toBe(guests.b!.assignedTableId);
   });
+
+  it("follows a guest it has moved, so chained together rules end at one table", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", assignedTableId: "top", rsvpStatus: "confirmed" } },
+      seating: {
+        tables: { ...TABLES, t1: { ...TABLES.t1, capacity: 4 } },
+        constraints: [
+          { id: "x", kind: "together", guestIds: ["a", "c"], note: "" },
+          { id: "y", kind: "together", guestIds: ["c", "d"], note: "" },
+        ],
+      },
+    });
+    const { doc } = applied("separate-clashes", raw);
+    const guests = readGuests(doc);
+    expect(guests.c!.assignedTableId).toBe("t1");
+    expect(guests.d!.assignedTableId).toBe("t1");
+  });
+
+  it("will not sit someone with a guest they must be kept apart from to keep a together rule", () => {
+    const { raw } = wedding({
+      guests: GUESTS,
+      seating: {
+        tables: TABLES,
+        constraints: [
+          { id: "x", kind: "apart", guestIds: ["c", "b"], note: "" },
+          { id: "y", kind: "together", guestIds: ["a", "c"], note: "" },
+        ],
+      },
+    });
+    const plan = planAction("separate-clashes", migrate(raw))!;
+    expect(plan.steps).toEqual([expect.objectContaining({ guestId: "c", to: null })]);
+  });
 });
 
 describe("crew the jobs", () => {
@@ -106,6 +138,28 @@ describe("crew the jobs", () => {
     expect(jobs.find((j) => j.id === "j1")!.personIds).toEqual(["p2"]); // Pat is busy in b1
     expect(jobs.find((j) => j.id === "j2")!.personIds).toEqual(["p1"]); // Sam has one now, Pat one: first free
     expect(plan.steps.map((s) => s.to)).toEqual(["Sam", "Pat"]);
+  });
+
+  it("counts someone busy in a part of the day that overlaps, not only the same one", () => {
+    const { raw } = wedding({
+      timeline: {
+        blocks: [
+          { id: "b1", label: "Drinks", anchorMin: 840, durationMin: 60 },
+          { id: "b2", label: "Photos", anchorMin: 870, durationMin: 60, lane: "Photos" },
+          { id: "b3", label: "Dinner", anchorMin: 1140, durationMin: 60 },
+        ],
+      },
+      crew: {
+        people: [{ id: "p1", name: "Pat" }, { id: "p2", name: "Sam" }, { id: "p3", name: "Jo" }],
+        jobs: [
+          { id: "j0", blockId: "b1", label: "Ushers", personIds: ["p1"] },
+          { id: "j1", blockId: "b1", label: "Bar", personIds: ["p2"] },
+          { id: "j3", blockId: "b3", label: "Speeches", personIds: ["p3"] },
+          { id: "j2", blockId: "b2", label: "Rings", personIds: [] },
+        ],
+      },
+    });
+    expect(planAction("crew-jobs", migrate(raw))!.steps.map((s) => s.to)).toEqual(["Jo"]);
   });
 });
 

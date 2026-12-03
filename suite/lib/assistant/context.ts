@@ -39,7 +39,7 @@ export interface AssistantContext {
       plusOneOf: string | null;
     }>;
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
-    constraints: Array<{ kind: string; guests: string[]; note: string }>;
+    constraints: Array<{ kind: string; guests: string[] }>;
     todo: Array<{ severity: string; message: string }>;
     /** What Charis can offer to do right now. Counts only, no names. */
     actions: Array<{ id: ActionId; does: string }>;
@@ -49,7 +49,7 @@ export interface AssistantContext {
   /** Code to guest or helper id, so Charis can say who she means. Stays in the browser. */
   ids: Record<string, string>;
   /** Real name to code, longest first: what `redact` swaps. Stays in the browser. */
-  aliases: Array<[string, string]>;
+  aliases: Alias[];
 }
 
 export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso()): AssistantContext {
@@ -105,7 +105,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
       constraints: seating.constraints.map((constraint) => ({
         kind: constraint.kind,
         guests: constraint.guestIds.map((id) => codeOf.get(id) ?? "unknown"),
-        note: clean(constraint.note),
+        // No note: it is the couple's own words about two people, and can say why.
       })),
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
       actions: offers(doc),
@@ -113,20 +113,36 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   };
 }
 
-/** Every way a person is written down, longest first so "Jo Smith" goes before "Jo". */
-function aliasesOf(guests: ReturnType<typeof readGuests>[string][], names: Record<string, string>): Array<[string, string]> {
-  const byName = new Map<string, string>();
-  for (const [code, name] of Object.entries(names)) if (name.trim()) byName.set(name.trim(), code);
+/** A name, the code it becomes, and whether only that exact case counts. */
+export type Alias = [name: string, code: string, exact?: boolean];
+
+/**
+ * Every way a person is written down, longest first so "Jo Smith" goes before "Jo".
+ *
+ * A first name on its own counts only capitalised, so Will and Grace go but
+ * "will" and "grace" stay words. Two guests with the same one become both
+ * codes, "G3 or G7": the model can ask which.
+ */
+function aliasesOf(guests: ReturnType<typeof readGuests>[string][], names: Record<string, string>): Alias[] {
+  const byName = new Map<string, Alias>();
+  const firsts = new Map<string, string[]>();
   guests.forEach((guest, i) => {
-    if (guest.knownAs.trim()) byName.set(guest.knownAs.trim(), `G${i + 1}`);
+    const first = guest.firstName.trim();
+    if (first) firsts.set(first, [...(firsts.get(first) ?? []), `G${i + 1}`]);
   });
-  return [...byName].sort(([a], [b]) => b.length - a.length);
+  for (const [first, codes] of firsts) byName.set(first, [first, codes.join(" or "), true]);
+  for (const [code, name] of Object.entries(names)) if (name.trim()) byName.set(name.trim(), [name.trim(), code]);
+  guests.forEach((guest, i) => {
+    if (guest.knownAs.trim()) byName.set(guest.knownAs.trim(), [guest.knownAs.trim(), `G${i + 1}`]);
+  });
+  return [...byName.values()].sort(([a], [b]) => b.length - a.length);
 }
 
 /** Real names in `text` swapped for codes, as whole words, ignoring case. */
-export function redact(text: string, aliases: Array<[string, string]>): string {
+export function redact(text: string, aliases: Alias[]): string {
   return aliases.reduce(
-    (out, [name, code]) => out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, "giu"), code),
+    (out, [name, code, exact]) =>
+      out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, exact ? "gu" : "giu"), code),
     text,
   );
 }

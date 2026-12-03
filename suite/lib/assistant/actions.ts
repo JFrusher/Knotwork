@@ -2,7 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { seatGuests, type GuestSlices } from "@/lib/guests/edit";
 import { patchJob } from "@/lib/model/crewActions";
 import { dietaryLabel } from "@/lib/model/dietary";
-import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Seating, Table } from "@/lib/model/types";
 import type { SliceName } from "@jfrusher/knotwork";
 
@@ -262,17 +262,24 @@ function separateClashes(doc: Knotwork): ActionPlan | null {
       });
     } else if (constraint.kind === "together" && a.assignedTableId !== b.assignedTableId) {
       const table = seating.tables[a.assignedTableId];
-      const room = table && at.get(table.id)!.length < table.capacity;
+      const full = !table || at.get(table.id)!.length >= table.capacity;
+      const kept = !full && keptApart(seating, b.id, at.get(table.id)!);
+      const room = !full && !kept;
       if (room) {
         at.set(b.assignedTableId, at.get(b.assignedTableId)!.filter((id) => id !== b.id));
         at.get(table.id)!.push(b.id);
+        guests[b.id] = { ...b, assignedTableId: table.id };
         moves.push({ id: b.id, tableId: table.id });
       }
       steps.push({
         name: guestName(b),
         guestId: b.id,
         to: room ? table.label : null,
-        why: room ? `to sit with ${guestName(a)}` : `${table?.label ?? "Their table"} is full`,
+        why: room
+          ? `to sit with ${guestName(a)}`
+          : kept
+            ? `someone at ${table.label} must be kept apart from them`
+            : `${table?.label ?? "Their table"} is full`,
         table: room ? { id: table.id, seated: at.get(table.id)!.length, capacity: table.capacity } : undefined,
       });
     }
@@ -287,6 +294,13 @@ function separateClashes(doc: Knotwork): ActionPlan | null {
     steps,
     slices: (raw) => seatingWrites(raw, moves),
   };
+}
+
+/** Whether anyone in `seated` must be kept apart from `guestId`. */
+function keptApart(seating: Seating, guestId: string, seated: string[]): boolean {
+  return seating.constraints.some(
+    (c) => c.kind === "apart" && c.guestIds.includes(guestId) && c.guestIds.some((id) => id !== guestId && seated.includes(id)),
+  );
 }
 
 function seatingWrites(raw: Record<string, unknown>, moves: Array<{ id: string; tableId: string }>): Array<[SliceName, unknown]> {
@@ -309,6 +323,13 @@ function crewJobs(doc: Knotwork): ActionPlan | null {
   const open = crew.jobs.filter((job) => job.blockId !== null && job.personIds.length === 0);
   if (open.length === 0 || crew.people.length === 0) return null;
 
+  // Blocks can overlap, so busy is by time, not by block: strictly, as the timeline's own conflict check.
+  const spans = new Map(resolvedDay(doc).map((block) => [block.id, block]));
+  const sameTime = (x: string, y: string) => {
+    const a = spans.get(x);
+    const b = spans.get(y);
+    return x === y || (!!a && !!b && a.startMin < b.endMin && b.startMin < a.endMin);
+  };
   const load = new Map(crew.people.map((person) => [person.id, 0]));
   const busy = new Map(crew.people.map((person) => [person.id, new Set<string>()]));
   for (const job of crew.jobs) {
@@ -321,7 +342,7 @@ function crewJobs(doc: Knotwork): ActionPlan | null {
   let next = crew;
   const steps: Step[] = [];
   for (const job of open) {
-    const free = crew.people.filter((person) => !busy.get(person.id)!.has(job.blockId!));
+    const free = crew.people.filter((person) => ![...busy.get(person.id)!].some((id) => sameTime(id, job.blockId!)));
     const pick = free.sort(
       (a, b) =>
         Number(b.teamId !== null && b.teamId === job.teamId) - Number(a.teamId !== null && a.teamId === job.teamId) ||

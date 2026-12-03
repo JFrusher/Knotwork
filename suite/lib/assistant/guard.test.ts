@@ -11,7 +11,7 @@ it.each([
   expect(contactDetails(text)).toBe(kind);
 });
 
-it.each(["The wedding is on 2027-06-12 at 14:30.", "Table 12 seats 10 of 120 guests.", "Budget 12,000.50", "G12 and P3"])(
+it.each(["The wedding is on 2027-06-12 at 14:30.", "Table 12 seats 10 of 120 guests.", "Budget 12,000.50", "G12 and P3", "Wedding on 2026-12-03. 80 guests."])(
   "lets ordinary planning through: %j",
   (text) => {
     expect(contactDetails(text)).toBeNull();

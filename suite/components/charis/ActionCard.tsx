@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Sparkles, Undo2 } from "lucide-react";
 import { planAction, type ActionId, type ActionPlan, type Steer } from "@/lib/assistant/actions";
@@ -25,11 +25,14 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const doc = useKnotworkStore((s) => s.doc);
   const live = useMemo(() => planAction(id, doc, steer), [id, doc, steer]);
   const [done, setDone] = useState<ActionPlan | null>(null);
+  // The history entry this card's change made: Undo is offered while it is still the latest.
+  const [entry, setEntry] = useState<unknown>(null);
+  const key = useId();
   const [dismissed, setDismissed] = useState(false);
   const [all, setAll] = useState(false);
   const plan = done ?? live;
   const label = plan ? `Charis: ${plan.done.toLowerCase()}` : "";
-  const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && s.past.at(-1)?.label === label);
+  const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && entry !== null && s.past.at(-1) === entry);
 
   const pathname = usePathname();
   const showing = plan && !done && !dismissed && plan.steps.some((step) => step.table) ? plan : null;
@@ -39,9 +42,10 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
     if (!showing) return;
     const lit: Record<string, string[]> = {};
     for (const step of showing.steps) if (step.table) (lit[step.table.id] ??= []).push(step.name);
-    useCharis.getState().setPreview(id, lit);
-    return () => useCharis.getState().setPreview(id, null);
-  }, [id, showing]);
+    // Keyed by card, not by action: two cards for one action each keep their own glow.
+    useCharis.getState().setPreview(key, lit);
+    return () => useCharis.getState().setPreview(key, null);
+  }, [key, showing]);
 
   if (!plan || dismissed) return null;
 
@@ -49,6 +53,7 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
     if (plan.kind === "write") {
       const { raw, setSlices } = useKnotworkStore.getState();
       setSlices(plan.slices(raw), { label });
+      setEntry(useKnotworkStore.getState().past.at(-1) ?? null);
       // The people she moved land on the floor plan one by one, then settle.
       const moved = plan.steps.filter((step) => step.guestId && step.table);
       useCharis.getState().setLanded(Object.fromEntries(moved.map((step, i) => [step.guestId!, i])));

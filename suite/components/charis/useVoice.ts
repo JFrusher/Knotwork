@@ -76,9 +76,16 @@ export function useVoice(onFinal: (text: string) => void) {
     setListening(true);
 
     // Loudness for the glow and the seats. Without permission the words still work.
+    let stream: MediaStream | null = null;
+    let context: AudioContext | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const context = new AudioContext();
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Listening may have ended while permission was asked: then nothing would ever stop this mic.
+      if (recognition.current !== rec) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      context = new AudioContext();
       const analyser = context.createAnalyser();
       analyser.fftSize = 512;
       context.createMediaStreamSource(stream).connect(analyser);
@@ -96,6 +103,8 @@ export function useVoice(onFinal: (text: string) => void) {
       audio.current = { stream, context, frame: requestAnimationFrame(tick) };
     } catch {
       // No microphone level, only words: the seats stay still.
+      stream?.getTracks().forEach((track) => track.stop());
+      void context?.close();
     }
   }, []);
 

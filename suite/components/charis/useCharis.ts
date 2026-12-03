@@ -1,7 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
 import { assistantContext, redact } from "@/lib/assistant/context";
-import type { ActionId } from "@/lib/assistant/actions";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -35,9 +34,9 @@ interface CharisState {
   docked: boolean;
   status: Status;
   turns: Turn[];
-  /** For each plan on show, table id to the names it would seat there: lit on the floor plan. */
-  preview: Partial<Record<ActionId, Record<string, string[]>>>;
-  setPreview: (id: ActionId, lit: Record<string, string[]> | null) => void;
+  /** For each card on show, table id to the names it would seat there: lit on the floor plan. */
+  preview: Record<string, Record<string, string[]> | undefined>;
+  setPreview: (card: string, lit: Record<string, string[]> | null) => void;
   /** Guests Charis has just seated, to the order they land in on the floor plan. */
   landed: Record<string, number>;
   setLanded: (landed: Record<string, number>) => void;
@@ -60,7 +59,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
   preview: {},
   landed: {},
   setLanded: (landed) => set({ landed }),
-  setPreview: (id, lit) => set({ preview: { ...get().preview, [id]: lit ?? undefined } }),
+  setPreview: (card, lit) => set({ preview: { ...get().preview, [card]: lit ?? undefined } }),
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
   setDocked: (docked) => set({ docked }),
@@ -77,7 +76,11 @@ export const useCharis = create<CharisState>()((set, get) => ({
 
     // Names come out here, in the browser: the question as well as the wedding.
     const context = assistantContext(doc, raw);
-    const history = [...get().turns.filter((turn) => !turn.error), { id: nextId++, role: "user" as const, text: question }];
+    // Codes are numbered afresh each time: once a guest comes or goes, G1 in an old answer may be
+    // someone else now, so the conversation starts again from there.
+    const earlier = get().turns.filter((turn) => !turn.error);
+    const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(context.names));
+    const history = [...earlier.slice(recoded + 1), { id: nextId++, role: "user" as const, text: question }];
     const sent = {
       wedding: context.wedding,
       page,
@@ -92,11 +95,12 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const update = (patch: Partial<Turn>) =>
       set({ turns: get().turns.map((turn) => (turn.id === answer.id ? { ...turn, ...patch } : turn)) });
 
-    inFlight = new AbortController();
+    const controller = new AbortController();
+    inFlight = controller;
     try {
       const response = await fetch("/api/assistant", {
         method: "POST",
-        signal: inFlight.signal,
+        signal: controller.signal,
         headers: { "content-type": "application/json" },
         body: JSON.stringify(sent),
       });
@@ -107,7 +111,6 @@ export const useCharis = create<CharisState>()((set, get) => ({
           error: error ?? "Charis could not answer just now.",
           fix: signIn ? { label: "Sign in", href: "/login" } : undefined,
         });
-        set({ status: "idle" });
         return;
       }
 
@@ -122,10 +125,18 @@ export const useCharis = create<CharisState>()((set, get) => ({
       }
       if (!reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
     } catch (error) {
-      if ((error as Error).name !== "AbortError") update({ error: "Charis could not be reached. Check your connection and try again." });
+      if ((error as Error).name !== "AbortError") {
+        update({ error: "Charis could not be reached. Check your connection and try again." });
+      } else if (!get().turns.find((turn) => turn.id === answer.id)?.text) {
+        // Stopped before a word arrived: an empty answer would be sent back next time, and refused.
+        set({ turns: get().turns.filter((turn) => turn.id !== answer.id) });
+      }
     } finally {
-      inFlight = null;
-      set({ status: "idle" });
+      // A stopped request finishing late must not idle the one that replaced it.
+      if (inFlight === controller) {
+        inFlight = null;
+        set({ status: "idle" });
+      }
     }
   },
 }));

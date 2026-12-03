@@ -52,8 +52,10 @@ export function Charis() {
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
   useEffect(() => {
+    // Space belongs to whatever has focus: typing, and pressing a button or link.
     const typing = (target: EventTarget | null) =>
-      target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.closest("input, textarea, select, button, a[href], summary, [role='button']") !== null);
     const down = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
         event.preventDefault();
@@ -61,7 +63,15 @@ export function Charis() {
         else useCharis.getState().show();
       } else if (event.key === "Escape" && useCharis.getState().open && !useCharis.getState().docked) {
         useCharis.getState().hide();
-      } else if (event.code === "Space" && !event.repeat && voiceRef.current.supported && !typing(event.target) && !document.querySelector("dialog[open]")) {
+      } else if (
+        event.code === "Space" &&
+        !event.repeat &&
+        !event.defaultPrevented &&
+        voiceRef.current.supported &&
+        useCharis.getState().status === "idle" &&
+        !typing(event.target) &&
+        !document.querySelector("dialog[open]")
+      ) {
         event.preventDefault();
         useCharis.getState().show();
         void voiceRef.current.start();
@@ -125,7 +135,8 @@ export function Charis() {
               styles.glow,
               busy ? styles.thinking : "",
               docked
-                ? "inset-y-0 right-0 w-[26rem] border-y-0 border-r-0 lg:top-[var(--shell-header-h)]"
+                ? // Docking is for wide screens; narrower, the same panel is the bottom sheet.
+                  "inset-x-0 bottom-0 max-h-[88dvh] w-full lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:top-[var(--shell-header-h)] lg:max-h-none lg:w-[26rem] lg:border-y-0 lg:border-r-0"
                 : `inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full !rounded-b-none sm:bottom-6 sm:max-h-[min(42rem,calc(100dvh-7rem))] sm:w-[min(40rem,calc(100vw-2rem))] sm:!rounded-b-[28px] ${tall ? "h-[100dvh] max-h-none sm:h-auto" : ""}`,
             ].join(" ")}
           >
@@ -380,19 +391,24 @@ function Conversation({
           <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} />
         ),
       )}
+      {/* Each answer read out once it is whole, not word by word as it streams. */}
+      <p className="sr-only" aria-live="polite">
+        {status === "idle" && last?.role === "assistant" ? (last.error ?? answerText(last)) : ""}
+      </p>
     </div>
   );
+}
+
+/** An answer as the person reads it: names back, the offer tag taken out. */
+function answerText(turn: Turn, live = false): string {
+  return reveal(turn.text.replace(/\s*\[\[action:[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live);
 }
 
 function AssistantTurn({ turn, live, onGo }: { turn: Turn; live: boolean; onGo: () => void }) {
   const doc = useKnotworkStore((s) => s.doc);
   // `[[action:…]]` is Charis offering to do something: a card, never words.
   const offer = offerIn(turn.text);
-  const text = reveal(
-    turn.text.replace(/\s*\[\[action:[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""),
-    turn.names ?? {},
-    live,
-  );
+  const text = answerText(turn, live);
   const steer = useMemo<Steer>(
     () => ({ pins: pinsFor(doc, turn.ids ?? {}, offerIn(turn.text)?.pins ?? []), draft: text }),
     [doc, turn.ids, turn.text, text],
@@ -508,9 +524,11 @@ function Composer({
           <button
             type="button"
             onClick={() => (voice.listening ? voice.stop() : void voice.start())}
+            // While she answers, a spoken question would have nowhere to go.
+            disabled={busy && !voice.listening}
             aria-label={voice.listening ? "Stop listening" : "Talk to Charis"}
             title="Talk · or hold Space"
-            className={`grid size-9 shrink-0 place-items-center rounded-full transition ${voice.listening ? "bg-gold text-charcoal" : "text-slate hover:bg-charcoal/5 hover:text-charcoal"}`}
+            className={`grid size-9 shrink-0 place-items-center rounded-full transition disabled:opacity-40 ${voice.listening ? "bg-gold text-charcoal" : "text-slate hover:bg-charcoal/5 hover:text-charcoal"}`}
           >
             <Mic size={17} />
           </button>

@@ -16,6 +16,8 @@ const PATTERNS: Array<[kind: string, pattern: RegExp]> = [
 
 /** What kind of contact detail `text` holds, or null for none. */
 export function contactDetails(text: string): string | null {
-  for (const [kind, pattern] of PATTERNS) if (pattern.test(text)) return kind;
+  // A date's eight digits would otherwise run on into the next number as a phone.
+  const undated = text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ");
+  for (const [kind, pattern] of PATTERNS) if (pattern.test(undated)) return kind;
   return null;
 }

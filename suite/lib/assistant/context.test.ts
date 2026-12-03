@@ -8,7 +8,7 @@ import { contactDetails } from "./guard";
 const SECRETS = [
   "Charis", "Smith", "Granny Jo", "charis@example.com", "07700 900123", "coeliac, carries an EpiPen",
   "sister of the bride", "Tobias", "Okafor", "bob@helper.test", "+44 20 7946 0958", "knows where the keys are",
-  "Alex & Sam", "Alex", "Sam", "SW1A 1AA",
+  "Alex & Sam", "Alex", "Sam", "SW1A 1AA", "argue",
 ];
 
 const full = {
@@ -46,9 +46,9 @@ describe("what the assistant is told", () => {
   });
 
   it("swaps names in messages it builds for codes", () => {
-    // "Charis Smith has no table yet." from readiness(), and the constraint note.
+    // "Charis Smith has no table yet." from readiness(). The constraint's note is left out.
     expect(context.wedding.todo.map((item) => item.message)).toContain("G1 has no table yet.");
-    expect(context.wedding.constraints[0]).toEqual({ kind: "apart", guests: ["G1", "G2"], note: "G1 and G2 argue" });
+    expect(context.wedding.constraints[0]).toEqual({ kind: "apart", guests: ["G1", "G2"] });
   });
 
   it("keeps what planning needs", () => {
@@ -61,6 +61,12 @@ describe("what the assistant is told", () => {
 
   it("swaps names in what the person types, too", () => {
     expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.aliases)).toBe("Where is G1 sitting, and G2?");
+  });
+
+  it("swaps a first name on its own, only when written as a name", () => {
+    expect(redact("Where is Tobias sitting? tobias is fine", context.aliases)).toBe("Where is G2 sitting? tobias is fine");
+    const twins = { ...full, guests: { ...full.guests, g3: { id: "g3", firstName: "Tobias", lastName: "Reed" } } };
+    expect(redact("Seat Tobias", assistantContext(migrate(twins), twins, "2027-01-01").aliases)).toBe("Seat G2 or G3");
   });
 
   it("waits for a streaming code to finish arriving", () => {

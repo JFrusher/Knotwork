@@ -48,9 +48,10 @@ test("relays the question with the wedding and page in the instructions, and str
   expect(messages[1]).toEqual({ role: "user", content: "What is left?" });
 });
 
-test("refuses contact details, in the question or the wedding, without sending anything", async () => {
+test("refuses contact details, in the question, the wedding or the page, without sending anything", async () => {
   expect((await ask(question("email them at a@b.com"))).status).toBe(400);
   expect((await ask({ ...question("hi"), wedding: { note: "07700 900123" } })).status).toBe(400);
+  expect((await ask({ ...question("hi"), page: "alice@example.com" })).status).toBe(400);
   expect(stream).not.toHaveBeenCalled();
 });
 

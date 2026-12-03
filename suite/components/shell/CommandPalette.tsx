@@ -41,7 +41,8 @@ function Finder({ onGo }: { onGo: () => void }) {
   const [active, setActive] = useState(0);
   const found = useMemo(() => search(all, query), [all, query]);
   // A question rather than a name: offered first, so search and Charis are one box.
-  const charis = useCharis((s) => s.available) && query.trim() !== "";
+  // Not while she is answering: she takes one question at a time, and this one would be lost.
+  const charis = useCharis((s) => s.available && s.status === "idle") && query.trim() !== "";
   const raw = useKnotworkStore((s) => s.raw);
   const pathname = usePathname();
   const options: Array<Entry | "ask"> = charis ? ["ask", ...found] : found;

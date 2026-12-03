@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
 
     const wedding = JSON.stringify(input.value.wedding);
-    const found = contactDetails([wedding, ...input.value.messages.map((m) => m.content)].join("\n"));
+    const found = contactDetails([wedding, input.value.page, ...input.value.messages.map((m) => m.content)].join("\n"));
     if (found) {
       return NextResponse.json(
         { error: `That includes ${found}, which the assistant never sends. Take it out and ask again.` },
