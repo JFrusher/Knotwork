@@ -1,0 +1,115 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { create } from "zustand";
+import { assistantContext, redact } from "@/lib/assistant/context";
+
+/**
+ * Charis's state: whether she is open, where, and the conversation.
+ *
+ * Module state, so the conversation follows you from page to page and is gone
+ * on reload — nothing about it is stored.
+ */
+export interface Turn {
+  id: number;
+  role: "user" | "assistant";
+  /** The person's words as typed; Charis's as she sent them, people still as codes. */
+  text: string;
+  /** Code to name, for revealing this answer. */
+  names?: Record<string, string>;
+  /** Why this answer did not arrive, in words for the person. */
+  error?: string;
+  /** Where the error can be put right. */
+  fix?: { label: string; href: string };
+}
+
+export type Status = "idle" | "thinking" | "streaming";
+
+interface CharisState {
+  /** Set by the mounted assistant: only then do the ⌘K row and shortcuts offer her. */
+  available: boolean;
+  open: boolean;
+  docked: boolean;
+  status: Status;
+  turns: Turn[];
+  show: () => void;
+  hide: () => void;
+  setDocked: (docked: boolean) => void;
+  ask: (text: string, doc: Knotwork, raw: unknown, page: string) => Promise<void>;
+  stop: () => void;
+}
+
+let nextId = 1;
+let inFlight: AbortController | null = null;
+
+export const useCharis = create<CharisState>()((set, get) => ({
+  available: false,
+  open: false,
+  docked: false,
+  status: "idle",
+  turns: [],
+  show: () => set({ open: true }),
+  hide: () => set({ open: false }),
+  setDocked: (docked) => set({ docked }),
+
+  stop: () => {
+    inFlight?.abort();
+    inFlight = null;
+    set({ status: "idle" });
+  },
+
+  ask: async (text, doc, raw, page) => {
+    const question = text.trim();
+    if (!question || get().status === "thinking" || get().status === "streaming") return;
+
+    // Names come out here, in the browser: the question as well as the wedding.
+    const context = assistantContext(doc, raw);
+    const history = [...get().turns.filter((turn) => !turn.error), { id: nextId++, role: "user" as const, text: question }];
+    const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names };
+    set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
+
+    const update = (patch: Partial<Turn>) =>
+      set({ turns: get().turns.map((turn) => (turn.id === answer.id ? { ...turn, ...patch } : turn)) });
+
+    inFlight = new AbortController();
+    try {
+      const response = await fetch("/api/assistant", {
+        method: "POST",
+        signal: inFlight.signal,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          wedding: context.wedding,
+          page,
+          messages: history.slice(-20).map((turn) => ({
+            role: turn.role,
+            content: turn.role === "user" ? redact(turn.text, context.aliases) : turn.text,
+          })),
+        }),
+      });
+
+      if (!response.ok || !response.body) {
+        const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+        update({
+          error: response.status === 401 ? "Sign in, and Charis can help with your wedding." : (error ?? "Charis could not answer just now."),
+          fix: response.status === 401 ? { label: "Sign in", href: "/login" } : undefined,
+        });
+        set({ status: "idle" });
+        return;
+      }
+
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let reply = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        reply += value;
+        update({ text: reply });
+        if (get().status !== "streaming") set({ status: "streaming" });
+      }
+      if (!reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") update({ error: "Charis could not be reached. Check your connection and try again." });
+    } finally {
+      inFlight = null;
+      set({ status: "idle" });
+    }
+  },
+}));

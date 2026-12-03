@@ -152,9 +152,9 @@ export function accountsConfigured(): boolean {
   return Boolean(SUPABASE_URL && NEXT_PUBLIC_SUPABASE_URL && NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-/** Whether this deployment has the AI assistant. */
-export function assistantConfigured(): boolean {
-  return Boolean(env().GROQ_API_KEY);
+/** Whether this deployment has Charis, the assistant: a model key, and accounts to limit it by. */
+export function charisAvailable(): boolean {
+  return Boolean(env().GROQ_API_KEY) && accountsConfigured();
 }
 
 /**

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { accountsConfigured, assistantConfigured, env } from "@/lib/env";
+import { charisAvailable, env } from "@/lib/env";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { check } from "@/lib/server/check";
 import { allow, ASSISTANT_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { contactDetails } from "@/lib/assistant/guard";
 import { systemPrompt } from "@/lib/assistant/prompt";
-import { complete, ProviderError } from "@/lib/assistant/provider";
+import { ProviderError, stream } from "@/lib/assistant/provider";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +15,8 @@ export const dynamic = "force-dynamic";
 const askSchema = z.object({
   /** `assistantContext().wedding`, already pseudonymised in the browser. */
   wedding: z.record(z.string(), z.unknown()),
+  /** The page the person is looking at, so "this table" has a meaning. */
+  page: z.string().max(100),
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) }))
     .min(1)
@@ -23,11 +25,12 @@ const askSchema = z.object({
 
 /**
  * One turn of the assistant. Relays to the model and keeps nothing: the
- * wedding arrives with the question and is gone with the answer.
+ * wedding arrives with the question and is gone with the answer, which is
+ * streamed back as plain text.
  */
 export async function POST(request: Request) {
   try {
-    if (!assistantConfigured() || !accountsConfigured()) {
+    if (!charisAvailable()) {
       return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
     }
     const user = await currentUser();
@@ -48,11 +51,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const reply = await complete(env().GROQ_API_KEY!, [
-      { role: "system", content: systemPrompt(wedding) },
+    const reply = await stream(env().GROQ_API_KEY!, [
+      { role: "system", content: systemPrompt(wedding, input.value.page) },
       ...input.value.messages,
     ]);
-    return NextResponse.json({ reply });
+    return new Response(reply.pipeThrough(new TextEncoderStream()), {
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
   } catch (error) {
     if (error instanceof ProviderError && error.resting) {
       return NextResponse.json({ error: "The assistant is resting. Try again in a few minutes." }, { status: 503 });

@@ -43,6 +43,8 @@ export interface AssistantContext {
   };
   /** Code to real name. Stays in the browser. */
   names: Record<string, string>;
+  /** Real name to code, longest first: what `redact` swaps. Stays in the browser. */
+  aliases: Array<[string, string]>;
 }
 
 export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso()): AssistantContext {
@@ -73,6 +75,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
 
   return {
     names,
+    aliases,
     wedding: {
       date: doc.event.date,
       daysUntil: doc.event.date ? daysUntil(doc.event.date, today) : null,
@@ -121,9 +124,15 @@ export function redact(text: string, aliases: Array<[string, string]>): string {
   );
 }
 
-/** Codes in the model's answer swapped back for names, for the person reading it. */
-export function reveal(text: string, names: Record<string, string>): string {
-  return text.replace(/\b[GP]\d+\b/g, (code) => names[code] || code);
+/**
+ * Codes in the model's answer swapped back for names, for the person reading it.
+ *
+ * `streaming`: a code at the very end may be half-arrived ("G1" of "G12"), so it
+ * is left until the next word shows where it ends.
+ */
+export function reveal(text: string, names: Record<string, string>, streaming = false): string {
+  const code = streaming ? /\b[GP]\d+\b(?=\D)/g : /\b[GP]\d+\b/g;
+  return text.replace(code, (found) => names[found] || found);
 }
 
 function escape(text: string): string {

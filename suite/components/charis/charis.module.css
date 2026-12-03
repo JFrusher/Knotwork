@@ -1,0 +1,107 @@
+/*
+ * The listening light: gold that runs round the edge of the screen and swells
+ * with the voice. A conic gradient turning inside a border-only mask, blurred
+ * so it reads as light rather than a line. `--level` (0–1) comes from the mic.
+ */
+@property --charis-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.edge {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  padding: calc(7px + var(--level, 0) * 12px);
+  border-radius: 0;
+  background: conic-gradient(
+    from var(--charis-turn),
+    #d4af37,
+    #f6e7b0,
+    #b8862b,
+    #ecd27c,
+    #d4af37
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  filter: blur(calc(10px + var(--level, 0) * 14px));
+  opacity: calc(0.75 + var(--level, 0) * 0.25);
+  animation: turn 3.2s linear infinite;
+  transition:
+    padding 120ms ease-out,
+    filter 120ms ease-out,
+    opacity 400ms ease;
+}
+
+@keyframes turn {
+  to {
+    --charis-turn: 360deg;
+  }
+}
+
+/* The capsule's own glow, breathing while Charis thinks. */
+.glow {
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.06),
+    0 18px 50px -18px rgb(28 25 23 / 0.28),
+    0 10px 40px -12px rgb(212 175 55 / 0.28);
+}
+
+.thinking {
+  animation: breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow:
+      0 1px 2px rgb(28 25 23 / 0.06),
+      0 18px 50px -18px rgb(28 25 23 / 0.28),
+      0 10px 60px -6px rgb(212 175 55 / 0.55);
+  }
+}
+
+/* A thin gold line across the top of the capsule while words arrive. */
+.sheen {
+  background: linear-gradient(90deg, transparent, #d4af37 40%, #f6e7b0 50%, #d4af37 60%, transparent);
+  background-size: 200% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+
+@keyframes sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.2em;
+  border-radius: 9999px;
+  background: #d4af37;
+  vertical-align: middle;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge,
+  .thinking,
+  .sheen,
+  .caret {
+    animation: none;
+  }
+}

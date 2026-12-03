@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { TOOLS } from "@/lib/tools";
-import { assistantContext, reveal } from "./context";
+import { assistantContext, redact, reveal } from "./context";
 import { contactDetails } from "./guard";
 
 /** A wedding with personal data in every place it can be. None of it may reach the model. */
@@ -57,6 +57,15 @@ describe("what the assistant is told", () => {
     });
     expect(context.wedding.guests[0]!.dietary).toBe("gluten-free");
     expect(context.wedding.daysUntil).toBe(162);
+  });
+
+  it("swaps names in what the person types, too", () => {
+    expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.aliases)).toBe("Where is G1 sitting, and G2?");
+  });
+
+  it("waits for a streaming code to finish arriving", () => {
+    expect(reveal("Ask G1", context.names, true)).toBe("Ask G1");
+    expect(reveal("Ask G1.", context.names, true)).toBe("Ask Charis Smith.");
   });
 
   it("gives the browser the key back to the names", () => {

@@ -24,16 +24,39 @@ export class ProviderError extends Error {
   }
 }
 
-export async function complete(apiKey: string, messages: Message[]): Promise<string> {
+/**
+ * The reply, as text arriving a few words at a time.
+ *
+ * Throws `ProviderError` before the first word if the provider refuses, so the
+ * route can still answer with a status; once words flow, the request has worked.
+ */
+export async function stream(apiKey: string, messages: Message[]): Promise<ReadableStream<string>> {
   const response = await fetch(ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, messages }),
+    body: JSON.stringify({ model: MODEL, messages, stream: true }),
   });
-  if (!response.ok) throw new ProviderError(response.status, response.status === 429 || response.status >= 500);
+  if (!response.ok || !response.body) {
+    throw new ProviderError(response.status, response.status === 429 || response.status >= 500);
+  }
+  return response.body.pipeThrough(new TextDecoderStream()).pipeThrough(serverSentText());
+}
 
-  const body = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const content = body.choices?.[0]?.message?.content;
-  if (typeof content !== "string") throw new Error("Assistant provider answered without a message.");
-  return content;
+/** Server-sent events in, the text of each `delta` out. */
+export function serverSentText(): TransformStream<string, string> {
+  let buffer = "";
+  return new TransformStream({
+    transform(chunk, out) {
+      buffer += chunk;
+      const lines = buffer.split("\n");
+      buffer = lines.pop()!;
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") continue;
+        const text = (JSON.parse(data) as { choices?: Array<{ delta?: { content?: string } }> }).choices?.[0]?.delta?.content;
+        if (text) out.enqueue(text);
+      }
+    },
+  });
 }
