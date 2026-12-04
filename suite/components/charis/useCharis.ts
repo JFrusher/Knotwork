@@ -237,7 +237,9 @@ export function herWords(text: string): string {
   return text
     .replace(/\s*\[\[[^\]]*\]\]/g, (tag) => {
       const offer = offerIn(tag);
-      return offer?.id === "add-tasks" ? `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)` : "";
+      if (offer?.id === "add-tasks") return `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)`;
+      if (offer?.id === "tick-tasks") return `\n(Offered to tick off: ${offer.pins.map(([task]) => task).join("; ")}.)`;
+      return "";
     })
     .trim();
 }

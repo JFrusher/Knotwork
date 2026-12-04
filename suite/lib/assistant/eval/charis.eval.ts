@@ -38,6 +38,9 @@ interface Case {
 const DAY = { today: "2028-06-01", time: "14:20" };
 
 export const CASES: Case[] = [
+  { ask: "I've booked the photographer, can you tick that off?", route: ["do"], has: [] },
+  { ask: "Help me choose our colour palette", route: ["do"], has: [] },
+  { ask: "Plan everything we need for the flowers", route: ["plan"], has: [] },
   { ask: "How many guests have said yes so far?", route: ["guests"], has: ["95"] },
   { ask: "Who hasn't replied yet?", route: ["guests", "chase"], has: ["Lindqvist", "Featherstonehaugh", "Nakamura", "Dubois", "MacIntyre"] },
   { ask: "How many vegans are coming?", skill: "guests", has: ["12"] },

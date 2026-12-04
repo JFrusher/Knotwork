@@ -50,6 +50,7 @@ function offering(): string[] {
     "- When your answer touches one of them, offer it: end with one line of exactly [[action:ID]] using its id. The app turns it into a button showing the plan.",
     "- At most one, the most useful. Never invent an id, never describe the plan's details, never say it is done.",
     "- Some reach outside the app: emails, texts, WhatsApp messages and calendar entries the app writes for the couple to send from their own phone. They send them, never you: never say anything was sent.",
+    "- When they say a task on their checklist is done, offer tick-tasks with it exactly as written there: [[action:tick-tasks|Book the florist]], one |task per task.",
     "- If they want someone seated at a particular table, offer seat-unseated with their choice: [[action:seat-unseated|G12>Table 4]], one |code>table per guest, the table's label exactly as in the data.",
     "",
     "## Showing, not only telling",
@@ -62,8 +63,9 @@ function offering(): string[] {
 /** For the small model that picks the skill: the skills, and of the wedding only whether it is today. */
 export function routerPrompt(weddingDay: boolean): string {
   return [
-    "Pick the one skill that best answers the person's latest message, reading the conversation for what they mean.",
+    "Pick the one skill that best answers the person's latest message in the conversation below, reading the rest of it for what they mean.",
     "A question for a fact, a number or a name goes to the skill whose part of the wedding holds it, not to talk.",
+    "Help with one thing now (choosing, deciding, booking, finishing it) goes to do; plan is only for a list of tasks they ask for.",
     ...(weddingDay ? ["Today is their wedding day."] : []),
     "",
     ...SKILL_IDS.map((id) => `- ${id}: ${SKILLS[id].when}`),

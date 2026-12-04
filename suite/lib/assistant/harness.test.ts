@@ -17,8 +17,9 @@ const WEDDING = {
   counts: { waiting: 3, yes: 7, dietary: { vegan: 1 } },
   guests: { columns: ["code"], rows: [["G1"], ["G2"]] },
   tables: [{ label: "Table 4", capacity: 8, seated: 8 }],
-  actions: [{ id: "seat-unseated", does: "Seat 1 guest" }],
+  actions: [{ id: "seat-unseated", does: "Seat 1 guest" }, { id: "tick-tasks", does: "Tick off checklist tasks they say are done" }],
   money: { budget: 9000, committed: 5000, left: 4000, drinks: 600, toPay: [{ supplier: "S1", amount: 400 }] },
+  checklist: { overdue: [], comingUp: [{ task: "Book the florist", due: "2027-02-01" }], later: [], undated: ["Choose a colour palette"] },
 };
 
 const words = (...parts: string[]) =>
@@ -53,6 +54,8 @@ describe("a turn", () => {
     const [, routed, ask] = complete.mock.calls[0] as [string, Message[], { model: string }];
     expect(ask.model).toBe("small");
     expect(JSON.stringify(routed)).not.toContain("S1");
+    // The conversation as a quoted transcript to read about, not a chat to answer: so it never reaches for a tool.
+    expect(routed.slice(1)).toEqual([{ role: "user", content: "Person: Are we on budget?" }]);
     const system = systemOf(stream.mock.calls[0]!);
     expect(system).toContain('"toPay"');
     expect(system).not.toContain('"rows"');
@@ -130,6 +133,11 @@ describe("the offer guard", () => {
   it("drops an offer the app is not making, and a half-written one", async () => {
     expect(await guarded("Done. [[action:crew-jobs]]")).toBe("Done. ");
     expect(await guarded("Done. [[action:seat-")).toBe("Done. ");
+  });
+
+  it("keeps a task to tick off only if it is on their checklist", async () => {
+    expect(await guarded("Lovely. [[action:tick-tasks|book the florist|Hire a yacht]]")).toBe("Lovely. [[action:tick-tasks|book the florist]]");
+    expect(await guarded("Lovely. [[action:tick-tasks|Hire a yacht]]")).toBe("Lovely. ");
   });
 
   it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {
