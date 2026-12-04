@@ -86,17 +86,20 @@ function Item({ message, account }: { message: Outgoing; account: string | null 
     if (!who) return;
     setBusy(true);
     setError(null);
-    const response = await fetch("/api/mail/send", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ to: who.email, subject: message.subject, body: message.body }),
-    });
-    setBusy(false);
-    if (!response.ok) {
-      setError(((await response.json()) as { error: string }).error);
-      return;
+    try {
+      const response = await fetch("/api/mail/send", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ to: who.email, subject: message.subject, body: message.body }),
+      });
+      if (response.ok) return remove(message.id, `sent to ${name}`);
+      const reply = (await response.json().catch(() => null)) as { error?: string } | null;
+      setError(reply?.error ?? "The email did not go. Try again.");
+    } catch {
+      setError("Knotwork could not be reached. Nothing was sent; try again.");
+    } finally {
+      setBusy(false);
     }
-    remove(message.id, `sent to ${name}`);
   };
 
   return (
@@ -106,7 +109,7 @@ function Item({ message, account }: { message: Outgoing; account: string | null 
         <span className="shrink-0 text-xs">from {FROM[message.from]}</span>
       </div>
       <p className="mt-1 text-sm text-charcoal">{message.subject}</p>
-      <p className="mt-1 line-clamp-4 text-sm whitespace-pre-line">{message.body}</p>
+      <p className="mt-1 text-sm whitespace-pre-line">{message.body}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {who && account && who.email ? (
           <button

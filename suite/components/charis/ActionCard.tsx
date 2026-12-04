@@ -38,7 +38,9 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const key = useId();
   const [dismissed, setDismissed] = useState(false);
   const [all, setAll] = useState(false);
-  const [kept, setKept] = useState(false);
+  // The history entry that saved this card's messages: still saved until Undo takes it back.
+  const [keptEntry, setKeptEntry] = useState<unknown>(null);
+  const kept = useKnotworkStore((s) => keptEntry !== null && s.past.some((e) => e === keptEntry));
   const plan = done ?? full;
   const label = live ? `Charis: ${live.done.toLowerCase()}` : "";
   const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && entry !== null && s.past.at(-1) === entry);
@@ -80,7 +82,7 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
     const drafts = (live?.steps ?? []).flatMap((step) => (step.outgoing ? [{ ...step.outgoing, from: "charis" as const }] : []));
     const { raw, setSlices } = useKnotworkStore.getState();
     setSlices([["outbox", withDrafts(raw["outbox"], drafts, new Date().toISOString())]], { label: "Charis: saved messages to To send" });
-    setKept(true);
+    setKeptEntry(useKnotworkStore.getState().past.at(-1) ?? null);
   };
   const keepable = live?.kind === "copy" && live.steps.some((step) => step.outgoing);
 

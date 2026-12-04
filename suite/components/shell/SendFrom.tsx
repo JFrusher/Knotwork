@@ -25,14 +25,15 @@ export function SendFrom({ onNotice }: { onNotice: (text: string, tone: "ok" | "
     if (outcome === "failed") onNotice("That account could not be connected. Try again.", "error");
     void fetch("/api/mail/account")
       .then((r) => (r.ok ? (r.json() as Promise<MailAccount>) : null))
-      .then(setAccount);
+      .then(setAccount)
+      .catch(() => onNotice("Your email settings could not be loaded. Reload the page to try again.", "error"));
   }, [onNotice]);
 
   if (!account || (!account.email && account.providers.length === 0)) return null;
 
   const disconnect = async () => {
-    const response = await fetch("/api/mail/account", { method: "DELETE" });
-    if (!response.ok) return onNotice("Could not disconnect. Try again.", "error");
+    const response = await fetch("/api/mail/account", { method: "DELETE" }).catch(() => null);
+    if (!response?.ok) return onNotice("Could not disconnect. Try again.", "error");
     setAccount({ ...account, email: null });
   };
 

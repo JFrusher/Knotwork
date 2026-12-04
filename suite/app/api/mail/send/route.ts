@@ -37,8 +37,15 @@ export async function POST(request: Request) {
     if (!data || !isProvider(data.provider)) return NextResponse.json({ error: "Connect Gmail or Outlook on your account page first." }, { status: 409 });
 
     const kept = await send(data.provider, open(data.token), { from: data.email, ...body.value });
-    const { error: saveError } = await admin.from("mail_accounts").update({ token: seal(kept) }).eq("user_id", user.id);
-    if (saveError) throw new Error(saveError.message);
+    // It went. A key not kept is logged, never reported as unsent: that would invite a second copy.
+    // Only onto the account it went from, in case another was connected meanwhile.
+    const { error: saveError } = await admin
+      .from("mail_accounts")
+      .update({ token: seal(kept) })
+      .eq("user_id", user.id)
+      .eq("provider", data.provider)
+      .eq("email", data.email);
+    if (saveError) requestLog(request).error({ err: saveError }, "[mail] sent, but the refreshed key was not kept");
     return NextResponse.json({});
   } catch (error) {
     requestLog(request).error({ err: error }, "[mail] POST /api/mail/send");
