@@ -1,5 +1,5 @@
 /** The social sign-ins the login page knows how to offer. */
-export const PROVIDER_IDS = ["google", "apple"] as const;
+export const PROVIDER_IDS = ["google"] as const;
 export type Provider = (typeof PROVIDER_IDS)[number];
 
 /**

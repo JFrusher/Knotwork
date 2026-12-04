@@ -34,7 +34,8 @@ export interface PersonRecord {
 export interface InviteRecord {
   id: string;
   weddingId: string;
-  invitedEmail: string;
+  /** Who it was emailed to, or null for a link to share. Either way the link is the key. */
+  invitedEmail: string | null;
   role: Role;
   token: string;
   createdBy: string;
@@ -45,7 +46,6 @@ export interface InviteRecord {
 
 export type AcceptReason =
   | "not-found"
-  | "wrong-email"
   | "expired"
   | "already-accepted"
   | "wedding-full"
@@ -57,13 +57,6 @@ export interface AcceptResult {
   accepted: boolean;
   reason: AcceptReason | null;
   weddingId: string | null;
-  /**
-   * The address the invite was sent to, so "this was sent to X" can be shown
-   * on a wrong-email rejection. It comes back from the accept itself because
-   * the invitee cannot read the `invites` row directly — RLS only lets the
-   * person who *created* an invite select it.
-   */
-  invitedEmail: string | null;
 }
 
 export const ROLE_CAP: Record<Role, number> = { partner: 2, planner: 1, assistant: Infinity };
@@ -93,7 +86,7 @@ export interface AccountsStore {
   /** Throws unless `byUserId` is on the wedding. */
   peopleOf(weddingId: string, byUserId: string): Promise<PersonRecord[]>;
   /** Throws if the caller is not a member, or the role's places are taken. */
-  createInvite(weddingId: string, byUserId: string, invitedEmail: string, role: Role): Promise<InviteRecord>;
+  createInvite(weddingId: string, byUserId: string, invitedEmail: string | null, role: Role): Promise<InviteRecord>;
   /**
    * `userId` is redundant with the real store's session-derived `auth.uid()`,
    * kept as an explicit parameter here because the in-memory fake has no
@@ -161,7 +154,7 @@ export function memoryStore(): AccountsStore {
       const invite: InviteRecord = {
         id: crypto.randomUUID(),
         weddingId,
-        invitedEmail: invitedEmail.toLowerCase(),
+        invitedEmail: invitedEmail?.toLowerCase() ?? null,
         role,
         token: crypto.randomUUID().replace(/-/g, ""),
         createdBy: byUserId,
@@ -175,18 +168,15 @@ export function memoryStore(): AccountsStore {
 
     async acceptInvite(token, userId) {
       const invite = invites.get(token);
-      if (!invite) return { accepted: false, reason: "not-found", weddingId: null, invitedEmail: null };
+      if (!invite) return { accepted: false, reason: "not-found", weddingId: null };
       const no = (reason: AcceptReason): AcceptResult => ({
         accepted: false,
         reason,
         weddingId: invite.weddingId,
-        invitedEmail: invite.invitedEmail,
       });
 
       if (invite.acceptedAt) return no("already-accepted");
       if (new Date(invite.expiresAt).getTime() < Date.now()) return no("expired");
-      const callerEmail = (emails.get(userId) ?? "").toLowerCase();
-      if (callerEmail !== invite.invitedEmail) return no("wrong-email");
       if (onWedding(invite.weddingId, userId)) return no("already-a-member");
       if (count(invite.weddingId, invite.role) >= ROLE_CAP[invite.role]) return no("wedding-full");
       if (invite.role === "assistant" && onWedding(invite.weddingId, invite.createdBy)?.role !== "planner") return no("inviter-gone");
@@ -194,7 +184,7 @@ export function memoryStore(): AccountsStore {
 
       members.push({ userId, weddingId: invite.weddingId, role: invite.role, joinedAt: now() });
       invite.acceptedAt = now();
-      return { accepted: true, reason: null, weddingId: invite.weddingId, invitedEmail: invite.invitedEmail };
+      return { accepted: true, reason: null, weddingId: invite.weddingId };
     },
 
     async removeMember(weddingId, byUserId, userId) {

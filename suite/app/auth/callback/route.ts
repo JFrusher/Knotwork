@@ -8,8 +8,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Where every sign-in lands — an emailed code or link, Google and Apple, and
- * partner invites alike.
+ * Where every sign-in lands — an emailed code or link, Google, a passkey, and
+ * invites alike.
  *
  * Supabase's redirect carries a PKCE `code`, not a session: it has to be exchanged
  * here, server-side, so the session cookies are set on the response before any
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  * an invite), so pages downstream can assume a session already exists.
  */
 /**
- * A same-site path, or `/account` if `next` isn't one.
+ * A same-site path, or the app itself (`/`) if `next` isn't one.
  *
  * Parse first, then compare the resolved origin — not a prefix check on the
  * raw string. A prefix regex like `/^\/(?!\/)/` looks like it blocks
@@ -29,14 +29,14 @@ export const dynamic = "force-dynamic";
  * didn't anticipate.
  */
 export function sameOriginPath(next: string | null, origin: string): string {
-  if (!next) return "/account";
+  if (!next) return "/";
   try {
     const resolved = new URL(next, origin);
     return resolved.origin === origin
       ? `${resolved.pathname}${resolved.search}${resolved.hash}`
-      : "/account";
+      : "/";
   } catch {
-    return "/account";
+    return "/";
   }
 }
 
@@ -58,7 +58,7 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const next = url.searchParams.get("next");
-  // A provider that refused or was cancelled (Google, Apple) returns here with
+  // A provider that refused or was cancelled (Google) returns here with
   // `error` and no code — a failed sign-in, not an absent one.
   const providerError = url.searchParams.get("error");
 
@@ -66,6 +66,7 @@ export async function GET(request: Request) {
   let failed = Boolean(providerError);
   let client: Awaited<ReturnType<typeof serverClient>> = null;
   let userId: string | null = null;
+  let started = false;
 
   try {
     client = await serverClient();
@@ -102,16 +103,25 @@ export async function GET(request: Request) {
     // link that did not work, and must not be reported as one. The account
     // page offers to start it by hand.
     try {
-      await firstSignInHandler(accountsStore(client), userId);
+      const reply = await firstSignInHandler(accountsStore(client), userId);
+      started = Boolean((reply.body as { weddingId?: string | null }).weddingId);
     } catch (error) {
       requestLog(request).error({ err: error }, "[accounts] GET /auth/callback: starting a wedding");
     }
   }
 
-  const target = new URL(destination, url.origin);
   // A silent failure here is the worst outcome: the user clicked a link, was
   // returned to a page saying "sign in", and had no way to know the link had
   // been opened somewhere it could not work.
-  if (failed) target.searchParams.set("signin", "failed");
-  return NextResponse.redirect(target);
+  if (failed || !userId) {
+    const target = new URL(destination, url.origin);
+    if (failed) target.searchParams.set("signin", "failed");
+    return NextResponse.redirect(target);
+  }
+  // Signed in: one stop on the way, which asks a new couple their names and
+  // date, and offers a passkey to anyone without one, then goes on to `next`.
+  const welcome = new URL("/welcome", url.origin);
+  welcome.searchParams.set("next", destination);
+  if (started) welcome.searchParams.set("new", "1");
+  return NextResponse.redirect(welcome);
 }

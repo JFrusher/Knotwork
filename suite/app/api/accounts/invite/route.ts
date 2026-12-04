@@ -44,10 +44,11 @@ export async function POST(request: Request) {
     if (!client) return unconfigured();
 
     const { weddingId, email, role } = input.value;
-    const reply = await createInviteHandler(accountsStore(client), weddingId, user.id, email, role);
+    const reply = await createInviteHandler(accountsStore(client), weddingId, user.id, email ?? null, role);
     if (reply.status !== 200) return NextResponse.json(reply.body, { status: reply.status });
 
     const { token } = reply.body as { token: string };
+    if (!email) return NextResponse.json(reply.body, { status: 200 });
     // Through `/auth/callback`, not straight to `/invite/[token]`: the magic
     // link carries a PKCE code that has to be exchanged for a session
     // server-side before any page can act as the invitee. `next` brings them

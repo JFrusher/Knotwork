@@ -77,7 +77,7 @@ export async function createInviteHandler(
   store: AccountsStore,
   weddingId: string,
   byUserId: string,
-  invitedEmail: string,
+  invitedEmail: string | null,
   role: Role,
 ): Promise<Reply> {
   const members = await store.membersOf(weddingId);
@@ -106,7 +106,6 @@ export async function acceptInviteHandler(
   if (result.reason === "not-found") return notFound("That invite does not exist.");
 
   const messages: Record<string, string> = {
-    "wrong-email": `This invite was sent to ${result.invitedEmail}. Sign in with that address to accept it.`,
     expired: "That invite has expired. Ask for a new one.",
     "already-accepted": "That invite was already used.",
     "wedding-full": "That place on the wedding has been taken already.",
