@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { currentUser } from "@/lib/accounts/serverClient";
+import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
+import { isProvider, open, seal, send } from "@/lib/mail/mail";
+import { check } from "@/lib/server/check";
+import { requestLog } from "@/lib/server/log";
+import { allow, MAIL_LIMIT } from "@/lib/server/rateLimit";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const letter = z.object({
+  to: z.email(),
+  subject: z.string().trim().min(1).max(300),
+  body: z.string().min(1).max(20_000),
+});
+
+/**
+ * One email, from the signed-in person's own account, because they pressed
+ * Send in To send. Signed-in people only: nothing else, Claude and Charis
+ * included, can reach this.
+ */
+export async function POST(request: Request) {
+  try {
+    const user = await currentUser();
+    const admin = adminDocumentsClient();
+    if (!user || !admin) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    if (!allow(`mail:send:${user.id}`, MAIL_LIMIT)) {
+      return NextResponse.json({ error: "That's a lot of email for one day. Try again tomorrow." }, { status: 429 });
+    }
+    const body = check(letter, await request.json());
+    if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 });
+
+    const { data, error } = await admin.from("mail_accounts").select("provider, email, token").eq("user_id", user.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data || !isProvider(data.provider)) return NextResponse.json({ error: "Connect Gmail or Outlook on your account page first." }, { status: 409 });
+
+    const kept = await send(data.provider, open(data.token), { from: data.email, ...body.value });
+    const { error: saveError } = await admin.from("mail_accounts").update({ token: seal(kept) }).eq("user_id", user.id);
+    if (saveError) throw new Error(saveError.message);
+    return NextResponse.json({});
+  } catch (error) {
+    requestLog(request).error({ err: error }, "[mail] POST /api/mail/send");
+    return NextResponse.json({ error: "The email did not go. Try again, or send it from your phone." }, { status: 502 });
+  }
+}

@@ -96,3 +96,6 @@ export function allow(key: string, limit: Limit): boolean {
   found.count += 1;
   return true;
 }
+
+/** Email sent from a connected Gmail or Outlook, per person: a wedding's worth in a day, not a mailing list. */
+export const MAIL_LIMIT: Limit = { max: 200, windowMs: 24 * 60 * 60 * 1000 };

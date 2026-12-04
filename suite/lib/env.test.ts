@@ -116,3 +116,9 @@ test("accountsConfigured is false if only NEXT_PUBLIC_SUPABASE_URL is missing", 
   process.env.NEXT_PUBLIC_SUPABASE_URL = "";
   expect(accountsConfigured()).toBe(false);
 });
+
+test("a mail client needs its secret and MAIL_TOKEN_KEY", () => {
+  expect(() => parseEnv({ GOOGLE_MAIL_CLIENT_ID: "id" })).toThrow(/GOOGLE_MAIL_CLIENT_SECRET[\s\S]*MAIL_TOKEN_KEY/);
+  const key = Buffer.alloc(32, 1).toString("base64");
+  expect(parseEnv({ GOOGLE_MAIL_CLIENT_ID: "id", GOOGLE_MAIL_CLIENT_SECRET: "s", MAIL_TOKEN_KEY: key }).MAIL_TOKEN_KEY).toBe(key);
+});
