@@ -98,6 +98,9 @@ export function open(sealed: string): string {
   return Buffer.concat([decipher.update(body!), decipher.final()]).toString("utf8");
 }
 
+/** The message request got no answer (a timeout, a dropped line): it may have gone. */
+export class MailUnclear extends Error {}
+
 export interface Letter {
   from: string;
   to: string;
@@ -127,15 +130,14 @@ export function mime({ from, to, subject, body }: Letter): string {
 export async function send(provider: MailProvider, refreshToken: string, letter: Letter): Promise<string> {
   const reply = await tokenRequest(provider, { grant_type: "refresh_token", refresh_token: refreshToken });
   const auth = { authorization: `Bearer ${reply.access_token}`, "content-type": "application/json" };
-  const response =
-    provider === "google"
-      ? await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+  const response = await (provider === "google"
+      ? fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
           method: "POST",
           headers: auth,
           body: JSON.stringify({ raw: Buffer.from(mime(letter), "utf8").toString("base64url") }),
           signal: AbortSignal.timeout(15_000),
         })
-      : await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
+      : fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
           method: "POST",
           headers: auth,
           body: JSON.stringify({
@@ -143,7 +145,10 @@ export async function send(provider: MailProvider, refreshToken: string, letter:
             saveToSentItems: true,
           }),
           signal: AbortSignal.timeout(15_000),
-        });
+        })
+  ).catch((error: unknown) => {
+    throw new MailUnclear(`${provider} gave no answer: ${String(error)}`);
+  });
   if (!response.ok) throw new Error(`${provider} refused the message (${response.status}): ${await response.text()}`);
   return reply.refresh_token ?? refreshToken;
 }

@@ -28,3 +28,48 @@ test("shows how many wait, and each message with who it is for", async () => {
   expect(screen.getByText("from Charis")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Email Florist" })).toBeTruthy();
 });
+
+test("a send that cannot reach Knotwork keeps the message, says so, and can be tried again", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/mail/send") throw new TypeError("offline");
+      return new Response(JSON.stringify({ email: "us@example.com" }));
+    }),
+  );
+  const raw = {
+    ...emptyKnotwork(),
+    crew: { teams: [{ id: "t1", name: "Florist", email: "f@example.com", phone: "" }] },
+    outbox: { messages: [{ id: "m1", to: { kind: "team", id: "t1" }, subject: "Final details", body: "Hello", from: "charis", addedAt: "2026-12-04" }] },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), weddingId: "00000000-0000-4000-8000-000000000001" });
+  render(<ToSend />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "To send: 1 waiting" })));
+  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Send from us@example.com" })));
+  expect(screen.getByText(/it will not go twice/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Send from us@example.com" })).toBeTruthy();
+  expect(useKnotworkStore.getState().raw["outbox"]).toEqual(raw.outbox);
+});
+
+test("a message the other of you sent a moment ago leaves the tray, not sent twice", async () => {
+  const sends: unknown[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url !== "/api/mail/send") return new Response(JSON.stringify({ email: "us@example.com" }));
+      sends.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ error: "This message has already been sent.", sent: true }), { status: 409 });
+    }),
+  );
+  const raw = {
+    ...emptyKnotwork(),
+    crew: { teams: [{ id: "t1", name: "Florist", email: "f@example.com", phone: "" }] },
+    outbox: { messages: [{ id: "m1", to: { kind: "team", id: "t1" }, subject: "Final details", body: "Hello", from: "charis", addedAt: "2026-12-04" }] },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), weddingId: "00000000-0000-4000-8000-000000000001" });
+  render(<ToSend />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "To send: 1 waiting" })));
+  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Send from us@example.com" })));
+  expect(sends).toEqual([expect.objectContaining({ wedding: "00000000-0000-4000-8000-000000000001", id: "m1" })]);
+  expect((useKnotworkStore.getState().raw["outbox"] as { messages: unknown[] }).messages).toEqual([]);
+});

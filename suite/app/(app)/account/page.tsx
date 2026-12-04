@@ -164,7 +164,6 @@ export default function AccountPage() {
               {open !== null ? (
                 <>
                   <WeddingPeople weddingId={open} me={state.me} onNotice={say} />
-                  <SendFrom onNotice={say} />
                   <section className="space-y-3 border-t border-charcoal/10 pt-6">
                     <h2 className={`text-slate ${EYEBROW}`}>Your data</h2>
                     <p className="text-sm text-slate">
@@ -184,6 +183,7 @@ export default function AccountPage() {
             </>
           )}
 
+          <SendFrom onNotice={say} />
           {client ? <Passkeys auth={client.auth} onNotice={say} /> : null}
           {client ? <ConnectedApps auth={client.auth} onNotice={say} /> : null}
 
