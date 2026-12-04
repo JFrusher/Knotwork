@@ -116,8 +116,9 @@ export function WeddingPeople({
       return;
     }
     const link = `${window.location.origin}/invite/${body.token}`;
-    await navigator.clipboard.writeText(link);
-    onNotice(`Invite link copied: ${link} — it works once, for 14 days.`, "ok");
+    // The invite exists either way: a refused clipboard still shows the link to copy by hand.
+    const copied = await navigator.clipboard.writeText(link).then(() => true, () => false);
+    onNotice(`${copied ? "Invite link copied" : "Copy this invite link"}: ${link} — it works once, for 14 days.`, "ok");
   }
 
   return (

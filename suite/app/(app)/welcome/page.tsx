@@ -40,9 +40,18 @@ export default function WelcomePage() {
   return <div className="mx-auto mt-24 h-40 max-w-md animate-pulse rounded-2xl bg-stone" />;
 }
 
+/** Storage can be blocked; then the choice was never kept, and the passkey is offered again. */
+function laterChosen(): boolean {
+  try {
+    return Boolean(localStorage.getItem(PASSKEY_LATER));
+  } catch {
+    return false;
+  }
+}
+
 async function passkeyOrOn(next: string, setStep: (step: Step) => void) {
   const client = browserClient();
-  if (client && typeof window.PublicKeyCredential === "function" && !localStorage.getItem(PASSKEY_LATER)) {
+  if (client && typeof window.PublicKeyCredential === "function" && !laterChosen()) {
     const { data } = await client.auth.passkey.list();
     if (data && data.length === 0) return setStep("passkey");
   }
@@ -52,7 +61,7 @@ async function passkeyOrOn(next: string, setStep: (step: Step) => void) {
 function Names({ onDone }: { onDone: () => void }) {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(() => useKnotworkStore.getState().doc.event.date);
 
   function save() {
     const { doc, setSlices } = useKnotworkStore.getState();
@@ -128,7 +137,11 @@ function Passkey({ onDone }: { onDone: () => void }) {
           className={BIG.quiet}
           disabled={busy}
           onClick={() => {
-            localStorage.setItem(PASSKEY_LATER, "1");
+            try {
+              localStorage.setItem(PASSKEY_LATER, "1");
+            } catch {
+              // Blocked storage: the choice is not kept, but "Not now" still means not now.
+            }
             onDone();
           }}
         >

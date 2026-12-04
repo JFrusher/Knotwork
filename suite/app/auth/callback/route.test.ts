@@ -40,6 +40,8 @@ describe("sameOriginPath", () => {
 
   it("rejects an absolute URL to a different origin", () => {
     expect(sameOriginPath("https://evil.com/", origin)).toBe("/");
+    // Same origin, but the path it leaves is `//evil.com`, another host once followed.
+    expect(sameOriginPath(`${origin}//evil.com`, origin)).toBe("/");
   });
 
   it("rejects an absolute URL to the same origin but a different scheme/port (still an origin mismatch)", () => {

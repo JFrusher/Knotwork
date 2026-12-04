@@ -197,7 +197,6 @@ export default function LoginPage() {
             autoComplete="one-time-code"
             autoFocus
             pattern="[0-9]*"
-            maxLength={6}
             value={code}
             disabled={held}
             onChange={(event) => typed(event.target.value)}

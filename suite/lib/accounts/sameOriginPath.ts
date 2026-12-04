@@ -14,7 +14,8 @@ export function sameOriginPath(next: string | null, origin: string): string {
   if (!next) return "/";
   try {
     const resolved = new URL(next, origin);
-    return resolved.origin === origin
+    // A path starting `//` is same-origin here but names another host once used as a URL.
+    return resolved.origin === origin && !resolved.pathname.startsWith("//")
       ? `${resolved.pathname}${resolved.search}${resolved.hash}`
       : "/";
   } catch {
