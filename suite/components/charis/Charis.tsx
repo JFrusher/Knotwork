@@ -10,6 +10,7 @@ import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
+import { SinceLast } from "./SinceLast";
 import { RippleCard } from "./RippleCard";
 import { Shows } from "./Show";
 import { showsIn } from "@/lib/assistant/show";
@@ -465,6 +466,7 @@ function Conversation({
           {greeting()} <span className="text-slate/70">{today.headline || "How can I help?"}</span>
         </motion.p>
         {doc.event.date === todayIso() ? <NowNext /> : null}
+        <SinceLast />
         {today.moments.length > 0 ? (
           <ul className="mt-4 space-y-1.5">
             {today.moments.map((moment, i) => (
