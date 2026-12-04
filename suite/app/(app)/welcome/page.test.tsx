@@ -63,3 +63,10 @@ test("'Not now' is remembered on this device", async () => {
   expect(list).toHaveBeenCalledTimes(1);
   expect(window.location.replace).toHaveBeenCalledWith("/guests");
 });
+
+test("a link that points off this site goes to the app instead", async () => {
+  list.mockResolvedValueOnce({ data: [{ id: "k1" }] });
+  at("?next=%2F%2Fevil.example");
+  await act(async () => render(<WelcomePage />));
+  expect(window.location.replace).toHaveBeenCalledWith("/");
+});

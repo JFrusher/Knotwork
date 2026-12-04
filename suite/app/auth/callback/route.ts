@@ -3,6 +3,7 @@ import { serverClient } from "@/lib/accounts/serverClient";
 import { accountsStore } from "@/lib/accounts/supabaseStore";
 import { firstSignInHandler } from "@/lib/accounts/handlers";
 import { requestLog } from "@/lib/server/log";
+import { sameOriginPath } from "@/lib/accounts/sameOriginPath";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,30 +17,6 @@ export const dynamic = "force-dynamic";
  * page renders. `next` is where to go once that's done (the invite page, for
  * an invite), so pages downstream can assume a session already exists.
  */
-/**
- * A same-site path, or the app itself (`/`) if `next` isn't one.
- *
- * Parse first, then compare the resolved origin — not a prefix check on the
- * raw string. A prefix regex like `/^\/(?!\/)/` looks like it blocks
- * `//evil.com` but not `/\evil.com`: `new URL()` normalises a backslash to a
- * forward slash for http/https before parsing, so that string resolves to
- * `https://evil.com/` regardless of what the raw text started with. Letting
- * the URL parser do the normalising, then checking *its* output, is the only
- * way `next` can't be turned into an open redirect through a variant a regex
- * didn't anticipate.
- */
-export function sameOriginPath(next: string | null, origin: string): string {
-  if (!next) return "/";
-  try {
-    const resolved = new URL(next, origin);
-    return resolved.origin === origin
-      ? `${resolved.pathname}${resolved.search}${resolved.hash}`
-      : "/";
-  } catch {
-    return "/";
-  }
-}
-
 /**
  * Whether signing in should start a wedding for someone who has none.
  *

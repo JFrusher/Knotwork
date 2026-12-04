@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Fingerprint } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
+import { sameOriginPath } from "@/lib/accounts/sameOriginPath";
 import { eventChange } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
@@ -25,8 +26,8 @@ export default function WelcomePage() {
   useEffect(() => {
     if (status === "idle" || status === "loading") return;
     const params = new URLSearchParams(window.location.search);
-    // Only ever a path here: the callback already checked it.
-    const going = params.get("next")?.startsWith("/") ? params.get("next")! : "/";
+    // Anyone can link here, so `next` is checked again: never off this site.
+    const going = sameOriginPath(params.get("next"), window.location.origin);
     setNext(going);
     const [a, b] = useKnotworkStore.getState().doc.event.partners;
     // A device whose stored wedding could not be read is never written to.

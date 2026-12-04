@@ -9,7 +9,8 @@ vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ aut
 vi.mock("@/lib/accounts/handlers", () => ({ firstSignInHandler }));
 vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({}) }));
 
-const { GET, sameOriginPath, startsAWedding } = await import("./route");
+const { GET, startsAWedding } = await import("./route");
+const { sameOriginPath } = await import("@/lib/accounts/sameOriginPath");
 
 const origin = "https://good.example";
 
