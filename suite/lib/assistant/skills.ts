@@ -15,7 +15,7 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "plan", "together", "whatif", "chase", "send", "money", "day", "write", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "plan", "do", "together", "whatif", "chase", "send", "money", "day", "write", "breathe"] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
 export interface Skill {
@@ -89,7 +89,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     label: "Plan",
     hint: "Turn a goal into dated tasks",
     placeholder: "What shall we plan? Say, everything for the flowers",
-    when: "Making a plan, a to-do list or steps for something, or working out what to do by when.",
+    when: "Making a new plan, a to-do list or steps for something not yet on their checklist, or working out what to do by when. Not for help doing one thing now, ticking a task off, or a planning date.",
     reads: ["checklist"],
     guide: [
       "Turn what they want into concrete tasks for their checklist.",
@@ -103,6 +103,26 @@ export const SKILLS: Record<SkillId, Skill> = {
     effort: "medium",
     max: 1024,
     draft: "tasks",
+  },
+  do: {
+    label: "Do a task",
+    hint: "Get one task done now, or tick it off",
+    placeholder: "Which task shall we do? Say, choose the colour palette",
+    when: "Getting one thing done now: help to choose, decide, book or write for one task, usually on their checklist or one Charis just suggested; saying a task is done, chosen or booked, to tick it off; or, while working through their tasks, asking what is next.",
+    reads: ["checklist"],
+    guide: [
+      "Help them do this one task now, in this conversation. Never turn it into more tasks or a plan.",
+      "Do the part you can: give the options to choose between, a draft to send, or the few questions that settle it, each specific to their wedding.",
+      "If it is something only they can do, such as a call or a visit, say exactly what to ask or check, in a short list.",
+      "If they say which task without saying it is done, start on it; if it is unclear which task, ask, naming the two or three likeliest from their checklist.",
+      "End with the offer to tick it off, for when it is done: [[action:tick-tasks|TASK]], the task exactly as on their checklist. It shows a button that ticks it off when pressed.",
+      "When they say it is done: a few words of well done, then that the button below ticks it off.",
+      "When they ask what is next: the next open task on their checklist that fits what they said they are working on, overdue first, and start on it.",
+    ],
+    steps: ["Finding the task on your checklist"],
+    model: "big",
+    effort: "medium",
+    max: 4096,
   },
   together: {
     label: "Planning date",

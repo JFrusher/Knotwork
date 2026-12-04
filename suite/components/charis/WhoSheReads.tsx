@@ -7,7 +7,7 @@ import { assistantContext } from "@/lib/assistant/context";
 import { chosen, type Mention } from "@/lib/assistant/mentions";
 import { readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { recentCodes, sinceRecoded, useCharis } from "./useCharis";
+import { recentCodes, recoded, useCharis } from "./useCharis";
 
 /**
  * Who Charis will read, as it is typed: each person named becomes a gold chip.
@@ -31,7 +31,7 @@ export function WhoSheReads({
   const turns = useCharis((s) => s.turns);
   const context = useMemo(() => assistantContext(doc, raw), [doc, raw]);
   // As the question will go: only answers whose codes still mean the same people.
-  const recent = useMemo(() => recentCodes(sinceRecoded(turns, context.names)), [turns, context]);
+  const recent = useMemo(() => recentCodes(recoded(turns, context.names, context.ids)), [turns, context]);
   // A guest added or taken away numbers the codes afresh: a choice made before may be someone else now.
   const codes = JSON.stringify(context.names);
   const was = useRef(codes);

@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
 import { assistantContext } from "@/lib/assistant/context";
-import { redact } from "@/lib/assistant/mentions";
+import { redact, type Matcher } from "@/lib/assistant/mentions";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
@@ -38,6 +38,8 @@ export interface Turn {
   aside?: boolean;
   /** What the person pointed at, as they see it: "this" in their question. */
   about?: string;
+  /** What they did with her offer, by pressing its button: "Added 2 tasks to the checklist: …". */
+  did?: string;
 }
 
 export interface AskOptions {
@@ -67,6 +69,8 @@ interface CharisState {
   /** Guests Charis has just seated, to the order they land in on the floor plan. */
   landed: Record<string, number>;
   setLanded: (landed: Record<string, number>) => void;
+  /** An offer's button pressed (or undone: null), told to the answer it came with. */
+  pressed: (turn: number, did: string | null) => void;
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
@@ -90,6 +94,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
   pointing: false,
   point: (pointing) => set({ pointing }),
   setLanded: (landed) => set({ landed }),
+  pressed: (turn, did) => set({ turns: get().turns.map((t) => (t.id === turn ? { ...t, did: did ?? undefined } : t)) }),
   setPreview: (card, lit) => set({ preview: { ...get().preview, [card]: lit ?? undefined } }),
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
@@ -113,23 +118,20 @@ export const useCharis = create<CharisState>()((set, get) => ({
 
     // Names come out here, in the browser: the question as well as the wedding.
     const context = assistantContext(doc, raw);
-    const kept = sinceRecoded(get().turns, context.names);
+    const past = recoded(get().turns, context.names, context.ids);
     const pointed = about ? aboutOf(doc, context, about) : null;
-    const plain = redact(question, context.people, picks, recentCodes(kept));
+    const plain = redact(question, context.people, picks, recentCodes(past));
     const coded = pointed ? aboutQuestion(pointed, plain) : plain;
-    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown }];
-    const sent = {
-      wedding: context.wedding,
-      page,
-      skill,
-      messages: lastFew(
-        history.map((turn) => ({
-          role: turn.role,
-          // Her cards are the app's; to her, only her words.
-          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herWords(turn.text),
-        })),
-      ),
-    };
+    const history = [...past, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown, names: context.names, ids: context.ids }];
+    const all = history
+      .map((turn) => ({
+        role: turn.role,
+        // Her cards are the app's; to her, only her words.
+        content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herTurn(turn, context.people),
+      }))
+      .filter((message) => message.content);
+    const kept = lastFew(all);
+    const sent = { wedding: context.wedding, page, skill, messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
     set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 
@@ -222,24 +224,76 @@ export function lastFew<T extends { content: string }>(messages: T[]): T[] {
   return kept;
 }
 
+/** The most any one message to /api/assistant may hold. */
+const MESSAGE_CHARS = 4000;
+
 /**
- * The conversation since the codes were last as they are now. Codes are numbered afresh each time:
- * once a guest comes or goes, G1 in an old answer may be someone else, so it starts again from there.
+ * What fell out of the history, in brief, with the question: their own words from then
+ * (the first, where a session's aim usually is, and the latest) and what they pressed.
+ * Only what they said and did, so nothing is made up and nothing more is asked of the model.
  */
-export function sinceRecoded(turns: Turn[], names: Record<string, string>): Turn[] {
-  const earlier = turns.filter((turn) => !turn.error && !turn.aside);
-  const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(names));
-  return earlier.slice(recoded + 1);
+export function withEarlier<T extends { role: string; content: string }>(kept: T[], dropped: T[]): T[] {
+  const said = dropped.filter((m) => m.role === "user").map((m) => `“${m.content.length > 200 ? `${m.content.slice(0, 200)}…` : m.content}”`);
+  const did = dropped.flatMap((m) => m.content.match(/\(They pressed it: [^\n]*\)/g) ?? []).map((line) => line.slice("(They pressed it: ".length, -1).replace(/\.$/, ""));
+  if (said.length === 0 && did.length === 0) return kept;
+  const shown = said.length > 4 ? [said[0]!, "…", ...said.slice(-3)] : said;
+  const note = [
+    "(Earlier in this conversation, before the messages above:",
+    shown.length ? ` they said ${shown.join(" ")}` : "",
+    did.length ? `${shown.length ? ";" : ""} they pressed: ${did.slice(-6).join("; ")}` : "",
+    ")",
+  ].join("");
+  const question = kept.at(-1)!;
+  const room = MESSAGE_CHARS - question.content.length - 2;
+  if (room < 40) return kept;
+  return [...kept.slice(0, -1), { ...question, content: `${question.content}\n\n${note.length > room ? `${note.slice(0, room - 2)}…)` : note}` }];
+}
+
+/**
+ * The conversation in today's codes. Codes are numbered afresh each time, so once a
+ * guest comes or goes, G1 in an old message may be someone else: each code is found
+ * again by who it was then (by id, or for the couple and suppliers by name), and
+ * someone since removed is said so. The chat carries on rather than starting again.
+ */
+export function recoded(turns: Turn[], names: Record<string, string>, ids: Record<string, string>): Turn[] {
+  const codeOfId = new Map(Object.entries(ids).map(([code, id]) => [id, code]));
+  const codeOfName = new Map<string, string | null>();
+  for (const [code, name] of Object.entries(names)) codeOfName.set(name, codeOfName.has(name) ? null : code);
+  return turns
+    .filter((turn) => !turn.error && !turn.aside)
+    .map((turn) => {
+      if (!turn.names) return turn;
+      const then = turn.names;
+      const now = (code: string) => {
+        if (!(code in then)) return code;
+        const id = turn.ids?.[code];
+        return (id ? codeOfId.get(id) : codeOfName.get(then[code]!)) ?? "someone no longer in the wedding";
+      };
+      const swap = (text: string) => text.replace(/\b[GPCS]\d+\b/g, now);
+      return { ...turn, text: swap(turn.text), coded: turn.coded === undefined ? undefined : swap(turn.coded), names, ids };
+    });
 }
 
 /** Her answer as it goes back to her: her cards are the app's, but a plan's tasks stay, in words, for "move the second one". */
 export function herWords(text: string): string {
-  return text
+  return unechoed(text)
     .replace(/\s*\[\[[^\]]*\]\]/g, (tag) => {
       const offer = offerIn(tag);
-      return offer?.id === "add-tasks" ? `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)` : "";
+      if (offer?.id === "add-tasks") return `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)`;
+      if (offer?.id === "tick-tasks") return `\n(Offered to tick off: ${offer.pins.map(([task]) => task).join("; ")}.)`;
+      return "";
     })
     .trim();
+}
+
+/** The app's notes on her past answers (above) are hers to read, not to write: one she copies into an answer comes out. */
+export function unechoed(text: string): string {
+  return text.replace(/^[ \t]*\((?:The tasks offered|Offered to tick off|They pressed it|Earlier in this conversation)\b[^\n]*\)\.?[ \t]*$/gm, "");
+}
+
+/** Her answer as it goes back to her, with what they did with its offer, people as codes. */
+export function herTurn(turn: Turn, people: Matcher): string {
+  return herWords(turn.text) + (turn.did ? `\n(They pressed it: ${redact(turn.did, people)}.)` : "");
 }
 
 /** The people Charis named in her last answer: who "her" or a shared first name most likely means. */

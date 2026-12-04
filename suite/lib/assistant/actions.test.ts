@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
-import { aloneAtTables, offerIn, offers, pinsFor, planAction } from "./actions";
+import { aloneAtTables, offerIn, offers, ON_REQUEST, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
 
 const wedding = (extra: Record<string, unknown>) => {
@@ -318,6 +318,34 @@ describe("add tasks", () => {
 
   it("is never offered unasked: Charis has to draft the tasks", () => {
     expect(planAction("add-tasks", wedding({}).doc)).toBeNull();
+  });
+});
+
+describe("ticking off tasks", () => {
+  const job = (id: string, label: string, status: "todo" | "done", dueOn = "") => ({ id, blockId: null, label, notes: "", teamId: null, personIds: [], status, dueOn });
+
+  it("ticks off the open tasks named, by their words, and nothing else", () => {
+    const { raw, doc } = wedding({
+      crew: { jobs: [job("j1", "Book the florist", "todo", "2027-02-01"), job("j2", "Choose a colour palette", "todo"), job("j3", "Order the cake", "done")] },
+    });
+    const plan = planAction("tick-tasks", doc, { tasks: [["book the florist", ""], ["Order the cake", ""], ["Hire a yacht", ""]] });
+    if (!plan || plan.kind !== "write") throw new Error("no plan");
+    expect(plan.steps.map((s) => [s.name, s.why])).toEqual([["Book the florist", "was due 1 February 2027"]]);
+    const status = readCrew(migrate({ ...raw, ...Object.fromEntries(plan.slices(raw)) })).jobs.map((j) => [j.label, j.status]);
+    expect(status).toEqual([["Book the florist", "done"], ["Choose a colour palette", "todo"], ["Order the cake", "done"]]);
+  });
+
+  it("is on offer while a task is open, and is nothing without a task named", () => {
+    const { doc } = wedding({ crew: { jobs: [job("j1", "Book the florist", "todo")] } });
+    expect(offers(doc).map((o) => o.id)).toContain("tick-tasks");
+    // Only when they say a task is done: never one Charis noticed on her own.
+    expect(ON_REQUEST.has("tick-tasks")).toBe(true);
+    expect(planAction("tick-tasks", doc)).toBeNull();
+    expect(offers(wedding({ crew: { jobs: [job("j1", "Book the florist", "done")] } }).doc).map((o) => o.id)).not.toContain("tick-tasks");
+  });
+
+  it("reads a task named with nothing after it", () => {
+    expect(offerIn("[[action:tick-tasks|Book the florist|Choose a colour palette]]")!.pins).toEqual([["Book the florist", ""], ["Choose a colour palette", ""]]);
   });
 });
 

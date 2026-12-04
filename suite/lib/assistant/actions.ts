@@ -9,7 +9,8 @@ import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
-import type { Guest, Seating, Table } from "@/lib/model/types";
+import type { Guest, Job, Seating, Table } from "@/lib/model/types";
+import { isTask } from "@/lib/checklist/checklist";
 import type { SliceName } from "@jfrusher/knotwork";
 
 /**
@@ -27,6 +28,7 @@ export type ActionId =
   | "reseat-all"
   | "crew-jobs"
   | "add-tasks"
+  | "tick-tasks"
   | "caterer-list"
   | "chase-list"
   | "supplier-desk"
@@ -75,6 +77,7 @@ const ALL: ActionId[] = [
   "reseat-all",
   "crew-jobs",
   "add-tasks",
+  "tick-tasks",
   "caterer-list",
   "chase-list",
   "supplier-desk",
@@ -83,7 +86,7 @@ const ALL: ActionId[] = [
 ];
 
 /** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
-export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date"]);
+export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date", "tick-tasks"]);
 
 export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
@@ -114,7 +117,9 @@ export function offerIn(text: string): { id: ActionId; pins: Array<[code: string
   const pins = match[2]!
     .split("|")
     .map((pin) => pin.split(">").map((part) => part.trim()))
-    .filter((pin): pin is [string, string] => pin.length === 2 && Boolean(pin[0]) && Boolean(pin[1]));
+    // `|label` alone is a pin with nothing after it: a task to tick off.
+    .map((pin) => (pin.length === 1 ? [pin[0]!, ""] : pin))
+    .filter((pin): pin is [string, string] => pin.length === 2 && Boolean(pin[0]));
   return { id: match[1]!, pins };
 }
 
@@ -145,6 +150,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return crewJobs(doc, leave);
     case "add-tasks":
       return addTasks(doc, steer.tasks ?? [], leave);
+    case "tick-tasks":
+      return tickTasks(doc, steer.tasks ?? [], leave);
     case "caterer-list":
       return catererList(doc, leave);
     case "chase-list":
@@ -160,7 +167,9 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
 
 /** What is on offer right now, for the model: the id and what it would do, no names. */
 export function offers(doc: Knotwork): Array<{ id: ActionId; does: string }> {
-  return ALL.flatMap((id) => {
+  return ALL.flatMap((id): Array<{ id: ActionId; does: string }> => {
+    // Which tasks are done only the couple can say: on offer while any is open.
+    if (id === "tick-tasks") return readCrew(doc).jobs.some(isOpenTask) ? [{ id, does: "Tick off checklist tasks they say are done" }] : [];
     const plan = planAction(id, doc);
     return plan && plan.steps.some((step) => step.to !== null || plan.kind === "copy") ? [{ id, does: plan.title }] : [];
   });
@@ -639,6 +648,26 @@ function addTasks(doc: Knotwork, drafted: Array<[string, string]>, leave: Set<st
     steps: kept.map(([label, due]) => ({ key: label, name: label, to: "Checklist", why: due ? `by ${longDate(due)}` : "no date yet" })),
     slices: () => [["crew", next]],
     reach: kept.some(([, due]) => due) ? [calendar(kept.filter(([, due]) => due).map(([label, due]) => ({ title: label, date: due })), "wedding-tasks.ics")] : undefined,
+  };
+}
+
+const isOpenTask = (job: Job) => isTask(job) && job.status !== "done";
+
+/** Tasks the couple say are done, ticked off on the Checklist. Only open tasks that are there, matched by their words. */
+function tickTasks(doc: Knotwork, named: Array<[string, string]>, leave: Set<string>): ActionPlan | null {
+  const crew = readCrew(doc);
+  const wanted = new Set(named.map(([label]) => fold(label.trim())));
+  const tasks = crew.jobs.filter((job) => isOpenTask(job) && wanted.has(fold(job.label.trim())) && !leave.has(job.id));
+  if (tasks.length === 0) return null;
+  const next = tasks.reduce((sofar, task) => patchJob(sofar, task.id, { status: "done" }), crew);
+  return {
+    id: "tick-tasks",
+    kind: "write",
+    title: `Tick off ${plural(tasks.length, "task")}`,
+    verb: tasks.length === 1 ? "Tick it off" : `Tick off all ${tasks.length}`,
+    done: `Ticked off ${plural(tasks.length, "task")}`,
+    steps: tasks.map((task) => ({ key: task.id, name: task.label, to: "Done", why: task.dueOn ? `was due ${longDate(task.dueOn)}` : "on your checklist" })),
+    slices: () => [["crew", next]],
   };
 }
 

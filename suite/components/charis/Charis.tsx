@@ -10,14 +10,15 @@ import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
+import { SinceLast } from "./SinceLast";
 import { RippleCard } from "./RippleCard";
 import { Shows } from "./Show";
 import { showsIn } from "@/lib/assistant/show";
 import { NowNext } from "./NowNext";
 import { Rehearse } from "./Rehearse";
-import { offerIn, offers, ON_REQUEST, pinsFor, type Steer } from "@/lib/assistant/actions";
+import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
-import { useCharis, type AskOptions, type Turn } from "./useCharis";
+import { unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
@@ -446,13 +447,45 @@ function Conversation({
   onGo: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  // Following the end of the conversation: true until they scroll up to read, again once they are back at the end.
+  const following = useRef(true);
   const noticed = useNoticed();
+  const [opened, setOpened] = useState<ActionId | null>(null);
   const doc = useKnotworkStore((s) => s.doc);
   const today = useMemo(() => brief(doc, todayIso()), [doc]);
   const last = turns.at(-1);
+  const started = turns.length > 0;
+  // Their own question brings them back to the end.
+  const asked = turns.filter((turn) => turn.role === "user").length;
   useLayoutEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
-  }, [turns.length, last?.text, last?.error]);
+    following.current = true;
+  }, [asked]);
+  // Whatever changes size (her words arriving, a card, docking, the window, a phone's keyboard), the end stays in view
+  // while followed: no animation, and nobody reading further up is pulled away.
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!started || !box || !content.current) return;
+    const stick = () => {
+      if (following.current) box.scrollTop = box.scrollHeight;
+    };
+    stick();
+    const observer = new ResizeObserver(stick);
+    observer.observe(box);
+    observer.observe(content.current);
+    // Only a move up is them reading back: her words can land between a stick and its scroll event.
+    let top = box.scrollTop;
+    const onScroll = () => {
+      if (box.scrollHeight - box.scrollTop - box.clientHeight < 24) following.current = true;
+      else if (box.scrollTop < top) following.current = false;
+      top = box.scrollTop;
+    };
+    box.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      box.removeEventListener("scroll", onScroll);
+    };
+  }, [started]);
 
   if (turns.length === 0) {
     return (
@@ -465,6 +498,7 @@ function Conversation({
           {greeting()} <span className="text-slate/70">{today.headline || "How can I help?"}</span>
         </motion.p>
         {doc.event.date === todayIso() ? <NowNext /> : null}
+        <SinceLast />
         {today.moments.length > 0 ? (
           <ul className="mt-4 space-y-1.5">
             {today.moments.map((moment, i) => (
@@ -491,6 +525,27 @@ function Conversation({
             ))}
           </ul>
         ) : null}
+        {noticed.length > 0 ? (
+          <ul className="mt-1.5 space-y-1.5">
+            {noticed.slice(0, 3).map((offer) => (
+              <li key={offer.id}>
+                {opened === offer.id ? (
+                  <ActionCard id={offer.id} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setOpened(offer.id)}
+                    className="group flex w-full items-center gap-3 rounded-2xl border border-gold/25 bg-white/50 px-3.5 py-2.5 text-left text-sm text-charcoal transition hover:border-gold/60 hover:bg-white"
+                  >
+                    <CharisMark state="idle" size={24} />
+                    <span className="min-w-0 flex-1">{offer.does}</span>
+                    <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Show me →</span>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div className="mt-4 flex flex-wrap gap-2">
           {suggestionsFor(pathname).map((text, i) => (
             <motion.button
@@ -506,57 +561,57 @@ function Conversation({
             </motion.button>
           ))}
         </div>
-        <div className="mt-5">
-          <div className="mb-2 text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">Or pick a skill · type / any time</div>
-          <SkillChips onPick={onPick} />
-          <button
-            type="button"
-            onClick={() => onRehearse("")}
-            className="mt-2 flex items-center gap-1.5 text-sm text-slate underline-offset-2 transition hover:text-charcoal hover:underline"
-          >
-            <Mic size={13} className="text-gold" aria-hidden /> Rehearse a speech out loud
-          </button>
-        </div>
         <Remembered />
-        {noticed.length > 0 ? (
-          <div className="mt-6">
-            <div className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">I noticed</div>
-            {noticed.slice(0, 3).map((offer) => (
-              <ActionCard key={offer.id} id={offer.id} />
-            ))}
+        {/* The skills are a / away in the box below: here to browse, folded. */}
+        <details className="group mt-5">
+          <summary className="cursor-pointer list-none text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase transition hover:text-charcoal">
+            Skills · or type / <span aria-hidden className="inline-block transition group-open:rotate-90">›</span>
+          </summary>
+          <div className="mt-2">
+            <SkillChips onPick={onPick} />
+            <button
+              type="button"
+              onClick={() => onRehearse("")}
+              className="mt-2 flex items-center gap-1.5 text-sm text-slate underline-offset-2 transition hover:text-charcoal hover:underline"
+            >
+              <Mic size={13} className="text-gold" aria-hidden /> Rehearse a speech out loud
+            </button>
+            <p className="mt-2 text-sm text-slate">Say “remember…” and I’ll keep it in mind for every question, for both of you.</p>
           </div>
-        ) : null}
+        </details>
       </div>
     );
   }
 
   return (
-    <div ref={scroller} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 [scrollbar-width:thin]">
-      {turns.map((turn, i) =>
-        turn.role === "user" ? (
-          <motion.div
-            key={turn.id}
-            initial={{ opacity: 0, y: 8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="ml-auto w-fit max-w-[85%] rounded-[1.25rem] rounded-br-md bg-charcoal px-4 py-2 text-[0.95rem] text-parchment"
-          >
-            {turn.about ? (
-              <span className="mb-0.5 flex items-center gap-1 text-xs text-gold">
-                <Crosshair size={11} aria-hidden /> {turn.about}
-              </span>
-            ) : null}
-            {turn.skill ? <span className="mr-1.5 text-xs text-gold">{SKILLS[turn.skill].label} ·</span> : null}
-            {turn.text}
-          </motion.div>
-        ) : (
-          <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} onRehearse={onRehearse} />
-        ),
-      )}
-      {/* Each answer read out once it is whole, not word by word as it streams. */}
-      <p className="sr-only" aria-live="polite">
-        {status === "idle" && last?.role === "assistant" ? (last.error ?? answerText(last)) : ""}
-      </p>
+    <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 [scrollbar-width:thin]">
+      <div ref={content} className="space-y-5">
+        {turns.map((turn, i) =>
+          turn.role === "user" ? (
+            <motion.div
+              key={turn.id}
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="ml-auto w-fit max-w-[85%] rounded-[1.25rem] rounded-br-md bg-charcoal px-4 py-2 text-[0.95rem] text-parchment"
+            >
+              {turn.about ? (
+                <span className="mb-0.5 flex items-center gap-1 text-xs text-gold">
+                  <Crosshair size={11} aria-hidden /> {turn.about}
+                </span>
+              ) : null}
+              {turn.skill ? <span className="mr-1.5 text-xs text-gold">{SKILLS[turn.skill].label} ·</span> : null}
+              {turn.text}
+            </motion.div>
+          ) : (
+            <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} onRehearse={onRehearse} onNext={(task) => onAsk(`Let's do "${task}"`, "do")} />
+          ),
+        )}
+        {/* Each answer read out once it is whole, not word by word as it streams. */}
+        <p className="sr-only" aria-live="polite">
+          {status === "idle" && last?.role === "assistant" ? (last.error ?? answerText(last)) : ""}
+        </p>
+  </div>
     </div>
   );
 }
@@ -799,44 +854,53 @@ function Remembered() {
     if (note.rule) slices.push(["seating", withoutRule(raw["seating"], note.rule)]);
     setSlices(slices, { label: "Charis: forgot something" });
   };
+  if (notes.length === 0) return null;
   return (
     <div className="mt-5">
       <div className="mb-2 text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">What I remember</div>
-      {notes.length === 0 ? (
-        <p className="text-sm text-slate">Say “remember…” and I’ll keep it in mind for every question, for both of you.</p>
-      ) : (
-        <ul className="space-y-1">
-          {notes.map((note) => (
-            <li key={note.id} className="flex items-center gap-2 rounded-xl border border-charcoal/5 bg-white/50 px-3 py-1.5 text-sm text-charcoal">
-              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-gold" />
-              <span className="min-w-0 flex-1">{note.text}</span>
-              {note.rule ? (
-                <span title="A seating rule: I check it on every move" className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-[0.65rem] tracking-wide text-charcoal uppercase">
-                  Rule
-                </span>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => forget(note)}
-                aria-label={`Forget “${note.text}”`}
-                className="shrink-0 rounded-full px-2 py-0.5 text-xs text-slate transition hover:bg-stone hover:text-charcoal"
-              >
-                Forget
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="space-y-1">
+        {notes.map((note) => (
+          <li key={note.id} className="flex items-center gap-2 rounded-xl border border-charcoal/5 bg-white/50 px-3 py-1.5 text-sm text-charcoal">
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-gold" />
+            <span className="min-w-0 flex-1">{note.text}</span>
+            {note.rule ? (
+              <span title="A seating rule: I check it on every move" className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-[0.65rem] tracking-wide text-charcoal uppercase">
+                Rule
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => forget(note)}
+              aria-label={`Forget “${note.text}”`}
+              className="shrink-0 rounded-full px-2 py-0.5 text-xs text-slate transition hover:bg-stone hover:text-charcoal"
+            >
+              Forget
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
 /** An answer as the person reads it: names back, the tags for cards taken out. */
 function answerText(turn: Turn, live = false): string {
-  return reveal(turn.text.replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
+  return reveal(unechoed(turn.text).replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
 }
 
-function AssistantTurn({ turn, live, onGo, onRehearse }: { turn: Turn; live: boolean; onGo: () => void; onRehearse: (script: string) => void }) {
+function AssistantTurn({
+  turn,
+  live,
+  onGo,
+  onRehearse,
+  onNext,
+}: {
+  turn: Turn;
+  live: boolean;
+  onGo: () => void;
+  onRehearse: (script: string) => void;
+  onNext: (task: string) => void;
+}) {
   const doc = useKnotworkStore((s) => s.doc);
   // `[[action:…]]` is Charis offering to do something: a card, never words.
   const offer = offerIn(turn.text);
@@ -893,7 +957,7 @@ function AssistantTurn({ turn, live, onGo, onRehearse }: { turn: Turn; live: boo
           {/* `[[show:…]]`: a part of the wedding drawn here, with names; it says more than the cards. */}
           {shown ? <Shows text={turn.text} onGo={onGo} /> : null}
           {offer ? (
-            <ActionCard id={offer.id} steer={steer} />
+            <ActionCard id={offer.id} steer={steer} turn={turn.id} onNext={onNext} />
           ) : rippled ? (
             <RippleCard start={Number(rippled[1])} />
           ) : shown ? null : (

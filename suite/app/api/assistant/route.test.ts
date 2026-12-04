@@ -30,6 +30,7 @@ const WEDDING = {
   tables: [],
   money: { budget: null, committed: 0, left: null, drinks: null },
   actions: [],
+  checklist: { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
 };
 const question = (content: string) => ({ wedding: WEDDING, page: "Seating", messages: [{ role: "user", content }] });
 const words = (...parts: string[]) =>

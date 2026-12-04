@@ -11,6 +11,9 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
+import { nextTask } from "@/lib/checklist/checklist";
+import { readCrew } from "@/lib/model/slices";
+import { todayIso } from "@/lib/dates";
 
 /**
  * Something Charis offers to do: the plan, step by step with a reason for each,
@@ -25,7 +28,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOWN = 5;
 const LAND_GAP_MS = 160;
 
-export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
+export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: Steer; turn?: number; onNext?: (task: string) => void }) {
   const doc = useKnotworkStore((s) => s.doc);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>([]);
@@ -43,6 +46,8 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const kept = useKnotworkStore((s) => readOutbox(s.doc).some((m) => keptIds.includes(m.id)));
   const plan = done ?? full;
   const label = live ? `Charis: ${live.done.toLowerCase()}` : "";
+  // Working through the checklist: once tasks are added or ticked off, the next one to do, a tap away.
+  const next = useKnotworkStore((s) => (done && (done.id === "add-tasks" || done.id === "tick-tasks") ? nextTask(readCrew(s.doc), todayIso()) : null));
   const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && entry !== null && s.past.at(-1) === entry);
 
   const pathname = usePathname();
@@ -75,6 +80,8 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
       await navigator.clipboard.writeText(plan.text);
     }
     setDone(plan);
+    // So she knows, next question, what was done: not only what she offered.
+    if (turn !== undefined) useCharis.getState().pressed(turn, `${plan.done}: ${plan.steps.map((step) => step.name).join("; ")}`);
   };
 
   // Into To send, for the couple to send from there: nothing leaves until one of them presses Send.
@@ -123,6 +130,16 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                     <Reaches reach={done.reach} labelled />
                   </div>
                 ) : null}
+                {next && onNext ? (
+                  <button
+                    type="button"
+                    onClick={() => onNext(next)}
+                    className="mt-2 flex max-w-full items-center gap-1.5 rounded-full bg-charcoal px-3 py-1.5 text-sm text-parchment transition hover:bg-charcoal/90"
+                  >
+                    <span className="truncate">Next up: {next}</span>
+                    <ArrowRight size={14} className="shrink-0" aria-hidden />
+                  </button>
+                ) : null}
               </div>
               {done.kind === "write" ? (
                 <button
@@ -132,6 +149,7 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                   onClick={() => {
                     useKnotworkStore.getState().undo();
                     setDone(null);
+                    if (turn !== undefined) useCharis.getState().pressed(turn, null);
                   }}
                   className="flex items-center gap-1.5 rounded-full border border-charcoal/10 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold/60 disabled:opacity-40"
                 >
@@ -174,7 +192,7 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                     ) : null}
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white font-display text-[0.7rem] text-charcoal shadow-[0_0_0_1px_rgb(28_25_23/0.08)]">
                       {/* A job or a task is a thing to do, not a person. */}
-                      {plan.id === "add-tasks" || plan.id === "crew-jobs" || plan.id === "planning-date" ? <ListChecks size={13} className="text-gold" aria-hidden /> : initials(step.name)}
+                      {plan.id === "add-tasks" || plan.id === "tick-tasks" || plan.id === "crew-jobs" || plan.id === "planning-date" ? <ListChecks size={13} className="text-gold" aria-hidden /> : initials(step.name)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-charcoal">{step.name}</span>

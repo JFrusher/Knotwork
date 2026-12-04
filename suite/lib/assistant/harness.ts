@@ -32,6 +32,12 @@ export const weddingSchema = z.looseObject({
   tables: z.array(z.looseObject({ label: z.string(), capacity: z.number(), seated: z.number() })),
   money: z.looseObject({ budget: z.number().nullable(), committed: z.number(), left: z.number().nullable(), drinks: z.number().nullable() }),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
+  checklist: z.looseObject({
+    overdue: z.array(z.looseObject({ task: z.string() })),
+    comingUp: z.array(z.looseObject({ task: z.string() })),
+    later: z.array(z.looseObject({ task: z.string() })),
+    undated: z.array(z.string()),
+  }),
 });
 type Sent = z.infer<typeof weddingSchema>;
 
@@ -49,6 +55,16 @@ export interface Turn {
 /** How many of the latest messages the router reads, and how much of each. */
 const ROUTER_MESSAGES = 4;
 const ROUTER_CHARS = 600;
+
+/**
+ * The latest messages as one quoted transcript, for the small model to read about.
+ * Given them as a live chat, it took "can you do the first one?" as its own to do and
+ * called a tool it does not have: about one pick in three failed, in the eval; quoted, none did.
+ */
+function transcript(turn: Turn): Message {
+  const said = turn.messages.slice(-ROUTER_MESSAGES).map((m) => `${m.role === "user" ? "Person" : "Charis"}: ${m.content.slice(0, ROUTER_CHARS)}`);
+  return { role: "user", content: said.join("\n\n") };
+}
 
 /** The most a small model's pick may cost, thinking included: a word of JSON. */
 const PICK_MAX = 512;
@@ -137,7 +153,6 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
 /** How many guests the latest message adds (or, below 0, removes): 0 when it names no number. */
 async function guestChange(turn: Turn, send: (event: HarnessEvent) => void, step: string): Promise<number> {
   send({ step });
-  const recent = turn.messages.slice(-ROUTER_MESSAGES).map((m) => ({ role: m.role, content: m.content.slice(0, ROUTER_CHARS) }));
   const schema: Schema = {
     name: "change",
     schema: { type: "object", additionalProperties: false, required: ["guests"], properties: { guests: { type: "integer" } } },
@@ -148,9 +163,9 @@ async function guestChange(turn: Turn, send: (event: HarnessEvent) => void, step
       {
         role: "system",
         content:
-          'How many guests would the person\'s latest message add to the wedding? A positive number to add, negative to remove, 0 if it names no number. "Invite 10 more" is 10; "cut 15 from the list" is -15; "what if it was smaller?" is 0.',
+          'How many guests would the person\'s latest message, in the conversation below, add to the wedding? A positive number to add, negative to remove, 0 if it names no number. "Invite 10 more" is 10; "cut 15 from the list" is -15; "what if it was smaller?" is 0.',
       },
-      ...recent,
+      transcript(turn),
     ],
     asking(turn, "whatif:change", "small", "low", PICK_MAX),
     schema,
@@ -163,7 +178,6 @@ const MAX_CHANGE = 500;
 
 /** The small model's pick of skill, from the conversation alone. Strict mode keeps it to the list. */
 export async function route(turn: Turn): Promise<SkillId> {
-  const recent = turn.messages.slice(-ROUTER_MESSAGES).map((m) => ({ role: m.role, content: m.content.slice(0, ROUTER_CHARS) }));
   const schema: Schema = {
     name: "route",
     schema: {
@@ -175,7 +189,7 @@ export async function route(turn: Turn): Promise<SkillId> {
   };
   const { skill } = await complete<{ skill: SkillId }>(
     turn.apiKey,
-    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date) }, ...recent],
+    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date) }, transcript(turn)],
     asking(turn, "route", "small", "low", PICK_MAX),
     schema,
   );
@@ -222,6 +236,8 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const guests = new Set(wedding.guests.rows.map((row) => row[0]));
   const labels = new Map(wedding.tables.map((table) => [table.label.trim().toLowerCase(), table.label]));
   const tables = new Set(labels.keys());
+  const { checklist } = wedding;
+  const tasks = new Set([...checklist.overdue, ...checklist.comingUp, ...checklist.later].map((t) => t.task).concat(checklist.undated).map((t) => t.toLowerCase()));
   const checked = (tag: string) => {
     const [show] = showsIn(tag);
     if (show) {
@@ -231,6 +247,10 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
     }
     const offer = offerIn(tag);
     if (!offer || !offered.has(offer.id)) return "";
+    if (offer.id === "tick-tasks") {
+      const named = offer.pins.filter(([task]) => tasks.has(task.toLowerCase())).map(([task]) => `|${task}`);
+      return named.length ? `[[action:tick-tasks${named.join("")}]]` : "";
+    }
     const pins = offer.pins.filter(([code, table]) => guests.has(code) && tables.has(table.toLowerCase()));
     return `[[action:${offer.id}${pins.map(([code, table]) => `|${code}>${table}`).join("")}]]`;
   };
