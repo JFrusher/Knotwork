@@ -34,14 +34,13 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       };
     },
 
-    async saveDocument(weddingId, document, expectedVersion): Promise<SaveResult> {
-      const { data, error } = await client
-        .rpc("save_wedding_document", {
-          p_wedding_id: weddingId,
-          p_document: document,
-          p_expected_version: expectedVersion,
-        })
-        .single();
+    async saveDocument(weddingId, document, expectedVersion, savedBy): Promise<SaveResult> {
+      const args = { p_wedding_id: weddingId, p_document: document, p_expected_version: expectedVersion };
+      // savedBy: the connector's service-role client saving for the person who let Claude in.
+      const { data, error } = await (savedBy
+        ? client.rpc("save_wedding_document_as", { p_user_id: savedBy, ...args })
+        : client.rpc("save_wedding_document", args)
+      ).single();
       if (error) throw new Error(error.message);
       const row = data as { accepted: boolean; version: number; document: unknown; updated_at: string | null };
       const record: DocumentRecord = {

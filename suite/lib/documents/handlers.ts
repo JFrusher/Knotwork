@@ -66,13 +66,14 @@ export async function saveDocumentHandler(
   weddingId: string,
   document: unknown,
   expectedVersion: number,
+  savedBy?: string,
 ): Promise<Reply> {
   const validation = checkCrossSlice(document);
   if (validation.errors.length > 0) {
     return invalid({ error: "That wedding is not valid.", errors: validation.errors, warnings: validation.warnings });
   }
 
-  const result = await store.saveDocument(weddingId, document, expectedVersion);
+  const result = await store.saveDocument(weddingId, document, expectedVersion, savedBy);
   if (!result.accepted) {
     return conflict({
       error: "Someone else saved a change to this wedding. Refresh and reapply your change.",
