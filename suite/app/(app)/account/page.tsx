@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { removeWeddingFromDevice } from "@/lib/store/removeFromDevice";
 import { SignInFailed } from "@/components/shell/SignInFailed";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
+import { SendFrom } from "@/components/shell/SendFrom";
 import { Passkeys } from "@/components/auth/Passkeys";
 import { ConnectedApps } from "@/components/auth/ConnectedApps";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -182,6 +183,7 @@ export default function AccountPage() {
             </>
           )}
 
+          <SendFrom onNotice={say} />
           {client ? <Passkeys auth={client.auth} onNotice={say} /> : null}
           {client ? <ConnectedApps auth={client.auth} onNotice={say} /> : null}
 

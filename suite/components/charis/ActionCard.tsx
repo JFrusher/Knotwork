@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CalendarPlus, Check, ListChecks, Mail, MessageCircle, MessageSquare, Phone, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarPlus, Check, ListChecks, Mail, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { useCharis } from "./useCharis";
+import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 
 /**
  * Something Charis offers to do: the plan, step by step with a reason for each,
@@ -37,6 +38,9 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const key = useId();
   const [dismissed, setDismissed] = useState(false);
   const [all, setAll] = useState(false);
+  // The messages this card saved: "In To send" while any of them still is, through Undo and Redo alike.
+  const [keptIds, setKeptIds] = useState<string[]>([]);
+  const kept = useKnotworkStore((s) => readOutbox(s.doc).some((m) => keptIds.includes(m.id)));
   const plan = done ?? full;
   const label = live ? `Charis: ${live.done.toLowerCase()}` : "";
   const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && entry !== null && s.past.at(-1) === entry);
@@ -72,6 +76,16 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
     }
     setDone(plan);
   };
+
+  // Into To send, for the couple to send from there: nothing leaves until one of them presses Send.
+  const keep = () => {
+    const drafts = (live?.steps ?? []).flatMap((step) => (step.outgoing ? [{ ...step.outgoing, from: "charis" as const }] : []));
+    const { raw, setSlices } = useKnotworkStore.getState();
+    const before = new Set(readOutbox(useKnotworkStore.getState().doc).map((m) => m.id));
+    setSlices([["outbox", withDrafts(raw["outbox"], drafts, new Date().toISOString())]], { label: "Charis: saved messages to To send" });
+    setKeptIds(readOutbox(useKnotworkStore.getState().doc).flatMap((m) => (before.has(m.id) ? [] : [m.id])));
+  };
+  const keepable = live?.kind === "copy" && live.steps.some((step) => step.outgoing);
 
   const rows = done ? done.steps.map((step) => ({ step, left: false })) : rowsOf(plan, live, left);
   const steps = all ? rows : rows.slice(0, SHOWN);
@@ -220,6 +234,16 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                   {(live ?? plan).verb}
                 </motion.button>
                 {live?.kind === "copy" && live.reach ? <Reaches reach={live.reach} labelled /> : null}
+                {keepable ? (
+                  <button
+                    type="button"
+                    disabled={kept}
+                    onClick={keep}
+                    className="flex items-center gap-1.5 rounded-full border border-charcoal/10 px-3 py-2 text-sm text-charcoal transition hover:border-gold/60 disabled:opacity-60"
+                  >
+                    {kept ? <Check size={14} /> : <Send size={14} />} {kept ? "In To send" : "Save to To send"}
+                  </button>
+                ) : null}
                 {live?.kind === "copy" && canShare ? (
                   <button
                     type="button"
@@ -271,7 +295,7 @@ const VIA: Record<Via, { icon: LucideIcon; label: string }> = {
  * Ways out, already written: each opens their own email, messages, WhatsApp,
  * phone or calendar with it filled in, for them to send.
  */
-function Reaches({ reach, who, labelled = false }: { reach: Reach[]; who?: string; labelled?: boolean }) {
+export function Reaches({ reach, who, labelled = false }: { reach: Reach[]; who?: string; labelled?: boolean }) {
   return (
     <span className="flex shrink-0 flex-wrap items-center gap-1">
       {reach.map(({ via, href, file }) => {

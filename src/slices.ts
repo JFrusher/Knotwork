@@ -35,6 +35,8 @@ export const boxesSchema = z.looseObject({}).default(() => ({}));
 export const barSchema = z.looseObject({}).default(() => ({}));
 /** What the couple asked Charis, the suite's assistant, to remember. The suite's own. */
 export const charisSchema = z.looseObject({}).default(() => ({}));
+/** Messages waiting for the couple to send: drafted by them, Charis or Claude, never sent without them. The suite's own. */
+export const outboxSchema = z.looseObject({}).default(() => ({}));
 /**
  * Which tools the wedding shows. Owned by the launcher rather than any tool,
  * as `event` is, and its own slice so that adding a tool never conflicts with
@@ -53,4 +55,5 @@ export type CeremonySlice = z.infer<typeof ceremonySchema>;
 export type BoxesSlice = z.infer<typeof boxesSchema>;
 export type BarSlice = z.infer<typeof barSchema>;
 export type CharisSlice = z.infer<typeof charisSchema>;
+export type OutboxSlice = z.infer<typeof outboxSchema>;
 export type Tools = z.infer<typeof toolsSchema>;

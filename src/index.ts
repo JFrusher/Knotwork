@@ -24,6 +24,7 @@ export {
 export {
   barSchema,
   charisSchema,
+  outboxSchema,
   boxesSchema,
   castSchema,
   ceremonySchema,
@@ -36,6 +37,7 @@ export {
   toolsSchema,
   type BarSlice,
   type CharisSlice,
+  type OutboxSlice,
   type BoxesSlice,
   type CastSlice,
   type CeremonySlice,

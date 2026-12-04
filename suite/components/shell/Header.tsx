@@ -14,6 +14,7 @@ import { HowThisWorks } from "./TourButtons";
 import { ChromeSlot } from "./chrome";
 import { DataButton } from "./DataButton";
 import { WhoIsHere } from "./WhoIsHere";
+import { ToSend } from "./ToSend";
 import { useDataPanel } from "./dataPanel";
 import { useGuestImport } from "./guestImportPanel";
 import { useSyncPanel } from "./syncPanel";
@@ -181,6 +182,7 @@ export function Header() {
             <Search size={15} aria-hidden />
           </button>
           <WhoIsHere />
+          <ToSend />
           <DataButton onOpen={conflict ? showSync : showData} />
 
           <HowThisWorks />

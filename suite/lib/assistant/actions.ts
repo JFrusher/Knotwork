@@ -4,6 +4,7 @@ import { addTask, patchJob } from "@/lib/model/crewActions";
 import { longDate, todayIso } from "@/lib/dates";
 import { realDate } from "./drafts";
 import { calendar, message, type Reach } from "./reach";
+import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
 import { dietaryLabel } from "@/lib/model/dietary";
@@ -45,6 +46,8 @@ export interface Step {
   why: string;
   /** Ways to act on this step yourself: an email or a text already written, a call. */
   reach?: Reach[];
+  /** The same message, to keep in To send: who by their place in the wedding, never by address. */
+  outgoing?: { to: Outgoing["to"]; subject: string; body: string };
   /** The table it goes to: drawn in the card, and lit on the floor plan. */
   table?: { id: string; seated: number; capacity: number };
 }
@@ -681,6 +684,7 @@ function chaseList(doc: Knotwork, draft: string | undefined, leave: Set<string>)
         to: null,
         why: g.email ? "written to them by name" : "no email: text it, choosing them in your phone",
         reach: message({ email: g.email }, "Will you be with us?", letter(g)),
+        outgoing: { to: { kind: "guest", id: g.id }, subject: "Will you be with us?", body: letter(g) },
       })),
       text: pending.map((g) => `To ${guestName(g)}${g.email ? ` <${g.email}>` : ""}\n\n${letter(g)}`).join("\n\n---\n\n"),
     };

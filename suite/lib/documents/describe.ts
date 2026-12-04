@@ -27,6 +27,7 @@ const WHOLE: Partial<Record<SliceName, string>> = {
   boxes: "The boxes",
   bar: "The bar",
   charis: "What Charis remembers",
+  outbox: "Messages to send",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {
@@ -37,6 +38,7 @@ const COLLECTION: Record<string, { one: string; many: string }> = {
   boxes: { one: "box", many: "boxes" },
   order: { one: "part of the ceremony", many: "parts of the ceremony" },
   notes: { one: "note for Charis", many: "notes for Charis" },
+  messages: { one: "message to send", many: "messages to send" },
 };
 
 /** What a part is: "Ada Byron", "Table 3", "Speeches", or a slice in words. */
