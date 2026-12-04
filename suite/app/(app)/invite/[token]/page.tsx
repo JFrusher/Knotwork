@@ -61,7 +61,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         {status === "signed-out" && (
           <div className="space-y-4">
             <SignInFailed />
-            <p className="text-slate">Sign in with the email this invite was sent to. The link we send brings you back here.</p>
+            <p className="text-slate">Sign in, or make an account in one step, and you join the wedding.</p>
             <Link
               href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
               className="inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 py-2 text-sm text-charcoal transition hover:bg-gold/25"

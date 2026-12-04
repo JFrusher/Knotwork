@@ -86,20 +86,16 @@ describe("acceptInviteHandler", () => {
     expect(members).toHaveLength(2);
   });
 
-  it("rejects with a specific reason when the authenticating email doesn't match", async () => {
+  it("lets whoever opens the link join, whatever address they signed in with", async () => {
     const store = seededStore();
-    store._seedEmail("eve", "eve@example.com");
     const created = await createWeddingHandler(store, "alice", "partner");
     const weddingId = (created.body as { weddingId: string }).weddingId;
-    const invite = await createInviteHandler(store, weddingId, "alice", "bob@example.com", "partner");
-    const token = (invite.body as { token: string }).token;
+    const emailed = await createInviteHandler(store, weddingId, "alice", "bob@example.com", "partner");
+    const shared = await createInviteHandler(store, weddingId, "alice", null, "planner");
 
-    const reply = await acceptInviteHandler(store, token, "eve");
-    expect(reply.status).toBe(409);
-    expect((reply.body as { reason: string }).reason).toBe("wrong-email");
-    // The address comes back from the accept itself — the invitee can never
-    // read the invite row to find it out.
-    expect((reply.body as { error: string }).error).toContain("bob@example.com");
+    expect((await acceptInviteHandler(store, (emailed.body as { token: string }).token, "eve")).status).toBe(200);
+    expect((await acceptInviteHandler(store, (shared.body as { token: string }).token, "pat")).status).toBe(200);
+    expect(await store.membersOf(weddingId)).toHaveLength(3);
   });
 
   it("rejects someone who already has a wedding of their own", async () => {

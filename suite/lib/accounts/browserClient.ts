@@ -18,6 +18,7 @@ export function browserClient(): SupabaseClient | null {
   if (client !== undefined) return client;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  client = url && key ? createBrowserClient(url, key) : null;
+  // Passkeys are an opt-in, experimental part of supabase-js.
+  client = url && key ? createBrowserClient(url, key, { auth: { experimental: { passkey: true } } }) : null;
   return client;
 }

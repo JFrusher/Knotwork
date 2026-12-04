@@ -3,7 +3,8 @@ export { check } from "@/lib/server/check";
 
 export const inviteSchema = z.object({
   weddingId: z.uuid("That is not a wedding."),
-  email: z.email("That does not look like an email address."),
+  /** Left out for a link to share; given, the same link is emailed to them. */
+  email: z.email("That does not look like an email address.").optional(),
   role: z.enum(["partner", "planner", "assistant"], "A role is partner, planner or assistant."),
 });
 
