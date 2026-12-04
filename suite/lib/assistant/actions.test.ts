@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
-import { aloneAtTables, offerIn, offers, pinsFor, planAction } from "./actions";
+import { aloneAtTables, offerIn, offers, ON_REQUEST, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
 
 const wedding = (extra: Record<string, unknown>) => {
@@ -338,6 +338,8 @@ describe("ticking off tasks", () => {
   it("is on offer while a task is open, and is nothing without a task named", () => {
     const { doc } = wedding({ crew: { jobs: [job("j1", "Book the florist", "todo")] } });
     expect(offers(doc).map((o) => o.id)).toContain("tick-tasks");
+    // Only when they say a task is done: never one Charis noticed on her own.
+    expect(ON_REQUEST.has("tick-tasks")).toBe(true);
     expect(planAction("tick-tasks", doc)).toBeNull();
     expect(offers(wedding({ crew: { jobs: [job("j1", "Book the florist", "done")] } }).doc).map((o) => o.id)).not.toContain("tick-tasks");
   });
