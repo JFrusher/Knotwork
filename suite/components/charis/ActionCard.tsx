@@ -10,7 +10,7 @@ import { planAction, type ActionId, type ActionPlan, type Steer, type Step } fro
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { useCharis } from "./useCharis";
-import { withDrafts } from "@/lib/outbox/outbox";
+import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 
 /**
  * Something Charis offers to do: the plan, step by step with a reason for each,
@@ -38,9 +38,9 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const key = useId();
   const [dismissed, setDismissed] = useState(false);
   const [all, setAll] = useState(false);
-  // The history entry that saved this card's messages: still saved until Undo takes it back.
-  const [keptEntry, setKeptEntry] = useState<unknown>(null);
-  const kept = useKnotworkStore((s) => keptEntry !== null && s.past.some((e) => e === keptEntry));
+  // The messages this card saved: "In To send" while any of them still is, through Undo and Redo alike.
+  const [keptIds, setKeptIds] = useState<string[]>([]);
+  const kept = useKnotworkStore((s) => readOutbox(s.doc).some((m) => keptIds.includes(m.id)));
   const plan = done ?? full;
   const label = live ? `Charis: ${live.done.toLowerCase()}` : "";
   const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && entry !== null && s.past.at(-1) === entry);
@@ -81,8 +81,9 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
   const keep = () => {
     const drafts = (live?.steps ?? []).flatMap((step) => (step.outgoing ? [{ ...step.outgoing, from: "charis" as const }] : []));
     const { raw, setSlices } = useKnotworkStore.getState();
+    const before = new Set(readOutbox(useKnotworkStore.getState().doc).map((m) => m.id));
     setSlices([["outbox", withDrafts(raw["outbox"], drafts, new Date().toISOString())]], { label: "Charis: saved messages to To send" });
-    setKeptEntry(useKnotworkStore.getState().past.at(-1) ?? null);
+    setKeptIds(readOutbox(useKnotworkStore.getState().doc).flatMap((m) => (before.has(m.id) ? [] : [m.id])));
   };
   const keepable = live?.kind === "copy" && live.steps.some((step) => step.outgoing);
 

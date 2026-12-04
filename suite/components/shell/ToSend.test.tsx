@@ -46,7 +46,7 @@ test("a send that cannot reach Knotwork keeps the message, says so, and can be t
   render(<ToSend />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "To send: 1 waiting" })));
   await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Send from us@example.com" })));
-  expect(screen.getByText(/Nothing was sent/)).toBeTruthy();
+  expect(screen.getByText(/it will not go twice/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Send from us@example.com" })).toBeTruthy();
   expect(useKnotworkStore.getState().raw["outbox"]).toEqual(raw.outbox);
 });

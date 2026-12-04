@@ -99,7 +99,7 @@ function Item({ message, account }: { message: Outgoing; account: string | null 
       if (response.ok || reply?.sent) return remove(message.id, `sent to ${name}`);
       setError(reply?.error ?? "The email did not go. Try again.");
     } catch {
-      setError("Knotwork could not be reached. Nothing was sent; try again.");
+      setError("Could not tell whether it went. Press Send again: it will not go twice.");
     } finally {
       setBusy(false);
     }
