@@ -178,3 +178,19 @@ test("on a project that had lost them, a member may again read their wedding and
   await db.exec("reset role;");
   expect((await db.query("select 1 from public.account_weddings where id = $1", [wedding])).rows).toHaveLength(0);
 });
+
+test("the server can save as a member, and as nobody else; a signed-in user cannot use it at all", async () => {
+  const alex = await userExists(db, "alex@example.com");
+  const stranger = await userExists(db, "stranger@example.com");
+  const wedding = await weddingOf(alex);
+  const saveAs = (user: string) =>
+    db.query("select * from public.save_wedding_document_as($1, $2, $3::jsonb, 0)", [user, wedding, JSON.stringify({ event: { coupleNames: "x" } })]);
+
+  await actAs(db, alex);
+  await expect(saveAs(alex)).rejects.toThrow(/permission denied/);
+
+  await db.exec("reset role; set role service_role;");
+  await expect(saveAs(stranger)).rejects.toThrow(/not a member/);
+  await saveAs(alex);
+  expect(await entries(wedding)).toEqual([{ names: "x", saved_by: alex }]);
+});

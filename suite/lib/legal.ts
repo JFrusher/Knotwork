@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-04",
-  digest: "43530278780da347",
+  digest: "c2a0923d96850a64",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -110,6 +110,14 @@ export const PRIVACY: Policy = {
         "To send holds messages written for you — by you, by Charis, or by Claude if you connect it — until you send them. It is kept with your wedding, so both of you see it. A message in it names who it is for by their place in your wedding, never by address: the address is looked up on your device when you press Send. Nothing in it is sent until one of you presses Send.",
         "Sending by text, WhatsApp or your phone's own email opens that app with the message filled in; Knotwork sends nothing itself, and those apps' own terms apply.",
         "If you connect Gmail or Outlook, Knotwork asks Google or Microsoft for permission to send email as you, and nothing else: it cannot read your inbox. It keeps your address and a key that lets it send, encrypted, on its own server, until you disconnect or delete your account. When you press Send, the message and the address it goes to pass through the server to Google or Microsoft, who deliver it and keep it in your sent mail. The server keeps no copy. Disconnecting stops Knotwork using the key; to withdraw the permission at Google or Microsoft as well, remove Knotwork in your account's security settings there.",
+      ],
+    },
+    {
+      heading: "Claude, if you connect it",
+      paragraphs: [
+        "You can let Claude, Anthropic's assistant, into your wedding from Claude's own app. You sign in to Knotwork and approve it on a page that says what it may do; you can remove it on your account page at any time, and it stops at once.",
+        "Once connected, Claude can read your wedding, change it, and put messages in To send. It cannot send anything: one of you presses Send. It never sees email addresses or phone numbers, in their own fields or written into notes, and it cannot change them.",
+        "What Claude reads passes from Knotwork to Anthropic, under your agreement with Anthropic, not this policy. A change Claude saves shows in your wedding's history as yours.",
       ],
     },
     {
