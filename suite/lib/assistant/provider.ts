@@ -1,17 +1,67 @@
 /**
- * The one model the assistant talks to.
+ * The one provider the assistant talks to.
  *
  * Groq, for a free tier that keeps no inference data by default (turn on Zero
  * Data Retention in its console as well). OpenAI-compatible, so a `fetch` is
- * the whole client. Swapping provider is an edit to this file; there is never a
- * second one at runtime.
+ * the whole client. Two of its models: the big one answers, the small one only
+ * picks which skill answers, on its own token allowance. Swapping provider is
+ * an edit to this file; there is never a second one at runtime.
  */
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = "openai/gpt-oss-120b";
+const MODELS = { big: "openai/gpt-oss-120b", small: "openai/gpt-oss-20b" } as const;
 
 export interface Message {
   role: "system" | "user" | "assistant";
   content: string;
+}
+
+export interface Ask {
+  model: keyof typeof MODELS;
+  effort: "low" | "medium";
+  /** The most it may write, thinking included: a ceiling on a runaway answer. */
+  max: number;
+  /** Told what the call cost, once it is done. */
+  meter: Meter;
+}
+
+/** What one call cost, as the provider counted it. */
+export interface Usage {
+  model: string;
+  prompt: number;
+  /** Of `prompt`, read from the provider's cache: not counted against the limits. */
+  cached: number;
+  completion: number;
+  /** Of `completion`, spent thinking. */
+  reasoning: number;
+  /** Why it stopped: "stop", or "length" when `max` cut it short. */
+  finish: string;
+  ms: number;
+}
+export type Meter = (usage: Usage) => void;
+
+interface RawUsage {
+  prompt_tokens: number;
+  completion_tokens: number;
+  prompt_tokens_details?: { cached_tokens?: number };
+  completion_tokens_details?: { reasoning_tokens?: number };
+}
+
+function usage(ask: Ask, raw: RawUsage, finish: string, started: number): Usage {
+  return {
+    model: MODELS[ask.model],
+    prompt: raw.prompt_tokens,
+    cached: raw.prompt_tokens_details?.cached_tokens ?? 0,
+    completion: raw.completion_tokens,
+    reasoning: raw.completion_tokens_details?.reasoning_tokens ?? 0,
+    finish,
+    ms: Date.now() - started,
+  };
+}
+
+/** A JSON schema in strict mode: every property required, no others. The provider keeps to it exactly. */
+export interface Schema {
+  name: string;
+  schema: Record<string, unknown>;
 }
 
 /** The provider said no. `resting` is its quota or an outage: try later, nothing is wrong with the request. */
@@ -19,32 +69,61 @@ export class ProviderError extends Error {
   constructor(
     readonly status: number,
     readonly resting: boolean,
+    /** What the provider said was wrong, for the logs. */
+    said = "",
+    /** The provider's own name for what went wrong, such as `json_validate_failed`. */
+    readonly code = "",
   ) {
-    super(`Assistant provider answered ${status}`);
+    super(`Assistant provider answered ${status}${said ? `: ${said}` : ""}`);
   }
+}
+
+async function call(apiKey: string, messages: Message[], ask: Ask, extra: Record<string, unknown>): Promise<Response> {
+  const response = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: MODELS[ask.model], messages, reasoning_effort: ask.effort, max_completion_tokens: ask.max, ...extra }),
+  });
+  if (!response.ok || !response.body) {
+    const error = ((await response.json().catch(() => null)) as { error?: { message?: string; code?: string } } | null)?.error;
+    throw new ProviderError(response.status, response.status === 429 || response.status >= 500, (error?.message ?? "").slice(0, 300), error?.code ?? "");
+  }
+  return response;
 }
 
 /**
  * The reply, as text arriving a few words at a time.
  *
- * Throws `ProviderError` before the first word if the provider refuses, so the
- * route can still answer with a status; once words flow, the request has worked.
+ * Throws `ProviderError` before the first word if the provider refuses.
  */
-export async function stream(apiKey: string, messages: Message[]): Promise<ReadableStream<string>> {
-  const response = await fetch(ENDPOINT, {
-    method: "POST",
-    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, messages, stream: true }),
-  });
-  if (!response.ok || !response.body) {
-    throw new ProviderError(response.status, response.status === 429 || response.status >= 500);
-  }
-  return response.body.pipeThrough(new TextDecoderStream()).pipeThrough(serverSentText());
+export async function stream(apiKey: string, messages: Message[], ask: Ask): Promise<ReadableStream<string>> {
+  const started = Date.now();
+  const response = await call(apiKey, messages, ask, { stream: true, stream_options: { include_usage: true } });
+  return response.body!.pipeThrough(new TextDecoderStream()).pipeThrough(serverSentText((raw, finish) => ask.meter(usage(ask, raw, finish, started))));
 }
 
-/** Server-sent events in, the text of each `delta` out. */
-export function serverSentText(): TransformStream<string, string> {
+/** The provider's codes for a reply that never became the JSON asked for. */
+const UNWRITTEN = new Set(["output_parse_failed", "json_validate_failed"]);
+
+/** One whole reply as JSON in the shape of `schema`, which strict mode guarantees. */
+export async function complete<T>(apiKey: string, messages: Message[], ask: Ask, schema: Schema): Promise<T> {
+  const started = Date.now();
+  const extra = { response_format: { type: "json_schema", json_schema: { ...schema, strict: true } } };
+  // Now and then the model writes no JSON at all (about 1 router call in 80 in the eval); asked again, it does.
+  const response = await call(apiKey, messages, ask, extra).catch((error: unknown) => {
+    if (error instanceof ProviderError && UNWRITTEN.has(error.code)) return call(apiKey, messages, ask, extra);
+    throw error;
+  });
+  const body = (await response.json()) as { choices: Array<{ message: { content: string }; finish_reason: string }>; usage: RawUsage };
+  const choice = body.choices[0]!;
+  ask.meter(usage(ask, body.usage, choice.finish_reason, started));
+  return JSON.parse(choice.message.content) as T;
+}
+
+/** Server-sent events in, the text of each `delta` out; the usage, sent last, to `done`. */
+export function serverSentText(done: (usage: RawUsage, finish: string) => void): TransformStream<string, string> {
   let buffer = "";
+  let finish = "";
   return new TransformStream({
     transform(chunk, out) {
       buffer += chunk;
@@ -54,8 +133,11 @@ export function serverSentText(): TransformStream<string, string> {
         if (!line.startsWith("data:")) continue;
         const data = line.slice(5).trim();
         if (data === "[DONE]") continue;
-        const text = (JSON.parse(data) as { choices?: Array<{ delta?: { content?: string } }> }).choices?.[0]?.delta?.content;
-        if (text) out.enqueue(text);
+        const chunk = JSON.parse(data) as { choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>; usage?: RawUsage | null };
+        const choice = chunk.choices?.[0];
+        if (choice?.finish_reason) finish = choice.finish_reason;
+        if (chunk.usage) done(chunk.usage, finish);
+        if (choice?.delta?.content) out.enqueue(choice.delta.content);
       }
     },
   });

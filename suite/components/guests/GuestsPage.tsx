@@ -336,7 +336,7 @@ function GuestLine({
 }) {
   const { guest, name } = row;
   return (
-    <tr className={`border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
+    <tr data-charis={`guest:${guest.id}`} className={`border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
       <td className="px-3 py-1.5">
         <input type="checkbox" aria-label={`Tick ${name}`} checked={ticked} onChange={onTick} />
       </td>

@@ -10,6 +10,7 @@
     "typecheck": "npm --prefix .. run build && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "eval:charis": "vitest run -c vitest.eval.config.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

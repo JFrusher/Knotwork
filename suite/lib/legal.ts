@@ -38,8 +38,8 @@ export const RETENTION_MONTHS = 24;
 
 export const PRIVACY: Policy = {
   title: "Privacy",
-  updated: "2026-10-07",
-  digest: "e690d4dde51a825e",
+  updated: "2026-12-03",
+  digest: "caa163fc9fcf4431",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -48,7 +48,7 @@ export const PRIVACY: Policy = {
       paragraphs: [
         `This is run by ${CONTROLLER.name}, who can be reached at ${CONTROLLER.email}. It is a personal project, not a company.`,
         "For a wedding you create, you decide what goes into it.",
-        "It reaches a server only if you make an account. Then I hold your wedding in a database — encrypted at rest, walled off from every other account, but readable by whoever runs the server. That is described below, and it does not happen unless you choose it.",
+        "It is kept on a server only if you make an account; asking Charis a question sends the part of it the question needs through one, kept nowhere, as described below. With an account, I hold your wedding in a database — encrypted at rest, walled off from every other account, but readable by whoever runs the server. That is described below, and it does not happen unless you choose it.",
         "Knotwork is for adults planning a wedding. It is not meant for children.",
       ],
     },
@@ -71,14 +71,14 @@ export const PRIVACY: Policy = {
       heading: "Where it is processed",
       paragraphs: [
         "The database behind accounts is in Ireland, inside the EU, which UK law recognises as giving adequate protection.",
-        "Supabase, Vercel, Sentry, Google and Apple are US companies. Vercel runs the server every request passes through, and what any of them handles can be processed in the United States. Those transfers rely on the UK–US data bridge for companies certified under it, and on the UK's approved contract terms for any that are not.",
+        "Supabase, Vercel, Sentry, Groq, Google and Apple are US companies. Vercel runs the server every request passes through, and what any of them handles can be processed in the United States. Those transfers rely on the UK–US data bridge for companies certified under it, and on the UK's approved contract terms for any that are not.",
       ],
     },
     {
       heading: "Where your wedding lives",
       paragraphs: [
         "In your browser. Guests, seating, the running order, the crew and the stationery are all stored on the device you are using, in IndexedDB, and nothing is sent anywhere by default.",
-        "You can use the whole application without any of it ever reaching a server. Making an account changes that — to plan on more than one device, with your partner, or with your planner — and so does publishing a link for your guests, your suppliers or your helpers, which needs one.",
+        "You can use the whole application without any of it ever reaching a server. Making an account changes that — to plan on more than one device, with your partner, or with your planner — and so does publishing a link for your guests, your suppliers or your helpers, which needs one, or asking Charis a question, as described below.",
       ],
     },
     {
@@ -86,10 +86,22 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "An account exists so you and your partner can plan on separate devices. Making one stores your email address — there is no password, no profile, and no name field. Signing in with your email sends a six-digit code to that address; entering it is what proves it is you. If you choose Continue with Google or Continue with Apple instead, that company confirms who you are and tells the app your email address, along with the name on that account, which the sign-in service keeps with your account and the app never reads or shows. Google or Apple learn that you signed in here; neither ever sees your wedding.",
         "Your wedding is then stored in a database as one document, encrypted at rest, with database rules that make it unreadable to any other account. Inviting your partner or your planner adds exactly that person, by the email address you name. Your planner can also add their assistants, who can read and edit the wedding as your planner does, and invite nobody. Either of you can see everyone who has access, and remove your planner or any assistant at any time.",
-        "Being straight about it: this is ordinary, well-guarded storage, not encryption I cannot undo. I do not read your wedding and there is no support tool that would let me browse it, but I administer the database, so I could. If that matters more to you than planning across devices does, use the app without an account — it is the default, and nothing leaves your browser.",
+        "Being straight about it: this is ordinary, well-guarded storage, not encryption I cannot undo. I do not read your wedding and there is no support tool that would let me browse it, but I administer the database, so I could. If that matters more to you than planning across devices does, use the app without an account — it is the default, and nothing leaves your browser unless you ask Charis a question.",
         "Earlier versions are kept alongside the current one, so a mistake can be recovered rather than being final: one for every ten minutes each of you spends changing it, and past a month, one for each day it changed.",
         "While more than one of you has the wedding open, each change reaches the others as it is saved. What travels to announce it is a version number, not the wedding; each device then fetches the change the way it fetches everything else. The others with it open see your email address and which page you are on — nobody outside the wedding does.",
         "A planner can also keep a library of their own — card designs, rooms, running orders and checklists — to use again for other weddings. It is theirs alone: no other account can see it, and nothing personal goes into it, so no guests, no dates and no suppliers' names or numbers. It stays until they remove it or delete their account.",
+      ],
+    },
+    {
+      heading: "Charis, the assistant",
+      paragraphs: [
+        "Charis answers questions about your wedding. Nothing is sent to her until you ask one. When you do, your question, the last few messages of the conversation and the part of your wedding the question needs go to Groq, a US company whose models write her answers, and the answer comes back to you. This is done to provide what you asked for, when you ask.",
+        "Before anything leaves your browser, every person in it — your guests, the wedding party, your crew, your suppliers and the two of you — is swapped for a code such as G12, and the names are put back on your device when the answer arrives. Email addresses, phone numbers, web links and postcodes are never sent: the server refuses a question that contains one. Dietary needs go as a category, such as vegan or nut allergy, never in the words a guest wrote.",
+        "What does go, depending on the question: each guest's reply, side, table and group, and who you asked to keep apart or together; your tables; your budget and payments; the running order of the day, its places and its jobs; your checklist; the venue and the date; and anything you asked her to remember, which is kept with your wedding like the rest of it.",
+        "Being straight about it: a code is not anonymity. Groq cannot tell who G12 is, but your wedding can. And words you typed into a label — a table's name, a group, a task — are sent as you wrote them, with any name the app knows swapped for a code; a name that is on none of your lists is sent as typed.",
+        "Groq's own terms say it keeps nothing from these requests by default, but may log them for up to 30 days, in the United States, to fix a fault or look into abuse. The server in between keeps nothing: your wedding arrives with the question and is gone with the answer. What it records is how much each question cost to answer, as numbers, not words.",
+        "To keep the free demo fair, the questions of someone who is not signed in are counted against their IP address, in the server's memory, for the day. It is not written down anywhere, and it is forgotten when the server restarts.",
+        "Speaking to her uses your browser's own speech recognition, which may send the sound to the browser's maker to turn it into words — Google, in Chrome; Apple, in Safari. Typing avoids that. Her answers are read aloud only by a voice on your own device.",
       ],
     },
     {
@@ -148,7 +160,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Error reporting",
       paragraphs: [
-        "When something breaks, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of three services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; and Sentry receives these reports.",
+        "When something breaks, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of four services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; and Sentry receives these reports.",
         "It is configured narrowly and on purpose. No session recording, no personal data, and no console output — the tools log parts of the document while they work, and that is the guest list. Web addresses have their fragment removed before anything is sent, so the key in a guest link can never reach it.",
         "This is done on the basis of legitimate interest: keeping the application working. It sets no cookies and reads nothing from your device.",
       ],

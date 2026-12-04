@@ -23,3 +23,8 @@ export function longDate(iso: string): string {
     ? iso
     : when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
+
+/** Minutes from midnight as a clock reads them: 14:05. */
+export function hhmm(minutes: number): string {
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}

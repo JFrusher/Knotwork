@@ -131,3 +131,16 @@
     margin-right: 26rem;
   }
 }
+
+/**
+ * Pointing at something to ask Charis about it: what she can talk about lights
+ * gold under the pointer; the rest of the page holds still until a choice.
+ */
+.charis-pointing [data-charis] {
+  cursor: help;
+}
+.charis-pointing [data-charis]:hover {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}

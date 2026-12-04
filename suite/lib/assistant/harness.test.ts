@@ -1,0 +1,139 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ProviderError, type Message } from "./provider";
+
+const complete = vi.fn();
+const stream = vi.fn();
+vi.mock("./provider", async (original) => ({
+  ...(await original<typeof import("./provider")>()),
+  complete: (...args: unknown[]) => complete(...args),
+  stream: (...args: unknown[]) => stream(...args),
+}));
+const { answer, offerGuard } = await import("./harness");
+
+const WEDDING = {
+  date: "2027-06-12",
+  now: { date: "2027-01-10", time: "10:00" },
+  counts: { waiting: 3, yes: 7, dietary: { vegan: 1 } },
+  guests: { columns: ["code"], rows: [["G1"], ["G2"]] },
+  tables: [{ label: "Table 4", capacity: 8, seated: 8 }],
+  actions: [{ id: "seat-unseated", does: "Seat 1 guest" }],
+  money: { budget: 9000, committed: 5000, left: 4000, drinks: 600, toPay: [{ supplier: "S1", amount: 400 }] },
+};
+
+const words = (...parts: string[]) =>
+  new ReadableStream<string>({
+    start(controller) {
+      parts.forEach((part) => controller.enqueue(part));
+      controller.close();
+    },
+  });
+
+/** Every event of a turn, in order. */
+async function events(skill?: string, question = "Are we on budget?") {
+  const turn = { apiKey: "k", wedding: WEDDING, page: "money", messages: [{ role: "user" as const, content: question }], skill: skill as never, meter: () => {} };
+  const text = await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
+  return text.trim().split("\n").map((line) => JSON.parse(line) as Record<string, string>);
+}
+const said = (all: Array<Record<string, string>>) => all.flatMap((e) => (e.text ? [e.text] : [])).join("");
+const systemOf = (call: unknown[]) => (call[1] as Message[])[0]!.content;
+
+beforeEach(() => {
+  complete.mockReset();
+  stream.mockReset().mockImplementation(async () => words("You have ", "8600 left."));
+});
+
+describe("a turn", () => {
+  it("lets the small model pick the skill from the conversation alone, then answers with only that skill's part of the wedding", async () => {
+    complete.mockResolvedValueOnce({ skill: "money" });
+    const all = await events();
+    expect(all.slice(0, 3)).toEqual([{ step: "Working out how best to help" }, { skill: "money" }, { step: "Reading your money" }]);
+    expect(said(all)).toBe("You have 8600 left.");
+
+    const [, routed, ask] = complete.mock.calls[0] as [string, Message[], { model: string }];
+    expect(ask.model).toBe("small");
+    expect(JSON.stringify(routed)).not.toContain("S1");
+    const system = systemOf(stream.mock.calls[0]!);
+    expect(system).toContain('"toPay"');
+    expect(system).not.toContain('"rows"');
+  });
+
+  it("goes straight to the skill the couple chose", async () => {
+    await events("guests");
+    expect(complete).not.toHaveBeenCalled();
+    expect(systemOf(stream.mock.calls[0]!)).toContain('"rows"');
+  });
+
+  it("checks a drafted plan, sends back what is wrong once, and offers only tasks that check out", async () => {
+    complete
+      .mockResolvedValueOnce({ say: "Here's the plan.", tasks: [{ task: "Book the florist", due: "2027-02-30" }, { task: "Call G9", due: "2027-03-01" }] })
+      .mockResolvedValueOnce({ say: "Here's the plan.", tasks: [{ task: "Book the florist", due: "2027-02-28" }, { task: "Call G9 | now", due: "2027-03-01" }] });
+    const all = await events("plan", "plan the flowers");
+    expect(all.map((e) => e.step).filter(Boolean)).toEqual([
+      "Reading your checklist",
+      "Drafting your plan",
+      "Putting right what didn't check out",
+      "Checking every date",
+    ]);
+    const repair = (complete.mock.calls[1]![1] as Message[]).at(-1)!.content;
+    expect(repair).toContain('"2027-02-30" is not a date');
+    expect(repair).toContain("G9 is nobody in this wedding");
+    expect(said(all)).toBe("Here's the plan.\n[[action:add-tasks|Book the florist>2027-02-28]]");
+  });
+
+  it("writes a nudge that checks out, and does not ask the model when nobody is left to chase", async () => {
+    complete.mockResolvedValueOnce({ message: "Hi {name}, we'd love to know if you can come. {couple}" });
+    expect(said(await events("chase", "chase them"))).toBe("Hi {name}, we'd love to know if you can come. {couple}\n[[action:chase-list]]");
+
+    complete.mockReset();
+    const done = { ...WEDDING, counts: { ...WEDDING.counts, waiting: 0 } };
+    const turn = { apiKey: "k", wedding: done, page: "guests", messages: [{ role: "user" as const, content: "chase" }], skill: "chase" as const, meter: () => {} };
+    const text = await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
+    expect(text).toContain("Everyone has replied");
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("asks the small model what changes, works out the ripple in code, and has her say it, with the card to follow", async () => {
+    complete.mockResolvedValueOnce({ guests: 10 });
+    const all = await events("whatif", "what if we invite 10 more?");
+    expect(all.map((e) => e.step).filter(Boolean)).toEqual(["Reading your numbers", "Working out what changes", "Following the ripple"]);
+    const system = systemOf(stream.mock.calls[0]!);
+    expect(system).toContain("## The ripple of +10 guests, worked out by the app");
+    expect(system).toContain("- Guests: 10 expected now, 20 then.");
+    expect(system).toContain("- Seats: 12 short then, about 2 more tables of the usual size.");
+    expect(system).toContain("up to 5,000 more (estimate)");
+    expect(all.at(-1)).toEqual({ text: "\n[[ripple:10]]" });
+  });
+
+  it("answers a what-if with no number without a ripple", async () => {
+    complete.mockResolvedValueOnce({ guests: 0 });
+    const all = await events("whatif", "what if it was smaller?");
+    expect(systemOf(stream.mock.calls[0]!)).not.toContain("## The ripple");
+    expect(said(all)).toBe("You have 8600 left.");
+  });
+
+  it("says she is resting when the provider's allowance is used up", async () => {
+    complete.mockRejectedValueOnce(new ProviderError(429, true));
+    expect((await events()).at(-1)).toEqual({ error: "Charis is resting. Try again in a few minutes." });
+  });
+});
+
+describe("the offer guard", () => {
+  const guarded = async (...parts: string[]) => new Response(words(...parts).pipeThrough(offerGuard(WEDDING)).pipeThrough(new TextEncoderStream())).text();
+
+  it("keeps an offer the app is making, with only guests and tables that exist, even split across chunks", async () => {
+    expect(await guarded("Seat them. [", "[action:seat-unseated|G1>table 4|G7>Table 4|G2>Nowhere", "]] ")).toBe(
+      "Seat them. [[action:seat-unseated|G1>table 4]] ",
+    );
+  });
+
+  it("drops an offer the app is not making, and a half-written one", async () => {
+    expect(await guarded("Done. [[action:crew-jobs]]")).toBe("Done. ");
+    expect(await guarded("Done. [[action:seat-")).toBe("Done. ");
+  });
+
+  it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {
+    expect(await guarded("Here. [[show:table:", "table 4]] [[show:money]]")).toBe("Here. [[show:table:Table 4]] [[show:money]]");
+    expect(await guarded("Here. [[show:table:Table 9]][[show:guests]]")).toBe("Here. ");
+  });
+});

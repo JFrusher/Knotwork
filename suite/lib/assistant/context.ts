@@ -1,8 +1,13 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { daysUntil, todayIso } from "@/lib/dates";
+import { daysUntil, hhmm, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
-import { guestName, readCrew, readGuests, readSeating } from "@/lib/model/slices";
-import { offers, type ActionId } from "./actions";
+import { dayPlaces, guestName, isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { checklist } from "@/lib/checklist/checklist";
+import { money } from "@/lib/money/money";
+import { drinksEstimate } from "@/lib/money/drinks";
+import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
+import { matcher, redact, type Matcher, type Named } from "./mentions";
+import { readNotes } from "./notes";
 
 /**
  * What the assistant is told about the wedding, and the key to read its answers.
@@ -17,8 +22,8 @@ import { offers, type ActionId } from "./actions";
  *   maps them back, and never leaves the device.
  *
  * shortcut: free text the couple wrote themselves (table labels, group names,
- * the `readiness()` messages built from job and block labels) is sent with known
- * names swapped for codes. A name that is on no list, typed into a label, still
+ * checklist tasks, the day's blocks, jobs and places, notes for Charis, and the `readiness()`
+ * messages built from them) is sent with known names swapped for codes. A name that is on no list, typed into a label, still
  * gets through. The server's `contactDetails` check catches emails, phones,
  * links and postcodes; it cannot catch a bare name. Upgrade if a label field is
  * ever found carrying them in practice.
@@ -28,74 +33,146 @@ export interface AssistantContext {
   wedding: {
     date: string;
     daysUntil: number | null;
+    /** Today and the time where the couple are: on the day, what is happening now. */
+    now: { date: string; time: string };
     venue: string;
-    guests: Array<{
-      code: string;
-      rsvp: string;
-      dietary: string;
-      side: string;
-      table: string | null;
-      group: string | null;
-      plusOneOf: string | null;
-    }>;
+    /** The two getting married, as codes. */
+    couple: string[];
+    /** The guest list in figures: enough for most questions without the list itself. */
+    /** Worked out here, exactly: the model reads totals rather than counting rows, which it gets wrong. */
+    counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number>; dietaryYes: Record<string, number>; tables: number; seats: number };
+    /** One row per guest, in `GUEST_COLUMNS` order: a table, not repeated keys, as it is the biggest thing sent. */
+    guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null]> };
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
     constraints: Array<{ kind: string; guests: string[] }>;
+    /** Guests coming who know nobody at their table. */
+    alone: string[];
+    /** Agreed costs and payments, in the couple's own currency. Suppliers as codes (S2). */
+    money: {
+      budget: number | null;
+      committed: number;
+      paid: number;
+      left: number | null;
+      /** What the Bar estimates the drinks will cost, or null. */
+      drinks: number | null;
+      toPay: Array<{ supplier: string; what: string; amount: number; due: string | null }>;
+    };
+    /** Their tasks before the day: open ones by when, and how many are done. */
+    checklist: {
+      overdue: Array<{ task: string; due: string }>;
+      comingUp: Array<{ task: string; due: string }>;
+      later: Array<{ task: string; due: string }>;
+      undated: string[];
+      done: number;
+    };
+    /** The day itself, in order: when, what, where, and who is on each job then. */
+    day: Array<{ time: string; what: string; where: string; jobs: Array<{ job: string; who: string[] }> }>;
     todo: Array<{ severity: string; message: string }>;
     /** What Charis can offer to do right now. Counts only, no names. */
     actions: Array<{ id: ActionId; does: string }>;
+    /** What the couple asked her to remember, people as codes. */
+    notes: string[];
   };
   /** Code to real name. Stays in the browser. */
   names: Record<string, string>;
   /** Code to guest or helper id, so Charis can say who she means. Stays in the browser. */
   ids: Record<string, string>;
-  /** Real name to code, longest first: what `redact` swaps. Stays in the browser. */
-  aliases: Alias[];
+  /** Finds people in what is typed, to swap for codes. Stays in the browser. */
+  people: Matcher;
 }
 
-export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso()): AssistantContext {
+export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso(), time: string = clock()): AssistantContext {
   const guests = Object.values(readGuests(doc));
   const seating = readSeating(doc);
   const crew = readCrew(doc);
 
   const names: Record<string, string> = {};
   const codeOf = new Map<string, string>();
+  const named: Named[] = [];
   guests.forEach((guest, i) => {
     const code = `G${i + 1}`;
     codeOf.set(guest.id, code);
     names[code] = guestName(guest);
+    named.push({ code, full: guestName(guest), first: guest.firstName, last: guest.lastName, knownAs: guest.knownAs });
   });
   // A crew member who is also a guest already has a guest code.
+  const personCode = new Map(crew.people.filter((p) => p.guestId && codeOf.has(p.guestId)).map((p) => [p.id, codeOf.get(p.guestId!)!]));
   crew.people
     .filter((person) => !person.guestId || !codeOf.has(person.guestId))
     .forEach((person, i) => {
       const code = `P${i + 1}`;
       codeOf.set(person.id, code);
+      personCode.set(person.id, code);
       names[code] = person.name;
+      const [first, ...rest] = person.name.trim().split(/\s+/);
+      named.push({ code, full: person.name, first, last: rest.join(" ") });
     });
+  // The couple: their guest code when the guest list has them once, else a code of their own.
+  const partners = coupleGuests(doc);
+  const couple = doc.event.partners.filter((name) => name.trim()).map((name, i) => {
+    const guest = partners[i];
+    if (guest) return codeOf.get(guest.id)!;
+    const code = `C${i + 1}`;
+    names[code] = name;
+    named.push({ code, full: name, first: name.trim().split(/\s+/)[0] });
+    return code;
+  });
 
-  const aliases = aliasesOf(guests, names);
-  const clean = (text: string) => redact(text, aliases);
+  const accounts = money(crew);
+  // Suppliers are businesses, but a business can be named for a person: a code each, like everyone else.
+  // By the whole name only: "Okafor Flowers" alone, not "flowers" in every question.
+  const supplierCode = new Map(accounts.suppliers.map(({ team }, i) => [team.id, `S${i + 1}`]));
+  for (const { team } of accounts.suppliers) {
+    const code = supplierCode.get(team.id)!;
+    names[code] = team.name;
+    named.push({ code, full: team.name });
+  }
+
+  const people = matcher(named);
+  const clean = (text: string) => redact(text, people);
   const tableLabel = (id: string | null) => (id && seating.tables[id] ? clean(seating.tables[id].label) : null);
   const groupName = (id: string | null) => (id && seating.groups[id] ? clean(seating.groups[id].name) : null);
+  const coming = guests.filter(isComing);
+  const dietary: Record<string, number> = {};
+  const dietaryYes: Record<string, number> = {};
+  for (const guest of coming) if (guest.dietary) dietary[guest.dietary] = (dietary[guest.dietary] ?? 0) + 1;
+  for (const guest of coming) if (guest.dietary && guest.rsvpStatus === "confirmed") dietaryYes[guest.dietary] = (dietaryYes[guest.dietary] ?? 0) + 1;
+  const tasks = checklist(crew, today);
+  const dated = (list: typeof tasks.overdue) => list.slice(0, LISTED).map((task) => ({ task: clean(task.label), due: task.dueOn }));
 
   return {
     names,
     ids: Object.fromEntries([...codeOf].map(([id, code]) => [code, id])),
-    aliases,
+    people,
     wedding: {
       date: doc.event.date,
       daysUntil: doc.event.date ? daysUntil(doc.event.date, today) : null,
       venue: clean(doc.event.venueName),
-      guests: guests.map((guest) => ({
-        code: codeOf.get(guest.id)!,
-        rsvp: guest.rsvpStatus,
-        // The category only. What the guest actually wrote (`dietaryRaw`) can be medical.
-        dietary: guest.dietary,
-        side: guest.side,
-        table: tableLabel(guest.assignedTableId),
-        group: groupName(guest.groupId),
-        plusOneOf: guest.plusOneOf ? (codeOf.get(guest.plusOneOf) ?? null) : null,
-      })),
+      couple,
+      counts: {
+        guests: guests.length,
+        yes: guests.filter((guest) => guest.rsvpStatus === "confirmed").length,
+        no: guests.length - coming.length,
+        waiting: guests.filter((guest) => guest.rsvpStatus === "pending").length,
+        seated: coming.filter((guest) => guest.assignedTableId !== null).length,
+        dietary,
+        dietaryYes,
+        tables: Object.keys(seating.tables).length,
+        seats: Object.values(seating.tables).reduce((sum, table) => sum + table.capacity, 0),
+      },
+      guests: {
+        columns: GUEST_COLUMNS,
+        rows: guests.map((guest) => [
+          codeOf.get(guest.id)!,
+          guest.rsvpStatus,
+          // The category only. What the guest actually wrote (`dietaryRaw`) can be medical.
+          guest.dietary,
+          guest.side,
+          tableLabel(guest.assignedTableId),
+          groupName(guest.groupId),
+          guest.plusOneOf ? (codeOf.get(guest.plusOneOf) ?? null) : null,
+        ]),
+      },
       tables: Object.values(seating.tables).map((table) => ({
         label: clean(table.label),
         capacity: table.capacity,
@@ -107,44 +184,51 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         guests: constraint.guestIds.map((id) => codeOf.get(id) ?? "unknown"),
         // No note: it is the couple's own words about two people, and can say why.
       })),
+      alone: aloneAtTables(doc).map((guest) => codeOf.get(guest.id)!),
+      money: {
+        budget: accounts.budget,
+        committed: accounts.committed,
+        paid: accounts.paid,
+        left: accounts.left,
+        drinks: drinksEstimate(doc),
+        toPay: accounts.toPay
+          .slice(0, LISTED)
+          .map((payment) => ({ supplier: supplierCode.get(payment.teamId)!, what: payment.kind, amount: payment.amount, due: payment.dueOn || null })),
+      },
+      checklist: {
+        overdue: dated(tasks.overdue),
+        comingUp: dated(tasks.comingUp),
+        later: dated(tasks.later),
+        undated: tasks.undated.slice(0, LISTED).map((task) => clean(task.label)),
+        done: tasks.done.length,
+      },
+      day: [...dayPlaces(doc)]
+        .sort(([, a], [, b]) => a.startMin - b.startMin)
+        .map(([id, place]) => ({
+          time: `${hhmm(place.startMin)}–${hhmm(place.endMin)}`,
+          what: clean(place.label),
+          where: clean(place.location),
+          jobs: crew.jobs
+            .filter((job) => job.blockId === id)
+            .map((job) => ({ job: clean(job.label), who: job.personIds.map((pid) => personCode.get(pid) ?? "unknown") })),
+        })),
+      now: { date: today, time },
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
       actions: offers(doc),
+      notes: readNotes(doc).map((note) => clean(note.text)),
     },
   };
 }
 
-/** A name, the code it becomes, and whether only that exact case counts. */
-export type Alias = [name: string, code: string, exact?: boolean];
+export const GUEST_COLUMNS = ["code", "rsvp", "dietary", "side", "table", "group", "plusOneOf"] as const;
 
-/**
- * Every way a person is written down, longest first so "Jo Smith" goes before "Jo".
- *
- * A first name on its own counts only capitalised, so Will and Grace go but
- * "will" and "grace" stay words. Two guests with the same one become both
- * codes, "G3 or G7": the model can ask which.
- */
-function aliasesOf(guests: ReturnType<typeof readGuests>[string][], names: Record<string, string>): Alias[] {
-  const byName = new Map<string, Alias>();
-  const firsts = new Map<string, string[]>();
-  guests.forEach((guest, i) => {
-    const first = guest.firstName.trim();
-    if (first) firsts.set(first, [...(firsts.get(first) ?? []), `G${i + 1}`]);
-  });
-  for (const [first, codes] of firsts) byName.set(first, [first, codes.join(" or "), true]);
-  for (const [code, name] of Object.entries(names)) if (name.trim()) byName.set(name.trim(), [name.trim(), code]);
-  guests.forEach((guest, i) => {
-    if (guest.knownAs.trim()) byName.set(guest.knownAs.trim(), [guest.knownAs.trim(), `G${i + 1}`]);
-  });
-  return [...byName.values()].sort(([a], [b]) => b.length - a.length);
-}
+/** How many of a list are sent: enough to plan with, not the whole history. */
+const LISTED = 15;
 
-/** Real names in `text` swapped for codes, as whole words, ignoring case. */
-export function redact(text: string, aliases: Alias[]): string {
-  return aliases.reduce(
-    (out, [name, code, exact]) =>
-      out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, exact ? "gu" : "giu"), code),
-    text,
-  );
+/** The time on this device, as 14:05. */
+function clock(): string {
+  const now = new Date();
+  return hhmm(now.getHours() * 60 + now.getMinutes());
 }
 
 /**
@@ -154,10 +238,7 @@ export function redact(text: string, aliases: Alias[]): string {
  * is left until the next word shows where it ends.
  */
 export function reveal(text: string, names: Record<string, string>, streaming = false): string {
-  const code = streaming ? /\b[GP]\d+\b(?=\D)/g : /\b[GP]\d+\b/g;
+  const code = streaming ? /\b[GPCS]\d+\b(?=\D)/g : /\b[GPCS]\d+\b/g;
   return text.replace(code, (found) => names[found] || found);
 }
 
-function escape(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}

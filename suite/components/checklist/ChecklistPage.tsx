@@ -195,7 +195,7 @@ function NewTask() {
 function TaskRow({ task, who }: { task: Job; who: string[] }) {
   const done = task.status === "done";
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-2">
+    <li data-charis={`job:${task.id}`} className="flex flex-wrap items-center gap-3 px-4 py-2">
       <input
         type="checkbox"
         aria-label={`${task.label}: done`}

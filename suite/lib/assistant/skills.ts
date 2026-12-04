@@ -1,0 +1,268 @@
+import type { AssistantContext } from "./context";
+
+/**
+ * What Charis can do, one skill at a time.
+ *
+ * An open-weight model does best with one job, the facts for that job and
+ * nothing else, so each question goes to one skill: chosen by the couple in the
+ * composer, or by a small model reading the question. The skill decides what of
+ * the wedding the big model reads (less to read, better answers, and more
+ * questions a day from the provider's token allowance), its instructions, and
+ * whether it answers in words or as a plan the app checks before it is shown.
+ *
+ * Shared by the browser (the picker) and the server (the harness).
+ */
+export type Wedding = AssistantContext["wedding"];
+type Slice = keyof Wedding;
+
+export const SKILL_IDS = ["talk", "guests", "seating", "plan", "together", "whatif", "chase", "send", "money", "day", "write", "breathe"] as const;
+export type SkillId = (typeof SKILL_IDS)[number];
+
+export interface Skill {
+  /** For the couple, in the composer's picker. */
+  label: string;
+  hint: string;
+  placeholder: string;
+  /** For the router: when this is the one. */
+  when: string;
+  /** What of the wedding it reads, beyond what every skill reads. */
+  reads: Slice[];
+  /** Its own instructions, after the ones every skill has. */
+  guide: string[];
+  /** What she is doing while it works, in order, for the person to watch. */
+  steps: string[];
+  /** Which model answers: the small one, with its own token allowance, where the eval shows it is as right (guests, money, day: 15 of 15). */
+  model: "big" | "small";
+  /** How hard the model thinks: more for plans and writing, less to chat quickly. */
+  effort: "low" | "medium";
+  /** The most a streamed answer may cost, thinking included: a ceiling on a runaway, about four times the most the eval measured. */
+  max: number;
+  /** Answered as a draft the app checks, not streamed words. */
+  draft?: "tasks" | "nudge";
+  /** Facts the app works out for the question before she answers it. */
+  facts?: "ripple";
+}
+
+/** What every skill reads: small, and enough for the basics of any question. */
+export const BASICS: Slice[] = ["date", "daysUntil", "venue", "couple", "counts", "todo", "actions", "notes"];
+
+export const SKILLS: Record<SkillId, Skill> = {
+  talk: {
+    label: "Ask",
+    hint: "Anything about your wedding",
+    placeholder: "Ask about your wedding…",
+    when: "A general question about the wedding or planning it: the date, the venue, how long is left, what to do next, or anything no other skill fits.",
+    reads: ["tables", "constraints", "alone", "money", "checklist", "day"],
+    guide: [],
+    steps: ["Looking over your whole wedding"],
+    model: "big",
+    effort: "low",
+    max: 2048,
+  },
+  guests: {
+    label: "Guests",
+    hint: "Replies, dietary needs, plus-ones",
+    placeholder: "Who hasn't replied? Who's vegan?",
+    when: "Who is coming, replies, dietary needs, plus-ones, sides, groups, or one particular guest.",
+    reads: ["guests"],
+    guide: [],
+    steps: ["Reading your guest list"],
+    model: "small",
+    effort: "low",
+    max: 1024,
+  },
+  seating: {
+    label: "Seating",
+    hint: "Tables, who sits where, who might feel alone",
+    placeholder: "Who's without a table? Who knows nobody at theirs?",
+    when: "Tables, seats, who sits with whom, moving someone, clashes, or guests who know nobody at their table.",
+    reads: ["guests", "tables", "constraints", "alone"],
+    guide: [
+      "`alone` lists guests who know nobody at their table: no family, group or plus-one there. Mention them kindly when it fits; keep-company moves them to their people.",
+    ],
+    steps: ["Reading your seating plan"],
+    model: "big",
+    effort: "low",
+    max: 1024,
+  },
+  plan: {
+    label: "Plan",
+    hint: "Turn a goal into dated tasks",
+    placeholder: "What shall we plan? Say, everything for the flowers",
+    when: "Making a plan, a to-do list or steps for something, or working out what to do by when.",
+    reads: ["checklist"],
+    guide: [
+      "Turn what they want into concrete tasks for their checklist.",
+      "Each task: a short action that starts with a verb (\"Book the florist\"), and `due`, the date to do it by as YYYY-MM-DD, from today up to the wedding, in the order they should happen, spaced so nothing piles up.",
+      "Between three and eight tasks unless they ask for more. Leave out anything already on their checklist.",
+      "`say`: one or two warm sentences introducing the plan. Do not list the tasks in it; the app shows them.",
+      'Example: asked "plan the flowers" with the wedding on 2027-06-12 and today 2026-12-03 → {"say":"Here is a calm way to get the flowers sorted, with the big decisions early.","tasks":[{"task":"Choose a colour palette","due":"2027-01-10"},{"task":"Shortlist three florists","due":"2027-01-31"},{"task":"Book the florist","due":"2027-02-28"},{"task":"Confirm final flower numbers","due":"2027-05-29"}]}',
+    ],
+    steps: ["Reading your checklist", "Drafting your plan", "Checking every date"],
+    model: "big",
+    effort: "medium",
+    max: 1024,
+    draft: "tasks",
+  },
+  together: {
+    label: "Planning date",
+    hint: "Half an hour a week, the tasks shared fairly",
+    placeholder: "Anything you want on this week's date?",
+    when: "Planning together as a couple: a weekly planning session or date, sharing out tasks between them, or who does what this week.",
+    reads: ["checklist"],
+    guide: [
+      "Introduce this week's planning date in two warm sentences: one true thing they have already done, and that the next few tasks are shared turn about.",
+      "Then offer it: [[action:planning-date]]. The app shows the agenda and puts a weekly date in their calendars.",
+    ],
+    steps: ["Setting up your planning date"],
+    model: "big",
+    effort: "low",
+    max: 1024,
+  },
+  whatif: {
+    label: "What if",
+    hint: "Invite more, or fewer: see the knock-on",
+    placeholder: "What if we invite 10 more?",
+    when: "A what-if about the number of guests: inviting more, cutting the list, or what a different number would mean for tables, budget, drinks or invitations.",
+    reads: ["tables", "money"],
+    guide: [
+      "Below the data is the ripple, worked out by the app for the change they asked about. Give its figures exactly as written, in a short list, saying which are estimates. Never work out figures of your own.",
+      "Then one or two sentences on what it means for them, honestly: whether it fits, and the one thing to decide first.",
+      "If there is no ripple, ask how many more or fewer guests they have in mind.",
+    ],
+    steps: ["Reading your numbers", "Working out what changes", "Following the ripple"],
+    model: "big",
+    effort: "low",
+    max: 1024,
+    facts: "ripple",
+  },
+  chase: {
+    label: "Chase replies",
+    hint: "A warm nudge for guests yet to reply",
+    placeholder: "Anything to say in it? A reply-by date?",
+    when: "Chasing, reminding or writing to guests who have not replied.",
+    reads: [],
+    guide: [
+      "Write one short, warm message for every guest yet to reply, to send themselves.",
+      "Start it exactly \"Hi {name},\" and sign it \"{couple}\": the app puts in each guest's first name and the couple's names. Use no codes, and no other names.",
+      "Ask them to reply, with a date if the person gave one. Light, never guilt.",
+    ],
+    steps: ["Counting who's yet to reply", "Writing your nudge", "Checking it's ready to send"],
+    model: "big",
+    effort: "medium",
+    max: 1024,
+    draft: "nudge",
+  },
+  send: {
+    label: "Send",
+    hint: "Emails, texts and invites for suppliers, helpers, guests",
+    placeholder: "Send the florist the final numbers? Text the ushers?",
+    when: "Sending something to someone outside the app: suppliers, helpers or guests, by email, text, WhatsApp or a calendar invite.",
+    reads: [],
+    guide: [
+      "Choose the offer in `actions` that sends what they want: supplier-desk gives every supplier the final numbers, dietary needs and their part of the day; crew-texts gives every helper their jobs and times; chase-list reaches guests yet to reply; caterer-list is the dietary list; planning-date is a calendar invite for the two of them.",
+      "Say in one or two sentences what the app has written and who it goes to. They send it themselves from their own email, messages or calendar: never say it is sent.",
+      "If none of the offers fits, say what you can send instead.",
+    ],
+    steps: ["Writing it ready to send"],
+    model: "big",
+    effort: "low",
+    max: 1024,
+  },
+  money: {
+    label: "Money",
+    hint: "Budget, what's paid and what's due",
+    placeholder: "Are we on budget? What's due next?",
+    when: "The budget, costs, suppliers' payments, deposits, or what is due when.",
+    reads: ["money"],
+    guide: [
+      "Amounts are in the couple's own currency: give numbers without a currency sign.",
+      "`toPay` is soonest first. Say plainly what is due next and what is left in the budget.",
+    ],
+    steps: ["Reading your money"],
+    model: "small",
+    effort: "low",
+    max: 1024,
+  },
+  day: {
+    label: "The day",
+    hint: "Run of show, now and next, who does what",
+    placeholder: "What's happening now? Who's on the buttonholes?",
+    when: "The wedding day itself: timings, what happens when or where, what is on now or next, or who is doing a job on the day.",
+    reads: ["day"],
+    guide: [
+      "`day` is the run of show in order. On the wedding day, say what is happening now and what is next, with times, by the time where they are.",
+      "Keep it short enough to read at a glance while busy.",
+    ],
+    steps: ["Reading the run of the day"],
+    model: "small",
+    effort: "low",
+    max: 1024,
+  },
+  write: {
+    label: "Write",
+    hint: "Vows, speeches, thank-yous, supplier emails",
+    placeholder: "Thank-you note for the florist? A toast?",
+    when: "Writing something: vows, a speech or toast, thank-you notes, an email or message to a supplier, wording for invitations or signs.",
+    reads: [],
+    guide: [
+      "Write the piece itself, ready to use, in plain warm English. Longer answers are fine here.",
+      "Never make up stories, memories or facts about them. Where a personal detail belongs, leave a short [bracketed] gap for them to fill in.",
+      "Refer to people by code as always; the app shows the names.",
+    ],
+    steps: ["Finding the right words"],
+    model: "big",
+    effort: "medium",
+    max: 4096,
+  },
+  breathe: {
+    label: "Breathe",
+    hint: "Feeling it? Talk it through",
+    placeholder: "What's on your mind?",
+    when: "Stress, worry, feeling overwhelmed, family tension, arguments, doubts, or wanting reassurance.",
+    reads: ["checklist"],
+    guide: [
+      "Listen first. Say back what they are feeling in a few plain words, without therapy-speak.",
+      "Reassure them with something true from their own wedding: what is already done, how much time there is.",
+      "Then offer one small, kind next step, or none if they just need to vent.",
+      "If they mention harm, crisis or not being safe, gently say this matters more than the wedding and suggest someone they trust or a professional.",
+    ],
+    steps: ["Taking a breath with you"],
+    model: "big",
+    effort: "low",
+    max: 2048,
+  },
+};
+
+/**
+ * The wedding as one skill reads it, as few tokens as reads clearly: lists of
+ * like things as tables, column names once, a column empty in every row left
+ * out. The time is not here but with the question, so this stays the same from
+ * minute to minute and the provider can reuse it.
+ */
+export function focus(wedding: Wedding, skill: SkillId): Record<string, unknown> {
+  const keys = new Set<Slice>([...BASICS, ...SKILLS[skill].reads]);
+  return Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, AS_TABLE[key]?.(wedding) ?? wedding[key]]));
+}
+
+const AS_TABLE: Partial<Record<Slice, (wedding: Wedding) => unknown>> = {
+  guests: ({ guests }) => rows(guests.columns, guests.rows),
+  tables: ({ tables }) =>
+    rows(
+      ["label", "capacity", "seated", "designation"],
+      tables.map((t) => [t.label, t.capacity, t.seated, t.designation]),
+    ),
+  day: ({ day }) =>
+    rows(
+      ["time", "what", "where", "jobs"],
+      day.map((d) => [d.time, d.what, d.where, d.jobs.map((j) => `${j.job}: ${j.who.join(" ")}`).join("; ")]),
+    ),
+};
+
+const empty = (value: unknown) => value === null || value === "";
+
+/** A table for the model: a column empty in every row says nothing, so it is left out. */
+export function rows(columns: readonly string[], all: ReadonlyArray<readonly unknown[]>) {
+  const kept = columns.map((_, i) => all.some((row) => !empty(row[i])));
+  return { columns: columns.filter((_, i) => kept[i]), rows: all.map((row) => row.filter((_, i) => kept[i])) };
+}

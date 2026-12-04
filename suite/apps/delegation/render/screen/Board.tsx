@@ -168,7 +168,7 @@ export function Board() {
         : "";
 
     return (
-      <li className={[styles.job, selected ? styles.selected : "", severity].filter(Boolean).join(" ")}>
+      <li data-charis={`job:${job.id}`} className={[styles.job, selected ? styles.selected : "", severity].filter(Boolean).join(" ")}>
         <button type="button" className={styles.pick} onClick={() => onSelect(job.id)}>
           <span className={styles.jobLabel}>{job.label}</span>
           {/* A task with nobody named is the couple's own, not a gap. */}

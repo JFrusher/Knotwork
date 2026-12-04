@@ -1,6 +1,11 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
-import { assistantContext, redact } from "@/lib/assistant/context";
+import { assistantContext } from "@/lib/assistant/context";
+import { redact } from "@/lib/assistant/mentions";
+import type { HarnessEvent } from "@/lib/assistant/harness";
+import type { SkillId } from "@/lib/assistant/skills";
+import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
+import { offerIn } from "@/lib/assistant/actions";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -13,6 +18,8 @@ export interface Turn {
   role: "user" | "assistant";
   /** The person's words as typed; Charis's as she sent them, people still as codes. */
   text: string;
+  /** The person's words as they went to her, people as codes: who they picked stays picked. */
+  coded?: string;
   /** Code to name, for revealing this answer. */
   names?: Record<string, string>;
   /** Code to id, for the people an offer names. */
@@ -23,6 +30,23 @@ export interface Turn {
   fix?: { label: string; href: string };
   /** Exactly what went to the server for this answer, to show the person. */
   sent?: unknown;
+  /** The skill: the one the person picked, on their question; the one that answered, on hers. */
+  skill?: SkillId;
+  /** What she did on the way to this answer, as she did it. */
+  steps?: string[];
+  /** Said and answered on this device, such as something to remember: never sent as history. */
+  aside?: boolean;
+  /** What the person pointed at, as they see it: "this" in their question. */
+  about?: string;
+}
+
+export interface AskOptions {
+  /** For a name the person chose a guest for: folded name to code (null: not a guest). */
+  picks?: Record<string, string | null>;
+  /** The skill the person picked, if they did. */
+  skill?: SkillId;
+  /** What they pointed at: "this" in the question. */
+  about?: Pointed;
 }
 
 export type Status = "idle" | "thinking" | "streaming";
@@ -37,13 +61,18 @@ interface CharisState {
   /** For each card on show, table id to the names it would seat there: lit on the floor plan. */
   preview: Record<string, Record<string, string[]> | undefined>;
   setPreview: (card: string, lit: Record<string, string[]> | null) => void;
+  /** Pointing at something in the page to ask about it. */
+  pointing: boolean;
+  point: (on: boolean) => void;
   /** Guests Charis has just seated, to the order they land in on the floor plan. */
   landed: Record<string, number>;
   setLanded: (landed: Record<string, number>) => void;
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
-  ask: (text: string, doc: Knotwork, raw: unknown, page: string) => Promise<void>;
+  ask: (text: string, doc: Knotwork, raw: unknown, page: string, options?: AskOptions) => Promise<void>;
+  /** An exchange answered here, without her: the person's words and the reply. */
+  aside: (said: string, reply: string) => void;
   stop: () => void;
 }
 
@@ -58,11 +87,19 @@ export const useCharis = create<CharisState>()((set, get) => ({
   turns: [],
   preview: {},
   landed: {},
+  pointing: false,
+  point: (pointing) => set({ pointing }),
   setLanded: (landed) => set({ landed }),
   setPreview: (card, lit) => set({ preview: { ...get().preview, [card]: lit ?? undefined } }),
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
   setDocked: (docked) => set({ docked }),
+
+  aside: (said, reply) =>
+    set({
+      open: true,
+      turns: [...get().turns, { id: nextId++, role: "user", text: said, aside: true }, { id: nextId++, role: "assistant", text: reply, aside: true }],
+    }),
 
   stop: () => {
     inFlight?.abort();
@@ -70,24 +107,28 @@ export const useCharis = create<CharisState>()((set, get) => ({
     set({ status: "idle" });
   },
 
-  ask: async (text, doc, raw, page) => {
+  ask: async (text, doc, raw, page, { picks = {}, skill, about } = {}) => {
     const question = text.trim();
     if (!question || get().status === "thinking" || get().status === "streaming") return;
 
     // Names come out here, in the browser: the question as well as the wedding.
     const context = assistantContext(doc, raw);
-    // Codes are numbered afresh each time: once a guest comes or goes, G1 in an old answer may be
-    // someone else now, so the conversation starts again from there.
-    const earlier = get().turns.filter((turn) => !turn.error);
-    const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(context.names));
-    const history = [...earlier.slice(recoded + 1), { id: nextId++, role: "user" as const, text: question }];
+    const kept = sinceRecoded(get().turns, context.names);
+    const pointed = about ? aboutOf(doc, context, about) : null;
+    const plain = redact(question, context.people, picks, recentCodes(kept));
+    const coded = pointed ? aboutQuestion(pointed, plain) : plain;
+    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown }];
     const sent = {
       wedding: context.wedding,
       page,
-      messages: history.slice(-20).map((turn) => ({
-        role: turn.role,
-        content: turn.role === "user" ? redact(turn.text, context.aliases) : turn.text,
-      })),
+      skill,
+      messages: lastFew(
+        history.map((turn) => ({
+          role: turn.role,
+          // Her cards are the app's; to her, only her words.
+          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herWords(turn.text),
+        })),
+      ),
     };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
     set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
@@ -114,16 +155,36 @@ export const useCharis = create<CharisState>()((set, get) => ({
         return;
       }
 
+      // One event a line: what she is doing, which skill, her words, or why she stopped.
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let reply = "";
+      let pending = "";
+      let failed = false;
+      const steps: string[] = [];
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        reply += value;
-        update({ text: reply });
-        if (get().status !== "streaming") set({ status: "streaming" });
+        pending += value;
+        const lines = pending.split("\n");
+        pending = lines.pop()!;
+        for (const line of lines.filter(Boolean)) {
+          const event = JSON.parse(line) as HarnessEvent;
+          if ("text" in event) {
+            reply += event.text;
+            update({ text: reply });
+            if (get().status !== "streaming") set({ status: "streaming" });
+          } else if ("step" in event) {
+            steps.push(event.step);
+            update({ steps: [...steps] });
+          } else if ("skill" in event) {
+            update({ skill: event.skill });
+          } else {
+            failed = true;
+            update({ error: event.error });
+          }
+        }
       }
-      if (!reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
+      if (!failed && !reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
         update({ error: "Charis could not be reached. Check your connection and try again." });
@@ -140,3 +201,49 @@ export const useCharis = create<CharisState>()((set, get) => ({
     }
   },
 }));
+
+/**
+ * How much of the conversation goes with each question: the newest messages
+ * that fit, the question itself always. Enough to follow the thread; past it,
+ * a long chat would spend a minute's tokens on every question.
+ */
+export const HISTORY_CHARS = 6000;
+/** As many as /api/assistant takes. */
+export const HISTORY_MESSAGES = 40;
+
+export function lastFew<T extends { content: string }>(messages: T[]): T[] {
+  const kept: T[] = [];
+  let total = 0;
+  for (const message of messages.filter((m) => m.content).reverse()) {
+    if (kept.length === HISTORY_MESSAGES || (kept.length > 0 && total + message.content.length > HISTORY_CHARS)) break;
+    kept.unshift(message);
+    total += message.content.length;
+  }
+  return kept;
+}
+
+/**
+ * The conversation since the codes were last as they are now. Codes are numbered afresh each time:
+ * once a guest comes or goes, G1 in an old answer may be someone else, so it starts again from there.
+ */
+export function sinceRecoded(turns: Turn[], names: Record<string, string>): Turn[] {
+  const earlier = turns.filter((turn) => !turn.error && !turn.aside);
+  const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(names));
+  return earlier.slice(recoded + 1);
+}
+
+/** Her answer as it goes back to her: her cards are the app's, but a plan's tasks stay, in words, for "move the second one". */
+export function herWords(text: string): string {
+  return text
+    .replace(/\s*\[\[[^\]]*\]\]/g, (tag) => {
+      const offer = offerIn(tag);
+      return offer?.id === "add-tasks" ? `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)` : "";
+    })
+    .trim();
+}
+
+/** The people Charis named in her last answer: who "her" or a shared first name most likely means. */
+export function recentCodes(turns: Turn[]): Set<string> {
+  const last = turns.findLast((turn) => turn.role === "assistant" && !turn.error);
+  return new Set(last?.text.match(/\b[GPCS]\d+\b/g) ?? []);
+}

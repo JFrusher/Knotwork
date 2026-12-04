@@ -1,6 +1,11 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { seatGuests, type GuestSlices } from "@/lib/guests/edit";
-import { patchJob } from "@/lib/model/crewActions";
+import { addTask, patchJob } from "@/lib/model/crewActions";
+import { longDate, todayIso } from "@/lib/dates";
+import { realDate } from "./drafts";
+import { calendar, message, type Reach } from "./reach";
+import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
+import { fold } from "./mentions";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Seating, Table } from "@/lib/model/types";
@@ -14,9 +19,22 @@ import type { SliceName } from "@jfrusher/knotwork";
  * is now. So nothing the model writes ever reaches the document, the plan is
  * the same every time for the same wedding, and every one can be tested.
  */
-export type ActionId = "seat-unseated" | "separate-clashes" | "crew-jobs" | "caterer-list" | "chase-list";
+export type ActionId =
+  | "seat-unseated"
+  | "separate-clashes"
+  | "keep-company"
+  | "reseat-all"
+  | "crew-jobs"
+  | "add-tasks"
+  | "caterer-list"
+  | "chase-list"
+  | "supplier-desk"
+  | "crew-texts"
+  | "planning-date";
 
 export interface Step {
+  /** What this step is about (a guest's id, a job's, a task's label): the person can leave it out. */
+  key: string;
   /** Who or what moves, by name: this is shown, never sent. */
   name: string;
   /** The guest who moves, when it is a guest: they land in gold on the floor plan. */
@@ -25,8 +43,8 @@ export interface Step {
   to: string | null;
   /** The best reason, in a few words. */
   why: string;
-  /** A link to act on this step yourself, such as an email already written. */
-  href?: string;
+  /** Ways to act on this step yourself: an email or a text already written, a call. */
+  reach?: Reach[];
   /** The table it goes to: drawn in the card, and lit on the floor plan. */
   table?: { id: string; seated: number; capacity: number };
 }
@@ -39,13 +57,30 @@ interface Base {
   steps: Step[];
   /** Said once it is done; also the undo label. */
   done: string;
+  /** Ways out for the whole plan, such as every task in their calendar. */
+  reach?: Reach[];
 }
 
 export type ActionPlan =
   | (Base & { kind: "write"; slices: (raw: Record<string, unknown>) => Array<[SliceName, unknown]> })
   | (Base & { kind: "copy"; text: string });
 
-const ALL: ActionId[] = ["seat-unseated", "separate-clashes", "crew-jobs", "caterer-list", "chase-list"];
+const ALL: ActionId[] = [
+  "seat-unseated",
+  "separate-clashes",
+  "keep-company",
+  "reseat-all",
+  "crew-jobs",
+  "add-tasks",
+  "caterer-list",
+  "chase-list",
+  "supplier-desk",
+  "crew-texts",
+  "planning-date",
+];
+
+/** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
+export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date"]);
 
 export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
@@ -60,6 +95,10 @@ export interface Steer {
   /** Guest id to table id. */
   pins?: Record<string, string>;
   draft?: string;
+  /** Tasks Charis drafted, names already back in: label and the ISO date to do it by. */
+  tasks?: Array<[label: string, dueOn: string]>;
+  /** Steps the person unticked, by key: the plan is made again without them. */
+  leave?: string[];
 }
 
 /**
@@ -89,17 +128,30 @@ export function pinsFor(doc: Knotwork, ids: Record<string, string>, pins: Array<
 }
 
 export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): ActionPlan | null {
+  const leave = new Set(steer.leave);
   switch (id) {
     case "seat-unseated":
-      return seatUnseated(doc, steer.pins ?? {});
+      return seatUnseated(doc, steer.pins ?? {}, leave);
     case "separate-clashes":
-      return separateClashes(doc);
+      return separateClashes(doc, leave);
+    case "keep-company":
+      return keepCompany(doc, leave);
+    case "reseat-all":
+      return reseatAll(doc, leave);
     case "crew-jobs":
-      return crewJobs(doc);
+      return crewJobs(doc, leave);
+    case "add-tasks":
+      return addTasks(doc, steer.tasks ?? [], leave);
     case "caterer-list":
-      return catererList(doc);
+      return catererList(doc, leave);
     case "chase-list":
-      return chaseList(doc, steer.draft);
+      return chaseList(doc, steer.draft, leave);
+    case "supplier-desk":
+      return supplierDesk(doc, leave);
+    case "crew-texts":
+      return crewTexts(doc, leave);
+    case "planning-date":
+      return planningDate(doc, leave, todayIso());
   }
 }
 
@@ -132,7 +184,7 @@ interface Fit {
 }
 
 /** The best table for a guest given who is already where, or null if none has room. */
-function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>, at: Map<string, string[]>, not?: string): Fit | null {
+function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>, at: Map<string, string[]>, top: ReadonlySet<string>, not?: string): Fit | null {
   const apart = new Set<string>();
   const together = new Set<string>();
   for (const constraint of seating.constraints) {
@@ -163,7 +215,8 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
       group * 3 +
       side * 0.5 -
       (table.designation === "kids" ? 30 : 0) -
-      (table.designation === "top-table" ? 20 : 0);
+      // The couple's own table counts as the top table, marked or not.
+      (table.designation === "top-table" || top.has(table.id) ? 20 : 0);
 
     const why = partner
       ? `with ${guest.plusOneOf ? "the guest they're coming with" : "their plus-one"}`
@@ -192,12 +245,12 @@ function pinned(guest: Guest, tableId: string | undefined, seating: Seating, at:
 }
 
 /** Seat everyone coming who has no table, by family, group, plus-ones and the rules. */
-function seatUnseated(doc: Knotwork, pins: Record<string, string>): ActionPlan | null {
+function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<string>): ActionPlan | null {
   // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
   const guests = { ...readGuests(doc) };
   const seating = readSeating(doc);
   if (Object.keys(seating.tables).length === 0) return null;
-  const waiting = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId === null);
+  const waiting = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId === null && !leave.has(g.id));
   if (waiting.length === 0) return null;
 
   // Plus-ones after the guest they come with, so they can follow them.
@@ -206,13 +259,14 @@ function seatUnseated(doc: Knotwork, pins: Record<string, string>): ActionPlan |
   const placed: Array<{ id: string; tableId: string }> = [];
   const steps: Step[] = [];
   for (const guest of waiting) {
-    const fit = pinned(guest, pins[guest.id], seating, at) ?? bestTable(guest, seating, guests, at);
+    const fit = pinned(guest, pins[guest.id], seating, at) ?? bestTable(guest, seating, guests, at, couplesTables(doc));
     if (fit) {
       at.get(fit.table.id)!.push(guest.id);
       guests[guest.id] = { ...guest, assignedTableId: fit.table.id };
       placed.push({ id: guest.id, tableId: fit.table.id });
     }
     steps.push({
+      key: guest.id,
       name: guestName(guest) || "A guest",
       guestId: guest.id,
       to: fit?.table.label ?? null,
@@ -234,26 +288,34 @@ function seatUnseated(doc: Knotwork, pins: Record<string, string>): ActionPlan |
 }
 
 /** Guests who must be apart sharing a table; guests who must be together, apart. */
-function separateClashes(doc: Knotwork): ActionPlan | null {
+function separateClashes(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
   const guests = { ...readGuests(doc) };
   const seating = readSeating(doc);
   const at = roomOf(seating, guests);
   const moves: Array<{ id: string; tableId: string }> = [];
   const steps: Step[] = [];
+  // One step a guest, saying where they end up: two rules can move the same guest twice.
+  const put = (step: Step) => {
+    const before = steps.findIndex((s) => s.key === step.key);
+    if (before >= 0 && !step.to) return;
+    if (before >= 0) steps.splice(before, 1);
+    steps.push(step);
+  };
 
   for (const constraint of seating.constraints) {
     const [a, b] = constraint.guestIds.map((id) => guests[id]);
-    if (!a || !b || !a.assignedTableId || !b.assignedTableId) continue;
+    if (!a || !b || !a.assignedTableId || !b.assignedTableId || leave.has(b.id)) continue;
     if (constraint.kind === "apart" && a.assignedTableId === b.assignedTableId) {
-      const fit = bestTable(b, seating, guests, at, b.assignedTableId);
+      const fit = bestTable(b, seating, guests, at, couplesTables(doc), b.assignedTableId);
       if (fit) {
         at.set(b.assignedTableId, at.get(b.assignedTableId)!.filter((id) => id !== b.id));
         at.get(fit.table.id)!.push(b.id);
         guests[b.id] = { ...b, assignedTableId: fit.table.id };
         moves.push({ id: b.id, tableId: fit.table.id });
       }
-      steps.push({
+      put({
+        key: b.id,
         name: guestName(b),
         guestId: b.id,
         to: fit?.table.label ?? null,
@@ -271,7 +333,8 @@ function separateClashes(doc: Knotwork): ActionPlan | null {
         guests[b.id] = { ...b, assignedTableId: table.id };
         moves.push({ id: b.id, tableId: table.id });
       }
-      steps.push({
+      put({
+        key: b.id,
         name: guestName(b),
         guestId: b.id,
         to: room ? table.label : null,
@@ -296,6 +359,175 @@ function separateClashes(doc: Knotwork): ActionPlan | null {
   };
 }
 
+/** Whether `guest` knows anyone in `people`: who they came with, someone to sit with, family or group. */
+function knows(guest: Guest, people: Guest[], seating: Seating): boolean {
+  const together = seating.constraints.filter((c) => c.kind === "together" && c.guestIds.includes(guest.id)).flatMap((c) => c.guestIds);
+  return people.some(
+    (p) =>
+      p.id !== guest.id &&
+      (p.id === guest.plusOneOf ||
+        p.plusOneOf === guest.id ||
+        together.includes(p.id) ||
+        (guest.familyId !== null && p.familyId === guest.familyId) ||
+        (guest.subgroupId !== null && p.subgroupId === guest.subgroupId) ||
+        (guest.groupId !== null && p.groupId === guest.groupId)),
+  );
+}
+
+/**
+ * The couple on the guest list: each partner's guest, where exactly one guest
+ * goes by their name, else null.
+ */
+export function coupleGuests(doc: Knotwork): Array<Guest | null> {
+  const guests = Object.values(readGuests(doc));
+  return doc.event.partners
+    .filter((name) => name.trim())
+    .map((name) => {
+      const them = guests.filter((g) => [g.firstName, g.knownAs, guestName(g)].some((w) => w && fold(w) === fold(name)));
+      return them.length === 1 ? them[0]! : null;
+    });
+}
+
+/** Where the couple themselves sit. */
+function couplesTables(doc: Knotwork): ReadonlySet<string> {
+  return new Set(coupleGuests(doc).flatMap((g) => (g?.assignedTableId ? [g.assignedTableId] : [])));
+}
+
+/** Tables the couple placed people at on purpose: nobody is moved off or onto them for company. */
+const chosen = (table: Table) => table.designation === "top-table" || table.designation === "kids";
+
+/**
+ * Guests coming who know nobody at their table. Only those the wedding says
+ * someone about (a family, a group, a plus-one): of anyone else, it cannot tell.
+ */
+export function aloneAtTables(doc: Knotwork): Guest[] {
+  const guests = readGuests(doc);
+  const seating = readSeating(doc);
+  const all = Object.values(guests);
+  const at = roomOf(seating, guests);
+  // Sat with the couple is sat where the couple wanted them.
+  const theirs = couplesTables(doc);
+  return all.filter((guest) => {
+    const table = guest.assignedTableId ? seating.tables[guest.assignedTableId] : undefined;
+    if (!table || chosen(table) || theirs.has(table.id) || !isComing(guest)) return false;
+    const linked = guest.familyId || guest.groupId || guest.subgroupId || guest.plusOneOf || all.some((g) => g.plusOneOf === guest.id);
+    const there = at.get(table.id)!.map((id) => guests[id]!).filter(isComing);
+    return Boolean(linked) && !knows(guest, there, seating);
+  });
+}
+
+/** Everyone who knows nobody at their table, to a table with their own people. */
+function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const lonely = aloneAtTables(doc).filter((guest) => !leave.has(guest.id));
+  if (lonely.length === 0) return null;
+  // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
+  const guests = { ...readGuests(doc) };
+  const seating = readSeating(doc);
+  const theirs = couplesTables(doc);
+  // Only ordinary tables to go to: nobody is moved onto the top table, the children's or the couple's for company.
+  const open = { ...seating, tables: Object.fromEntries(Object.entries(seating.tables).filter(([id, table]) => !chosen(table) && !theirs.has(id))) };
+  const at = roomOf(seating, guests);
+  const people = (tableId: string) => at.get(tableId)!.map((id) => guests[id]!).filter(isComing);
+  const moves: Array<{ id: string; tableId: string }> = [];
+  const steps: Step[] = [];
+  for (const guest of lonely) {
+    const from = guest.assignedTableId!;
+    // Someone moved before them may have joined them.
+    if (knows(guest, people(from), seating)) continue;
+    const fit = bestTable(guest, open, guests, at, theirs, from);
+    const good = fit !== null && knows(guest, people(fit.table.id), seating);
+    if (good) {
+      at.set(from, at.get(from)!.filter((id) => id !== guest.id));
+      at.get(fit.table.id)!.push(guest.id);
+      guests[guest.id] = { ...guest, assignedTableId: fit.table.id };
+      moves.push({ id: guest.id, tableId: fit.table.id });
+    }
+    steps.push({
+      key: guest.id,
+      name: guestName(guest),
+      guestId: guest.id,
+      to: good ? fit.table.label : null,
+      why: good ? fit.why : `knows nobody at ${seating.tables[from]?.label ?? "their table"}, and no table with their people has room`,
+      table: good ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
+    });
+  }
+  if (steps.length === 0) return null;
+  return {
+    id: "keep-company",
+    kind: "write",
+    title: `Sit ${plural(steps.length, "guest")} with people they know`,
+    verb: moves.length === 1 ? "Move them" : `Make ${moves.length} moves`,
+    done: `Moved ${plural(moves.length, "guest")} to their people`,
+    steps,
+    slices: (raw) => seatingWrites(raw, moves),
+  };
+}
+
+/**
+ * Everyone coming seated again from an empty room, a reason for each. Tables
+ * the couple chose people for (theirs, the top table, the children's) keep who
+ * is at them, as do guests the person leaves out. Families and groups go in
+ * together, so the first of each picks a table with room and the rest follow;
+ * plus-ones straight after the guest they come with.
+ */
+function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const all = readGuests(doc);
+  const seating = readSeating(doc);
+  if (Object.keys(seating.tables).length === 0) return null;
+  const theirs = couplesTables(doc);
+  const stays = (g: Guest) => {
+    const table = g.assignedTableId ? seating.tables[g.assignedTableId] : undefined;
+    return leave.has(g.id) || (table !== undefined && (chosen(table) || theirs.has(table.id)));
+  };
+  const moving = Object.values(all).filter((g) => isComing(g) && !stays(g));
+  if (moving.length < 2) return null;
+
+  // An empty room but for who stays: a copy, as readGuests is shared by every view of this doc.
+  const guests: Record<string, Guest> = { ...all };
+  for (const g of moving) guests[g.id] = { ...g, assignedTableId: null };
+  const at = roomOf(seating, guests);
+
+  const cluster = (g: Guest) => `${g.groupId ?? "~"}|${g.familyId ?? "~"}|${g.subgroupId ?? "~"}`;
+  // A plain compare, so "~" (no group) sorts after every group.
+  const hosts = moving
+    .filter((g) => !g.plusOneOf || !moving.some((h) => h.id === g.plusOneOf))
+    .sort((a, b) => (cluster(a) < cluster(b) ? -1 : cluster(a) > cluster(b) ? 1 : 0));
+  const order = hosts.flatMap((host) => [host, ...moving.filter((g) => g.plusOneOf === host.id)]);
+
+  const placed: Array<{ id: string; tableId: string }> = [];
+  const steps: Step[] = [];
+  for (const guest of order) {
+    const fit = bestTable(guest, seating, guests, at, theirs);
+    if (fit) {
+      at.get(fit.table.id)!.push(guest.id);
+      guests[guest.id] = { ...guest, assignedTableId: fit.table.id };
+      placed.push({ id: guest.id, tableId: fit.table.id });
+    }
+    steps.push({
+      key: guest.id,
+      name: guestName(guest) || "A guest",
+      guestId: guest.id,
+      to: fit?.table.label ?? null,
+      why: fit ? (fit.table.id === all[guest.id]!.assignedTableId ? `stays, ${fit.why}` : fit.why) : "no table has a free seat",
+      table: fit ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
+    });
+  }
+  // Never worse than now: anyone seated left without a seat, or nobody moving, is no plan.
+  const now = (g: Guest) => (g.assignedTableId && seating.tables[g.assignedTableId] ? g.assignedTableId : null);
+  const then = (g: Guest) => placed.find((p) => p.id === g.id)?.tableId ?? null;
+  if (moving.some((g) => now(g) && !then(g)) || moving.every((g) => now(g) === then(g))) return null;
+  return {
+    id: "reseat-all",
+    kind: "write",
+    title: `Seat all ${plural(moving.length, "guest")} again from scratch`,
+    verb: `Re-seat ${placed.length}`,
+    done: `Re-seated ${plural(placed.length, "guest")}`,
+    steps,
+    // Everyone up first, then down where they go: no table is ever over for a moment.
+    slices: (raw) => seatingWrites(raw, [...moving.map((g) => ({ id: g.id, tableId: null })), ...placed]),
+  };
+}
+
 /** Whether anyone in `seated` must be kept apart from `guestId`. */
 function keptApart(seating: Seating, guestId: string, seated: string[]): boolean {
   return seating.constraints.some(
@@ -303,7 +535,7 @@ function keptApart(seating: Seating, guestId: string, seated: string[]): boolean
   );
 }
 
-function seatingWrites(raw: Record<string, unknown>, moves: Array<{ id: string; tableId: string }>): Array<[SliceName, unknown]> {
+function seatingWrites(raw: Record<string, unknown>, moves: Array<{ id: string; tableId: string | null }>): Array<[SliceName, unknown]> {
   const record = (value: unknown) => (value && typeof value === "object" ? (value as Record<string, unknown>) : {});
   let slices: GuestSlices = { guests: record(raw["guests"]), seating: record(raw["seating"]) };
   for (const move of moves) slices = seatGuests(slices, [move.id], move.tableId);
@@ -316,11 +548,11 @@ function seatingWrites(raw: Record<string, unknown>, moves: Array<{ id: string; 
 // ── Crew ─────────────────────────────────────────────────────────────────────
 
 /** Jobs on the day with nobody on them, to whoever has least to do then. */
-function crewJobs(doc: Knotwork): ActionPlan | null {
+function crewJobs(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   const crew = readCrew(doc);
   const guests = readGuests(doc);
   const blocks = new Map(readTimeline(doc).blocks.map((block) => [block.id, block.label]));
-  const open = crew.jobs.filter((job) => job.blockId !== null && job.personIds.length === 0);
+  const open = crew.jobs.filter((job) => job.blockId !== null && job.personIds.length === 0 && !leave.has(job.id));
   if (open.length === 0 || crew.people.length === 0) return null;
 
   // Blocks can overlap, so busy is by time, not by block: strictly, as the timeline's own conflict check.
@@ -355,6 +587,7 @@ function crewJobs(doc: Knotwork): ActionPlan | null {
       next = patchJob(next, job.id, { personIds: [pick.id] });
     }
     steps.push({
+      key: job.id,
       name: job.label,
       to: pick ? personName(pick, guests) : null,
       why: pick
@@ -376,11 +609,41 @@ function crewJobs(doc: Knotwork): ActionPlan | null {
   };
 }
 
+// ── Checklist ────────────────────────────────────────────────────────────────
+
+const MAX_TASKS = 12;
+
+/** Tasks Charis drafted, each with the date to do it by, for the Checklist. Ones it already has are left out. */
+function addTasks(doc: Knotwork, drafted: Array<[string, string]>, leave: Set<string>): ActionPlan | null {
+  const crew = readCrew(doc);
+  const have = new Set(crew.jobs.map((job) => job.label.trim().toLowerCase()));
+  const tasks: Array<[string, string]> = [];
+  for (const [written, due] of drafted) {
+    const label = written.trim().slice(0, 120);
+    if (!label || have.has(label.toLowerCase()) || leave.has(label)) continue;
+    have.add(label.toLowerCase());
+    tasks.push([label, realDate(due.trim()) ? due.trim() : ""]);
+  }
+  if (tasks.length === 0) return null;
+  const kept = tasks.slice(0, MAX_TASKS);
+  const next = kept.reduce((sofar, [label, due]) => addTask(sofar, label, due), crew);
+  return {
+    id: "add-tasks",
+    kind: "write",
+    title: `Add ${plural(kept.length, "task")} to your checklist`,
+    verb: kept.length === 1 ? "Add it" : `Add all ${kept.length}`,
+    done: `Added ${plural(kept.length, "task")} to the checklist`,
+    steps: kept.map(([label, due]) => ({ key: label, name: label, to: "Checklist", why: due ? `by ${longDate(due)}` : "no date yet" })),
+    slices: () => [["crew", next]],
+    reach: kept.some(([, due]) => due) ? [calendar(kept.filter(([, due]) => due).map(([label, due]) => ({ title: label, date: due })), "wedding-tasks.ics")] : undefined,
+  };
+}
+
 // ── Lists to copy ────────────────────────────────────────────────────────────
 
 /** Every dietary need, by table, in the guests' own words, for the caterer. */
-function catererList(doc: Knotwork): ActionPlan | null {
-  const guests = Object.values(readGuests(doc)).filter((g) => isComing(g) && g.dietary);
+function catererList(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const guests = Object.values(readGuests(doc)).filter((g) => isComing(g) && g.dietary && !leave.has(g.id));
   if (guests.length === 0) return null;
   const tables = readSeating(doc).tables;
   const where = (g: Guest) => (g.assignedTableId ? (tables[g.assignedTableId]?.label ?? "No table") : "No table");
@@ -392,19 +655,20 @@ function catererList(doc: Knotwork): ActionPlan | null {
     title: `Copy ${plural(guests.length, "dietary need")} for the caterer`,
     verb: "Copy the list",
     done: "Copied for the caterer",
-    steps: guests.slice(0, 6).map((g) => ({ name: guestName(g), to: where(g), why: dietaryLabel(g.dietary) })),
+    steps: guests.map((g) => ({ key: g.id, name: guestName(g), to: where(g), why: dietaryLabel(g.dietary) })),
     text: `Dietary requirements (${guests.length})\n\n${lines.join("\n")}`,
   };
 }
 
 /** Who has not replied, with their email where it is known, to chase. */
-function chaseList(doc: Knotwork, draft?: string): ActionPlan | null {
-  const pending = Object.values(readGuests(doc)).filter((g) => g.rsvpStatus === "pending" && !g.plusOneOf);
+function chaseList(doc: Knotwork, draft: string | undefined, leave: Set<string>): ActionPlan | null {
+  const pending = Object.values(readGuests(doc)).filter((g) => g.rsvpStatus === "pending" && !g.plusOneOf && !leave.has(g.id));
   if (pending.length === 0) return null;
 
   // Charis's message, with each guest's own name put in here, on this device.
   if (draft?.includes("{name}")) {
-    const letter = (g: Guest) => draft.replaceAll("{name}", g.knownAs || g.firstName || guestName(g)).trim();
+    const couple = signature(doc);
+    const letter = (g: Guest) => draft.replaceAll("{name}", g.knownAs || g.firstName || guestName(g)).replaceAll("{couple}", couple).trim();
     return {
       id: "chase-list",
       kind: "copy",
@@ -412,10 +676,11 @@ function chaseList(doc: Knotwork, draft?: string): ActionPlan | null {
       verb: "Copy every message",
       done: "Copied every message",
       steps: pending.map((g) => ({
+        key: g.id,
         name: guestName(g),
-        to: g.email ? "Email" : null,
-        why: g.email ? "written to them by name" : "no email: copy it instead",
-        href: g.email ? `mailto:${g.email}?subject=${encodeURIComponent("Will you be with us?")}&body=${encodeURIComponent(letter(g))}` : undefined,
+        to: null,
+        why: g.email ? "written to them by name" : "no email: text it, choosing them in your phone",
+        reach: message({ email: g.email }, "Will you be with us?", letter(g)),
       })),
       text: pending.map((g) => `To ${guestName(g)}${g.email ? ` <${g.email}>` : ""}\n\n${letter(g)}`).join("\n\n---\n\n"),
     };
@@ -427,7 +692,7 @@ function chaseList(doc: Knotwork, draft?: string): ActionPlan | null {
     title: `Copy the ${plural(pending.length, "guest")} still to reply`,
     verb: "Copy the list",
     done: "Copied the chase list",
-    steps: pending.map((g) => ({ name: guestName(g), to: null, why: g.email ? "has an email" : "no email on file" })),
+    steps: pending.map((g) => ({ key: g.id, name: guestName(g), to: null, why: g.email ? "has an email" : "no email on file" })),
     text: pending.map((g) => (g.email ? `${guestName(g)} <${g.email}>` : guestName(g))).join("\n"),
   };
 }

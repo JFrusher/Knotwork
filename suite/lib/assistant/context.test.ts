@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { TOOLS } from "@/lib/tools";
-import { assistantContext, redact, reveal } from "./context";
+import { assistantContext, reveal } from "./context";
+import { redact } from "./mentions";
 import { contactDetails } from "./guard";
 
 /** A wedding with personal data in every place it can be. None of it may reach the model. */
@@ -22,7 +23,7 @@ const full = {
       dietaryRaw: "coeliac, carries an EpiPen", notes: "sister of the bride", tags: ["sister of the bride"],
       assignedTableId: null,
     },
-    g2: { id: "g2", firstName: "Tobias", lastName: "Okafor", plusOneOf: "g1", assignedTableId: "t1" },
+    g2: { id: "g2", firstName: "Tobias", lastName: "Okafor", plusOneOf: "g1", assignedTableId: "t1", dietary: "vegan" },
   },
   seating: {
     tables: { t1: { id: "t1", label: "Table 1", capacity: 8 } },
@@ -30,7 +31,11 @@ const full = {
   },
   crew: {
     people: [{ id: "p1", name: "Bob", phone: "+44 20 7946 0958", email: "bob@helper.test", notes: "knows where the keys are" }],
+    teams: [{ id: "s1", name: "Okafor Flowers", phone: "07700 900456", email: "hello@okafor.test", notes: "", cost: 900, deposit: 100, depositPaidOn: "", balanceDueOn: "2027-05-01", balancePaidOn: "", confirmedOn: "" }],
+    jobs: [{ id: "j1", blockId: null, label: "Ring Granny Jo about the cake", notes: "", teamId: null, personIds: [], status: "todo", dueOn: "2026-12-01" }],
+    budget: 5000,
   },
+  charis: { notes: [{ id: "n1", text: "Keep Tobias Okafor away from the bar" }] },
 };
 
 const context = assistantContext(migrate(full), full, "2027-01-01");
@@ -39,6 +44,10 @@ const sent = JSON.stringify(context.wedding);
 describe("what the assistant is told", () => {
   it.each(SECRETS)("never includes %s", (secret) => {
     expect(sent).not.toContain(secret);
+  });
+
+  it("sends what she was asked to remember, with people as codes", () => {
+    expect(context.wedding.notes).toEqual(["Keep G2 away from the bar"]);
   });
 
   it("passes the server's contact-detail check", () => {
@@ -52,21 +61,36 @@ describe("what the assistant is told", () => {
   });
 
   it("keeps what planning needs", () => {
-    expect(context.wedding.guests[1]).toEqual({
-      code: "G2", rsvp: "pending", dietary: "", side: "", table: "Table 1", group: null, plusOneOf: "G1",
-    });
-    expect(context.wedding.guests[0]!.dietary).toBe("gluten-free");
+    expect(context.wedding.guests.rows[1]).toEqual(["G2", "pending", "vegan", "", "Table 1", null, "G1"]);
+    expect(context.wedding.guests.rows[0]![2]).toBe("gluten-free");
+    expect(context.wedding.counts).toMatchObject({ guests: 2, yes: 1, waiting: 1, seated: 1, dietary: { "gluten-free": 1, vegan: 1 }, dietaryYes: { "gluten-free": 1 } });
     expect(context.wedding.daysUntil).toBe(162);
   });
 
-  it("swaps names in what the person types, too", () => {
-    expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.aliases)).toBe("Where is G1 sitting, and G2?");
+  it("gives suppliers codes, and keeps names out of tasks", () => {
+    expect(context.wedding.money.toPay.map((payment) => payment.supplier)).toEqual(["S1", "S1"]);
+    expect(reveal("Pay S1", context.names)).toBe("Pay Okafor Flowers");
+    expect(context.wedding.checklist.overdue).toEqual([{ task: "Ring G1 about the cake", due: "2026-12-01" }]);
   });
 
-  it("swaps a first name on its own, only when written as a name", () => {
-    expect(redact("Where is Tobias sitting? tobias is fine", context.aliases)).toBe("Where is G2 sitting? tobias is fine");
-    const twins = { ...full, guests: { ...full.guests, g3: { id: "g3", firstName: "Tobias", lastName: "Reed" } } };
-    expect(redact("Seat Tobias", assistantContext(migrate(twins), twins, "2027-01-01").aliases)).toBe("Seat G2 or G3");
+  it("gives a supplier named for a person their code wherever the name is written", () => {
+    const team = { ...full.crew.teams[0]!, name: "Eleanor Vane Photography", balanceDueOn: "2027-04-28" };
+    const doc = { ...full, crew: { ...full.crew, teams: [team] } };
+    // Four days before the balance falls due, so the to-do list names the supplier.
+    const due = assistantContext(migrate(doc), doc, "2027-04-24");
+    expect(due.wedding.todo.map((item) => item.message)).toContain("S1’s balance of 800 is due on 28 April 2027.");
+    expect(JSON.stringify(due.wedding)).not.toContain("Vane");
+    expect(redact("Has Eleanor Vane Photography sent the contract?", due.people)).toBe("Has S1 sent the contract?");
+  });
+
+  it("swaps names in what the person types, too", () => {
+    expect(redact("Where is granny jo sitting, and Tobias Okafor?", context.people)).toBe("Where is G1 sitting, and G2?");
+  });
+
+  it("gives the couple codes of their own when they are not on the guest list, and says who they are", () => {
+    expect(context.wedding.couple).toEqual(["C1", "C2"]);
+    expect(redact("Alex wants Sam's gran near us", context.people)).toBe("C1 wants C2's gran near us");
+    expect(reveal("C1 and C2", context.names)).toBe("Alex and Sam");
   });
 
   it("waits for a streaming code to finish arriving", () => {

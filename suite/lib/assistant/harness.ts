@@ -1,0 +1,265 @@
+import { z } from "zod";
+import { offerIn } from "./actions";
+import { NUDGE, nudgeProblems, nudgeReply, TASKS, taskProblems, tasksReply, type Facts, type NudgeDraft, type TasksDraft } from "./drafts";
+import { routerPrompt, systemPrompt } from "./prompt";
+import { complete, ProviderError, stream, type Ask, type Message, type Schema, type Usage } from "./provider";
+import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
+import { ripple, rippleLines } from "./ripple";
+import { showsIn } from "./show";
+
+/**
+ * One turn of Charis, from question to answer, as a chain of small steps:
+ *
+ * 1. Route: unless the couple picked a skill, the small model picks one from
+ *    the conversation alone (no wedding data), into a fixed list.
+ * 2. Focus: the skill's part of the wedding and its own instructions.
+ * 3. Answer: words streamed as they come, or for a plan, a JSON draft the code
+ *    checks, sends back once with what is wrong, and turns into the offer.
+ * 4. Guard: an offer in streamed words is held until it is whole and kept only
+ *    if the app has that offer to make, with guests and tables that exist.
+ *
+ * What happens is sent as it happens, one JSON event per line, so the person
+ * watches her work rather than a spinner.
+ */
+export type HarnessEvent = { step: string } | { skill: SkillId } | { text: string } | { error: string };
+
+/** The parts of the wedding the harness itself reads. The rest goes to the model as sent. */
+export const weddingSchema = z.looseObject({
+  date: z.string(),
+  now: z.object({ date: z.string(), time: z.string() }),
+  counts: z.looseObject({ waiting: z.number(), yes: z.number(), dietary: z.record(z.string(), z.number()) }),
+  guests: z.looseObject({ rows: z.array(z.array(z.string().nullable())) }),
+  tables: z.array(z.looseObject({ label: z.string(), capacity: z.number(), seated: z.number() })),
+  money: z.looseObject({ budget: z.number().nullable(), committed: z.number(), left: z.number().nullable(), drinks: z.number().nullable() }),
+  actions: z.array(z.object({ id: z.string(), does: z.string() })),
+});
+type Sent = z.infer<typeof weddingSchema>;
+
+export interface Turn {
+  apiKey: string;
+  wedding: Sent;
+  page: string;
+  messages: Message[];
+  /** The skill the couple chose, if they did. */
+  skill?: SkillId;
+  /** Told what each call to the provider cost: `call` is the skill, or the step ("route", "money:change"). */
+  meter: (call: string, usage: Usage) => void;
+}
+
+/** How many of the latest messages the router reads, and how much of each. */
+const ROUTER_MESSAGES = 4;
+const ROUTER_CHARS = 600;
+
+/** The most a small model's pick may cost, thinking included: a word of JSON. */
+const PICK_MAX = 512;
+/** The most a checked plan may cost, thinking included. */
+const DRAFT_MAX = 4096;
+
+/** A call to the provider, its cost told to the turn's meter as `call`. */
+const asking = (turn: Turn, call: string, model: Ask["model"], effort: Ask["effort"], max: number): Ask => ({
+  model,
+  effort,
+  max,
+  meter: (usage) => turn.meter(call, usage),
+});
+
+export function answer(turn: Turn, log: (error: unknown) => void): ReadableStream<string> {
+  return new ReadableStream<string>({
+    async start(controller) {
+      const send = (event: HarnessEvent) => controller.enqueue(`${JSON.stringify(event)}\n`);
+      try {
+        await run(turn, send);
+      } catch (error) {
+        const resting = error instanceof ProviderError && error.resting;
+        if (!resting) log(error);
+        send({ error: resting ? "Charis is resting. Try again in a few minutes." : "Something went wrong. Please try again." });
+      }
+      controller.close();
+    },
+  });
+}
+
+async function run(turn: Turn, send: (event: HarnessEvent) => void) {
+  let skill = turn.skill;
+  if (!skill) {
+    send({ step: "Working out how best to help" });
+    skill = await route(turn);
+  }
+  send({ skill });
+  const spec = SKILLS[skill];
+  send({ step: spec.steps[0]! });
+
+  // The page and the time go with the question, after all that stays the same, so the provider can reuse the rest.
+  const question = turn.messages.at(-1)!;
+  const chat: Message[] = [
+    { role: "system", content: systemPrompt(skill, JSON.stringify(focus(turn.wedding as unknown as Wedding, skill))) },
+    ...turn.messages.slice(0, -1),
+    { ...question, content: `[${turn.page} page · ${turn.wedding.now.date} ${turn.wedding.now.time}]\n${question.content}` },
+  ];
+  const facts: Facts = {
+    today: turn.wedding.now.date,
+    date: turn.wedding.date,
+    codes: new Set(turn.wedding.guests.rows.map((row) => row[0]!).concat(codesIn(JSON.stringify(turn.wedding)))),
+  };
+
+  if (spec.draft === "tasks") {
+    send({ step: spec.steps[1]! });
+    const draft = await drafted<TasksDraft>(turn, skill, chat, TASKS, (d) => [...taskProblems(d, facts).values()], send);
+    send({ step: spec.steps[2]! });
+    send({ text: tasksReply(draft, facts) });
+  } else if (spec.draft === "nudge") {
+    if (turn.wedding.counts.waiting === 0) {
+      send({ text: "Everyone has replied, so there is nobody to chase. That is a lovely place to be." });
+      return;
+    }
+    send({ step: spec.steps[1]! });
+    const draft = await drafted<NudgeDraft>(turn, skill, chat, NUDGE, nudgeProblems, send);
+    send({ step: spec.steps[2]! });
+    send({ text: nudgeReply(draft) });
+  } else {
+    // A what-if: the small model reads the change asked about, the app works out what follows, she says it.
+    const change = spec.facts === "ripple" ? await guestChange(turn, send, spec.steps[1]!) : 0;
+    if (change !== 0) {
+      send({ step: spec.steps[2]! });
+      chat[0] = { role: "system", content: `${chat[0]!.content}\n\n## The ripple of ${change > 0 ? "+" : ""}${change} guests, worked out by the app\n${rippleLines(ripple(turn.wedding, change)).map((line) => `- ${line}`).join("\n")}` };
+    }
+    const words = (await stream(turn.apiKey, chat, asking(turn, skill, spec.model, spec.effort, spec.max))).pipeThrough(offerGuard(turn.wedding)).getReader();
+    for (;;) {
+      const { done, value } = await words.read();
+      if (done) break;
+      send({ text: value });
+    }
+    // The card to turn the number up and down, from the app, not the model.
+    if (change !== 0) send({ text: `\n[[ripple:${change}]]` });
+  }
+}
+
+/** How many guests the latest message adds (or, below 0, removes): 0 when it names no number. */
+async function guestChange(turn: Turn, send: (event: HarnessEvent) => void, step: string): Promise<number> {
+  send({ step });
+  const recent = turn.messages.slice(-ROUTER_MESSAGES).map((m) => ({ role: m.role, content: m.content.slice(0, ROUTER_CHARS) }));
+  const schema: Schema = {
+    name: "change",
+    schema: { type: "object", additionalProperties: false, required: ["guests"], properties: { guests: { type: "integer" } } },
+  };
+  const { guests } = await complete<{ guests: number }>(
+    turn.apiKey,
+    [
+      {
+        role: "system",
+        content:
+          'How many guests would the person\'s latest message add to the wedding? A positive number to add, negative to remove, 0 if it names no number. "Invite 10 more" is 10; "cut 15 from the list" is -15; "what if it was smaller?" is 0.',
+      },
+      ...recent,
+    ],
+    asking(turn, "whatif:change", "small", "low", PICK_MAX),
+    schema,
+  );
+  return Number.isInteger(guests) ? Math.max(-MAX_CHANGE, Math.min(MAX_CHANGE, guests)) : 0;
+}
+
+/** The most a what-if moves the list by: past it is a different wedding. */
+const MAX_CHANGE = 500;
+
+/** The small model's pick of skill, from the conversation alone. Strict mode keeps it to the list. */
+export async function route(turn: Turn): Promise<SkillId> {
+  const recent = turn.messages.slice(-ROUTER_MESSAGES).map((m) => ({ role: m.role, content: m.content.slice(0, ROUTER_CHARS) }));
+  const schema: Schema = {
+    name: "route",
+    schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["skill"],
+      properties: { skill: { type: "string", enum: [...SKILL_IDS] } },
+    },
+  };
+  const { skill } = await complete<{ skill: SkillId }>(
+    turn.apiKey,
+    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date) }, ...recent],
+    asking(turn, "route", "small", "low", PICK_MAX),
+    schema,
+  );
+  return skill;
+}
+
+/** A draft, and if it does not check out, once more with what is wrong. */
+async function drafted<T>(
+  turn: Turn,
+  skill: SkillId,
+  chat: Message[],
+  schema: Schema,
+  problems: (draft: T) => string[],
+  send: (event: HarnessEvent) => void,
+): Promise<T> {
+  const first = await complete<T>(turn.apiKey, chat, asking(turn, `${skill}:draft`, "big", "medium", DRAFT_MAX), schema);
+  const wrong = problems(first);
+  if (wrong.length === 0) return first;
+  send({ step: "Putting right what didn't check out" });
+  return complete<T>(
+    turn.apiKey,
+    [
+      ...chat,
+      { role: "assistant", content: JSON.stringify(first) },
+      { role: "user", content: `Some of that does not check out:\n- ${wrong.join("\n- ")}\nSend the whole answer again, put right.` },
+    ],
+    asking(turn, `${skill}:repair`, "big", "medium", DRAFT_MAX),
+    schema,
+  );
+}
+
+function codesIn(text: string): string[] {
+  return text.match(/\b[GPCS]\d+\b/g) ?? [];
+}
+
+/**
+ * Tags in streamed words, held back until whole and checked: an action the
+ * app is offering now, with only the guests and tables that exist, or a part
+ * of the wedding to show, a table by its label as the app has it. Anything
+ * else in double brackets is dropped.
+ */
+export function offerGuard(wedding: Sent): TransformStream<string, string> {
+  const offered = new Set(wedding.actions.map((action) => action.id));
+  const guests = new Set(wedding.guests.rows.map((row) => row[0]));
+  const labels = new Map(wedding.tables.map((table) => [table.label.trim().toLowerCase(), table.label]));
+  const tables = new Set(labels.keys());
+  const checked = (tag: string) => {
+    const [show] = showsIn(tag);
+    if (show) {
+      if (show.kind !== "table") return `[[show:${show.kind}]]`;
+      const label = labels.get(show.label.toLowerCase());
+      return label ? `[[show:table:${label}]]` : "";
+    }
+    const offer = offerIn(tag);
+    if (!offer || !offered.has(offer.id)) return "";
+    const pins = offer.pins.filter(([code, table]) => guests.has(code) && tables.has(table.toLowerCase()));
+    return `[[action:${offer.id}${pins.map(([code, table]) => `|${code}>${table}`).join("")}]]`;
+  };
+
+  let held = "";
+  return new TransformStream({
+    transform(chunk, out) {
+      held += chunk;
+      for (;;) {
+        const start = held.indexOf("[[");
+        if (start === -1) {
+          // A lone "[" at the end may be the start of one.
+          const keep = held.endsWith("[") ? 1 : 0;
+          if (held.length > keep) out.enqueue(held.slice(0, held.length - keep));
+          held = held.slice(held.length - keep);
+          return;
+        }
+        if (start > 0) out.enqueue(held.slice(0, start));
+        held = held.slice(start);
+        const end = held.indexOf("]]");
+        if (end === -1) return;
+        const tag = checked(held.slice(0, end + 2));
+        if (tag) out.enqueue(tag);
+        held = held.slice(end + 2);
+      }
+    },
+    flush(out) {
+      // An offer cut off mid-way is no offer.
+      if (held && !held.startsWith("[[")) out.enqueue(held);
+    },
+  });
+}

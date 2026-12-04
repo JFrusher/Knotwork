@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
-import { offerIn, offers, pinsFor, planAction } from "./actions";
+import { aloneAtTables, offerIn, offers, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
 
 const wedding = (extra: Record<string, unknown>) => {
@@ -72,7 +72,7 @@ describe("seat the unseated", () => {
       seating: { tables: { t1: { ...TABLES.t1, capacity: 2 } } },
     });
     const plan = planAction("seat-unseated", migrate(raw))!;
-    expect(plan.steps).toEqual([{ name: "Dee", guestId: "d", to: null, why: "no table has a free seat", table: undefined }]);
+    expect(plan.steps).toEqual([{ key: "d", name: "Dee", guestId: "d", to: null, why: "no table has a free seat", table: undefined }]);
     expect(offers(migrate(raw))).toEqual([]);
   });
 });
@@ -103,6 +103,22 @@ describe("sort out clashes", () => {
     const guests = readGuests(doc);
     expect(guests.c!.assignedTableId).toBe("t1");
     expect(guests.d!.assignedTableId).toBe("t1");
+  });
+
+  it("shows a guest two rules move once, where they end up", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, e: { id: "e", firstName: "Eve", assignedTableId: "t3", rsvpStatus: "confirmed" } },
+      seating: {
+        tables: { ...TABLES, t3: { id: "t3", label: "Table 3", capacity: 3, assignedGuestIds: ["e"] } },
+        constraints: [
+          { id: "x", kind: "together", guestIds: ["a", "c"], note: "" },
+          { id: "y", kind: "together", guestIds: ["e", "c"], note: "" },
+        ],
+      },
+    });
+    const { plan, doc } = applied("separate-clashes", raw);
+    expect(plan.steps.map((step) => [step.key, step.to])).toEqual([["c", "Table 3"]]);
+    expect(readGuests(doc).c!.assignedTableId).toBe("t3");
   });
 
   it("will not sit someone with a guest they must be kept apart from to keep a together rule", () => {
@@ -210,10 +226,162 @@ describe("steered by the conversation", () => {
     expect(plan.kind === "copy" && plan.text).toBe(
       `To Ann Lee <ann@example.com>\n\nHi Ann, can you make it?\n\n---\n\nTo ${plan.steps[1]!.name}\n\nHi Bob, can you make it?`,
     );
-    expect(plan.steps[0]!.href).toContain("mailto:ann@example.com");
-    expect(decodeURIComponent(plan.steps[0]!.href!)).toContain("Hi Ann, can you make it?");
-    expect(plan.steps[1]!.href).toBeUndefined();
+    expect(plan.steps[0]!.reach!.map((r) => r.via)).toEqual(["email"]);
+    expect(plan.steps[0]!.reach![0]!.href).toContain("mailto:ann@example.com");
+    expect(decodeURIComponent(plan.steps[0]!.reach![0]!.href)).toContain("Hi Ann, can you make it?");
+    // No email: a text or a WhatsApp, written, for them to pick Bob in their phone.
+    expect(plan.steps[1]!.reach!.map((r) => r.via)).toEqual(["text", "whatsapp"]);
+    expect(decodeURIComponent(plan.steps[1]!.reach![0]!.href)).toBe("sms:?&body=Hi Bob, can you make it?");
     // Without a message to send, it is the plain list.
     expect(planAction("chase-list", doc)!.title).toBe("Copy the 2 guests still to reply");
+  });
+});
+
+describe("keep company", () => {
+  const groups = { uni: { id: "uni", name: "Uni" }, work: { id: "work", name: "Work" } };
+
+  it("moves a guest who knows nobody at their table to their own people, and says who cannot be helped", () => {
+    const { raw, doc } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", assignedTableId: "t2", rsvpStatus: "confirmed" } },
+      seating: { tables: { ...TABLES, t2: { ...TABLES.t2, assignedGuestIds: ["c", "d"] } }, groups },
+    });
+    expect(aloneAtTables(doc).map((g) => g.id).sort()).toEqual(["c", "d"]);
+    const { plan, doc: after } = applied("keep-company", raw);
+    expect(readGuests(after).d!.assignedTableId).toBe("t1");
+    expect(plan.steps.map((s) => [s.name, s.to, s.why])).toEqual([
+      ["Cal", null, "knows nobody at Table 2, and no table with their people has room"],
+      ["Dee", "Table 1", "with 2 from Uni"],
+    ]);
+  });
+
+  it("finds them their people at an ordinary table, though their plus-one is on the top table", () => {
+    const { raw } = wedding({
+      guests: {
+        ...GUESTS,
+        d: { id: "d", firstName: "Dee", groupId: "uni", plusOneOf: "q", assignedTableId: "t2", rsvpStatus: "confirmed" },
+        q: { id: "q", firstName: "Quin", assignedTableId: "top", rsvpStatus: "confirmed" },
+      },
+      seating: { tables: { ...TABLES, t2: { ...TABLES.t2, assignedGuestIds: ["c", "d"] }, top: { ...TABLES.top, assignedGuestIds: ["q"] } }, groups },
+    });
+    const { plan, doc: after } = applied("keep-company", raw);
+    expect(plan.steps.find((s) => s.key === "d")).toMatchObject({ to: "Table 1", why: "with 2 from Uni" });
+    expect(readGuests(after).d!.assignedTableId).toBe("t1");
+  });
+
+  it("counts sitting with the couple as company, even at a table nobody marked as theirs", () => {
+    const { doc } = wedding({
+      event: { ...emptyKnotwork().event, partners: ["Alex", "Sam"] },
+      guests: {
+        alex: { id: "alex", firstName: "Alex", lastName: "Morgan", familyId: "morgans", assignedTableId: "t2", rsvpStatus: "confirmed" },
+        best: { id: "best", firstName: "Raff", groupId: "uni", assignedTableId: "t2", rsvpStatus: "confirmed" },
+      },
+      seating: { tables: TABLES, groups },
+    });
+    expect(aloneAtTables(doc)).toEqual([]);
+  });
+
+  it("leaves the top table, and guests the wedding says nothing about", () => {
+    const { doc } = wedding({
+      guests: {
+        a: { id: "a", firstName: "Ann", groupId: "uni", assignedTableId: "top", rsvpStatus: "confirmed" },
+        z: { id: "z", firstName: "Zed", assignedTableId: "t2", rsvpStatus: "confirmed" },
+      },
+      seating: { tables: TABLES, groups },
+    });
+    expect(aloneAtTables(doc)).toEqual([]);
+    expect(planAction("keep-company", doc)).toBeNull();
+  });
+});
+
+describe("add tasks", () => {
+  it("adds what Charis drafted to the checklist, dated where the date is real, once each", () => {
+    const { raw, doc } = wedding({
+      crew: { jobs: [{ id: "j1", blockId: null, label: "Order the cake", notes: "", teamId: null, personIds: [], status: "todo", dueOn: "" }] },
+    });
+    const plan = planAction("add-tasks", doc, {
+      tasks: [
+        ["Book the florist", "2027-03-01"],
+        ["book the florist", "2027-03-02"],
+        ["Taste the menu", "2027-02-30"],
+        ["order the cake", "2027-01-01"],
+        ["  ", "2027-01-01"],
+      ],
+    });
+    if (!plan || plan.kind !== "write") throw new Error("no plan");
+    expect(plan.steps.map((s) => [s.name, s.why])).toEqual([
+      ["Book the florist", "by 1 March 2027"],
+      ["Taste the menu", "no date yet"],
+    ]);
+    const tasks = readCrew(migrate({ ...raw, ...Object.fromEntries(plan.slices(raw)) })).jobs.map((j) => [j.label, j.dueOn]);
+    expect(tasks).toEqual([["Order the cake", ""], ["Book the florist", "2027-03-01"], ["Taste the menu", ""]]);
+  });
+
+  it("is never offered unasked: Charis has to draft the tasks", () => {
+    expect(planAction("add-tasks", wedding({}).doc)).toBeNull();
+  });
+});
+
+describe("leaving steps out", () => {
+  it("makes the plan again without the guests the person unticked, and the rest still land", () => {
+    const { raw, doc } = wedding({
+      guests: {
+        ...GUESTS,
+        d: { id: "d", firstName: "Dee", groupId: "work", rsvpStatus: "confirmed" },
+        e: { id: "e", firstName: "Eve", groupId: "uni", rsvpStatus: "confirmed" },
+      },
+      seating: { tables: TABLES },
+    });
+    expect(planAction("seat-unseated", doc)!.steps.map((s) => s.key)).toEqual(["d", "e"]);
+    const plan = planAction("seat-unseated", doc, { leave: ["d"] })!;
+    expect(plan.steps.map((s) => s.key)).toEqual(["e"]);
+    if (plan.kind !== "write") throw new Error("a write plan");
+    const guests = readGuests(migrate({ ...raw, ...Object.fromEntries(plan.slices(raw)) }));
+    expect(guests.d!.assignedTableId).toBeNull();
+    expect(guests.e!.assignedTableId).toBe("t1");
+    // Everything left out is no plan at all.
+    expect(planAction("seat-unseated", doc, { leave: ["d", "e"] })).toBeNull();
+  });
+});
+
+describe("seat everyone again", () => {
+  it("seats families and groups together from an empty room, keeps the top table, and gives a reason for each", () => {
+    const { raw, doc } = wedding({
+      event: { ...emptyKnotwork().event, partners: ["Alex", "Sam"] },
+      guests: {
+        alex: { id: "alex", firstName: "Alex", assignedTableId: "top", rsvpStatus: "confirmed" },
+        // Scattered: each family split across the two tables.
+        a: { id: "a", firstName: "Ann", familyId: "lee", assignedTableId: "t1", rsvpStatus: "confirmed" },
+        b: { id: "b", firstName: "Bea", familyId: "kim", assignedTableId: "t1", rsvpStatus: "confirmed" },
+        c: { id: "c", firstName: "Cal", familyId: "lee", assignedTableId: "t2", rsvpStatus: "confirmed" },
+        d: { id: "d", firstName: "Dee", familyId: "kim", assignedTableId: "t2", rsvpStatus: "confirmed" },
+        e: { id: "e", firstName: "Eve", plusOneOf: "a", rsvpStatus: "confirmed" },
+      },
+      seating: {
+        tables: {
+          t1: { id: "t1", label: "Table 1", capacity: 3, assignedGuestIds: ["a", "b"] },
+          t2: { id: "t2", label: "Table 2", capacity: 3, assignedGuestIds: ["c", "d"] },
+          top: { id: "top", label: "Top table", capacity: 4, designation: "top-table", assignedGuestIds: ["alex"] },
+        },
+      },
+    });
+    const plan = planAction("reseat-all", doc)!;
+    expect(plan.steps).toHaveLength(5);
+    expect(plan.steps.every((step) => step.to && step.why)).toBe(true);
+    const { doc: after } = applied("reseat-all", raw);
+    const at = (id: string) => readGuests(after)[id]!.assignedTableId;
+    expect(at("alex")).toBe("top");
+    expect(at("a")).toBe(at("c"));
+    expect(at("a")).toBe(at("e"));
+    expect(at("b")).toBe(at("d"));
+    expect(at("a")).not.toBe(at("b"));
+    // The couple's table, even one not marked as the top table, is not where new people go.
+    const { doc: unmarked } = applied("reseat-all", {
+      ...raw,
+      guests: { ...(raw.guests as object), m: { id: "m", firstName: "Mo", groupId: "uni", assignedTableId: "top", rsvpStatus: "confirmed" }, n: { id: "n", firstName: "Nia", groupId: "uni", assignedTableId: "t1", rsvpStatus: "confirmed" } },
+      seating: { ...(raw.seating as object), tables: { ...(raw.seating as { tables: object }).tables, top: { id: "top", label: "Top table", capacity: 4, designation: null, assignedGuestIds: ["alex", "m"] } } },
+    });
+    expect(readGuests(unmarked).n!.assignedTableId).not.toBe("top");
+    // Never news: it is always possible, so it is not something Charis noticed.
+    expect(offers(doc).map((o) => o.id)).toContain("reseat-all");
   });
 });

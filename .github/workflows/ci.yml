@@ -70,7 +70,8 @@ jobs:
 
   build-suite:
     needs: [typecheck, test]
-    runs-on: ubuntu-latest
+    # shortcut: Playwright 1.56.1 has no browsers for Ubuntu 26.04 (ubuntu-latest); go back to ubuntu-latest once Playwright is bumped.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
