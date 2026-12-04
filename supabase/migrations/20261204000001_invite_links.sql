@@ -60,7 +60,9 @@ as $$
 declare
   v_invite public.invites%rowtype;
 begin
-  select * into v_invite from public.invites where token = p_token;
+  -- Locked: with the link as the only key, two accounts opening it at once
+  -- must not both see it unused. The second waits, then reads it as used.
+  select * into v_invite from public.invites where token = p_token for update;
   if not found then
     return query select false, 'not-found', null::uuid, null::text;
     return;
