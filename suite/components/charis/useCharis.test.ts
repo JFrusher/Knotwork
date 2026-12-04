@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { HISTORY_CHARS, HISTORY_MESSAGES, herTurn, herWords, lastFew, recoded } from "./useCharis";
+import { HISTORY_CHARS, HISTORY_MESSAGES, herTurn, herWords, lastFew, recoded, unechoed, withEarlier } from "./useCharis";
 
 it("sends the newest messages that fit, and the question always", () => {
   const long = "x".repeat(HISTORY_CHARS / 2);
@@ -39,4 +39,34 @@ it("keeps the conversation when guests come and go, each code found again by who
     "Where is G2?",
     "G2 is at Table 2 with someone no longer in the wedding; S1 has the numbers.",
   ]);
+});
+
+it("keeps what fell out of the history in brief: their aim, their latest words and what they pressed", () => {
+  const user = (content: string) => ({ role: "user" as const, content });
+  const her = (content: string) => ({ role: "assistant" as const, content });
+  const dropped = [
+    user("Tonight only the music, please"),
+    her("Lovely.\n(They pressed it: Ticked off 1 task: Book the band.)"),
+    user("two"),
+    user("three"),
+    user("four"),
+    user("five"),
+  ];
+  const kept = [her("Next is the first dance."), user("What's next?")];
+  const sent = withEarlier(kept, dropped);
+  expect(sent).toHaveLength(2);
+  expect(sent[0]).toBe(kept[0]);
+  expect(sent[1]!.content).toBe(
+    "What's next?\n\n(Earlier in this conversation, before the messages above: they said “Tonight only the music, please” … “three” “four” “five”; they pressed: Ticked off 1 task: Book the band)",
+  );
+  // Nothing dropped, nothing added; and never past what one message may hold.
+  expect(withEarlier(kept, [])).toBe(kept);
+  expect(withEarlier([user("x".repeat(3900))], [user("y".repeat(200))])[0]!.content.length).toBeLessThanOrEqual(4000);
+});
+
+it("takes out the app's notes when she copies them into an answer", () => {
+  expect(unechoed("Next is the ceremony music.\n\n(Offered to tick off: Pick the ceremony music)\nDone.")).toBe("Next is the ceremony music.\n\n\nDone.");
+  expect(herWords("Well done.\n(They pressed it: Ticked off 1 task: X.)")).toBe("Well done.");
+  // Her own brackets stay.
+  expect(unechoed("Choose the venue (the barn or the hall).")).toBe("Choose the venue (the barn or the hall).");
 });

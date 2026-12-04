@@ -118,23 +118,20 @@ export const useCharis = create<CharisState>()((set, get) => ({
 
     // Names come out here, in the browser: the question as well as the wedding.
     const context = assistantContext(doc, raw);
-    const kept = recoded(get().turns, context.names, context.ids);
+    const past = recoded(get().turns, context.names, context.ids);
     const pointed = about ? aboutOf(doc, context, about) : null;
-    const plain = redact(question, context.people, picks, recentCodes(kept));
+    const plain = redact(question, context.people, picks, recentCodes(past));
     const coded = pointed ? aboutQuestion(pointed, plain) : plain;
-    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown, names: context.names, ids: context.ids }];
-    const sent = {
-      wedding: context.wedding,
-      page,
-      skill,
-      messages: lastFew(
-        history.map((turn) => ({
-          role: turn.role,
-          // Her cards are the app's; to her, only her words.
-          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herTurn(turn, context.people),
-        })),
-      ),
-    };
+    const history = [...past, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown, names: context.names, ids: context.ids }];
+    const all = history
+      .map((turn) => ({
+        role: turn.role,
+        // Her cards are the app's; to her, only her words.
+        content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herTurn(turn, context.people),
+      }))
+      .filter((message) => message.content);
+    const kept = lastFew(all);
+    const sent = { wedding: context.wedding, page, skill, messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
     set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 
@@ -227,6 +224,31 @@ export function lastFew<T extends { content: string }>(messages: T[]): T[] {
   return kept;
 }
 
+/** The most any one message to /api/assistant may hold. */
+const MESSAGE_CHARS = 4000;
+
+/**
+ * What fell out of the history, in brief, with the question: their own words from then
+ * (the first, where a session's aim usually is, and the latest) and what they pressed.
+ * Only what they said and did, so nothing is made up and nothing more is asked of the model.
+ */
+export function withEarlier<T extends { role: string; content: string }>(kept: T[], dropped: T[]): T[] {
+  const said = dropped.filter((m) => m.role === "user").map((m) => `“${m.content.length > 200 ? `${m.content.slice(0, 200)}…` : m.content}”`);
+  const did = dropped.flatMap((m) => m.content.match(/\(They pressed it: [^\n]*\)/g) ?? []).map((line) => line.slice("(They pressed it: ".length, -1).replace(/\.$/, ""));
+  if (said.length === 0 && did.length === 0) return kept;
+  const shown = said.length > 4 ? [said[0]!, "…", ...said.slice(-3)] : said;
+  const note = [
+    "(Earlier in this conversation, before the messages above:",
+    shown.length ? ` they said ${shown.join(" ")}` : "",
+    did.length ? `${shown.length ? ";" : ""} they pressed: ${did.slice(-6).join("; ")}` : "",
+    ")",
+  ].join("");
+  const question = kept.at(-1)!;
+  const room = MESSAGE_CHARS - question.content.length - 2;
+  if (room < 40) return kept;
+  return [...kept.slice(0, -1), { ...question, content: `${question.content}\n\n${note.length > room ? `${note.slice(0, room - 2)}…)` : note}` }];
+}
+
 /**
  * The conversation in today's codes. Codes are numbered afresh each time, so once a
  * guest comes or goes, G1 in an old message may be someone else: each code is found
@@ -254,7 +276,7 @@ export function recoded(turns: Turn[], names: Record<string, string>, ids: Recor
 
 /** Her answer as it goes back to her: her cards are the app's, but a plan's tasks stay, in words, for "move the second one". */
 export function herWords(text: string): string {
-  return text
+  return unechoed(text)
     .replace(/\s*\[\[[^\]]*\]\]/g, (tag) => {
       const offer = offerIn(tag);
       if (offer?.id === "add-tasks") return `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)`;
@@ -262,6 +284,11 @@ export function herWords(text: string): string {
       return "";
     })
     .trim();
+}
+
+/** The app's notes on her past answers (above) are hers to read, not to write: one she copies into an answer comes out. */
+export function unechoed(text: string): string {
+  return text.replace(/^[ \t]*\((?:The tasks offered|Offered to tick off|They pressed it|Earlier in this conversation)\b[^\n]*\)\.?[ \t]*$/gm, "");
 }
 
 /** Her answer as it goes back to her, with what they did with its offer, people as codes. */

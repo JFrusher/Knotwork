@@ -108,7 +108,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     label: "Do a task",
     hint: "Get one task done now, or tick it off",
     placeholder: "Which task shall we do? Say, choose the colour palette",
-    when: "Getting one thing done now: help to choose, decide, book or write for one task, usually on their checklist or one Charis just suggested; or saying a task is done, chosen or booked, to tick it off.",
+    when: "Getting one thing done now: help to choose, decide, book or write for one task, usually on their checklist or one Charis just suggested; saying a task is done, chosen or booked, to tick it off; or, while working through their tasks, asking what is next.",
     reads: ["checklist"],
     guide: [
       "Help them do this one task now, in this conversation. Never turn it into more tasks or a plan.",
@@ -117,6 +117,7 @@ export const SKILLS: Record<SkillId, Skill> = {
       "If they say which task without saying it is done, start on it; if it is unclear which task, ask, naming the two or three likeliest from their checklist.",
       "End with the offer to tick it off, for when it is done: [[action:tick-tasks|TASK]], the task exactly as on their checklist. It shows a button that ticks it off when pressed.",
       "When they say it is done: a few words of well done, then that the button below ticks it off.",
+      "When they ask what is next: the next open task on their checklist that fits what they said they are working on, overdue first, and start on it.",
     ],
     steps: ["Finding the task on your checklist"],
     model: "big",

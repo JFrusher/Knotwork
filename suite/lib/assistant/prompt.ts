@@ -65,7 +65,7 @@ export function routerPrompt(weddingDay: boolean): string {
   return [
     "Pick the one skill that best answers the person's latest message in the conversation below, reading the rest of it for what they mean.",
     "A question for a fact, a number or a name goes to the skill whose part of the wedding holds it, not to talk.",
-    "Help with one thing now (choosing, deciding, booking, finishing it) goes to do; plan is only for a list of tasks they ask for.",
+    "Help with one thing now (choosing, deciding, booking, finishing it), or what is next while they work through their tasks, goes to do; plan is only for a list of new tasks they ask for.",
     ...(weddingDay ? ["Today is their wedding day."] : []),
     "",
     ...SKILL_IDS.map((id) => `- ${id}: ${SKILLS[id].when}`),

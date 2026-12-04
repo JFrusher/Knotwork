@@ -18,7 +18,7 @@ import { NowNext } from "./NowNext";
 import { Rehearse } from "./Rehearse";
 import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
 import { pageName, suggestionsFor } from "./suggestions";
-import { useCharis, type AskOptions, type Turn } from "./useCharis";
+import { unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
@@ -885,7 +885,7 @@ function Remembered() {
 
 /** An answer as the person reads it: names back, the tags for cards taken out. */
 function answerText(turn: Turn, live = false): string {
-  return reveal(turn.text.replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
+  return reveal(unechoed(turn.text).replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
 }
 
 function AssistantTurn({
