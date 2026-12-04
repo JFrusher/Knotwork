@@ -25,7 +25,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOWN = 5;
 const LAND_GAP_MS = 160;
 
-export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
+export function ActionCard({ id, steer, turn }: { id: ActionId; steer?: Steer; turn?: number }) {
   const doc = useKnotworkStore((s) => s.doc);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>([]);
@@ -75,6 +75,8 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
       await navigator.clipboard.writeText(plan.text);
     }
     setDone(plan);
+    // So she knows, next question, what was done: not only what she offered.
+    if (turn !== undefined) useCharis.getState().pressed(turn, `${plan.done}: ${plan.steps.map((step) => step.name).join("; ")}`);
   };
 
   // Into To send, for the couple to send from there: nothing leaves until one of them presses Send.
@@ -132,6 +134,7 @@ export function ActionCard({ id, steer }: { id: ActionId; steer?: Steer }) {
                   onClick={() => {
                     useKnotworkStore.getState().undo();
                     setDone(null);
+                    if (turn !== undefined) useCharis.getState().pressed(turn, null);
                   }}
                   className="flex items-center gap-1.5 rounded-full border border-charcoal/10 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold/60 disabled:opacity-40"
                 >

@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
 import { assistantContext } from "@/lib/assistant/context";
-import { redact } from "@/lib/assistant/mentions";
+import { redact, type Matcher } from "@/lib/assistant/mentions";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
@@ -38,6 +38,8 @@ export interface Turn {
   aside?: boolean;
   /** What the person pointed at, as they see it: "this" in their question. */
   about?: string;
+  /** What they did with her offer, by pressing its button: "Added 2 tasks to the checklist: …". */
+  did?: string;
 }
 
 export interface AskOptions {
@@ -67,6 +69,8 @@ interface CharisState {
   /** Guests Charis has just seated, to the order they land in on the floor plan. */
   landed: Record<string, number>;
   setLanded: (landed: Record<string, number>) => void;
+  /** An offer's button pressed (or undone: null), told to the answer it came with. */
+  pressed: (turn: number, did: string | null) => void;
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
@@ -90,6 +94,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
   pointing: false,
   point: (pointing) => set({ pointing }),
   setLanded: (landed) => set({ landed }),
+  pressed: (turn, did) => set({ turns: get().turns.map((t) => (t.id === turn ? { ...t, did: did ?? undefined } : t)) }),
   setPreview: (card, lit) => set({ preview: { ...get().preview, [card]: lit ?? undefined } }),
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
@@ -126,7 +131,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
         history.map((turn) => ({
           role: turn.role,
           // Her cards are the app's; to her, only her words.
-          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herWords(turn.text),
+          content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herTurn(turn, context.people),
         })),
       ),
     };
@@ -242,6 +247,11 @@ export function herWords(text: string): string {
       return "";
     })
     .trim();
+}
+
+/** Her answer as it goes back to her, with what they did with its offer, people as codes. */
+export function herTurn(turn: Turn, people: Matcher): string {
+  return herWords(turn.text) + (turn.did ? `\n(They pressed it: ${redact(turn.did, people)}.)` : "");
 }
 
 /** The people Charis named in her last answer: who "her" or a shared first name most likely means. */
