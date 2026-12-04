@@ -77,6 +77,8 @@ function remove(id: string, label: string) {
 
 function Item({ message, account }: { message: Outgoing; account: string | null }) {
   const doc = useKnotworkStore((s) => s.doc);
+  // Only a wedding on your account can send by email: the send is claimed against it.
+  const weddingId = useKnotworkStore((s) => s.weddingId);
   const who = recipient(doc, message.to);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,10 +92,11 @@ function Item({ message, account }: { message: Outgoing; account: string | null 
       const response = await fetch("/api/mail/send", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ to: who.email, subject: message.subject, body: message.body }),
+        body: JSON.stringify({ wedding: weddingId, id: message.id, to: who.email, subject: message.subject, body: message.body }),
       });
-      if (response.ok) return remove(message.id, `sent to ${name}`);
-      const reply = (await response.json().catch(() => null)) as { error?: string } | null;
+      const reply = response.ok ? null : ((await response.json().catch(() => null)) as { error?: string; sent?: boolean } | null);
+      // Sent, here or by the other of you a moment ago.
+      if (response.ok || reply?.sent) return remove(message.id, `sent to ${name}`);
       setError(reply?.error ?? "The email did not go. Try again.");
     } catch {
       setError("Knotwork could not be reached. Nothing was sent; try again.");
@@ -111,7 +114,7 @@ function Item({ message, account }: { message: Outgoing; account: string | null 
       <p className="mt-1 text-sm text-charcoal">{message.subject}</p>
       <p className="mt-1 text-sm whitespace-pre-line">{message.body}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {who && account && who.email ? (
+        {who && account && who.email && weddingId ? (
           <button
             type="button"
             disabled={busy}

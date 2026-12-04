@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/accounts/serverClient";
+import { isOnWedding } from "@/lib/accounts/requestedWedding";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
 import { isProvider, open, seal, send } from "@/lib/mail/mail";
 import { check } from "@/lib/server/check";
@@ -11,6 +12,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const letter = z.object({
+  wedding: z.uuid(),
+  id: z.string().min(1).max(100),
   to: z.email(),
   subject: z.string().trim().min(1).max(300),
   body: z.string().min(1).max(20_000),
@@ -36,7 +39,22 @@ export async function POST(request: Request) {
     if (error) throw new Error(error.message);
     if (!data || !isProvider(data.provider)) return NextResponse.json({ error: "Connect Gmail or Outlook on your account page first." }, { status: 409 });
 
-    const kept = await send(data.provider, open(data.token), { from: data.email, ...body.value });
+    const { wedding, id, ...mail } = body.value;
+    if (!(await isOnWedding(admin, user.id, wedding))) return NextResponse.json({ error: "That is not a wedding you are on." }, { status: 404 });
+
+    // Claim the message first: the same one pressed on two devices at once goes once.
+    const { error: claimError } = await admin.from("mail_sends").insert({ wedding_id: wedding, message_id: id, sent_by: user.id });
+    if (claimError?.code === "23505") return NextResponse.json({ error: "This message has already been sent.", sent: true }, { status: 409 });
+    if (claimError) throw new Error(claimError.message);
+
+    let kept: string;
+    try {
+      kept = await send(data.provider, open(data.token), { from: data.email, ...mail });
+    } catch (error) {
+      // It did not go: let it be pressed again.
+      await admin.from("mail_sends").delete().eq("wedding_id", wedding).eq("message_id", id);
+      throw error;
+    }
     // It went. A key not kept is logged, never reported as unsent: that would invite a second copy.
     // Only onto the account it went from, in case another was connected meanwhile.
     const { error: saveError } = await admin
