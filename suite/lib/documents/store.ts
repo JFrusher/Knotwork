@@ -34,8 +34,8 @@ export interface DocumentStore {
    * way — accepted or not — so a rejected write can show what it lost to.
    */
   /**
-   * `savedBy` is for the in-memory store alone: the real one records the
-   * signed-in account itself, in `save_wedding_document`, from the session.
+   * `savedBy`: who saved it. The real store takes it from the session when it
+   * is not given; the connector gives it, saving under the service role.
    */
   saveDocument(weddingId: string, document: unknown, expectedVersion: number, savedBy?: string): Promise<SaveResult>;
   /**
