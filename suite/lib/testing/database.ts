@@ -10,7 +10,8 @@ import { PGlite } from "@electric-sql/pglite";
  */
 export async function everyMigration(): Promise<PGlite> {
   const db = await PGlite.create();
-  await db.exec("create role anon; create role authenticated;");
+  // The roles Supabase itself provides: the API logs in as `authenticator`, Auth runs hooks as `supabase_auth_admin`.
+  await db.exec("create role anon; create role authenticated; create role authenticator; create role supabase_auth_admin;");
   await db.exec(`
     create schema if not exists auth;
     create table if not exists auth.users (id uuid primary key, email text not null);
