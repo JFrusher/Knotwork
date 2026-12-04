@@ -594,3 +594,20 @@ test("deleting the last partner's account takes the wedding and its assistants t
   await asSuperuser();
   expect((await db.query("select * from account_weddings where id = $1", [wedding])).rows).toHaveLength(0);
 });
+
+test("a token issued to a connected app gets a role that can do nothing in the database", async () => {
+  await db.exec("create role authenticator; create role supabase_auth_admin;");
+  await db.exec(readFileSync(join(process.cwd(), "..", "supabase", "migrations", "20261204000003_connected_apps.sql"), "utf8"));
+
+  const hook = async (event: object) =>
+    (await db.query<{ out: { claims: { role: string } } }>("select public.custom_access_token_hook($1::jsonb) as out", [JSON.stringify(event)])).rows[0]!.out
+      .claims.role;
+  expect(await hook({ user_id: "u", claims: { role: "authenticated" } })).toBe("authenticated");
+  expect(await hook({ user_id: "u", client_id: "claude", claims: { role: "authenticated" } })).toBe("connected_app");
+
+  // What a signed-in person may call, an app's token may not.
+  const can = await db.query<{ app: boolean; person: boolean }>(
+    "select has_function_privilege('connected_app', 'public.create_wedding(text)', 'execute') as app, has_function_privilege('authenticated', 'public.create_wedding(text)', 'execute') as person",
+  );
+  expect(can.rows[0]).toEqual({ app: false, person: true });
+});

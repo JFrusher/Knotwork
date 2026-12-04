@@ -10,6 +10,7 @@ import { removeWeddingFromDevice } from "@/lib/store/removeFromDevice";
 import { SignInFailed } from "@/components/shell/SignInFailed";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
 import { Passkeys } from "@/components/auth/Passkeys";
+import { ConnectedApps } from "@/components/auth/ConnectedApps";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListing } from "@/lib/accounts/handlers";
 import { EYEBROW } from "@/components/ui/eyebrow";
@@ -182,6 +183,7 @@ export default function AccountPage() {
           )}
 
           {client ? <Passkeys auth={client.auth} onNotice={say} /> : null}
+          {client ? <ConnectedApps auth={client.auth} onNotice={say} /> : null}
 
           <section className="flex flex-wrap gap-2 border-t border-charcoal/10 pt-6">
             {signingOut ? (
