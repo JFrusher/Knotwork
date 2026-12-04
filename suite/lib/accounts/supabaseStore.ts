@@ -66,7 +66,7 @@ export function accountsStore(client: SupabaseClient): AccountsStore {
       return {
         id: row.id,
         weddingId,
-        invitedEmail: invitedEmail.toLowerCase(),
+        invitedEmail: invitedEmail?.toLowerCase() ?? null,
         role,
         token: row.token,
         createdBy: byUserId,
@@ -83,13 +83,11 @@ export function accountsStore(client: SupabaseClient): AccountsStore {
         accepted: boolean;
         reason: string | null;
         wedding_id: string | null;
-        invited_email: string | null;
       };
       return {
         accepted: row.accepted,
         reason: row.reason as AcceptResult["reason"],
         weddingId: row.wedding_id,
-        invitedEmail: row.invited_email,
       };
     },
 

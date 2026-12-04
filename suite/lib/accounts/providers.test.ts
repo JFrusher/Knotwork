@@ -24,8 +24,8 @@ test("asks Auth's public settings, with the anon key", async () => {
 });
 
 test("offers only what is switched on, in the page's order", async () => {
-  settings({ external: { apple: true, google: false, github: true, email: true } });
-  await expect(enabledProviders()).resolves.toEqual(["apple"]);
+  settings({ external: { apple: true, google: true, github: true, email: true } });
+  await expect(enabledProviders()).resolves.toEqual(["google"]);
 });
 
 test("nothing switched on is nothing offered", async () => {

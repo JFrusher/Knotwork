@@ -12,6 +12,7 @@ const DOCUMENTS_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", 
 const ROLES_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20260928000001_roles.sql");
 const PEOPLE_EMAIL_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20261003142447_wedding_people_email.sql");
 const ASSISTANT_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20261007000001_assistant_role.sql");
+const INVITE_LINKS_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20261204000001_invite_links.sql");
 
 /**
  * A minimal stand-in for Supabase's own `auth` schema: just enough for
@@ -45,6 +46,7 @@ async function databaseWith(): Promise<PGlite> {
   await db.exec(readFileSync(ROLES_MIGRATION, "utf8"));
   await db.exec(readFileSync(PEOPLE_EMAIL_MIGRATION, "utf8"));
   await db.exec(readFileSync(ASSISTANT_MIGRATION, "utf8"));
+  await db.exec(readFileSync(INVITE_LINKS_MIGRATION, "utf8"));
   return db;
 }
 
@@ -138,24 +140,27 @@ test("a full invite-and-accept flow adds the invited user as a member", async ()
   expect(membership.rows).toHaveLength(2);
 });
 
-test("accepting with the wrong email is rejected with a specific reason", async () => {
+test("an invite is a link: whoever opens it signed in takes the place, once", async () => {
   const alice = await userExists("alice@example.com");
   await asUser(alice);
   const created = await db.query<{ create_wedding: string }>("select create_wedding()");
   const weddingId = created.rows[0]?.create_wedding;
-  const invite = await db.query<{ token: string }>("select * from create_invite($1, $2)", [
-    weddingId,
-    "bob@example.com",
-  ]);
+  // Sent to bob, opened by eve under another address: the token is the key.
+  const emailed = await db.query<{ token: string }>("select * from create_invite($1, $2)", [weddingId, "bob@example.com"]);
+  const shared = await db.query<{ token: string }>("select * from create_invite($1, null)", [weddingId]);
 
   const eve = await userExists("eve@example.com");
   await asUser(eve);
-  const result = await db.query<{ accepted: boolean; reason: string }>(
-    "select * from accept_invite($1)",
-    [invite.rows[0]?.token],
-  );
-  expect(result.rows[0]?.accepted).toBe(false);
-  expect(result.rows[0]?.reason).toBe("wrong-email");
+  const first = await db.query<{ accepted: boolean }>("select * from accept_invite($1)", [emailed.rows[0]?.token]);
+  expect(first.rows[0]?.accepted).toBe(true);
+
+  const sam = await userExists("sam@example.com");
+  await asUser(sam);
+  const again = await db.query<{ accepted: boolean; reason: string }>("select * from accept_invite($1)", [emailed.rows[0]?.token]);
+  expect(again.rows[0]?.reason).toBe("already-accepted");
+  // Both of the couple are on it now, so the shared link finds no place left.
+  const full = await db.query<{ accepted: boolean; reason: string }>("select * from accept_invite($1)", [shared.rows[0]?.token]);
+  expect(full.rows[0]?.reason).toBe("wedding-full");
 });
 
 test("an unknown token is refused as a normal reason, not an exception", async () => {
@@ -169,31 +174,6 @@ test("an unknown token is refused as a normal reason, not an exception", async (
   expect(result.rows[0]?.accepted).toBe(false);
   expect(result.rows[0]?.reason).toBe("not-found");
   expect(result.rows[0]?.wedding_id).toBeNull();
-});
-
-test("the invitee, who cannot read the invites row at all, still gets its email back", async () => {
-  const alice = await userExists("alice@example.com");
-  await asUser(alice);
-  const created = await db.query<{ create_wedding: string }>("select create_wedding()");
-  const invite = await db.query<{ token: string }>("select * from create_invite($1, $2)", [
-    created.rows[0]?.create_wedding,
-    "bob@example.com",
-  ]);
-  const token = invite.rows[0]?.token;
-
-  const eve = await userExists("eve@example.com");
-  await asUser(eve);
-  // RLS hides the row itself — this is exactly why accept_invite has to
-  // report `invited_email` for the "sent to someone else" message.
-  const direct = await db.query("select * from invites where token = $1", [token]);
-  expect(direct.rows).toHaveLength(0);
-
-  const result = await db.query<{ reason: string; invited_email: string }>(
-    "select * from accept_invite($1)",
-    [token],
-  );
-  expect(result.rows[0]?.reason).toBe("wrong-email");
-  expect(result.rows[0]?.invited_email).toBe("bob@example.com");
 });
 
 test("someone who already has their own wedding is refused, not left to a unique violation", async () => {

@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getUser = vi.fn();
-const firstSignInHandler = vi.fn(async () => ({ status: 200, body: {} }));
+const firstSignInHandler = vi.fn(async (): Promise<{ status: number; body: { weddingId: string | null } }> => ({
+  status: 200,
+  body: { weddingId: "w1" },
+}));
 vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser } }) }));
 vi.mock("@/lib/accounts/handlers", () => ({ firstSignInHandler }));
 vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({}) }));
 
-const { GET, sameOriginPath, startsAWedding } = await import("./route");
+const { GET, startsAWedding } = await import("./route");
+const { sameOriginPath } = await import("@/lib/accounts/sameOriginPath");
 
 const origin = "https://good.example";
 
@@ -19,27 +23,29 @@ describe("sameOriginPath", () => {
     expect(sameOriginPath("/account?tab=1#top", origin)).toBe("/account?tab=1#top");
   });
 
-  it("falls back to /account when next is missing", () => {
-    expect(sameOriginPath(null, origin)).toBe("/account");
+  it("falls back to the app when next is missing", () => {
+    expect(sameOriginPath(null, origin)).toBe("/");
   });
 
   it("rejects a protocol-relative URL", () => {
-    expect(sameOriginPath("//evil.com", origin)).toBe("/account");
+    expect(sameOriginPath("//evil.com", origin)).toBe("/");
   });
 
   it("rejects the backslash bypass that a prefix-regex guard would miss", () => {
     // new URL() normalises \ to / for http/https before parsing, so this
     // resolves to https://evil.com/ even though it starts with a single "/".
-    expect(sameOriginPath("/\\evil.com", origin)).toBe("/account");
-    expect(sameOriginPath("/\\/evil.com", origin)).toBe("/account");
+    expect(sameOriginPath("/\\evil.com", origin)).toBe("/");
+    expect(sameOriginPath("/\\/evil.com", origin)).toBe("/");
   });
 
   it("rejects an absolute URL to a different origin", () => {
-    expect(sameOriginPath("https://evil.com/", origin)).toBe("/account");
+    expect(sameOriginPath("https://evil.com/", origin)).toBe("/");
+    // Same origin, but the path it leaves is `//evil.com`, another host once followed.
+    expect(sameOriginPath(`${origin}//evil.com`, origin)).toBe("/");
   });
 
   it("rejects an absolute URL to the same origin but a different scheme/port (still an origin mismatch)", () => {
-    expect(sameOriginPath("http://good.example", origin)).toBe("/account");
+    expect(sameOriginPath("http://good.example", origin)).toBe("/");
   });
 });
 
@@ -76,7 +82,14 @@ describe("GET", () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
     const response = await GET(new Request(`${origin}/auth/callback`));
     expect(firstSignInHandler).toHaveBeenCalledWith(expect.anything(), "u1");
-    expect(response.headers.get("location")).toBe(`${origin}/account`);
+    expect(response.headers.get("location")).toBe(`${origin}/welcome?next=%2F&new=1`);
+  });
+
+  it("someone already on a wedding goes on, past the welcome, to where they were going", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+    firstSignInHandler.mockResolvedValueOnce({ status: 200, body: { weddingId: null } });
+    const response = await GET(new Request(`${origin}/auth/callback?next=%2Fguests`));
+    expect(response.headers.get("location")).toBe(`${origin}/welcome?next=%2Fguests`);
   });
 
   it("with no session and nothing to exchange, just goes on", async () => {

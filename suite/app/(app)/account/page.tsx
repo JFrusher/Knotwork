@@ -10,6 +10,7 @@ import { removeWeddingFromDevice } from "@/lib/store/removeFromDevice";
 import { SignInFailed } from "@/components/shell/SignInFailed";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
 import { SendFrom } from "@/components/shell/SendFrom";
+import { Passkeys } from "@/components/auth/Passkeys";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListing } from "@/lib/accounts/handlers";
 import { EYEBROW } from "@/components/ui/eyebrow";
@@ -138,9 +139,9 @@ export default function AccountPage() {
           {state.weddings.length === 0 ? (
             <section className="space-y-3">
               <p className="text-sm text-slate">
-                You&rsquo;re not on a wedding yet. If your partner invited you, open the link in
-                their email instead — one of the couple is on one wedding at a time, so starting
-                your own now means you cannot join theirs.
+                You&rsquo;re not on a wedding yet. If your partner sent you an invite link, open
+                that instead — one of the couple is on one wedding at a time, so starting your own
+                now means you cannot join theirs.
               </p>
               <Button onClick={() => void createWedding()} icon={UserPlus}>
                 Start our wedding
@@ -181,6 +182,8 @@ export default function AccountPage() {
               ) : null}
             </>
           )}
+
+          {client ? <Passkeys auth={client.auth} onNotice={say} /> : null}
 
           <section className="flex flex-wrap gap-2 border-t border-charcoal/10 pt-6">
             {signingOut ? (

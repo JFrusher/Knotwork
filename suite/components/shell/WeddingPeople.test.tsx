@@ -64,7 +64,7 @@ test("the planner can invite an assistant and remove one, but not the couple", a
 
   fireEvent.click(screen.getByRole("radio", { name: "Your assistant" }));
   fireEvent.change(screen.getByLabelText("Their email"), { target: { value: "bea@planners.example" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
+  fireEvent.click(screen.getByRole("button", { name: "Email the invite" }));
   await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/accounts/invite", expect.objectContaining({ method: "POST" })));
   const sent = fetch.mock.calls.find(([url]) => url === "/api/accounts/invite")![1]!;
   expect(JSON.parse(sent.body as string)).toEqual({ weddingId: "w1", email: "bea@planners.example", role: "assistant" });
