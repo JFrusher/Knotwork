@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { Crew, Job } from "@/lib/model/types";
-import { checklist, USUAL_TASKS, withUsualTasks } from "./checklist";
+import { checklist, nextTask, USUAL_TASKS, withUsualTasks } from "./checklist";
 
 const task = (label: string, over: Partial<Job> = {}): Job => ({
   id: label,
@@ -54,5 +54,15 @@ describe("the usual tasks", () => {
 
   it("leaves them undated while there is no day", () => {
     expect(withUsualTasks(crew([]), "").jobs.every((job) => job.dueOn === "")).toBe(true);
+  });
+});
+
+describe("the next task", () => {
+  it("is the most overdue, else the soonest due, else the first with no date; none once all are done", () => {
+    const today = "2027-01-10";
+    expect(nextTask(crew([task("Undated"), task("Later", { dueOn: "2027-05-01" }), task("Late", { dueOn: "2027-01-01" })]), today)).toBe("Late");
+    expect(nextTask(crew([task("Undated"), task("Later", { dueOn: "2027-05-01" })]), today)).toBe("Later");
+    expect(nextTask(crew([task("Undated")]), today)).toBe("Undated");
+    expect(nextTask(crew([task("Done", { status: "done" })]), today)).toBeNull();
   });
 });

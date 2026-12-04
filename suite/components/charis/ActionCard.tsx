@@ -11,6 +11,9 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
+import { nextTask } from "@/lib/checklist/checklist";
+import { readCrew } from "@/lib/model/slices";
+import { todayIso } from "@/lib/dates";
 
 /**
  * Something Charis offers to do: the plan, step by step with a reason for each,
@@ -25,7 +28,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOWN = 5;
 const LAND_GAP_MS = 160;
 
-export function ActionCard({ id, steer, turn }: { id: ActionId; steer?: Steer; turn?: number }) {
+export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: Steer; turn?: number; onNext?: (task: string) => void }) {
   const doc = useKnotworkStore((s) => s.doc);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>([]);
@@ -43,6 +46,8 @@ export function ActionCard({ id, steer, turn }: { id: ActionId; steer?: Steer; t
   const kept = useKnotworkStore((s) => readOutbox(s.doc).some((m) => keptIds.includes(m.id)));
   const plan = done ?? full;
   const label = live ? `Charis: ${live.done.toLowerCase()}` : "";
+  // Working through the checklist: once tasks are added or ticked off, the next one to do, a tap away.
+  const next = useKnotworkStore((s) => (done && (done.id === "add-tasks" || done.id === "tick-tasks") ? nextTask(readCrew(s.doc), todayIso()) : null));
   const canUndo = useKnotworkStore((s) => done !== null && done.kind === "write" && entry !== null && s.past.at(-1) === entry);
 
   const pathname = usePathname();
@@ -124,6 +129,16 @@ export function ActionCard({ id, steer, turn }: { id: ActionId; steer?: Steer; t
                   <div className="mt-2">
                     <Reaches reach={done.reach} labelled />
                   </div>
+                ) : null}
+                {next && onNext ? (
+                  <button
+                    type="button"
+                    onClick={() => onNext(next)}
+                    className="mt-2 flex max-w-full items-center gap-1.5 rounded-full bg-charcoal px-3 py-1.5 text-sm text-parchment transition hover:bg-charcoal/90"
+                  >
+                    <span className="truncate">Next up: {next}</span>
+                    <ArrowRight size={14} className="shrink-0" aria-hidden />
+                  </button>
                 ) : null}
               </div>
               {done.kind === "write" ? (

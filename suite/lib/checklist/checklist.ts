@@ -37,6 +37,12 @@ export function checklist(crew: Crew, today: string): Checklist {
   };
 }
 
+/** The one to do next: the most overdue, else the soonest due, else the first with no date. */
+export function nextTask(crew: Crew, today: string): string | null {
+  const { overdue, comingUp, later, undated } = checklist(crew, today);
+  return [...overdue, ...comingUp, ...later, ...undated][0]?.label ?? null;
+}
+
 /**
  * The tasks most weddings have, each so many days before the day.
  *

@@ -550,7 +550,7 @@ function Conversation({
             {turn.text}
           </motion.div>
         ) : (
-          <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} onRehearse={onRehearse} />
+          <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} onRehearse={onRehearse} onNext={(task) => onAsk(`Let's do "${task}"`, "do")} />
         ),
       )}
       {/* Each answer read out once it is whole, not word by word as it streams. */}
@@ -836,7 +836,19 @@ function answerText(turn: Turn, live = false): string {
   return reveal(turn.text.replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
 }
 
-function AssistantTurn({ turn, live, onGo, onRehearse }: { turn: Turn; live: boolean; onGo: () => void; onRehearse: (script: string) => void }) {
+function AssistantTurn({
+  turn,
+  live,
+  onGo,
+  onRehearse,
+  onNext,
+}: {
+  turn: Turn;
+  live: boolean;
+  onGo: () => void;
+  onRehearse: (script: string) => void;
+  onNext: (task: string) => void;
+}) {
   const doc = useKnotworkStore((s) => s.doc);
   // `[[action:…]]` is Charis offering to do something: a card, never words.
   const offer = offerIn(turn.text);
@@ -893,7 +905,7 @@ function AssistantTurn({ turn, live, onGo, onRehearse }: { turn: Turn; live: boo
           {/* `[[show:…]]`: a part of the wedding drawn here, with names; it says more than the cards. */}
           {shown ? <Shows text={turn.text} onGo={onGo} /> : null}
           {offer ? (
-            <ActionCard id={offer.id} steer={steer} turn={turn.id} />
+            <ActionCard id={offer.id} steer={steer} turn={turn.id} onNext={onNext} />
           ) : rippled ? (
             <RippleCard start={Number(rippled[1])} />
           ) : shown ? null : (
