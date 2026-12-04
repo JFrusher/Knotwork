@@ -118,11 +118,11 @@ export const useCharis = create<CharisState>()((set, get) => ({
 
     // Names come out here, in the browser: the question as well as the wedding.
     const context = assistantContext(doc, raw);
-    const kept = sinceRecoded(get().turns, context.names);
+    const kept = recoded(get().turns, context.names, context.ids);
     const pointed = about ? aboutOf(doc, context, about) : null;
     const plain = redact(question, context.people, picks, recentCodes(kept));
     const coded = pointed ? aboutQuestion(pointed, plain) : plain;
-    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown }];
+    const history = [...kept, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown, names: context.names, ids: context.ids }];
     const sent = {
       wedding: context.wedding,
       page,
@@ -228,13 +228,28 @@ export function lastFew<T extends { content: string }>(messages: T[]): T[] {
 }
 
 /**
- * The conversation since the codes were last as they are now. Codes are numbered afresh each time:
- * once a guest comes or goes, G1 in an old answer may be someone else, so it starts again from there.
+ * The conversation in today's codes. Codes are numbered afresh each time, so once a
+ * guest comes or goes, G1 in an old message may be someone else: each code is found
+ * again by who it was then (by id, or for the couple and suppliers by name), and
+ * someone since removed is said so. The chat carries on rather than starting again.
  */
-export function sinceRecoded(turns: Turn[], names: Record<string, string>): Turn[] {
-  const earlier = turns.filter((turn) => !turn.error && !turn.aside);
-  const recoded = earlier.findLastIndex((turn) => turn.role === "assistant" && JSON.stringify(turn.names) !== JSON.stringify(names));
-  return earlier.slice(recoded + 1);
+export function recoded(turns: Turn[], names: Record<string, string>, ids: Record<string, string>): Turn[] {
+  const codeOfId = new Map(Object.entries(ids).map(([code, id]) => [id, code]));
+  const codeOfName = new Map<string, string | null>();
+  for (const [code, name] of Object.entries(names)) codeOfName.set(name, codeOfName.has(name) ? null : code);
+  return turns
+    .filter((turn) => !turn.error && !turn.aside)
+    .map((turn) => {
+      if (!turn.names) return turn;
+      const then = turn.names;
+      const now = (code: string) => {
+        if (!(code in then)) return code;
+        const id = turn.ids?.[code];
+        return (id ? codeOfId.get(id) : codeOfName.get(then[code]!)) ?? "someone no longer in the wedding";
+      };
+      const swap = (text: string) => text.replace(/\b[GPCS]\d+\b/g, now);
+      return { ...turn, text: swap(turn.text), coded: turn.coded === undefined ? undefined : swap(turn.coded), names, ids };
+    });
 }
 
 /** Her answer as it goes back to her: her cards are the app's, but a plan's tasks stay, in words, for "move the second one". */

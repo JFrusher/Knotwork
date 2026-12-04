@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { HISTORY_CHARS, HISTORY_MESSAGES, herTurn, herWords, lastFew } from "./useCharis";
+import { HISTORY_CHARS, HISTORY_MESSAGES, herTurn, herWords, lastFew, recoded } from "./useCharis";
 
 it("sends the newest messages that fit, and the question always", () => {
   const long = "x".repeat(HISTORY_CHARS / 2);
@@ -25,4 +25,18 @@ it("tells her what they did with her offer, people as codes", () => {
   const turn = { id: 1, role: "assistant" as const, text: "Tick it off? [[action:tick-tasks|Call Ann]]", did: "Ticked off 1 task: Call Ann" };
   expect(herTurn(turn, people as never)).toBe("Tick it off?\n(Offered to tick off: Call Ann.)\n(They pressed it: Ticked off 1 task: Call G1.)");
   expect(herTurn({ ...turn, did: undefined }, people as never)).toBe("Tick it off?\n(Offered to tick off: Call Ann.)");
+});
+
+it("keeps the conversation when guests come and go, each code found again by who it was", () => {
+  const then = { names: { G1: "Ann Lee", G2: "Bo Day", S1: "Petals" }, ids: { G1: "a", G2: "b" } };
+  const turns = [
+    { id: 1, role: "user" as const, text: "Where is Ann?", coded: "Where is G1?", ...then },
+    { id: 2, role: "assistant" as const, text: "G1 is at Table 2 with G2; S1 has the numbers.", ...then },
+  ];
+  // A new guest first on the list, and Bo gone.
+  const now = { names: { G1: "Cy New", G2: "Ann Lee", S1: "Petals" }, ids: { G1: "c", G2: "a" } };
+  expect(recoded(turns, now.names, now.ids).map((t) => t.coded ?? t.text)).toEqual([
+    "Where is G2?",
+    "G2 is at Table 2 with someone no longer in the wedding; S1 has the numbers.",
+  ]);
 });
