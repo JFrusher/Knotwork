@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-04",
-  digest: "957e32ad25dbb2a6",
+  digest: "43530278780da347",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -71,7 +71,7 @@ export const PRIVACY: Policy = {
       heading: "Where it is processed",
       paragraphs: [
         "The database behind accounts is in Ireland, inside the EU, which UK law recognises as giving adequate protection.",
-        "Supabase, Vercel, Sentry, Groq, Google and Apple are US companies. Vercel runs the server every request passes through, and what any of them handles can be processed in the United States. Those transfers rely on the UK–US data bridge for companies certified under it, and on the UK's approved contract terms for any that are not.",
+        "Supabase, Vercel, Sentry, Groq, Google, Apple and Microsoft are US companies. Vercel runs the server every request passes through, and what any of them handles can be processed in the United States. Those transfers rely on the UK–US data bridge for companies certified under it, and on the UK's approved contract terms for any that are not.",
       ],
     },
     {
@@ -85,7 +85,7 @@ export const PRIVACY: Policy = {
       heading: "What an account holds, and who can read it",
       paragraphs: [
         "An account exists so you and your partner can plan on separate devices. Making one stores your email address — there is no password, no profile, and no name field. Signing in with your email sends a six-digit code to that address; entering it is what proves it is you. If you choose Continue with Google instead, Google confirms who you are and tells the app your email address, along with the name on that account, which the sign-in service keeps with your account and the app never reads or shows. Google learns that you signed in here; it never sees your wedding. If you add a passkey, your device keeps its private half and unlocks it with your face, fingerprint or screen lock; the sign-in service keeps only the public half, a name for it such as the password manager that holds it, and when it was added and last used.",
-        "Your wedding is then stored in a database as one document, encrypted at rest, with database rules that make it unreadable to any other account. Inviting your partner or your planner makes a link that works once, for 14 days: whoever opens it first and signs in joins the wedding, whatever their email address, so send it only to them. An invite you email goes to the address you name. Your planner can also add their assistants, who can read and edit the wedding as your planner does, and invite nobody. Either of you can see everyone who has access, and remove your planner or any assistant at any time.",
+        "Your wedding is then stored in a database as one document, encrypted at rest, with database rules that make it unreadable to any other account. Inviting your partner or your planner makes a link that works once, for 14 days: whoever accepts it first, signed in, joins the wedding, whatever their email address, so send it only to them. An invite you email goes to the address you name. Your planner can also add their assistants, who can read and edit the wedding as your planner does, and invite nobody. Either of you can see everyone who has access, and remove your planner or any assistant at any time.",
         "Being straight about it: this is ordinary, well-guarded storage, not encryption I cannot undo. I do not read your wedding and there is no support tool that would let me browse it, but I administer the database, so I could. If that matters more to you than planning across devices does, use the app without an account — it is the default, and nothing leaves your browser unless you ask Charis a question.",
         "Earlier versions are kept alongside the current one, so a mistake can be recovered rather than being final: one for every ten minutes each of you spends changing it, and past a month, one for each day it changed.",
         "While more than one of you has the wedding open, each change reaches the others as it is saved. What travels to announce it is a version number, not the wedding; each device then fetches the change the way it fetches everything else. The others with it open see your email address and which page you are on — nobody outside the wedding does.",
@@ -102,6 +102,14 @@ export const PRIVACY: Policy = {
         "Groq's own terms say it keeps nothing from these requests by default, but may log them for up to 30 days, in the United States, to fix a fault or look into abuse. The server in between keeps nothing: your wedding arrives with the question and is gone with the answer. What it records is how much each question cost to answer, as numbers, not words.",
         "To keep the free demo fair, the questions of someone who is not signed in are counted against their IP address, in the server's memory, for the day. It is not written down anywhere, and it is forgotten when the server restarts.",
         "Speaking to her uses your browser's own speech recognition, which may send the sound to the browser's maker to turn it into words — Google, in Chrome; Apple, in Safari. Typing avoids that. Her answers are read aloud only by a voice on your own device.",
+      ],
+    },
+    {
+      heading: "Messages you send",
+      paragraphs: [
+        "To send holds messages written for you — by you, by Charis, or by Claude if you connect it — until you send them. It is kept with your wedding, so both of you see it. A message in it names who it is for by their place in your wedding, never by address: the address is looked up on your device when you press Send. Nothing in it is sent until one of you presses Send.",
+        "Sending by text, WhatsApp or your phone's own email opens that app with the message filled in; Knotwork sends nothing itself, and those apps' own terms apply.",
+        "If you connect Gmail or Outlook, Knotwork asks Google or Microsoft for permission to send email as you, and nothing else: it cannot read your inbox. It keeps your address and a key that lets it send, encrypted, on its own server, until you disconnect or delete your account. When you press Send, the message and the address it goes to pass through the server to Google or Microsoft, who deliver it and keep it in your sent mail. The server keeps no copy. Disconnecting stops Knotwork using the key; to withdraw the permission at Google or Microsoft as well, remove Knotwork in your account's security settings there.",
       ],
     },
     {
@@ -160,7 +168,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Error reporting",
       paragraphs: [
-        "When something breaks, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of four services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; and Sentry receives these reports.",
+        "When something breaks, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of four services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; and Sentry receives these reports. If you connect Gmail or Outlook, Google or Microsoft delivers the email you send, as above.",
         "It is configured narrowly and on purpose. No session recording, no personal data, and no console output — the tools log parts of the document while they work, and that is the guest list. Web addresses have their fragment removed before anything is sent, so the key in a guest link can never reach it.",
         "This is done on the basis of legitimate interest: keeping the application working. It sets no cookies and reads nothing from your device.",
       ],

@@ -93,6 +93,19 @@ const schema = z
      */
     GROQ_API_KEY: absent(z.string().min(1)),
 
+    /**
+     * Sending email from the couple's own Gmail or Outlook. Each provider is
+     * an OAuth client: both of its pair, or neither. MAIL_TOKEN_KEY (32 bytes,
+     * base64) encrypts the tokens at rest, and is needed once either is set.
+     */
+    GOOGLE_MAIL_CLIENT_ID: absent(z.string().min(1)),
+    GOOGLE_MAIL_CLIENT_SECRET: absent(z.string().min(1)),
+    MICROSOFT_MAIL_CLIENT_ID: absent(z.string().min(1)),
+    MICROSOFT_MAIL_CLIENT_SECRET: absent(z.string().min(1)),
+    MAIL_TOKEN_KEY: absent(
+      z.string().refine((v) => Buffer.from(v, "base64").length === 32, "MAIL_TOKEN_KEY must be 32 bytes, base64: openssl rand -base64 32"),
+    ),
+
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   })
   .superRefine((env, ctx) => {
@@ -107,6 +120,17 @@ const schema = z
           "SUPABASE_SERVICE_ROLE_KEY, or neither — with neither, the app runs " +
           "local-only, which is a supported deployment.",
       });
+    }
+    for (const [id, secret] of [
+      ["GOOGLE_MAIL_CLIENT_ID", "GOOGLE_MAIL_CLIENT_SECRET"],
+      ["MICROSOFT_MAIL_CLIENT_ID", "MICROSOFT_MAIL_CLIENT_SECRET"],
+    ] as const) {
+      if (Boolean(env[id]) !== Boolean(env[secret])) {
+        ctx.addIssue({ code: "custom", path: [env[id] ? secret : id], message: `Set both ${id} and ${secret}, or neither.` });
+      }
+      if (env[id] && !env.MAIL_TOKEN_KEY) {
+        ctx.addIssue({ code: "custom", path: ["MAIL_TOKEN_KEY"], message: `${id} is set, so MAIL_TOKEN_KEY is needed to keep its tokens encrypted.` });
+      }
     }
   });
 

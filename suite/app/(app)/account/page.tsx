@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { removeWeddingFromDevice } from "@/lib/store/removeFromDevice";
 import { SignInFailed } from "@/components/shell/SignInFailed";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
+import { SendFrom } from "@/components/shell/SendFrom";
 import { Passkeys } from "@/components/auth/Passkeys";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListing } from "@/lib/accounts/handlers";
@@ -181,6 +182,7 @@ export default function AccountPage() {
             </>
           )}
 
+          <SendFrom onNotice={say} />
           {client ? <Passkeys auth={client.auth} onNotice={say} /> : null}
 
           <section className="flex flex-wrap gap-2 border-t border-charcoal/10 pt-6">

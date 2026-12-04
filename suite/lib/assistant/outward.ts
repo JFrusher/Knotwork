@@ -78,6 +78,7 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
     to: null,
     why: team.confirmedOn ? `confirmed ${longDate(team.confirmedOn)}` : "not confirmed yet",
     reach: [...message({ email: team.email, phone: team.phone }, subject, letter(team)), ...(team.phone.trim() ? [call(team.phone)] : [])],
+    outgoing: { to: { kind: "team", id: team.id }, subject, body: letter(team) },
   }));
   const due = accounts.toPay.filter((p) => p.dueOn && !leave.has(p.teamId));
   return {
@@ -126,6 +127,7 @@ export function crewTexts(doc: Knotwork, leave: Set<string>): ActionPlan | null 
         to: null,
         why: plural(lines.length, "job"),
         reach: message({ phone: person.phone, email: guest?.email }, "Your part of our wedding day", words(name, lines)),
+        outgoing: { to: { kind: "person" as const, id: person.id }, subject: "Your part of our wedding day", body: words(name, lines) },
       };
     }),
     text: helping.map(({ person, lines }) => `To ${personName(person, guests)}${person.phone ? ` (${person.phone})` : ""}\n\n${words(personName(person, guests), lines)}`).join("\n\n---\n\n"),
