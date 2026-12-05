@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Crosshair, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
@@ -22,6 +22,7 @@ import { unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
+import { useFollow } from "./useFollow";
 import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches } from "./Skills";
 import { brief } from "@/lib/assistant/brief";
 import { SKILLS, type SkillId } from "@/lib/assistant/skills";
@@ -448,44 +449,17 @@ function Conversation({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  // Following the end of the conversation: true until they scroll up to read, again once they are back at the end.
-  const following = useRef(true);
   const noticed = useNoticed();
   const [opened, setOpened] = useState<ActionId | null>(null);
   const doc = useKnotworkStore((s) => s.doc);
   const today = useMemo(() => brief(doc, todayIso()), [doc]);
   const last = turns.at(-1);
-  const started = turns.length > 0;
-  // Their own question brings them back to the end.
-  const asked = turns.filter((turn) => turn.role === "user").length;
-  useLayoutEffect(() => {
-    following.current = true;
-  }, [asked]);
-  // Whatever changes size (her words arriving, a card, docking, the window, a phone's keyboard), the end stays in view
-  // while followed: no animation, and nobody reading further up is pulled away.
-  useLayoutEffect(() => {
-    const box = scroller.current;
-    if (!started || !box || !content.current) return;
-    const stick = () => {
-      if (following.current) box.scrollTop = box.scrollHeight;
-    };
-    stick();
-    const observer = new ResizeObserver(stick);
-    observer.observe(box);
-    observer.observe(content.current);
-    // Only a move up is them reading back: her words can land between a stick and its scroll event.
-    let top = box.scrollTop;
-    const onScroll = () => {
-      if (box.scrollHeight - box.scrollTop - box.clientHeight < 24) following.current = true;
-      else if (box.scrollTop < top) following.current = false;
-      top = box.scrollTop;
-    };
-    box.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      observer.disconnect();
-      box.removeEventListener("scroll", onScroll);
-    };
-  }, [started]);
+  useFollow(
+    scroller,
+    content,
+    turns.length > 0,
+    turns.filter((turn) => turn.role === "user").length,
+  );
 
   if (turns.length === 0) {
     return (
