@@ -5,32 +5,36 @@ import { migrate } from "@jfrusher/knotwork";
 import { fetchHistory, fetchHistoryDocument } from "@/lib/documents/cloudSync";
 import { changes } from "@/lib/assistant/since";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-
-// shortcut: "last here" is kept per device, so another device counts as a fresh visit; move it to the account if that matters.
-const seenKey = (weddingId: string) => `charis:seen:${weddingId}`;
+import { browserClient } from "@/lib/accounts/browserClient";
 
 /**
  * What changed since this person last opened Charis, partner's changes and all:
  * the saved version from then against the wedding now. Nothing is sent to her.
+ * When they were last here is kept on their account, so every device agrees.
  */
 export function SinceLast() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const [since, setSince] = useState<{ lines: string[]; partner: boolean } | null>(null);
 
   useEffect(() => {
-    if (!weddingId) return;
-    const last = localStorage.getItem(seenKey(weddingId));
-    localStorage.setItem(seenKey(weddingId), new Date().toISOString());
-    if (!last) return;
+    const client = browserClient();
+    if (!weddingId || !client) return;
     let gone = false;
     void (async () => {
+      const { data } = await client.auth.getUser();
+      if (!data.user) return;
+      const seen = (data.user.user_metadata["charisSeen"] ?? {}) as Record<string, string>;
+      const last = seen[weddingId];
+      const { error } = await client.auth.updateUser({ data: { charisSeen: { ...seen, [weddingId]: new Date().toISOString() } } });
+      if (error) throw error;
+      if (!last) return;
       const entries = await fetchHistory(weddingId); // newest first
       const at = entries.findIndex((entry) => entry.savedAt <= last);
       // Nothing saved since, or nothing saved from before: nothing to compare.
       if (at <= 0) return;
       const before = migrate(await fetchHistoryDocument(weddingId, entries[at]!.id));
       if (!gone) setSince({ lines: changes(before, useKnotworkStore.getState().doc), partner: entries.slice(0, at).some((entry) => !entry.yours) });
-    })().catch(() => undefined);
+    })().catch((error: unknown) => console.warn("Since you were last here:", error));
     return () => {
       gone = true;
     };

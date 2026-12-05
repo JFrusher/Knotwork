@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { HISTORY_CHARS, HISTORY_MESSAGES, herTurn, herWords, lastFew, recoded, unechoed, withEarlier } from "./useCharis";
+import { HISTORY_CHARS, HISTORY_MESSAGES, herTurn, herWords, lastFew, recoded, standing, unechoed, withEarlier } from "./useCharis";
 
 it("sends the newest messages that fit, and the question always", () => {
   const long = "x".repeat(HISTORY_CHARS / 2);
@@ -69,4 +69,14 @@ it("takes out the app's notes when she copies them into an answer", () => {
   expect(herWords("Well done.\n(They pressed it: Ticked off 1 task: X.)")).toBe("Well done.");
   // Her own brackets stay.
   expect(unechoed("Choose the venue (the barn or the hall).")).toBe("Choose the venue (the barn or the hall).");
+});
+
+it("tells her what they pressed only while it stands: undone from anywhere, it is not said", () => {
+  const step = { raw: {}, label: "Charis: ticked off 1 task", at: 1 };
+  const turn = { id: 1, role: "assistant" as const, text: "Well done.", did: "Ticked off 1 task: Book the band", didStep: step };
+  expect(standing(turn, [step])).toBe(turn);
+  expect(standing(turn, []).did).toBeUndefined();
+  // Copied, not changed: nothing to undo, so it stands.
+  const copied = { ...turn, didStep: undefined };
+  expect(standing(copied, [])).toBe(copied);
 });

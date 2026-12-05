@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, CalendarPlus, Check, ListChecks, Mail, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
-import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
@@ -68,10 +68,13 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
   const apply = async () => {
     const plan = live;
     if (!plan) return;
+    // The undo step the change makes: the card's Undo, and what she is told, follow it.
+    let made: HistoryEntry | undefined;
     if (plan.kind === "write") {
       const { raw, setSlices } = useKnotworkStore.getState();
       setSlices(plan.slices(raw), { label });
-      setEntry(useKnotworkStore.getState().past.at(-1) ?? null);
+      made = useKnotworkStore.getState().past.at(-1);
+      setEntry(made ?? null);
       // The people she moved land on the floor plan one by one, then settle.
       const moved = plan.steps.filter((step) => step.guestId && step.table);
       useCharis.getState().setLanded(Object.fromEntries(moved.map((step, i) => [step.guestId!, i])));
@@ -81,7 +84,7 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
     }
     setDone(plan);
     // So she knows, next question, what was done: not only what she offered.
-    if (turn !== undefined) useCharis.getState().pressed(turn, `${plan.done}: ${plan.steps.map((step) => step.name).join("; ")}`);
+    if (turn !== undefined) useCharis.getState().pressed(turn, `${plan.done}: ${plan.steps.map((step) => step.name).join("; ")}`, made);
   };
 
   // Into To send, for the couple to send from there: nothing leaves until one of them presses Send.

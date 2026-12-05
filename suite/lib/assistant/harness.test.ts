@@ -9,7 +9,7 @@ vi.mock("./provider", async (original) => ({
   complete: (...args: unknown[]) => complete(...args),
   stream: (...args: unknown[]) => stream(...args),
 }));
-const { answer, offerGuard } = await import("./harness");
+const { answer, offerGuard, route } = await import("./harness");
 
 const WEDDING = {
   date: "2027-06-12",

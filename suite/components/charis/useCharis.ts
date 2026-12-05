@@ -6,6 +6,7 @@ import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
 import { offerIn } from "@/lib/assistant/actions";
+import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -40,6 +41,8 @@ export interface Turn {
   about?: string;
   /** What they did with her offer, by pressing its button: "Added 2 tasks to the checklist: …". */
   did?: string;
+  /** The undo step that change made, if it made one: while it is still in the history, the change stands. */
+  didStep?: HistoryEntry;
 }
 
 export interface AskOptions {
@@ -70,7 +73,7 @@ interface CharisState {
   landed: Record<string, number>;
   setLanded: (landed: Record<string, number>) => void;
   /** An offer's button pressed (or undone: null), told to the answer it came with. */
-  pressed: (turn: number, did: string | null) => void;
+  pressed: (turn: number, did: string | null, step?: HistoryEntry) => void;
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
@@ -94,7 +97,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
   pointing: false,
   point: (pointing) => set({ pointing }),
   setLanded: (landed) => set({ landed }),
-  pressed: (turn, did) => set({ turns: get().turns.map((t) => (t.id === turn ? { ...t, did: did ?? undefined } : t)) }),
+  pressed: (turn, did, step) => set({ turns: get().turns.map((t) => (t.id === turn ? { ...t, did: did ?? undefined, didStep: did ? step : undefined } : t)) }),
   setPreview: (card, lit) => set({ preview: { ...get().preview, [card]: lit ?? undefined } }),
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
@@ -127,7 +130,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
       .map((turn) => ({
         role: turn.role,
         // Her cards are the app's; to her, only her words.
-        content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herTurn(turn, context.people),
+        content: turn.role === "user" ? (turn.coded ?? redact(turn.text, context.people)) : herTurn(standing(turn, useKnotworkStore.getState().past), context.people),
       }))
       .filter((message) => message.content);
     const kept = lastFew(all);
@@ -289,6 +292,15 @@ export function herWords(text: string): string {
 /** The app's notes on her past answers (above) are hers to read, not to write: one she copies into an answer comes out. */
 export function unechoed(text: string): string {
   return text.replace(/^[ \t]*\((?:The tasks offered|Offered to tick off|They pressed it|Earlier in this conversation)\b[^\n]*\)\.?[ \t]*$/gm, "");
+}
+
+/**
+ * What they pressed, only while it stands: undone from anywhere (the card, the header,
+ * the keyboard), its step leaves the history and she is no longer told it was done.
+ * shortcut: a redo makes a new step, so a change undone then redone goes untold; track redo if that matters.
+ */
+export function standing(turn: Turn, past: HistoryEntry[]): Turn {
+  return turn.didStep && !past.includes(turn.didStep) ? { ...turn, did: undefined, didStep: undefined } : turn;
 }
 
 /** Her answer as it goes back to her, with what they did with its offer, people as codes. */
