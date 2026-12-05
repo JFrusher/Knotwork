@@ -1,5 +1,6 @@
 "use client";
 
+import { madeWith } from "@/lib/madeWith";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, BookOpen, Copy, HelpCircle, ListOrdered, Music, Plus, Printer, Trash2, Wand2 } from "lucide-react";
@@ -131,7 +132,7 @@ export function CeremonyBoard() {
     try {
       const { browserFontSource } = await import("@/lib/pdf/fontSource");
       const fontSource = browserFontSource();
-      const generatedOn = `Made with Knotwork, ${new Date().toLocaleDateString()}`;
+      const generatedOn = madeWith();
       let bytes: Uint8Array;
       if (what === "running-order") {
         const { renderRunningOrder } = await import("@/lib/ceremony/render/pdf/runningOrder");

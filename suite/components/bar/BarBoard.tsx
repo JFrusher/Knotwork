@@ -1,5 +1,6 @@
 "use client";
 
+import { madeWith } from "@/lib/madeWith";
 import { useEffect, useState } from "react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { FileSpreadsheet, ListChecks, RotateCcw } from "lucide-react";
@@ -121,7 +122,7 @@ export function BarSheet({
         coupleNames,
         forWhom: forWords(sum),
         spend: spendWords(sum),
-        generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+        generatedOn: madeWith(),
       });
       download(`${stem}-drinks.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (cause) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { madeWith } from "@/lib/madeWith";
 import { useState } from "react";
 import { browserFontSource } from "@/lib/pdf/fontSource";
 import { Button, Empty, Panel, Segmented } from "@/components/ui/controls";
@@ -59,7 +60,7 @@ export function PrintPanel({
           pageSize,
           coupleNames: event.coupleNames,
           partners: event.partners,
-          generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+          generatedOn: madeWith(),
         },
         cast.customRoles,
       );
