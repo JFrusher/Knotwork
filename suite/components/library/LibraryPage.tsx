@@ -1,5 +1,6 @@
 "use client";
 
+import { useSay } from "@/lib/words/useWords";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { migrate } from "@jfrusher/knotwork";
@@ -43,6 +44,7 @@ type Listing = { status: "loading" } | { status: "ready"; items: LibraryListing[
  * there for every client; nothing personal goes in — see `lib/library/items`.
  */
 export function LibraryPage() {
+  const say = useSay();
   const status = useKnotworkStore((s) => s.status);
   const raw = useKnotworkStore((s) => s.raw);
   const couple = useKnotworkStore((s) => s.doc.event.coupleNames);
@@ -75,7 +77,7 @@ export function LibraryPage() {
 
   const use = async (item: LibraryListing) => {
     if (!adds(item.kind)) {
-      const ok = await confirm({ title: `Use “${item.name}” here?`, body: <p>{REPLACES[item.kind]} Undo takes it back.</p>, action: "Use it" });
+      const ok = await confirm({ title: `Use “${item.name}” here?`, body: <p>{say(REPLACES[item.kind])} Undo takes it back.</p>, action: "Use it" });
       if (!ok) return;
     }
     const response = await fetch(`/api/library/${item.id}`);
@@ -185,12 +187,13 @@ function KeepRow({
   couple: string;
   onKeep: (kind: Kind, name: string) => Promise<void>;
 }) {
+  const say = useSay();
   const [name, setName] = useState(`${couple || "This wedding"} — ${KIND_NAMES[kind].toLowerCase()}`);
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
       <span className="min-w-0 flex-1">
         <span className="block text-sm text-charcoal">{KIND_NAMES[kind]}</span>
-        <span className="block text-xs text-slate">{available ? CARRIES[kind] : "Nothing here to keep yet."}</span>
+        <span className="block text-xs text-slate">{available ? say(CARRIES[kind]) : "Nothing here to keep yet."}</span>
       </span>
       {available ? (
         <>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSay } from "@/lib/words/useWords";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
@@ -34,6 +35,7 @@ interface Box {
 const PADDING = 6;
 
 export function TourOverlay() {
+  const say = useSay();
   const { step, chapterTitle, index, total, next, back, stop } = useTour();
   const [box, setBox] = useState<Box | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -96,7 +98,7 @@ export function TourOverlay() {
   return (
     <dialog
       ref={dialog}
-      aria-label={step ? `${chapterTitle}: ${step.title}` : "Tour"}
+      aria-label={step ? say(`${chapterTitle}: ${step.title}`) : "Tour"}
       // Escape, as well as every other way the dialog closes.
       onClose={stop}
       onKeyDown={(event) => {
@@ -129,7 +131,7 @@ export function TourOverlay() {
             transition={{ duration: 0.18, ease: "easeOut" }}
           >
             <div className="mb-2 flex items-start justify-between gap-3">
-              <p className={`text-slate ${EYEBROW}`}>{chapterTitle}</p>
+              <p className={`text-slate ${EYEBROW}`}>{say(chapterTitle)}</p>
               <button
                 type="button"
                 onClick={stop}
@@ -140,8 +142,8 @@ export function TourOverlay() {
               </button>
             </div>
 
-            <h2 className="font-display text-xl text-charcoal">{step.title}</h2>
-            <p className="mt-2 text-sm text-slate">{step.body}</p>
+            <h2 className="font-display text-xl text-charcoal">{say(step.title)}</h2>
+            <p className="mt-2 text-sm text-slate">{say(step.body)}</p>
 
             <div className="mt-5 flex items-center justify-between">
               <span className="text-xs text-slate">

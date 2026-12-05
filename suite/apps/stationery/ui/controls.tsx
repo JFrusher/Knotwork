@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words/useWords";
 import type { ReactNode } from "react";
 import styles from "./controls.module.css";
 
@@ -47,9 +48,10 @@ export function SubGroup({
   children: ReactNode;
   open?: boolean;
 }) {
+  const say = useSay();
   return (
     <details className={styles.sub} open={open}>
-      <summary className={styles.subSummary}>{title}</summary>
+      <summary className={styles.subSummary}>{say(title)}</summary>
       <div className={styles.subBody}>{children}</div>
     </details>
   );
@@ -60,9 +62,10 @@ export function Row({ children }: { children: ReactNode }) {
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
+  const say = useSay();
   return (
     <label className={styles.field}>
-      <span className={styles.label}>{label}</span>
+      <span className={styles.label}>{say(label)}</span>
       {children}
     </label>
   );

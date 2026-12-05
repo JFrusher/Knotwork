@@ -1,3 +1,5 @@
+import { currentWords } from "@/lib/words/useWords";
+import { say } from "@/lib/words/words";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { CardElement } from "../core/types";
@@ -99,7 +101,7 @@ function whatItIs(el: CardElement): string {
     case "qr":
       return "QR code";
     case "service":
-      return "order of service";
+      return say("order of service", currentWords());
     case "room":
       return el.show === "room" ? "plan of the room" : "plan of this table";
     default:

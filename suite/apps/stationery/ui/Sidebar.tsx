@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words/useWords";
 import { memo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useStationery } from "../state/store";
@@ -6,6 +7,7 @@ import { NAV, navCounts } from "./nav";
 import styles from "./Sidebar.module.css";
 
 function SidebarInner() {
+  const say = useSay();
   // Counts and the selected element's kind, nothing else. These change when the
   // design gains or loses something — not while it is being dragged — so the
   // panels below re-render on the events a person would expect them to.
@@ -32,7 +34,7 @@ function SidebarInner() {
             >
               <summary className={styles.sectionSummary}>
                 <span className={styles.sectionIcon}>{section.icon}</span>
-                <span className={styles.sectionTitle}>{typeof section.title === "string" ? section.title : section.title(counts)}</span>
+                <span className={styles.sectionTitle}>{say(typeof section.title === "string" ? section.title : section.title(counts))}</span>
                 <span className={styles.sectionChevron} aria-hidden="true">
                   ▸
                 </span>
@@ -41,7 +43,7 @@ function SidebarInner() {
                 {section.items.map(({ id, title, Component, open, badge, active: isActive }) => (
                   <Panel
                     key={id}
-                    title={typeof title === "string" ? title : title(counts)}
+                    title={say(typeof title === "string" ? title : title(counts))}
                     open={open}
                     badge={badge?.(counts)}
                     active={isActive?.(counts) ?? false}

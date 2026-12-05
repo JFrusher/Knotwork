@@ -1,5 +1,6 @@
 "use client";
 
+import { useSay } from "@/lib/words/useWords";
 import { madeWith } from "@/lib/madeWith";
 import { useState } from "react";
 import { FileDown } from "lucide-react";
@@ -23,6 +24,7 @@ import { dayPlaces, readBar, readBoxes, readCast, readCeremony, readCrew, readGu
  * be told while you still have time to find out why.
  */
 export function WeddingPack() {
+  const say = useSay();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -90,7 +92,7 @@ export function WeddingPack() {
       <p className="mb-4 max-w-prose text-sm text-slate">
         The floor plan, the run sheet, the job list and the group shot list — and the processional,
         the packing list and the drinks to buy, from the tools you use — as one document, printed
-        from the wedding as it stands right now. Place cards and the order of service are printed
+        from the wedding as it stands right now. Place cards and the {say("order of service")} are printed
         from Stationery — they go on card stock, not in a binder.
       </p>
 

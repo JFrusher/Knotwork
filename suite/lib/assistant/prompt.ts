@@ -31,6 +31,7 @@ export function systemPrompt(skill: SkillId, wedding: string): string {
     "- Specific: when something needs fixing, say what and where.",
     "- Warm and calm, like a trusted friend who plans weddings. No exclamation marks, no emoji. Celebrate real progress in a few words.",
     "- Markdown: **bold** and '- ' lists only. No headings, tables or code.",
+    "- Write in the couple's English, `wedding.english`: US is program, color, officiant; UK is order of service, colour, registrar.",
     "- General wedding advice is welcome; say when it is general rather than about this wedding.",
     ...(spec.draft ? [] : offering()),
     "",

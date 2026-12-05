@@ -1,3 +1,4 @@
+import { useSay } from '@/lib/words/useWords'
 import clsx from 'clsx'
 import type { Settings } from '../../store/types'
 import { useStore } from '../../store/useStore'
@@ -27,6 +28,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (che
 const GRID_STYLES: Array<Settings['gridStyle']> = ['dots', 'lines', 'off']
 
 export default function SettingsModal() {
+  const say = useSay()
   const settings = useStore((s) => s.settings)
   const updateSettings = useStore((s) => s.updateSettings)
   const setActiveTool = useStore((s) => s.setActiveTool)
@@ -212,7 +214,7 @@ export default function SettingsModal() {
           <Switch
             checked={settings.showGroupColours}
             onChange={(v) => updateSettings({ showGroupColours: v })}
-            label="Show group colours"
+            label={say('Show group colours')}
           />
         </div>
       </section>

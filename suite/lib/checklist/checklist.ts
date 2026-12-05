@@ -1,3 +1,4 @@
+import { say, type Words } from "@/lib/words/words";
 import { addTask } from "@/lib/model/crewActions";
 import type { Crew, Job } from "@/lib/model/types";
 import { daysUntil } from "@/lib/dates";
@@ -84,9 +85,9 @@ export function daysBefore(iso: string, days: number): string {
  * be asked for twice without doubling up — dated from the wedding's day, or
  * undated while there is no day.
  */
-export function withUsualTasks(crew: Crew, weddingDate: string): Crew {
+export function withUsualTasks(crew: Crew, weddingDate: string, words: Words): Crew {
   const have = new Set(crew.jobs.filter(isTask).map((task) => task.label.trim().toLowerCase()));
-  return USUAL_TASKS.filter((task) => !have.has(task.label.toLowerCase())).reduce(
+  return USUAL_TASKS.map((task) => ({ ...task, label: say(task.label, words) })).filter((task) => !have.has(task.label.toLowerCase())).reduce(
     (next, task) => addTask(next, task.label, weddingDate ? daysBefore(weddingDate, task.daysBefore) : ""),
     crew,
   );

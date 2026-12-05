@@ -38,7 +38,7 @@ describe("boxes", () => {
 
 describe("the usual boxes", () => {
   it("adds the usual boxes with what goes in them, numbered on from any already there", () => {
-    const boxes = withUsualBoxes(addBox(emptyBoxes(), { name: "Flowers" }));
+    const boxes = withUsualBoxes(addBox(emptyBoxes(), { name: "Flowers" }), "uk");
     expect(boxes.boxes.map((box) => `${box.number} ${box.name}`)).toEqual([
       "1 Flowers",
       ...USUAL_BOXES.map((usual, index) => `${index + 2} ${usual.name}`),
@@ -48,7 +48,7 @@ describe("the usual boxes", () => {
   });
 
   it("never doubles up, matching by name", () => {
-    const once = withUsualBoxes(emptyBoxes());
-    expect(withUsualBoxes(once)).toBe(once);
+    const once = withUsualBoxes(emptyBoxes(), "uk");
+    expect(withUsualBoxes(once, "uk")).toBe(once);
   });
 });

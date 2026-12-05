@@ -1,5 +1,6 @@
 "use client";
 
+import { useSay } from "@/lib/words/useWords";
 import { Plus, X } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { shownTools, withTool } from "@/lib/model/toolbox";
@@ -16,6 +17,7 @@ import { SlideOver } from "@/components/ui/SlideOver";
  * wedding's history.
  */
 export function ToolsPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const say = useSay();
   const shown = useKnotworkStore((s) => shownTools(s.doc));
   // The store refuses a write before the wedding is read; say so by being off.
   const ready = useKnotworkStore((s) => s.status === "ready");
@@ -47,7 +49,7 @@ export function ToolsPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   <tool.icon size={18} aria-hidden className="shrink-0 text-[var(--accent-bright)]" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-charcoal">{tool.name}</p>
-                    <p className="text-xs text-slate">{tool.tagline}</p>
+                    <p className="text-xs text-slate">{say(tool.tagline)}</p>
                   </div>
                   {on ? (
                     <Button onClick={() => choose(tool, false)} disabled={!ready}>

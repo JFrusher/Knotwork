@@ -3,6 +3,7 @@ import { daysUntil, hhmm, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
 import { dayPlaces, guestName, isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
 import { checklist } from "@/lib/checklist/checklist";
+import { wordsOf } from "@/lib/words/words";
 import { money } from "@/lib/money/money";
 import { drinksEstimate } from "@/lib/money/drinks";
 import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
@@ -36,6 +37,8 @@ export interface AssistantContext {
     /** Today and the time where the couple are: on the day, what is happening now. */
     now: { date: string; time: string };
     venue: string;
+    /** Which English the couple read: their own choice, else their browser's. */
+    english: "UK" | "US";
     /** The two getting married, as codes. */
     couple: string[];
     /** The guest list in figures: enough for most questions without the list itself. */
@@ -148,6 +151,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
       date: doc.event.date,
       daysUntil: doc.event.date ? daysUntil(doc.event.date, today) : null,
       venue: clean(doc.event.venueName),
+      english: wordsOf(doc.event) === "us" ? "US" : "UK",
       couple,
       counts: {
         guests: guests.length,

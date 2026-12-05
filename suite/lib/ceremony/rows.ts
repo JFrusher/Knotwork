@@ -1,3 +1,4 @@
+import { say, wordsOf } from "@/lib/words/words";
 import type { Event as WeddingEvent } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
 import { resolveMembers } from "@/lib/cast/resolve";
@@ -135,9 +136,10 @@ export function orderRows(
 }
 
 /** The order of service as plain text, for the officiant or the wedding party. */
-export function orderText(rows: OrderRow[], event: Pick<WeddingEvent, "partners">): string {
+export function orderText(rows: OrderRow[], event: Pick<WeddingEvent, "partners" | "words">): string {
   const title = coupleTitle(event.partners);
-  const lines = [title ? `The order of service — ${title}` : "The order of service", ""];
+  const heading = say("The order of service", wordsOf(event));
+  const lines = [title ? `${heading} — ${title}` : heading, ""];
   for (const row of rows) {
     lines.push(`${row.time ? `${row.time}  ` : ""}${row.number}. ${titled(row)}${row.minutes ? ` (${row.minutes} min)` : ""}`);
     if (row.people.length > 0) lines.push(`   ${row.people.join(", ")}`);

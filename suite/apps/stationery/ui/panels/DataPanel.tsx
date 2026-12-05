@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words/useWords";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useTour } from "@/lib/tour/useTour";
@@ -41,6 +42,7 @@ function scopeHint(scope: RowScope, rowCount: number, artefacts: Artefact[]): st
  * it; the room is always current, and the cards are read from it as it changes.
  */
 export function DataPanel() {
+  const say = useSay();
   const { template, headers, rows, rowIds, rowIssues, rowScope, setRowScope, printOnly, setPrintOnly, booklet, blankPages } = useStationery(
     useShallow((s) => ({
       booklet: s.booklet !== null,
@@ -70,7 +72,7 @@ export function DataPanel() {
           <Hint>
             {blankPages === 1 ? "One inside page is" : `${blankPages} inside pages are`} left for the fold to work: a folded
             booklet is four pages a sheet. Fill {blankPages === 1 ? "it" : "them"} — a picture, a note in Ceremony — or set the
-            order of service smaller to save a sheet.
+            {say("order of service")} smaller to save a sheet.
           </Hint>
         )}
         <Link href="/ceremony" className={styles.button}>

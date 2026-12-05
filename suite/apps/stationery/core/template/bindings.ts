@@ -1,3 +1,5 @@
+import { currentWords } from "@/lib/words/useWords";
+import { say } from "@/lib/words/words";
 import type {
   CardScene,
   CardSpec,
@@ -571,12 +573,12 @@ function resolveService(
   const warnings: CardWarning[] = [];
   const blocks = opts.service?.() ?? null;
   if (blocks === null || !opts.measure) {
-    warnings.push({ elementId: el.id, kind: "empty-text", detail: "There is no order of service here to set." });
+    warnings.push({ elementId: el.id, kind: "empty-text", detail: say("There is no order of service here to set.", currentWords()) });
     return { elements: [], warnings };
   }
   const { lines, missingFont } = typesetService(blocks, el, opts.measure);
   if (missingFont) {
-    warnings.push({ elementId: el.id, kind: "missing-font", detail: "A face the order of service is set in is not on this device, so its lines cannot be broken correctly." });
+    warnings.push({ elementId: el.id, kind: "missing-font", detail: say("A face the order of service is set in is not on this device, so its lines cannot be broken correctly.", currentWords()) });
   }
   const page = paginateService(lines, el.h)[Number(row[INSIDE_PAGE_COLUMN]) - 1] ?? [];
   const elements: ResolvedElement[] = [];

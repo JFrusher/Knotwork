@@ -58,6 +58,7 @@ import {
   type WordsLayout,
 } from "@/lib/model/types";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { useSay, useWords } from "@/lib/words/useWords";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 
@@ -101,6 +102,7 @@ const WORDS_LABEL: Partial<Record<MomentKind, string>> = {
  * Timeline's block.
  */
 export function CeremonyBoard() {
+  const say = useSay();
   const status = useStatus();
   const event = useEvent();
   const guests = useGuests();
@@ -199,7 +201,7 @@ export function CeremonyBoard() {
                   className="inline-flex items-center gap-1.5 rounded border border-gold bg-gold/15 px-2 py-1.5 text-sm text-charcoal transition hover:bg-gold/25"
                 >
                   <BookOpen size={14} aria-hidden />
-                  Design the order of service
+                  {say("Design the order of service")}
                 </Link>
                 <Button icon={Copy} onClick={() => void copy()}>
                   Copy as text
@@ -230,7 +232,7 @@ export function CeremonyBoard() {
               {troubleCount > 0 && <span className="ml-1 text-danger">●</span>}
             </span>
             <span className="block truncate text-xs text-slate">
-              {CEREMONY_KIND_NAMES[ceremony.kind]} ·{" "}
+              {say(CEREMONY_KIND_NAMES[ceremony.kind])} ·{" "}
               {lost ? "its part of the day has gone" : place ? `${formatClock(place.startMin)}, ${place.location || place.label}` : "not on the day yet"}
             </span>
           </button>
@@ -239,7 +241,7 @@ export function CeremonyBoard() {
         <section aria-labelledby="order-heading" className="border-b border-charcoal/10 p-1.5">
           <div className="flex items-baseline justify-between px-2 pt-1">
             <h2 id="order-heading" className={`text-slate ${EYEBROW}`}>
-              The order of service
+              {say("The order of service")}
             </h2>
             {minutes > 0 && (
               <span className={`text-xs ${over > 0 ? "text-danger" : "text-slate"}`}>
@@ -251,13 +253,13 @@ export function CeremonyBoard() {
             <div className="p-2">
               <Empty>Nothing in the order yet. Start from the usual order for your kind of ceremony, and change anything in it.</Empty>
               <div className="mt-2">
-                <Button icon={Wand2} onClick={() => setCeremony({ ...ceremony, order: suggestService(ceremony.kind) }, { label: "suggesting an order of service" })}>
-                  Suggest an order of service
+                <Button icon={Wand2} onClick={() => setCeremony({ ...ceremony, order: suggestService(ceremony.kind).map((moment) => ({ ...moment, title: say(moment.title) })) }, { label: say("suggesting an order of service") })}>
+                  {say("Suggest an order of service")}
                 </Button>
               </div>
             </div>
           ) : (
-            <ol aria-label="The order of service">
+            <ol aria-label={say("The order of service")}>
               {order.map((moment, index) => {
                 const trouble = moment.members.length > 0 && resolve({ label: moment.title, members: moment.members }).problems.length > 0;
                 const at = times[index];
@@ -422,18 +424,20 @@ function CeremonyInspector({
   onChange: Write;
   groupLabel: (groupId: string) => string;
 }) {
+  const say = useSay();
+  const words = useWords();
   const checks = ceremonyChecks(ceremony);
   const blocks = [...places.entries()].sort(([, a], [, b]) => a.startMin - b.startMin);
   const cues = musicCues(ceremony, groupLabel);
   const facts = (patch: Parameters<typeof setFacts>[1], label: string) => onChange(setFacts(ceremony, patch), { label });
   const copy = ceremony.guestCopy;
-  const guestCopy = (patch: Partial<Ceremony["guestCopy"]>) => facts({ guestCopy: { ...copy, ...patch } }, "the guests' order of service");
+  const guestCopy = (patch: Partial<Ceremony["guestCopy"]>) => facts({ guestCopy: { ...copy, ...patch } }, say("the guests' order of service"));
   const problems = [
     lost && "The part of the day the ceremony was on is no longer on the Timeline.",
     over > 0 && `The order runs ${over} minutes longer than its part of the day.`,
     checks.witnessesShort > 0 && `${checks.witnessesShort === 2 ? "Two witnesses" : "One more witness"} still to name.`,
-    checks.unapproved > 0 && `${checks.unapproved} ${checks.unapproved === 1 ? "reading or piece of music" : "readings and pieces of music"} not yet approved by the registrar.`,
-    checks.processionalMissing && "The processional is not in the order of service: add it where they walk.",
+    checks.unapproved > 0 && say(`${checks.unapproved} ${checks.unapproved === 1 ? "reading or piece of music" : "readings and pieces of music"} not yet approved by the registrar.`),
+    checks.processionalMissing && say("The processional is not in the order of service: add it where they walk."),
     ...musicShort(ceremony.order).map(({ moment, silentSec }) => `The music for ${moment.title || "a part"} fades ${formatSec(silentSec)} before it ends.`),
   ].filter((problem): problem is string => typeof problem === "string");
 
@@ -453,7 +457,7 @@ function CeremonyInspector({
             label="What kind of ceremony"
             value={ceremony.kind}
             onChange={(kind) => facts({ kind }, "the kind of ceremony")}
-            options={CEREMONY_KINDS.map((kind) => ({ value: kind, label: CEREMONY_KIND_NAMES[kind] }))}
+            options={CEREMONY_KINDS.map((kind) => ({ value: kind, label: say(CEREMONY_KIND_NAMES[kind]) }))}
           />
           <SelectField
             label="Its part of the day"
@@ -464,7 +468,7 @@ function CeremonyInspector({
               ...blocks.map(([id, place]) => ({ value: id, label: `${formatClock(place.startMin)} · ${place.label}${place.location ? ` · ${place.location}` : ""}` })),
             ]}
           />
-          <TextField label="Who leads it" value={ceremony.officiant} onChange={(officiant) => facts({ officiant }, "the officiant")} placeholder="e.g. Mrs Ada Jones, the registrar" />
+          <TextField label="Who leads it" value={ceremony.officiant} onChange={(officiant) => facts({ officiant }, "the officiant")} placeholder={say("e.g. Mrs Ada Jones, the registrar")} />
           <TextArea label="Notes for the day" value={ceremony.notes} onChange={(notes) => facts({ notes }, "the ceremony's notes")} />
         </div>
       </Panel>
@@ -482,16 +486,18 @@ function CeremonyInspector({
         />
       </Panel>
 
-      <Panel title="What the law asks">
-        <ul className="list-disc pl-5 text-sm text-slate">
-          {THE_LAW[ceremony.kind].map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </Panel>
+      {words === "uk" ? (
+        <Panel title="What the law asks">
+          <ul className="list-disc pl-5 text-sm text-slate">
+            {THE_LAW[ceremony.kind].map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
 
       <div data-tour="ceremony.guestcopy">
-      <Panel title="The guests' order of service" right={<ShowMeHow />}>
+      <Panel title={say("The guests' order of service")} right={<ShowMeHow />}>
         <div className="flex flex-col gap-3">
           <TextArea label="A note to open with" value={copy.welcome} onChange={(welcome) => guestCopy({ welcome })} rows={3} />
           <Check label="Name the music each group walks to, under the processional" checked={copy.processionalMusic} onChange={(processionalMusic) => guestCopy({ processionalMusic })} />
@@ -516,7 +522,7 @@ function CeremonyInspector({
             onChange={(onGuestLink) => guestCopy({ onGuestLink })}
           />
           <p className="text-xs text-slate">
-            Designed and printed as a booklet in Stationery: &ldquo;Design the order of service&rdquo;, above.{" "}
+            Designed and printed as a booklet in Stationery: &ldquo;{say("Design the order of service")}&rdquo;, above.{" "}
             <Link href="/blog/design-your-order-of-service" className="underline underline-offset-2">
               The whole guide
             </Link>
@@ -567,6 +573,7 @@ function MomentInspector({
   onRemoved: () => void;
 }) {
   const patch = (change: Partial<Omit<Moment, "id">>, label: string) => onChange(patchMoment(ceremony, moment.id, change), { label });
+  const say = useSay();
   const approving = needsApproval(ceremony).some((entry) => entry.id === moment.id);
   const silence = musicShort([moment])[0];
 
@@ -606,7 +613,7 @@ function MomentInspector({
             event={event}
             onAdd={(members) => onChange(addMomentMembers(ceremony, moment.id, members), { label: "who leads a part" })}
             onRemove={(index) => onChange(removeMomentMember(ceremony, moment.id, index), { label: "who leads a part" })}
-            textPlaceholder="Or type a name, e.g. the registrar"
+            textPlaceholder={say("Or type a name, e.g. the registrar")}
           />
         </Panel>
       )}
@@ -662,12 +669,12 @@ function MomentInspector({
       <Panel title="On paper">
         <div className="flex flex-col gap-2">
           {moment.kind !== "processional" && moment.kind !== "music" && (
-            <Check label="Print its words in full in the order of service" checked={moment.printWords} onChange={(printWords) => patch({ printWords }, "what the order of service shows")} />
+            <Check label={say("Print its words in full in the order of service")} checked={moment.printWords} onChange={(printWords) => patch({ printWords }, say("what the order of service shows"))} />
           )}
           {moment.song && (
-            <Check label="Print the lyrics in full in the order of service" checked={moment.printLyrics} onChange={(printLyrics) => patch({ printLyrics }, "what the order of service shows")} />
+            <Check label={say("Print the lyrics in full in the order of service")} checked={moment.printLyrics} onChange={(printLyrics) => patch({ printLyrics }, say("what the order of service shows"))} />
           )}
-          {approving && <Check label="Approved by the registrar" checked={moment.approved} onChange={(approved) => patch({ approved }, "the registrar's approval")} />}
+          {approving && <Check label={say("Approved by the registrar")} checked={moment.approved} onChange={(approved) => patch({ approved }, say("the registrar's approval"))} />}
           <TextArea label="Notes for the officiant and whoever runs the day" value={moment.notes} onChange={(notes) => patch({ notes }, "a part's notes")} />
         </div>
       </Panel>

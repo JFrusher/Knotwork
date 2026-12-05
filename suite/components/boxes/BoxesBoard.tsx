@@ -1,5 +1,6 @@
 "use client";
 
+import { useWords } from "@/lib/words/useWords";
 import { madeWith } from "@/lib/madeWith";
 import { useMemo, useState } from "react";
 import { FileSpreadsheet, ListChecks, PackagePlus, Plus, Tag, Trash2, Wine, X } from "lucide-react";
@@ -41,6 +42,7 @@ export function BoxesBoard() {
   const [note, setNote] = useState<string | null>(null);
   const found = useMemo(() => find(boxes, query), [boxes, query]);
   const inspector = useRevealOnPhone<HTMLDivElement>(selectedId);
+  const words = useWords();
 
   if (status !== "ready") return null;
 
@@ -87,7 +89,7 @@ export function BoxesBoard() {
             Add a box
           </Button>
           {usualMissing && (
-            <Button icon={PackagePlus} onClick={() => setBoxes(withUsualBoxes(boxes), { label: "adding the usual boxes" })}>
+            <Button icon={PackagePlus} onClick={() => setBoxes(withUsualBoxes(boxes, words), { label: "adding the usual boxes" })}>
               Add the usual boxes
             </Button>
           )}

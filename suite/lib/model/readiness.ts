@@ -1,3 +1,4 @@
+import { say, wordsOf } from "@/lib/words/words";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline } from "./slices";
 import { neededAt, packingOf } from "@/lib/boxes/view";
@@ -291,7 +292,7 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
     out.push({
       id: "ceremony-overruns",
       severity: "advisory",
-      message: `The order of service runs ${runsOver} ${runsOver === 1 ? "minute" : "minutes"} longer than the ceremony on the Timeline.`,
+      message: say(`The order of service runs ${runsOver} ${runsOver === 1 ? "minute" : "minutes"} longer than the ceremony on the Timeline.`, wordsOf(doc.event)),
       href: "/ceremony",
       action: "Shorten it, or lengthen the block",
     });
