@@ -8,7 +8,7 @@
  * an edit to this file; there is never a second one at runtime.
  */
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const MODELS = { big: "openai/gpt-oss-120b", small: "openai/gpt-oss-20b" } as const;
+export const MODELS = { big: "openai/gpt-oss-120b", small: "openai/gpt-oss-20b" } as const;
 
 export interface Message {
   role: "system" | "user" | "assistant";
