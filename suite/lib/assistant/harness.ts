@@ -63,7 +63,9 @@ const ROUTER_CHARS = 600;
  */
 function transcript(turn: Turn): Message {
   const said = turn.messages.slice(-ROUTER_MESSAGES).map((m) => `${m.role === "user" ? "Person" : "Charis"}: ${m.content.slice(0, ROUTER_CHARS)}`);
-  return { role: "user", content: said.join("\n\n") };
+  // What they opened with, where a session's aim usually is ("tonight, only the music"), once it is past the latest few.
+  const opening = turn.messages.slice(0, -ROUTER_MESSAGES).find((m) => m.role === "user");
+  return { role: "user", content: [...(opening ? [`Person, at the start: ${opening.content.slice(0, ROUTER_CHARS)}`, "…"] : []), ...said].join("\n\n") };
 }
 
 /** The most a small model's pick may cost, thinking included: a word of JSON. */

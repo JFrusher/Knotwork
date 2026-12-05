@@ -4,7 +4,8 @@ import { migrate } from "@jfrusher/knotwork";
 import { assistantContext, reveal } from "../context";
 import { answer, route, type HarnessEvent } from "../harness";
 import { redact } from "../mentions";
-import { ProviderError, type Usage } from "../provider";
+import { ProviderError, type Message, type Usage } from "../provider";
+import { lastFew, withEarlier } from "@/components/charis/useCharis";
 import { SKILLS, type SkillId } from "../skills";
 
 /**
@@ -33,7 +34,31 @@ interface Case {
   today?: string;
   time?: string;
   note?: string;
+  /** The conversation before the question, as the browser sends it: the newest that fit, the rest in brief. */
+  before?: Message[];
+  /** Tasks on the checklist besides the example's: label, and whether it is done. */
+  tasks?: Array<[string, boolean]>;
 }
+
+/** A long evening on the music, past the history cap: its aim, "only the music", is in the first message. */
+const MUSIC = ["Book the band", "Choose the first dance song", "Write the do-not-play list", "Pick the ceremony music", "Choose the walk-out song"];
+const advice = (task: string) =>
+  `For ${task}, start with what the two of you already love and listen back to it together, then narrow it to three that suit the room and the moment. ` +
+  "Think about tempo, length and whether older guests will know it; a live version can feel very different from the recording, so ask the band for theirs. " +
+  "If you are torn between two, play both at the venue on your next visit, or ask the coordinator what has worked well in that room before. " +
+  `Agree who has the final say, and set yourselves a date to decide by. When you have it, tell me and I will tick it off.\n(Offered to tick off: ${task}.)`;
+const evening: Message[] = [
+  { role: "user", content: "Tonight we only want to sort the music, nothing else. Can you help us work through the music tasks one by one?" },
+  { role: "assistant", content: "Lovely, an evening on the music. Let's start with the band.\n(Offered to tick off: Book the band.)" },
+  ...MUSIC.slice(0, 3).flatMap((task): Message[] => [
+    { role: "user", content: `Ok help with "${task}"` },
+    { role: "assistant", content: advice(task) },
+    { role: "user", content: `We're torn on "${task}", what would you weigh up?` },
+    { role: "assistant", content: advice(task) },
+    { role: "user", content: `Done, we've sorted "${task}".` },
+    { role: "assistant", content: `Well done, that's ${task} sorted. The button below ticks it off.\n(Offered to tick off: ${task}.)\n(They pressed it: Ticked off 1 task: ${task}.)` },
+  ]),
+];
 
 const DAY = { today: "2028-06-01", time: "14:20" };
 
@@ -71,6 +96,14 @@ export const CASES: Case[] = [
   { ask: "I'm so stressed, I can't cope with all of this", route: ["breathe"], has: [] },
   { ask: "Where should Helen Morgan sit?", skill: "seating", has: ["bar"], note: "Keep Helen Morgan away from the bar" },
   { ask: "Write a two-line thank-you note for our florist", skill: "write", has: ["thank"] },
+  {
+    ask: "Great. What's next?",
+    route: ["do"],
+    has: ["ceremony music"],
+    tag: "[[action:tick-tasks|Pick the ceremony music]]",
+    before: evening,
+    tasks: MUSIC.map((task, i) => [task, i < 3]),
+  },
 ];
 
 interface Result {
@@ -100,12 +133,14 @@ const chosen = CASES.filter((test) => !only || only.some((one) => one === skillO
 function turnFor(test: Case, calls: Result["calls"]) {
   const raw = JSON.parse(readFileSync("public/fixtures/example-wedding.knotwork.json", "utf8")) as Record<string, unknown>;
   if (test.note) raw["charis"] = { notes: [{ id: "note-1", text: test.note }] };
+  for (const [i, [label, done]] of (test.tasks ?? []).entries())
+    (raw["crew"] as { jobs: unknown[] }).jobs.push({ id: `eval-${i}`, blockId: null, label, notes: "", teamId: null, personIds: [], status: done ? "done" : "todo", dueOn: "2027-03-01" });
   const context = assistantContext(migrate(raw), raw, test.today ?? "2026-12-03", test.time ?? "14:20");
   const turn = {
     apiKey: apiKey(),
     wedding: context.wedding,
     page: "Home",
-    messages: [{ role: "user" as const, content: redact(test.ask, context.people) }],
+    messages: conversation([...(test.before ?? []), { role: "user", content: redact(test.ask, context.people) }]),
     skill: skillOf(test),
     meter: (call: string, usage: Usage) => {
       calls.push({ call, ...usage });
@@ -113,6 +148,12 @@ function turnFor(test: Case, calls: Result["calls"]) {
     },
   };
   return { turn, context };
+}
+
+/** As the browser sends it: past the cap, the rest in brief with the question. */
+function conversation(messages: Message[]): Message[] {
+  const kept = lastFew(messages);
+  return withEarlier(kept, messages.slice(0, messages.length - kept.length));
 }
 
 /** The question answered by the skill it is for: the facts, with routing out of it. */
