@@ -79,8 +79,8 @@ export const ASSISTANT_LIMIT: Limit = { max: 50, windowMs: 24 * 60 * 60 * 1000 }
 /** A visitor trying Charis on the example wedding, without an account: a taste, by IP. */
 export const VISITOR_LIMIT: Limit = { max: 8, windowMs: 24 * 60 * 60 * 1000 };
 
-/** Every visitor together, so strangers can never spend the whole free quota. */
-export const VISITORS_LIMIT: Limit = { max: 300, windowMs: 24 * 60 * 60 * 1000 };
+/** Every visitor together, so strangers can never spend the whole free quota: about 90 answers a day, and accounts need the rest. */
+export const VISITORS_LIMIT: Limit = { max: 60, windowMs: 24 * 60 * 60 * 1000 };
 
 export function allow(key: string, limit: Limit): boolean {
   const now = Date.now();

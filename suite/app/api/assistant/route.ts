@@ -8,6 +8,9 @@ import { requestLog } from "@/lib/server/log";
 import { contactDetails } from "@/lib/assistant/guard";
 import { answer, weddingSchema } from "@/lib/assistant/harness";
 import { SKILL_IDS } from "@/lib/assistant/skills";
+import { MODELS } from "@/lib/assistant/provider";
+import { recordUsage, roomToday } from "@/lib/assistant/usage";
+import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,6 +53,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
     }
 
+    // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
+    const admin = adminDocumentsClient();
+    if (admin && !(await roomToday(admin, MODELS.big))) {
+      return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC." }, { status: 429 });
+    }
+
     const input = check(askSchema, await request.json().catch(() => null));
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
 
@@ -69,8 +78,11 @@ export async function POST(request: Request) {
         page: input.value.page,
         messages: input.value.messages,
         skill: input.value.skill,
-        // What each call cost, to read in the logs: tokens by skill, and any answer cut short.
-        meter: (call, usage) => requestLog(request).info({ call, ...usage }, "[assistant] usage"),
+        // What each call cost: in the logs, and added to the day's count in Postgres.
+        meter: (call, usage) => {
+          requestLog(request).info({ call, ...usage }, "[assistant] usage");
+          if (admin) recordUsage(admin, call, usage).catch((error) => requestLog(request).error({ err: error }, "[assistant] usage count"));
+        },
       },
       (error) => requestLog(request).error({ err: error }, "[assistant] harness"),
     );
