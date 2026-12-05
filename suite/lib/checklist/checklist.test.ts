@@ -40,20 +40,20 @@ describe("the checklist", () => {
 
 describe("the usual tasks", () => {
   it("dates each from the wedding's day", () => {
-    const added = withUsualTasks(crew([]), "2028-06-01").jobs;
+    const added = withUsualTasks(crew([]), "2028-06-01", "uk").jobs;
     expect(added).toHaveLength(USUAL_TASKS.length);
     expect(added.find((job) => job.label === "Book the venue")).toMatchObject({ blockId: null, dueOn: "2027-06-02", status: "todo" });
     expect(added.find((job) => job.label === "Print the place cards")?.dueOn).toBe("2028-05-25");
   });
 
   it("adds only what is not there yet, however it was written", () => {
-    const added = withUsualTasks(crew([task("final numbers to the caterer")]), "2028-06-01").jobs;
+    const added = withUsualTasks(crew([task("final numbers to the caterer")]), "2028-06-01", "uk").jobs;
     expect(added.filter((job) => job.label.toLowerCase() === "final numbers to the caterer")).toHaveLength(1);
-    expect(withUsualTasks({ ...crew([]), jobs: added }, "2028-06-01").jobs).toHaveLength(added.length);
+    expect(withUsualTasks({ ...crew([]), jobs: added }, "2028-06-01", "uk").jobs).toHaveLength(added.length);
   });
 
   it("leaves them undated while there is no day", () => {
-    expect(withUsualTasks(crew([]), "").jobs.every((job) => job.dueOn === "")).toBe(true);
+    expect(withUsualTasks(crew([]), "", "uk").jobs.every((job) => job.dueOn === "")).toBe(true);
   });
 });
 

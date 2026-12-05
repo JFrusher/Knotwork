@@ -1,5 +1,7 @@
 "use client";
 
+import { useWords } from "@/lib/words/useWords";
+import { say } from "@/lib/words/words";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ListPlus, Trash2 } from "lucide-react";
@@ -32,14 +34,15 @@ export function ChecklistPage() {
   const status = useKnotworkStore((s) => s.status);
   const doc = useKnotworkStore((s) => s.doc);
   const today = todayIso();
+  const words = useWords();
 
   const crew = readCrew(doc);
   const list = useMemo(() => checklist(crew, today), [crew, today]);
   const errands = useMemo(() => barErrands(doc), [doc]);
   const missing = useMemo(() => {
     const have = new Set(crew.jobs.filter(isTask).map((task) => task.label.trim().toLowerCase()));
-    return USUAL_TASKS.filter((task) => !have.has(task.label.toLowerCase())).length;
-  }, [crew]);
+    return USUAL_TASKS.filter((task) => !have.has(say(task.label, words).toLowerCase())).length;
+  }, [crew, words]);
 
   if (status !== "ready") return <div className="mx-auto mt-10 h-40 max-w-4xl animate-pulse rounded-lg bg-stone" />;
 
@@ -69,7 +72,7 @@ export function ChecklistPage() {
 
       {missing > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate">
-          <Button icon={ListPlus} onClick={() => write((current) => withUsualTasks(current, date), "the usual tasks")}>
+          <Button icon={ListPlus} onClick={() => write((current) => withUsualTasks(current, date, words), "the usual tasks")}>
             Add the usual tasks
           </Button>
           <span>

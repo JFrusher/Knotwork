@@ -1,3 +1,4 @@
+import { useSay } from '@/lib/words/useWords'
 import { useState } from 'react'
 import clsx from 'clsx'
 import type { Designation, PerSideSeats } from '@/lib/model/types'
@@ -18,6 +19,7 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const norm360 = (deg: number) => ((Math.round(deg) % 360) + 360) % 360
 
 export default function TableInspector({ tableId }: { tableId: string }) {
+  const say = useSay()
   const table = useStore((s) => s.tables[tableId])
   const guests = useStore((s) => s.guests)
   const renameTable = useStore((s) => s.renameTable)
@@ -282,7 +284,7 @@ export default function TableInspector({ tableId }: { tableId: string }) {
       </div>
 
       <div className={f.group}>
-        <span className={f.label}>Table colour</span>
+        <span className={f.label}>{say('Table colour')}</span>
         <ColorPicker
           value={table.colour}
           onChange={(c) => setTableColour(tableId, c)}

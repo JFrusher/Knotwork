@@ -9,7 +9,8 @@ import { readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
 import { pastedHints, startingRoom, SEATS, tablesFor, withPasted, type StartingTable } from "@/lib/setup/draft";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { Button, TextField } from "@/components/ui/controls";
+import { Button, SelectField, TextField } from "@/components/ui/controls";
+import { wordsOf, type Words } from "@/lib/words/words";
 import { useGuestImport, type ImportTarget } from "@/components/shell/guestImportPanel";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
 import { EYEBROW } from "@/components/ui/eyebrow";
@@ -26,6 +27,7 @@ interface Draft {
   partners: [string, string];
   date: string;
   venue: string;
+  words: Words;
   guests: Record<string, Guest>;
   seating: Record<string, unknown>;
 }
@@ -54,6 +56,7 @@ function Setup() {
       partners: doc.event.partners,
       date: doc.event.date,
       venue: doc.event.venueName,
+      words: wordsOf(doc.event),
       guests: readGuests(doc),
       seating: typeof seating === "object" && seating !== null ? (seating as Record<string, unknown>) : {},
     };
@@ -120,6 +123,15 @@ function You({ draft, setDraft, onNext }: StepProps) {
         <TextField label="The other" value={b} placeholder="Sam" onChange={(name) => setDraft((d) => ({ ...d, partners: [a, name] }))} />
         <TextField label="Date" type="date" value={draft.date} onChange={(date) => setDraft((d) => ({ ...d, date }))} />
         <TextField label="Venue" value={draft.venue} placeholder="The barn" onChange={(venue) => setDraft((d) => ({ ...d, venue }))} />
+        <SelectField<Words>
+          label="Words"
+          value={draft.words}
+          onChange={(words) => setDraft((d) => ({ ...d, words }))}
+          options={[
+            { value: "uk", label: "UK: order of service, colour" },
+            { value: "us", label: "US: program, color" },
+          ]}
+        />
       </div>
       <p className="text-sm text-slate">Any of these can wait — they are all in Data later.</p>
       <Button tone="primary" icon={ArrowRight} onClick={onNext}>
@@ -222,7 +234,7 @@ function Room({ draft, onDone }: { draft: Draft; onDone: () => void }) {
     const seating = choice === "later" ? draft.seating : startingRoom(draft.seating, choice, tablesFor(guests, choice));
     setSlices(
       [
-        ...eventChange(doc, { partners: draft.partners, date: draft.date, venueName: draft.venue }),
+        ...eventChange(doc, { partners: draft.partners, date: draft.date, venueName: draft.venue, words: draft.words }),
         ["guests", draft.guests],
         ["seating", seating],
       ],

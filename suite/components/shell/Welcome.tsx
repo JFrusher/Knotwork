@@ -1,5 +1,6 @@
 "use client";
 
+import { useSay } from "@/lib/words/useWords";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Compass, FolderOpen, HandHeart, HardDrive, PenLine, Upload, UserRound, Users } from "lucide-react";
@@ -24,6 +25,7 @@ import { SignInFailed } from "./SignInFailed";
  * Gone the moment anything is in the wedding, by whichever way in.
  */
 export function Welcome() {
+  const say = useSay();
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:py-16">
       <SignInFailed />
@@ -62,7 +64,7 @@ export function Welcome() {
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <ToolTile icon={Users} name="Guests" tagline="The one list every other tool builds on." />
           {TOOLS.map((tool) => (
-            <ToolTile key={tool.id} icon={tool.icon} name={tool.name} tagline={tool.tagline} />
+            <ToolTile key={tool.id} icon={tool.icon} name={tool.name} tagline={say(tool.tagline)} />
           ))}
         </ul>
       </section>

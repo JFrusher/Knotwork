@@ -1,3 +1,4 @@
+import { useSay } from '@/lib/words/useWords'
 import clsx from 'clsx'
 import styles from './ColorPicker.module.css'
 
@@ -27,6 +28,7 @@ export default function ColorPicker({
   presets?: string[]
   allowCustom?: boolean
 }) {
+  const say = useSay()
   const { onChange } = choice
   return (
     <div className={styles.picker}>
@@ -35,8 +37,8 @@ export default function ColorPicker({
           type="button"
           className={clsx(styles.swatch, styles.clear, !value && styles.active)}
           onClick={() => choice.onChange(null)}
-          aria-label="No colour"
-          title="No colour"
+          aria-label={say('No colour')}
+          title={say('No colour')}
         />
       )}
       {presets.map((c) => (
@@ -46,7 +48,7 @@ export default function ColorPicker({
           className={clsx(styles.swatch, value === c && styles.active)}
           style={{ background: c }}
           onClick={() => onChange(c)}
-          aria-label={`Colour ${c}`}
+          aria-label={say(`Colour ${c}`)}
         />
       ))}
       {allowCustom && (
@@ -55,7 +57,7 @@ export default function ColorPicker({
           className={styles.custom}
           value={value || '#7C6F5B'}
           onChange={(e) => onChange(e.target.value)}
-          aria-label="Custom colour"
+          aria-label={say('Custom colour')}
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import { say, type Words } from "@/lib/words/words";
 import { newId } from "@/lib/model/ids";
 import type { Box, BoxItem, Boxes } from "@/lib/model/types";
 
@@ -73,11 +74,11 @@ export const USUAL_BOXES: ReadonlyArray<{ name: string; items: string[] }> = [
 ];
 
 /** The usual boxes this wedding does not have yet, matched by name, so it can be asked for twice. */
-export function withUsualBoxes(boxes: Boxes): Boxes {
+export function withUsualBoxes(boxes: Boxes, words: Words): Boxes {
   const have = new Set(boxes.boxes.map((box) => box.name.trim().toLowerCase()));
   return USUAL_BOXES.filter((usual) => !have.has(usual.name.toLowerCase())).reduce((next, usual) => {
     const added = addBox(next, { name: usual.name });
     const box = added.boxes[added.boxes.length - 1]!;
-    return usual.items.reduce((withItem, label) => addItem(withItem, box.id, label), added);
+    return usual.items.reduce((withItem, label) => addItem(withItem, box.id, say(label, words)), added);
   }, boxes);
 }

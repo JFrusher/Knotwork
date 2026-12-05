@@ -4,7 +4,8 @@ import { useCallback, useRef, useState } from "react";
 import { CloudOff, Download, FileUp, History, Upload, X } from "lucide-react";
 import { migrate } from "@jfrusher/knotwork";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { Button, Notice, Panel, TextField } from "@/components/ui/controls";
+import { Button, Notice, Panel, SelectField, TextField } from "@/components/ui/controls";
+import { wordsOf, type Words } from "@/lib/words/words";
 import { Dialog } from "@/components/ui/Dialog";
 import { useWriters } from "@/lib/model/useSuite";
 import { reconcileLoadedDocument } from "@/lib/seating/normalise";
@@ -147,6 +148,15 @@ function Body({ onClose }: { onClose: () => void }) {
             value={event.venueName}
             placeholder="The barn"
             onChange={(venueName) => setEvent({ venueName })}
+          />
+          <SelectField<Words>
+            label="Words"
+            value={wordsOf(event)}
+            onChange={(words) => setEvent({ words })}
+            options={[
+              { value: "uk", label: "UK: order of service, colour" },
+              { value: "us", label: "US: program, color" },
+            ]}
           />
         </div>
       </Panel>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSay } from "@/lib/words/useWords";
 import { useState } from "react";
 import { TextArea, TextField } from "@/components/ui/controls";
 import { formatSec, parseTime } from "@/lib/ceremony/music";
@@ -39,6 +40,7 @@ function TimeInput({ label, value, onCommit }: { label: string; value: number | 
 
 /** Every part of a song: which track, who plays it, from where to where, and its words. */
 export function SongFields({ song, onChange }: { song: Song; onChange: (song: Song) => void }) {
+  const say = useSay();
   const patch = (change: Partial<Song>) => onChange({ ...song, ...change });
   return (
     <div className="flex flex-col gap-2">
@@ -52,7 +54,7 @@ export function SongFields({ song, onChange }: { song: Song; onChange: (song: So
         <TimeInput label="Start the track at" value={song.startSec} onCommit={(startSec) => patch({ startSec })} />
         <TimeInput label="Fade it at" value={song.endSec} onCommit={(endSec) => patch({ endSec })} />
       </div>
-      <TextArea label="Lyrics — for the singers, or the order of service" value={song.lyrics} onChange={(lyrics) => patch({ lyrics })} rows={5} />
+      <TextArea label={say("Lyrics — for the singers, or the order of service")} value={song.lyrics} onChange={(lyrics) => patch({ lyrics })} rows={5} />
     </div>
   );
 }

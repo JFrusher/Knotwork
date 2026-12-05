@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words/useWords";
 import { useShallow } from "zustand/react/shallow";
 import { sideOf } from "../../core/imposition/duplex";
 import { ELEMENT_KINDS, describeElement } from "../../core/template/registry";
@@ -6,6 +7,7 @@ import { CheckboxField, SubGroup } from "../controls";
 import styles from "./ElementsPanel.module.css";
 
 export function ElementsPanel() {
+  const say = useSay();
   const {
     elements,
     editingSide,
@@ -89,7 +91,7 @@ export function ElementsPanel() {
       <div className={styles.add}>
         {ELEMENT_KINDS.map((k) => (
           <button key={k.kind} type="button" className={styles.addButton} onClick={() => addElement(k.kind)}>
-            + {k.label}
+            + {say(k.label)}
           </button>
         ))}
       </div>

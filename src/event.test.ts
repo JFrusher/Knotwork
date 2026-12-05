@@ -22,6 +22,7 @@ describe("eventSchema", () => {
       venueName: "",
       curfewMin: null,
       utcOffsetMin: null,
+      words: null,
     });
   });
 

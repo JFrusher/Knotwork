@@ -1,3 +1,4 @@
+import { useSay } from "@/lib/words/useWords";
 import Link from "next/link";
 import { formatClock } from "@/lib/minutes";
 import { resolveMembers } from "@/lib/cast/resolve";
@@ -15,6 +16,7 @@ import styles from "./InspectorPanel.module.css";
  * shows here at once.
  */
 export function CeremonyCues({ blockId, startMin }: { blockId: string; startMin: number }) {
+  const say = useSay();
   const doc = useKnotworkStore((state) => state.doc);
   const ceremony = readCeremony(doc);
   if (ceremony.blockId !== blockId || hiddenToolIds(doc).has("ceremony") || ceremony.order.length === 0) return null;
@@ -32,7 +34,7 @@ export function CeremonyCues({ blockId, startMin }: { blockId: string; startMin:
   return (
     <fieldset className={styles.outputs}>
       <legend className={styles.legend}>From the ceremony</legend>
-      <ol aria-label="The order of service" className={styles.cues}>
+      <ol aria-label={say("The order of service")} className={styles.cues}>
         {ceremony.order.map((moment, index) => (
           <li key={moment.id}>
             <span className={styles.resolved}>{times[index] === null ? "Before" : formatClock(times[index] ?? startMin)}</span> {moment.title || "A moment"}

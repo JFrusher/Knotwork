@@ -1,3 +1,4 @@
+import { useSay } from '@/lib/words/useWords'
 import { useStore } from '../../store/useStore'
 import { DEFAULT_PPU } from '../../utils/seatPositions'
 import { toDisplay, parseDisplay, sizeProblem } from '../../utils/units'
@@ -16,6 +17,7 @@ import styles from './TableInspector.module.css'
  * tables use.
  */
 export default function SpaceInspector({ spaceId }: { spaceId: string }) {
+  const say = useSay()
   const space = useStore((s) => (s.room.spaces || []).find((sp) => sp.id === spaceId))
   const spaceCount = useStore((s) => (s.room.spaces || []).length)
   const renameSpace = useStore((s) => s.renameSpace)
@@ -80,7 +82,7 @@ export default function SpaceInspector({ spaceId }: { spaceId: string }) {
       )}
 
       <div className={f.group}>
-        <span className={f.label}>Background colour</span>
+        <span className={f.label}>{say('Background colour')}</span>
         <ColorPicker
           value={space.backgroundColour}
           onChange={(c) => recolourSpace(spaceId, { backgroundColour: c })}

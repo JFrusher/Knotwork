@@ -31,6 +31,12 @@ export const eventSchema = z.looseObject({
   /** Minutes from the day's 00:00, as everywhere in Cadence. */
   curfewMin: z.number().nullable().default(null),
   utcOffsetMin: z.number().nullable().default(null),
+  /**
+   * Which English the suite speaks to this couple: "uk" (order of service,
+   * colour) or "us" (program, color). Null until they choose, and then it
+   * follows the browser's language.
+   */
+  words: z.enum(["uk", "us"]).nullable().default(null),
 });
 
 export type Event = z.infer<typeof eventSchema>;

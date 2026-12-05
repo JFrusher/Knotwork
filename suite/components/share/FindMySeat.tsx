@@ -1,5 +1,7 @@
 "use client";
 
+// A guest reads the page in their own browser's English.
+import { say, wordsOf } from "@/lib/words/words";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { importShareKey, unseal } from "@/lib/share/crypto";
@@ -122,7 +124,7 @@ export function FindMySeat({ token }: { token: string }) {
       {snapshot.ceremony ? <OrderOfService parts={snapshot.ceremony} /> : null}
 
       <footer className="mt-16 text-center text-xs text-slate">
-        This page holds names and table numbers{snapshot.ceremony ? " and the order of service" : ""}, and nothing else. It was
+        This page holds names and table numbers{snapshot.ceremony ? say(" and the order of service", wordsOf({ words: null })) : ""}, and nothing else. It was
         published {formatDate(snapshot.publishedAt.slice(0, 10))}.
       </footer>
     </main>

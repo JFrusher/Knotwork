@@ -1,5 +1,6 @@
 "use client";
 
+import { useSay } from "@/lib/words/useWords";
 import { useEffect, useMemo, useRef } from "react";
 import { GALLERY, type GalleryTemplate } from "../core/data/gallery";
 import { SheetPreview } from "../render/svg/SheetPreview";
@@ -20,6 +21,7 @@ const SHELVES = [
  * cards — or restyles the piece on screen when it is the same kind of thing.
  */
 export function DesignsGallery({ onClose }: { onClose: () => void }) {
+  const say = useSay();
   const dialog = useRef<HTMLDialogElement>(null);
   const doc = useKnotworkStore((s) => s.doc);
   const fonts = useStationery((s) => s.fonts);
@@ -57,22 +59,22 @@ export function DesignsGallery({ onClose }: { onClose: () => void }) {
         is shown with your own names.
       </p>
       {SHELVES.map((shelf) => (
-        <section key={shelf.title} aria-label={shelf.title}>
-          <h3 className={styles.group}>{shelf.title}</h3>
+        <section key={shelf.title} aria-label={say(shelf.title)}>
+          <h3 className={styles.group}>{say(shelf.title)}</h3>
           <ul className={styles.grid}>
             {GALLERY.filter((entry) => Boolean(entry.booklet) === shelf.booklet).map((entry: GalleryTemplate) => (
               <li key={entry.id} className={styles.item}>
                 <div className={styles.preview} aria-hidden>
                   <SheetPreview sheet={previews.get(entry.id)!} fonts={fonts} />
                 </div>
-                <p className={styles.name}>{entry.name}</p>
+                <p className={styles.name}>{say(entry.name)}</p>
                 <p className={styles.description}>{entry.description}</p>
                 <div className={styles.buttons}>
-                  <button type="button" onClick={() => choose(() => openPiece(entry.id))} aria-label={`Open ${entry.name}`}>
+                  <button type="button" onClick={() => choose(() => openPiece(entry.id))} aria-label={say(`Open ${entry.name}`)}>
                     Open
                   </button>
                   {Boolean(entry.booklet) === booklet && (
-                    <button type="button" onClick={() => choose(() => applyGalleryTemplate(entry))} aria-label={`Restyle ${pieceName} as ${entry.name}`}>
+                    <button type="button" onClick={() => choose(() => applyGalleryTemplate(entry))} aria-label={say(`Restyle ${pieceName} as ${entry.name}`)}>
                       Restyle {pieceName}
                     </button>
                   )}

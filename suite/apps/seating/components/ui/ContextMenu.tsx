@@ -1,3 +1,4 @@
+import { useSay } from '@/lib/words/useWords'
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, type MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
@@ -36,6 +37,7 @@ export default function ContextMenu({
   items: Array<MenuItem | null | false | undefined>
   onClose: () => void
 }) {
+  const say = useSay()
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function ContextMenu({
             }}
           >
             {it.icon && <Icon name={it.icon} size={15} className={styles.itemIcon} />}
-            <span className={styles.itemLabel}>{it.label}</span>
+            <span className={styles.itemLabel}>{say(it.label)}</span>
             {it.hint && <span className={styles.hint}>{it.hint}</span>}
           </button>
         )
