@@ -1,5 +1,6 @@
 "use client";
 
+import { madeWith } from "@/lib/madeWith";
 import { useState } from "react";
 import { FileDown } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -154,7 +155,7 @@ async function runSheet(): Promise<Uint8Array | null> {
 
   return renderRunSheet(doc, {
     fontSource: browserFontSource(uploaded),
-    generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+    generatedOn: madeWith(),
   });
 }
 
@@ -169,7 +170,7 @@ async function jobList(): Promise<Uint8Array | null> {
 
   return renderJobList(doc, {
     fontSource: browserFontSource(),
-    generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+    generatedOn: madeWith(),
   });
 }
 
@@ -192,7 +193,7 @@ async function runningOrder(): Promise<Uint8Array | null> {
     coupleNames: doc.event.coupleNames,
     officiant: ceremony.officiant,
     where: place,
-    generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+    generatedOn: madeWith(),
   });
 }
 
@@ -216,7 +217,7 @@ async function drinksList(): Promise<Uint8Array | null> {
     coupleNames: doc.event.coupleNames,
     forWhom: forWords(sum),
     spend: spendWords(sum),
-    generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+    generatedOn: madeWith(),
   });
 }
 
@@ -234,7 +235,7 @@ async function packingList(): Promise<Uint8Array | null> {
   return renderPackingList(boxRows(boxes, dayPlaces(doc), readCrew(doc), readGuests(doc)), {
     fontSource: browserFontSource(),
     coupleNames: doc.event.coupleNames,
-    generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+    generatedOn: madeWith(),
   });
 }
 
@@ -259,7 +260,7 @@ async function shotSheet(): Promise<Uint8Array | null> {
       fontSource: browserFontSource(),
       coupleNames: doc.event.coupleNames,
       partners: doc.event.partners,
-      generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+      generatedOn: madeWith(),
     },
     cast.customRoles,
   );

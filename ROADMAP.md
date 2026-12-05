@@ -59,7 +59,7 @@ is retyped and nothing disagrees.
 
 ---
 
-## 🔜 V1.5: tools feeding each other
+## ✅ V1.5: tools feeding each other (shipped)
 
 Every tool already reads the shared document. These proposals connect the
 newer tools to each other. Each one keeps the core rule: a tool writes only
@@ -69,11 +69,11 @@ for a first substantial contribution.
 | From → To | What it does |
 | --- | --- |
 | ✅ **Boxes → Delegation** | Whoever is taking a box sees "Box 3 to the house by 09:00" on their job sheet. This is derived from the box, never stored as a job, so it follows the block if the day moves. |
-| **Boxes → Binder** | Find a box or an item on the day: "where are the rings?" |
-| **Ceremony → Binder** | The order of walking, on a phone, on the day. |
-| **Bar → Timeline** | Reception, meal and evening hours read from the blocks the couple picks, rather than typed twice. |
-| **Bar → Money** | The estimated drinks spend shown against the budget, as planned rather than paid. |
-| **Bar → Checklist** | "Buy the drinks" and "Collect the ice", dated back from the day. |
+| ✅ **Boxes → Binder** | Find a box or an item on the day: "where are the rings?" |
+| ✅ **Ceremony → Binder** | The order of walking, on a phone, on the day. |
+| ✅ **Bar → Timeline** | Reception, meal and evening hours read from the blocks the couple picks, rather than typed twice. |
+| ✅ **Bar → Money** | The estimated drinks spend shown against the budget, as planned rather than paid. |
+| ✅ **Bar → Checklist** | "Buy the drinks" and "Collect the ice", dated back from the day. |
 | ✅ **Bar → Boxes** | Crates as boxes, attached to the bar's block. |
 | ✅ **Timeline → Supplier links** | Each supplier's calendar file on their own call sheet. |
 
@@ -87,13 +87,15 @@ Source: [toolbox and new tools design](docs/design/specs/2026-09-29-toolbox-and-
 Explicitly deferred so far. Each needs a written design before code, because
 each changes who can see what.
 
-- 💭 **A Binder link for day-of helpers without an account.** It would carry
-  phone numbers, so it needs its own look at what a link may reveal.
+- ✅ **A link for day-of helpers without an account.** The run of the day,
+  their jobs, the boxes, the photos and the crew's numbers, encrypted with a
+  key in the link's fragment and kept on the phone for when there is no signal.
 - 💭 **Agency teams.** More than one planner on a wedding.
-- 💭 **Editing on phones.** Today phones get the read-only Binder, and the
-  editing tools are desktop.
-- 💭 **Public calculator pages.** For example, a standalone drinks calculator
-  that people find through search.
+- 💭 **Editing on phones.** Guests, Checklist, Money, Delegation, Group shots,
+  Boxes, Bar and the Binder work on a phone. Seating, Timeline, Stationery and
+  Ceremony still need a screen 1024px wide.
+- 💭 **More public calculator pages.** The drinks calculator is live at
+  `/calculators/drinks`; others could follow it.
 - 💭 **A keyboard shortcut for the toolbox.**
 - 💭 **More ways in.** Importers for other planners' exports, and tools
   nobody has thought of yet. Build one with

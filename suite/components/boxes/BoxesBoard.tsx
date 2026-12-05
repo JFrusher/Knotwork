@@ -1,5 +1,6 @@
 "use client";
 
+import { madeWith } from "@/lib/madeWith";
 import { useMemo, useState } from "react";
 import { FileSpreadsheet, ListChecks, PackagePlus, Plus, Tag, Trash2, Wine, X } from "lucide-react";
 import { formatClock } from "@/lib/minutes";
@@ -63,7 +64,7 @@ export function BoxesBoard() {
           : await (await import("@/lib/boxes/render/pdf/packingList")).renderPackingList(rows(), {
               fontSource,
               coupleNames: event.coupleNames,
-              generatedOn: `Made with Knotwork, ${new Date().toLocaleDateString()}`,
+              generatedOn: madeWith(),
             });
       download(`${stem}-${what === "labels" ? "box-labels" : "packing-list"}.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (cause) {

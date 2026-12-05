@@ -17,7 +17,12 @@ export function Footer() {
   return (
     <footer className="mt-16 border-t border-stone px-4 py-6 text-xs text-slate print:hidden">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2">
-        <span>Knotwork — free and open source. No account needed.</span>
+        <span>
+          <Link href="/" className="underline underline-offset-2 hover:text-charcoal">
+            Knotwork
+          </Link>
+          {" "}— free and open source. No account needed.
+        </span>
         {/* `min-h-11` is 44px: these are the only controls on the guest page
             besides the search box, and a guest is on a phone at a venue. */}
         <nav className="flex flex-wrap gap-2">
