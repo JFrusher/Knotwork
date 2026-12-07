@@ -45,11 +45,11 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
     .sort((a, b) => blocks.get(a.blockId!)!.startMin - blocks.get(b.blockId!)!.startMin)
     .map((job) => {
       const block = blocks.get(job.blockId!)!;
-      return { label: job.label, when: span(block.startMin, block.endMin), where: block.location, who: who(job) };
+      return { id: job.id, label: job.label, when: span(block.startMin, block.endMin), where: block.location, who: who(job) };
     });
   const before = mine
     .filter((job) => job.blockId === null)
-    .map((job) => ({ label: job.label, when: job.dueOn ? `By ${longDate(job.dueOn)}` : "Before the day", where: "", who: who(job) }));
+    .map((job) => ({ id: job.id, label: job.label, when: job.dueOn ? `By ${longDate(job.dueOn)}` : "Before the day", where: "", who: who(job) }));
 
   const places = dayPlaces(doc);
   const boxes = hidden.has("boxes")
@@ -74,7 +74,7 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
         section: section.name,
         shots: section.shots.map((shot) => {
           const resolved = resolveMembers(shot, guests, seating, cast.roles, cast.customRoles, doc.event);
-          return { label: resolved.label, names: resolved.people.map((p) => p.name) };
+          return { id: shot.id, label: resolved.label, names: resolved.people.map((p) => p.name) };
         }),
       }));
 

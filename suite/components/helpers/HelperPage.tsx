@@ -20,6 +20,9 @@ function readKept(token: string): Kept | null {
 
 const couldNotOpen = "This link could not be opened. Copy the whole link and try again.";
 
+/** The plan and the ticks move on the day: look again this often while the page is on screen. */
+const REFRESH_MS = 60_000;
+
 function keep(token: string, kept: Kept | null): void {
   try {
     if (kept) localStorage.setItem(keptKey(token), JSON.stringify(kept));
@@ -42,18 +45,21 @@ export function HelperPage({ token }: { token: string }) {
   const [kept, setKept] = useState<Kept | null>(null);
   const [offline, setOffline] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [ticks, setTicks] = useState<ReadonlySet<string>>(new Set());
+  const [tickProblem, setTickProblem] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
+    let first = true;
+    // Read before anything else touches the URL. `location.hash` is the only
+    // place this key ever exists.
+    const key = new URLSearchParams(window.location.hash.slice(1)).get("k");
+    if (!key) {
+      setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
+      return;
+    }
 
-    void (async () => {
-      // Read before anything else touches the URL. `location.hash` is the only
-      // place this key ever exists.
-      const key = new URLSearchParams(window.location.hash.slice(1)).get("k");
-      if (!key) {
-        setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
-        return;
-      }
+    const open = async () => {
       let response: Response;
       try {
         response = await fetch(`/api/helpers/${token}`);
@@ -77,21 +83,66 @@ export function HelperPage({ token }: { token: string }) {
           if (live) setProblem("This link is not live. Ask whoever sent it for a new one.");
           return;
         }
-        const sealed = (await response.json()) as SealedSheet;
+        const sealed = (await response.json()) as SealedSheet & { ticks: string[] };
         const opened = keptHelperSheetSchema.parse({ sheet: await unseal(await importShareKey(key), sealed), publishedAt: sealed.publishedAt });
         keep(token, opened);
         if (!live) return;
         setKept(opened);
-        void keepForOffline("/helper/");
+        setOffline(false);
+        setTicks(new Set(sealed.ticks));
+        if (first) void keepForOffline("/helper/");
+        first = false;
       } catch {
         if (live) setProblem(couldNotOpen);
       }
-    })();
+    };
 
+    void open();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void open();
+    }, REFRESH_MS);
     return () => {
       live = false;
+      clearInterval(timer);
     };
   }, [token]);
+
+  const tick = async (id: string, done: boolean) => {
+    const flip = (on: boolean) =>
+      setTicks((was) => {
+        const next = new Set(was);
+        if (on) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    flip(done);
+    try {
+      const response = await fetch(`/api/helpers/${token}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ item: id, done }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      setTicks(new Set(((await response.json()) as { ticks: string[] }).ticks));
+      setTickProblem(null);
+    } catch {
+      flip(!done);
+      setTickProblem("That tick did not save. It needs signal, so try again in a moment.");
+    }
+  };
+
+  /** A tick box for a job or shot, when its sheet was published with ids. */
+  const box = (id: string, label: string) =>
+    id ? (
+      <input
+        type="checkbox"
+        aria-label={`${label}: done`}
+        checked={ticks.has(id)}
+        disabled={offline}
+        onChange={(event) => void tick(id, event.target.checked)}
+        className="mt-1 size-5 shrink-0 accent-charcoal"
+      />
+    ) : null;
 
   if (problem) {
     return (
@@ -126,6 +177,11 @@ export function HelperPage({ token }: { token: string }) {
             No signal. This is the copy on your phone from {longDate(localDay(new Date(publishedAt)))}.
           </p>
         ) : null}
+        {tickProblem ? (
+          <p role="alert" className="mt-3 rounded border border-warn/40 bg-stone/60 px-3 py-2 text-sm text-charcoal">
+            {tickProblem}
+          </p>
+        ) : null}
       </header>
 
       <section aria-labelledby="jobs" className="mb-8">
@@ -138,9 +194,10 @@ export function HelperPage({ token }: { token: string }) {
           <ol className="divide-y divide-charcoal/10">
             {sheet.jobs.map((job) => (
               <li key={`${job.when}-${job.label}`} className="flex gap-4 py-2">
+                {box(job.id, job.label)}
                 <span className="w-28 shrink-0 text-charcoal tabular-nums">{job.when}</span>
                 <span>
-                  <span className="block text-charcoal">{job.label}</span>
+                  <span className={`block text-charcoal ${ticks.has(job.id) ? "line-through" : ""}`}>{job.label}</span>
                   <span className="block text-sm text-slate">{[job.where, job.who.join(", ")].filter(Boolean).join(" · ")}</span>
                 </span>
               </li>
@@ -195,9 +252,12 @@ export function HelperPage({ token }: { token: string }) {
               <h3 className="text-sm text-slate">{section.section}</h3>
               <ol className="divide-y divide-charcoal/10">
                 {section.shots.map((shot, index) => (
-                  <li key={`${index}-${shot.label}`} className="py-2">
-                    <span className="block text-charcoal">{shot.label}</span>
-                    <span className="block text-sm text-slate">{shot.names.join(", ")}</span>
+                  <li key={`${index}-${shot.label}`} className="flex gap-4 py-2">
+                    {box(shot.id, shot.label)}
+                    <span>
+                      <span className={`block text-charcoal ${ticks.has(shot.id) ? "line-through" : ""}`}>{shot.label}</span>
+                      <span className="block text-sm text-slate">{shot.names.join(", ")}</span>
+                    </span>
                   </li>
                 ))}
               </ol>

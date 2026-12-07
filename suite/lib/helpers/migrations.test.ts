@@ -134,3 +134,41 @@ test("only the helper reader's intended client roles have execution access", asy
   const { rows } = await db.query("select has_function_privilege('anon', 'read_helper_link(text)', 'execute') as anon, has_function_privilege('authenticated', 'read_helper_link(text)', 'execute') as authenticated, has_function_privilege('unrelated_client', 'read_helper_link(text)', 'execute') as unrelated");
   expect(rows).toEqual([{ anon: true, authenticated: true, unrelated: false }]);
 });
+
+const tick = (token: string, item: string, done: boolean) => db.query("select tick_helper_item($1, $2, $3)", [token, item, done]);
+const ticks = (token: string) => db.query<{ item_id: string }>("select * from read_helper_ticks($1)", [token]).then((r) => r.rows.map((row) => row.item_id).sort());
+
+test("a helper ticks from their link, every helper sees it, and the couple reads who ticked it", async () => {
+  const { alice, wedding } = await weddingOn(day(0));
+  const ines = (await publish(wedding, "per-ines", "key-1", "sealed")).rows[0]!.token;
+  const tom = (await publish(wedding, "per-tom", "key-2", "sealed")).rows[0]!.token;
+
+  await actAs(db, null);
+  await tick(ines, "job-1", true);
+  await tick(ines, "shot-1", true);
+  await tick(tom, "shot-1", false);
+  expect(await ticks(tom)).toEqual(["job-1"]);
+  await expect(db.query("select * from helper_ticks")).rejects.toThrow();
+  await expect(tick("0".repeat(32), "job-2", true)).rejects.toThrow();
+
+  await actAs(db, alice);
+  expect((await db.query("select item_id, ticked_by from helper_ticks")).rows).toEqual([{ item_id: "job-1", ticked_by: "per-ines" }]);
+  const mallory = await userExists(db, "mallory@example.com");
+  await actAs(db, mallory);
+  expect((await db.query("select * from helper_ticks")).rows).toEqual([]);
+});
+
+test("ticks stop with the link, and the sweep takes them", async () => {
+  const { wedding } = await weddingOn(day(0));
+  const token = (await publish(wedding, "per-ines", "key-1", "sealed")).rows[0]!.token;
+  await actAs(db, null);
+  await tick(token, "job-1", true);
+  await db.exec("reset role");
+  await db.query("update wedding_documents set document = $2 where wedding_id = $1", [wedding, JSON.stringify({ event: { date: day(-2) } })]);
+  await actAs(db, null);
+  await expect(tick(token, "job-2", true)).rejects.toThrow();
+  expect(await ticks(token)).toEqual([]);
+  await db.exec("reset role");
+  await db.query("select sweep_helper_links()");
+  expect((await db.query("select * from helper_ticks")).rows).toEqual([]);
+});

@@ -47,9 +47,9 @@ describe("a helper's sheet", () => {
     expect(maya.helper).toEqual({ name: "Maya Ivers", team: "Eleanor Vane Photography" });
     expect(maya.day).toHaveLength(27);
     // Hers, given to her team.
-    expect(maya.jobs).toEqual([{ label: "Photograph the ceremony", when: "13:30–14:15", where: "Orangery", who: ["Eleanor Vane Photography", "Maya Ivers"] }]);
+    expect(maya.jobs).toEqual([{ id: expect.any(String), label: "Photograph the ceremony", when: "13:30–14:15", where: "Orangery", who: ["Eleanor Vane Photography", "Maya Ivers"] }]);
     expect(maya.boxes.map((box) => box.name)).toContain("The rings and the paperwork");
-    expect(maya.shots.flatMap((section) => section.shots)[0]).toEqual({ label: "The couple, alone", names: ["Alex Morgan", "Sam Reyes"] });
+    expect(maya.shots.flatMap((section) => section.shots)[0]).toEqual({ id: expect.any(String), label: "The couple, alone", names: ["Alex Morgan", "Sam Reyes"] });
     expect(maya.crew).toContainEqual({ name: "Eleanor Vane Photography", role: "photographer", phone: "07700 900141" });
 
     const rafferty = helperSheet(doc, person("Rafferty Sørensen"))!;

@@ -27,11 +27,15 @@ export const helperSheetSchema = z.object({
   wedding: z.object({ names: z.string(), date: z.union([z.literal(""), z.iso.date()]), venue: z.string() }),
   helper: z.object({ name: z.string(), team: z.string() }),
   day: z.array(z.object({ label: z.string(), when: z.string(), where: z.string() })),
-  jobs: z.array(z.object({ label: z.string(), when: z.string(), where: z.string(), who: z.array(z.string()) })),
+  // Sheets published before ticks have no ids, and show no tick box.
+  jobs: z.array(z.object({ id: z.string().default(""), label: z.string(), when: z.string(), where: z.string(), who: z.array(z.string()) })),
   boxes: z.array(z.object({ number: z.number(), name: z.string(), where: z.string(), items: z.array(z.string()), takenBy: z.array(z.string()) })),
-  shots: z.array(z.object({ section: z.string(), shots: z.array(z.object({ label: z.string(), names: z.array(z.string()) })) })),
+  shots: z.array(z.object({ section: z.string(), shots: z.array(z.object({ id: z.string().default(""), label: z.string(), names: z.array(z.string()) })) })),
   crew: z.array(z.object({ name: z.string(), role: z.string(), phone: z.string() })),
 });
+
+/** One tick from a helper's link: a job's or shot's id, done or not. */
+export const tickSchema = z.strictObject({ item: z.string().min(1).max(100), done: z.boolean() });
 
 export const keptHelperSheetSchema = z.object({
   sheet: helperSheetSchema,

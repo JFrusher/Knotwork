@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-07",
-  digest: "2e539440d69ff214",
+  digest: "5b88e4c38b872ef8",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -145,6 +145,7 @@ export const PRIVACY: Policy = {
         "It never contains anyone's dietary needs, which can be medical, nor any guest's email address, nor the guest list, the seating plan, money, notes or the checklist. The only guests' names in it are those in the group photos.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as the day changes. If your wedding has a date, the link stops working at the end of the day after it, everywhere in the world; without a date it works until it is taken down. Taking it down deletes it outright, and it goes by itself if that person is removed from your crew.",
         "Once opened, a copy is kept on the helper's phone so it works without signal at the venue. Taking the link down, or its running out, stops it opening again from the link, but cannot remove a copy already on their phone.",
+        "A helper can tick their jobs and the group photos done from the link. A tick is kept on the server, not sealed, but it holds only a random id for the job or photo and which helper's link ticked it: never its name or anything else. Every helper's link and everyone on the wedding see the ticks. They are deleted when the links run out, or with the wedding.",
       ],
     },
     {
