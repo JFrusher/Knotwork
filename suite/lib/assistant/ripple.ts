@@ -10,7 +10,7 @@
 export interface RippleFacts {
   counts: { yes: number; waiting: number; dietary: Record<string, number> };
   tables: Array<{ capacity: number; seated: number }>;
-  money: { budget: number | null; committed: number; left: number | null; drinks: number | null };
+  money: { budget: number | null; committed: number; left: number | null; drinksEstimate: number | null };
 }
 
 export interface Ripple {
@@ -43,7 +43,7 @@ export function ripple(wedding: RippleFacts, change: number): Ripple {
       perGuest > 0
         ? { perGuest: Math.round(perGuest), change: Math.round(perGuest * delta), left: wedding.money.left === null ? null : Math.round(wedding.money.left - perGuest * delta) }
         : null,
-    drinks: wedding.money.drinks && now > 0 ? Math.round((wedding.money.drinks / now) * delta) : null,
+    drinks: wedding.money.drinksEstimate && now > 0 ? Math.round((wedding.money.drinksEstimate / now) * delta) : null,
     dietary: now > 0 ? Math.round((needs / now) * delta) : 0,
   };
 }

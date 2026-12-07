@@ -127,8 +127,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const context = assistantContext(doc, raw);
     const past = recoded(get().turns, context.names, context.ids);
     const pointed = about ? aboutOf(doc, context, about) : null;
-    // A pasted quote is full of addresses and numbers: they come out here, and only the figures go.
-    const plain = redact(skill === "quote" ? withoutContacts(question) : question, context.people, picks, recentCodes(past));
+    // Contact details come out here, in the browser, whatever the question: a pasted quote is full of them.
+    const plain = redact(withoutContacts(question), context.people, picks, recentCodes(past));
     const coded = pointed ? aboutQuestion(pointed, plain) : plain;
     const history = [...past, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown, names: context.names, ids: context.ids }];
     const all = history

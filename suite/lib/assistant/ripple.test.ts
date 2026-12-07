@@ -4,7 +4,7 @@ import { ripple, rippleLines } from "./ripple";
 const WEDDING = {
   counts: { yes: 90, waiting: 10, dietary: { vegan: 6, vegetarian: 4 } },
   tables: [{ capacity: 10, seated: 10 }, { capacity: 10, seated: 9 }, ...Array.from({ length: 8 }, () => ({ capacity: 10, seated: 8 }))],
-  money: { budget: 25000, committed: 20000, left: 5000, drinks: 3000 },
+  money: { budget: 25000, committed: 20000, left: 5000, drinksEstimate: 3000 },
 };
 
 describe("the ripple", () => {
@@ -27,7 +27,7 @@ describe("the ripple", () => {
   });
 
   it("says nothing it cannot know: no tables, no spend, no bar", () => {
-    const bare = { counts: { yes: 0, waiting: 0, dietary: {} }, tables: [], money: { budget: null, committed: 0, left: null, drinks: null } };
+    const bare = { counts: { yes: 0, waiting: 0, dietary: {} }, tables: [], money: { budget: null, committed: 0, left: null, drinksEstimate: null } };
     expect(rippleLines(ripple(bare, 5))).toEqual(["Guests: 0 expected now, 5 then.", "Invitations: 5 more to send."]);
   });
 });

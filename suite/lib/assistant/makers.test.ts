@@ -56,7 +56,7 @@ describe("moments for the Timeline", () => {
   });
 
   it("is offered from a checked draft, and nothing is offered when every moment fails its check", () => {
-    const facts = { today: "2027-01-01", date: "2027-06-12", codes: new Set<string>() };
+    const facts = { today: "2027-01-01", date: "2027-06-12", codes: new Set<string>(), day: [] };
     const reply = momentsReply({ say: "Here you are.", moments: [{ time: "14:15", what: "Family photos" }, { time: "25:00", what: "Late" }] }, facts);
     expect(offerIn(reply)).toEqual({ id: "add-moments", pins: [["14:15", "Family photos"]] });
     expect(momentsReply({ say: "Which moments?", moments: [] }, facts)).toBe("Which moments?");

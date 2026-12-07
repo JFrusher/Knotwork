@@ -84,7 +84,7 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     alone: reads.guests && reads.seating ? wedding.alone : [],
     tables: reads.seating ? wedding.tables : [],
     constraints: reads.seating ? wedding.constraints : [],
-    money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, left: null, drinks: null, toPay: [] },
+    money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [] },
     checklist: reads.checklist ? wedding.checklist : { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
     day: reads.day ? wedding.day : [],
     // shortcut: what is left to do carries no area, so any area off sends none of it; tag each item if a partial list is wanted.

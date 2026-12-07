@@ -28,8 +28,9 @@ const WEDDING = {
   counts: { waiting: 0, yes: 1, dietary: {} },
   guests: { columns: ["code"], rows: [["G1"]] },
   tables: [],
-  money: { budget: null, committed: 0, left: null, drinks: null },
+  money: { budget: null, committed: 0, left: null, drinksEstimate: null },
   actions: [],
+  day: [],
   checklist: { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
 };
 const question = (content: string) => ({ wedding: WEDDING, page: "Seating", messages: [{ role: "user", content }] });
