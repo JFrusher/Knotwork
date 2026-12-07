@@ -128,7 +128,7 @@
  */
 @media (min-width: 1024px) {
   .charis-docked main {
-    margin-right: 26rem;
+    margin-right: var(--charis-dock-w, 26rem);
   }
 }
 
