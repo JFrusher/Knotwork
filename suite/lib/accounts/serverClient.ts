@@ -27,10 +27,11 @@ export async function serverClient(): Promise<SupabaseClient | null> {
 }
 
 /** The signed-in user for this request, or null if there isn't one. */
-export async function currentUser(): Promise<{ id: string; email: string } | null> {
+export async function currentUser(): Promise<{ id: string; email: string | null } | null> {
   const client = await serverClient();
   if (!client) return null;
   const { data } = await client.auth.getUser();
-  if (!data.user?.email) return null;
-  return { id: data.user.id, email: data.user.email };
+  if (!data.user) return null;
+  // Null for an account made without signing up, until an email is added to it.
+  return { id: data.user.id, email: data.user.email || null };
 }

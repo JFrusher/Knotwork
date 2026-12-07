@@ -1,7 +1,7 @@
 "use client";
 
+import { NoSignUp } from "@/components/shell/NoSignUp";
 import { useState } from "react";
-import Link from "next/link";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { localDay, longDate } from "@/lib/dates";
 import { changedSinceConfirmed, supplierUrl, useSupplierLinks } from "@/lib/suppliers/links";
@@ -33,12 +33,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
 
   if (weddingId === null) {
     return (
-      <p className={styles.linkNote}>
-        <Link href="/login" className="underline">
-          Sign in
-        </Link>{" "}
-        to send {name} a link to their own call sheet.
-      </p>
+      <NoSignUp className={styles.linkNote} to={`send ${name} a link to their own call sheet`} />
     );
   }
   if (!loaded) return null;

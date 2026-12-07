@@ -1,7 +1,7 @@
 "use client";
 
+import { NoSignUp } from "@/components/shell/NoSignUp";
 import { useState } from "react";
-import Link from "next/link";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { helperUrl, useHelperLinks } from "@/lib/helpers/links";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -31,12 +31,7 @@ export function HelperLinkField({ personId, name }: { personId: string; name: st
 
   if (weddingId === null) {
     return (
-      <p className={styles.linkNote}>
-        <Link href="/login" className="underline">
-          Sign in
-        </Link>{" "}
-        to send {name} a link to their own sheet for the day.
-      </p>
+      <NoSignUp className={styles.linkNote} to={`send ${name} a link to their own sheet for the day`} />
     );
   }
   if (!loaded) return null;
