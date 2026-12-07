@@ -1,14 +1,28 @@
+import { claudeComplete, claudeStream } from "./claude";
+
 /**
- * The one provider the assistant talks to.
+ * The provider the assistant talks to.
  *
- * Groq, for a free tier that keeps no inference data by default (turn on Zero
- * Data Retention in its console as well). OpenAI-compatible, so a `fetch` is
- * the whole client. Two of its models: the big one answers, the small one only
- * picks which skill answers, on its own token allowance. Swapping provider is
- * an edit to this file; there is never a second one at runtime.
+ * Groq by default, for a free tier that keeps no inference data by default (turn
+ * on Zero Data Retention in its console as well). OpenAI-compatible, so a `fetch`
+ * is the whole client. Two of its models: the big one answers, the small one only
+ * picks which skill answers, on its own token allowance.
+ *
+ * Someone may bring their own key instead, sent with each question and kept
+ * nowhere here: Groq, any OpenAI-compatible service, or Anthropic. Their one
+ * model then does both jobs.
  */
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 export const MODELS = { big: "openai/gpt-oss-120b", small: "openai/gpt-oss-20b" } as const;
+
+/** Whose key a call goes out on, and where. `base` is checked to be a public https address before it gets here. */
+export type Key =
+  | { kind: "groq"; key: string }
+  | { kind: "openai"; key: string; base: string; model: string }
+  | { kind: "anthropic"; key: string; model: string };
+
+/** The model a call runs on: their one model, or Groq's big or small. */
+export const modelFor = (key: Key, ask: Ask): string => (key.kind === "groq" ? MODELS[ask.model] : key.model);
 
 export interface Message {
   role: "system" | "user" | "assistant";
@@ -46,9 +60,9 @@ interface RawUsage {
   completion_tokens_details?: { reasoning_tokens?: number };
 }
 
-function usage(ask: Ask, raw: RawUsage, finish: string, started: number): Usage {
+function usage(model: string, raw: RawUsage, finish: string, started: number): Usage {
   return {
-    model: MODELS[ask.model],
+    model,
     prompt: raw.prompt_tokens,
     cached: raw.prompt_tokens_details?.cached_tokens ?? 0,
     completion: raw.completion_tokens,
@@ -78,11 +92,18 @@ export class ProviderError extends Error {
   }
 }
 
-async function call(apiKey: string, messages: Message[], ask: Ask, extra: Record<string, unknown>): Promise<Response> {
-  const response = await fetch(ENDPOINT, {
+async function call(key: Exclude<Key, { kind: "anthropic" }>, messages: Message[], ask: Ask, extra: Record<string, unknown>): Promise<Response> {
+  const response = await fetch(key.kind === "groq" ? ENDPOINT : `${key.base}/chat/completions`, {
     method: "POST",
-    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELS[ask.model], messages, reasoning_effort: ask.effort, max_completion_tokens: ask.max, ...extra }),
+    headers: { authorization: `Bearer ${key.key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      model: modelFor(key, ask),
+      messages,
+      // Groq's own setting; another service may refuse a field it does not know.
+      ...(key.kind === "groq" ? { reasoning_effort: ask.effort } : {}),
+      max_completion_tokens: ask.max,
+      ...extra,
+    }),
   });
   if (!response.ok || !response.body) {
     const error = ((await response.json().catch(() => null)) as { error?: { message?: string; code?: string } } | null)?.error;
@@ -96,27 +117,31 @@ async function call(apiKey: string, messages: Message[], ask: Ask, extra: Record
  *
  * Throws `ProviderError` before the first word if the provider refuses.
  */
-export async function stream(apiKey: string, messages: Message[], ask: Ask): Promise<ReadableStream<string>> {
+export async function stream(key: Key, messages: Message[], ask: Ask): Promise<ReadableStream<string>> {
+  if (key.kind === "anthropic") return claudeStream(key, messages, ask);
   const started = Date.now();
-  const response = await call(apiKey, messages, ask, { stream: true, stream_options: { include_usage: true } });
-  return response.body!.pipeThrough(new TextDecoderStream()).pipeThrough(serverSentText((raw, finish) => ask.meter(usage(ask, raw, finish, started))));
+  const response = await call(key, messages, ask, { stream: true, stream_options: { include_usage: true } });
+  return response.body!
+    .pipeThrough(new TextDecoderStream())
+    .pipeThrough(serverSentText((raw, finish) => ask.meter(usage(modelFor(key, ask), raw, finish, started))));
 }
 
 /** The provider's codes for a reply that never became the JSON asked for. */
 const UNWRITTEN = new Set(["output_parse_failed", "json_validate_failed"]);
 
 /** One whole reply as JSON in the shape of `schema`, which strict mode guarantees. */
-export async function complete<T>(apiKey: string, messages: Message[], ask: Ask, schema: Schema): Promise<T> {
+export async function complete<T>(key: Key, messages: Message[], ask: Ask, schema: Schema): Promise<T> {
+  if (key.kind === "anthropic") return claudeComplete<T>(key, messages, ask, schema);
   const started = Date.now();
   const extra = { response_format: { type: "json_schema", json_schema: { ...schema, strict: true } } };
   // Now and then the model writes no JSON at all (about 1 router call in 80 in the eval); asked again, it does.
-  const response = await call(apiKey, messages, ask, extra).catch((error: unknown) => {
-    if (error instanceof ProviderError && UNWRITTEN.has(error.code)) return call(apiKey, messages, ask, extra);
+  const response = await call(key, messages, ask, extra).catch((error: unknown) => {
+    if (error instanceof ProviderError && UNWRITTEN.has(error.code)) return call(key, messages, ask, extra);
     throw error;
   });
   const body = (await response.json()) as { choices: Array<{ message: { content: string }; finish_reason: string }>; usage: RawUsage };
   const choice = body.choices[0]!;
-  ask.meter(usage(ask, body.usage, choice.finish_reason, started));
+  ask.meter(usage(modelFor(key, ask), body.usage, choice.finish_reason, started));
   return JSON.parse(choice.message.content) as T;
 }
 

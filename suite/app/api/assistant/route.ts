@@ -73,7 +73,7 @@ export async function POST(request: Request) {
 
     const events = answer(
       {
-        apiKey: env().GROQ_API_KEY!,
+        key: { kind: "groq", key: env().GROQ_API_KEY! },
         wedding: input.value.wedding,
         page: input.value.page,
         messages: input.value.messages,

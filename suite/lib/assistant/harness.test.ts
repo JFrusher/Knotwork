@@ -32,7 +32,7 @@ const words = (...parts: string[]) =>
 
 /** Every event of a turn, in order. */
 async function events(skill?: string, question = "Are we on budget?") {
-  const turn = { apiKey: "k", wedding: WEDDING, page: "money", messages: [{ role: "user" as const, content: question }], skill: skill as never, meter: () => {} };
+  const turn = { key: { kind: "groq" as const, key: "k" }, wedding: WEDDING, page: "money", messages: [{ role: "user" as const, content: question }], skill: skill as never, meter: () => {} };
   const text = await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
   return text.trim().split("\n").map((line) => JSON.parse(line) as Record<string, string>);
 }
@@ -51,7 +51,7 @@ describe("a turn", () => {
     expect(all.slice(0, 3)).toEqual([{ step: "Working out how best to help" }, { skill: "money" }, { step: "Reading your money" }]);
     expect(said(all)).toBe("You have 8600 left.");
 
-    const [, routed, ask] = complete.mock.calls[0] as [string, Message[], { model: string }];
+    const [, routed, ask] = complete.mock.calls[0] as [unknown, Message[], { model: string }];
     expect(ask.model).toBe("small");
     expect(JSON.stringify(routed)).not.toContain("S1");
     // The conversation as a quoted transcript to read about, not a chat to answer: so it never reaches for a tool.
@@ -90,7 +90,7 @@ describe("a turn", () => {
 
     complete.mockReset();
     const done = { ...WEDDING, counts: { ...WEDDING.counts, waiting: 0 } };
-    const turn = { apiKey: "k", wedding: done, page: "guests", messages: [{ role: "user" as const, content: "chase" }], skill: "chase" as const, meter: () => {} };
+    const turn = { key: { kind: "groq" as const, key: "k" }, wedding: done, page: "guests", messages: [{ role: "user" as const, content: "chase" }], skill: "chase" as const, meter: () => {} };
     const text = await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
     expect(text).toContain("Everyone has replied");
     expect(complete).not.toHaveBeenCalled();
