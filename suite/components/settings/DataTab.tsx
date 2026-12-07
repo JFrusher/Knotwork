@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { CloudOff, Download, FileUp, History, Upload } from "lucide-react";
-import { migrate } from "@jfrusher/knotwork";
+import { CloudOff, Download, FileUp, History, Share2, Upload } from "lucide-react";
+import { migrate, serialise } from "@jfrusher/knotwork";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { Button, Notice, Panel } from "@/components/ui/controls";
 import { reconcileLoadedDocument } from "@/lib/seating/normalise";
@@ -11,7 +11,8 @@ import { KeptCopies } from "@/components/shell/KeptCopies";
 import { WeddingChoice } from "@/components/shell/WeddingChoice";
 import { useGuestImport } from "@/components/shell/guestImportPanel";
 import { useSyncPanel } from "@/components/shell/syncPanel";
-import { readTextFile } from "@/lib/data/file";
+import { download, readTextFile } from "@/lib/data/file";
+import { toTemplate } from "@/lib/data/template";
 import { downloadWedding } from "@/lib/data/backup";
 
 /**
@@ -118,6 +119,23 @@ export function DataTab() {
             }}
           />
         </div>
+      </Panel>
+
+      <Panel title="Pass it on">
+        <p className="mb-3 text-sm text-slate">
+          Your plan as a template for another couple: the day, the room, the ceremony, the boxes, the drinks and the jobs.
+          Every guest, helper, contact, cost and vow is taken out. Names you typed into a label, like a photo called
+          &ldquo;Alex&rsquo;s family&rdquo;, stay, so read it before you share it. They start from it with Restore from file.
+        </p>
+        <Button
+          icon={Share2}
+          onClick={() => {
+            download("wedding-template.knotwork.json", serialise(toTemplate(useKnotworkStore.getState().raw)));
+            setNotice("Template written to your downloads.");
+          }}
+        >
+          Export as a template
+        </Button>
       </Panel>
 
       {/*

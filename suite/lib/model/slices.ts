@@ -176,6 +176,8 @@ export function coerceGuests(source: unknown): Record<string, Guest> {
           typeof raw["assignedTableId"] === "string" ? raw["assignedTableId"] : null,
       tags: list(raw["tags"], (t) => (typeof t === "string" ? t : null)),
       plusOneOf: typeof raw["plusOneOf"] === "string" ? raw["plusOneOf"] : null,
+      gift: str(raw["gift"]),
+      thankedOn: str(raw["thankedOn"]),
     };
   }
   return out;

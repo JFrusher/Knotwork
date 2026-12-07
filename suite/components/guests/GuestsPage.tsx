@@ -14,6 +14,7 @@ import { Button, Empty } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { useGuestImport } from "@/components/shell/guestImportPanel";
+import { ThankYous } from "./ThankYous";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -285,6 +286,7 @@ export function GuestsPage() {
             </table>
             {shown.length === 0 ? <p className="px-4 py-6 text-sm text-slate">Nobody on the list matches.</p> : null}
           </div>
+          <ThankYous />
         </>
       )}
     </div>

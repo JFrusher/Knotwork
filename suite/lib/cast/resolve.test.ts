@@ -21,6 +21,8 @@ const guest = (id: string, extra: Partial<Guest> = {}): Guest => ({
   assignedTableId: null,
   tags: [],
   plusOneOf: null,
+  gift: "",
+  thankedOn: "",
   ...extra,
 });
 
