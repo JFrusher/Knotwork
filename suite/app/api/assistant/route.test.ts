@@ -57,7 +57,7 @@ test("runs the harness with the wedding and page, and streams what happens as it
   expect(events.filter((e) => e.text).map((e) => e.text).join("")).toBe("G1 has no table yet.");
 
   const [key, messages] = stream.mock.calls[0] as [string, Array<{ role: string; content: string }>];
-  expect(key).toBe("test-key");
+  expect(key).toEqual({ kind: "groq", key: "test-key" });
   expect(messages[0]!.role).toBe("system");
   expect(messages[0]!.content).toContain('"rows":[["G1"]]');
   // The page and the time go with the question, so the system prompt is the same on every page, every minute.
