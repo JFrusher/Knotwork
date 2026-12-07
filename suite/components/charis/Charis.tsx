@@ -36,6 +36,7 @@ import { newId } from "@/lib/model/ids";
 import { aboutOf, pointedAt, QUESTIONS, type About, type Pointed } from "@/lib/assistant/point";
 import type { SliceName } from "@jfrusher/knotwork";
 import styles from "./charis.module.css";
+import { NudgeCard } from "./NudgeCard";
 import { DOCK_WIDTH, fitBox, fitDock, setFrame, track, usePanelFrame, type Box } from "./usePanelFrame";
 
 /**
@@ -224,6 +225,13 @@ function CharisPanel() {
       </AnimatePresence>
 
       <RuleWatch />
+
+      <NudgeCard
+        onAsk={(text) => {
+          show();
+          send(text);
+        }}
+      />
 
       <PointLayer onAsk={(text, about) => send(text, { about })} />
 
