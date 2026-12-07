@@ -13,9 +13,10 @@ import { CONTROLLER, PRIVACY } from "@/lib/legal";
 // else: nothing from the wedding is sent unless they choose to write it.
 const tellMe = `mailto:${CONTROLLER.email}?subject=${encodeURIComponent("Something missing from Knotwork")}`;
 
+/** Room below on a phone, so the Charis button in the corner does not sit on the last links. */
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-stone px-4 py-6 text-xs text-slate print:hidden">
+    <footer className="mt-16 border-t border-stone px-4 pt-6 pb-24 text-xs text-slate sm:pb-6 print:hidden">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2">
         <span>
           <Link href="/" className="underline underline-offset-2 hover:text-charcoal">

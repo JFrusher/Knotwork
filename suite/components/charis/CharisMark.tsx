@@ -144,6 +144,7 @@ export function CharisMark({
             <motion.circle
               key={`l${i}`}
               fill={seatFill}
+              initial={{ cx: seat.x, cy: seat.y, r: 1.7 }}
               animate={{ cx: C + (R + out) * Math.cos(seat.a), cy: C + (R + out) * Math.sin(seat.a), r: 1.7 + level * 0.5 }}
               transition={{ type: "spring", stiffness: 420, damping: 22 }}
             />
@@ -155,6 +156,8 @@ export function CharisMark({
             cx={seat.x}
             cy={seat.y}
             fill={seatFill}
+            // A first radius: without one the circle is drawn with r="undefined" before the animation starts.
+            initial={{ r: 1.7 }}
             animate={{ r: [1.7, 2.05, 1.7] }}
             transition={{ duration: 3.2, repeat: Infinity, delay: i * 0.4, ease: "easeInOut" }}
           />

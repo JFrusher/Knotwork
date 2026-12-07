@@ -35,7 +35,7 @@ test("setup is a draft until the room step, then one change: undone in one step"
   expect(await storedWedding(page)).toMatchObject({ guests: 0, names: "" });
 
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByLabel("1 round tables of 8 for 5 guests").check();
+  await page.getByLabel("1 round table of 8 for 5 guests").check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByRole("heading", { name: "Planning together" })).toBeVisible();
 

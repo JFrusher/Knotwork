@@ -14,6 +14,7 @@ import { wordsOf, type Words } from "@/lib/words/words";
 import { useGuestImport, type ImportTarget } from "@/components/shell/guestImportPanel";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { useWideScreen } from "@/components/shell/LandscapeGate";
 
 const STEPS = [
   { id: "you", title: "The two of you" },
@@ -257,7 +258,7 @@ function Room({ draft, onDone }: { draft: Draft; onDone: () => void }) {
           {(["round", "banquet"] as const).map((type) => (
             <label key={type} className="flex items-center gap-2 text-sm text-charcoal">
               <input type="radio" name="room" checked={choice === type} onChange={() => setChoice(type)} />
-              {tablesFor(guests, type)} {type === "round" ? "round tables" : "long tables"} of {SEATS[type]}
+              {tablesFor(guests, type)} {type === "round" ? "round" : "long"} {tablesFor(guests, type) === 1 ? "table" : "tables"} of {SEATS[type]}
               {guests > 0 ? ` for ${guests} guests` : ""}
             </label>
           ))}
@@ -289,6 +290,8 @@ function Together() {
     void client.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, [client]);
 
+  // On a phone Seating only says it needs a wider screen; the guest list works anywhere.
+  const next = useWideScreen() ? { href: "/seating", label: "Open Seating" } : { href: "/guests", label: "Open the guest list" };
   const done = (
     <div className="flex flex-wrap gap-2">
       <Link
@@ -297,8 +300,8 @@ function Together() {
       >
         See where things stand
       </Link>
-      <Link href="/seating" className="inline-flex min-h-11 items-center rounded border border-charcoal/15 px-4 py-2 text-sm text-charcoal transition hover:border-gold">
-        Open Seating
+      <Link href={next.href} className="inline-flex min-h-11 items-center rounded border border-charcoal/15 px-4 py-2 text-sm text-charcoal transition hover:border-gold">
+        {next.label}
       </Link>
     </div>
   );
