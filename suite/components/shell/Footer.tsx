@@ -52,6 +52,12 @@ export function Footer() {
             Charis
           </Link>
           <Link
+            href="/planners"
+            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
+          >
+            Planners
+          </Link>
+          <Link
             href="/support"
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
           >
