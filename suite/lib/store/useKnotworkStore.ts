@@ -109,6 +109,8 @@ export interface KnotworkState {
   /** Whole documents, oldest first. Undo pops the last. */
   past: HistoryEntry[];
   future: HistoryEntry[];
+  /** Counts the person's own edits: not undo, redo, a restore or the cloud's copy. Nudges watch it. */
+  edits: number;
 
   /** Read the document from IndexedDB. Safe to call more than once. */
   hydrate: () => Promise<void>;
@@ -227,6 +229,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   past: [],
   future: [],
+  edits: 0,
 
   setSlice: (slice, value, options) => get().setSlices([[slice, value]], options),
 
@@ -246,6 +249,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
         ? {}
         : {
             past: pushHistory(state.past, state.raw, options.label ?? "change"),
+            edits: state.edits + 1,
             // A new edit after an undo abandons the redo branch. Keeping it
             // would let redo replay changes that never followed this state.
             future: [],
