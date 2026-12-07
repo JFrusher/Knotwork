@@ -53,7 +53,7 @@ test("the front page leads with the one thing to do next", async ({ page }) => {
  * On a phone the tabs once shared a row with the wedding's name and the Data
  * button: 94px of 390, two and a half tabs showing and nothing to say there
  * were more. And the front page's one loud next step opened a tool that only
- * says it needs a wider screen.
+ * said it needed a wider screen; Seating has a phone view now.
  */
 test.describe("at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -75,11 +75,12 @@ test.describe("at 390px", () => {
     expect(outside).toEqual([]);
   });
 
-  test("a next step that needs a laptop says so, rather than opening a dead end", async ({ page }) => {
+  test("a next step in Seating opens its phone view, where the guests can be seated", async ({ page }) => {
     await seedExampleWedding(page);
     await page.goto("/");
     const next = page.getByRole("region", { name: "Next" });
-    await expect(next).toContainText(/3 guests have no table yet\.\s*On a laptop or tablet/);
-    await expect(next.getByRole("link")).toHaveCount(0);
+    await expect(next).toContainText("3 guests have no table yet.");
+    await next.getByRole("link").click();
+    await expect(page.getByRole("heading", { name: "Still to seat · 3" })).toBeVisible();
   });
 });

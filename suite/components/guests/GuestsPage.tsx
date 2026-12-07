@@ -27,7 +27,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The slices as stored now: each change starts from the latest, not from the last render. */
-function stored(): GuestSlices {
+export function stored(): GuestSlices {
   const { raw } = useKnotworkStore.getState();
   return { guests: isRecord(raw["guests"]) ? raw["guests"] : {}, seating: isRecord(raw["seating"]) ? raw["seating"] : {} };
 }

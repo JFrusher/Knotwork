@@ -1,0 +1,70 @@
+"use client";
+
+import { seatGuests } from "@/lib/guests/edit";
+import { stored } from "@/components/guests/GuestsPage";
+import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import type { Guest } from "@/lib/model/types";
+
+const FIELD = "min-h-11 max-w-[11rem] rounded border border-charcoal/15 bg-parchment px-2 text-base text-charcoal focus:border-gold";
+
+/** Seating on a phone: each table with who sits there, and anyone moved to another table in one tap. */
+export function SeatingPhone() {
+  const seating = useKnotworkStore((s) => readSeating(s.doc));
+  const guests = useKnotworkStore((s) => readGuests(s.doc));
+  const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  const unseated = Object.values(guests).filter((guest) => isComing(guest) && !guest.assignedTableId);
+
+  const seat = (id: string, tableId: string | null) => {
+    const next = seatGuests(stored(), [id], tableId);
+    useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "seating" });
+  };
+
+  const row = (guest: Guest) => {
+    const name = guestName(guest);
+    return (
+      <li key={guest.id} className="flex items-center justify-between gap-2 py-1.5">
+        <span className="min-w-0 truncate text-charcoal">{name}</span>
+        <select aria-label={`${name}’s table`} value={guest.assignedTableId ?? ""} onChange={(event) => seat(guest.id, event.target.value || null)} className={FIELD}>
+          <option value="">No table</option>
+          {tables.map((table) => {
+            const free = table.capacity - table.assignedGuestIds.filter(Boolean).length;
+            return (
+              <option key={table.id} value={table.id}>
+                {table.label} — {free} free
+              </option>
+            );
+          })}
+        </select>
+      </li>
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-xl px-4 pt-6 pb-28">
+      <h1 className="text-2xl">Seating</h1>
+      <p className="mt-1 text-sm text-slate">Move anyone to another table here. Drawing the room and placing tables is on a wider screen.</p>
+      {unseated.length ? (
+        <section className="mt-5 rounded-xl border border-gold/50 bg-white p-3">
+          <h2 className="text-lg">Still to seat · {unseated.length}</h2>
+          <ul className="mt-1 divide-y divide-charcoal/5">{unseated.map(row)}</ul>
+        </section>
+      ) : null}
+      {tables.map((table) => {
+        const seated = table.assignedGuestIds.filter((id): id is string => Boolean(id && guests[id])).map((id) => guests[id]!);
+        return (
+          <section key={table.id} className="mt-4 rounded-xl border border-charcoal/10 bg-white p-3">
+            <h2 className="flex items-baseline justify-between text-lg">
+              {table.label}
+              <span className={`text-sm ${seated.length > table.capacity ? "text-warn" : "text-slate"}`}>
+                {seated.length} of {table.capacity}
+              </span>
+            </h2>
+            {seated.length ? <ul className="mt-1 divide-y divide-charcoal/5">{seated.map(row)}</ul> : <p className="mt-1 text-sm text-slate">Nobody yet.</p>}
+          </section>
+        );
+      })}
+      {tables.length === 0 ? <p className="mt-5 text-sm text-slate">No tables yet. Add them on a wider screen, where the room is drawn.</p> : null}
+    </div>
+  );
+}

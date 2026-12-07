@@ -290,8 +290,7 @@ function Together() {
     void client.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, [client]);
 
-  // On a phone Seating only says it needs a wider screen; the guest list works anywhere.
-  const next = useWideScreen() ? { href: "/seating", label: "Open Seating" } : { href: "/guests", label: "Open the guest list" };
+  const next = { href: "/seating", label: "Open Seating" };
   const done = (
     <div className="flex flex-wrap gap-2">
       <Link
