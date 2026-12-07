@@ -36,6 +36,7 @@ import { newId } from "@/lib/model/ids";
 import { aboutOf, pointedAt, QUESTIONS, type About, type Pointed } from "@/lib/assistant/point";
 import type { SliceName } from "@jfrusher/knotwork";
 import styles from "./charis.module.css";
+import { DOCK_WIDTH, fitBox, fitDock, setFrame, track, usePanelFrame, type Box } from "./usePanelFrame";
 
 /**
  * Charis, the assistant: a mark in the corner of every page that opens into a
@@ -70,6 +71,17 @@ function CharisPanel() {
   // Asked aloud: answered aloud.
   const spoken = useRef(false);
   const allowed = useAllow();
+  const frame = usePanelFrame();
+  const panel = useRef<HTMLElement>(null);
+  // Moved and sized only as a floating box on a screen wider than a phone; a phone keeps the sheet.
+  const placed = !docked && frame.screen.width >= 640 ? frame.float : null;
+  const from = (): Box => {
+    const rect = panel.current!.getBoundingClientRect();
+    return placed ?? { x: rect.left, y: rect.top, w: rect.width, h: rect.height };
+  };
+  const moveBy = (dx: number, dy: number, start = from()) => setFrame({ float: fitBox({ ...start, x: start.x + dx, y: start.y + dy }, frame.screen) });
+  const sizeBy = (dw: number, dh: number, start = from()) => setFrame({ float: fitBox({ ...start, w: start.w + dw, h: start.h + dh }, frame.screen) });
+  const dockBy = (dw: number, start = frame.dock) => setFrame({ dock: fitDock(start + dw, frame.screen) });
 
   const send = (text: string, options: AskOptions = {}) => {
     setDraft("");
@@ -186,6 +198,7 @@ function CharisPanel() {
     document.documentElement.classList.toggle("charis-docked", dockedOpen);
     return () => document.documentElement.classList.remove("charis-docked");
   }, [dockedOpen]);
+  useEffect(() => document.documentElement.style.setProperty("--charis-dock-w", `${frame.dock}px`), [frame.dock]);
 
   const mark: MarkState = voice.listening ? "listening" : status === "thinking" || status === "streaming" ? "thinking" : "idle";
   const busy = status === "thinking" || status === "streaming";
@@ -218,21 +231,76 @@ function CharisPanel() {
         {open ? (
           <motion.section
             key="panel"
+            ref={panel}
             layoutId="charis"
+            // Springs between floating and docked, but follows a drag at once.
+            layoutDependency={`${docked} ${tall}`}
             aria-label="Charis, your wedding assistant"
             transition={SPRING}
-            style={{ borderRadius: docked ? 0 : 28 }}
+            style={
+              placed
+                ? { borderRadius: 28, left: placed.x, top: placed.y, width: placed.w, height: placed.h, right: "auto", bottom: "auto", maxHeight: "none", margin: 0 }
+                : { borderRadius: docked ? 0 : 28 }
+            }
             className={[
               "fixed z-50 flex flex-col overflow-hidden border border-charcoal/10 bg-parchment/90 text-slate backdrop-blur-2xl backdrop-saturate-150",
               styles.glow,
               busy ? styles.thinking : "",
               docked
                 ? // Docking is for wide screens; narrower, the same panel is the bottom sheet.
-                  "inset-x-0 bottom-0 max-h-[88dvh] w-full lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:top-[var(--shell-header-h)] lg:max-h-none lg:w-[26rem] lg:border-y-0 lg:border-r-0"
+                  "inset-x-0 bottom-0 max-h-[88dvh] w-full lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:top-[var(--shell-header-h)] lg:max-h-none lg:w-[var(--charis-dock-w)] lg:border-y-0 lg:border-r-0"
                 : `inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full !rounded-b-none sm:bottom-6 sm:max-h-[min(42rem,calc(100dvh-7rem))] sm:w-[min(40rem,calc(100vw-2rem))] sm:!rounded-b-[28px] ${tall ? "h-[100dvh] max-h-none sm:h-auto" : ""}`,
             ].join(" ")}
           >
             {busy ? <div aria-hidden className={`absolute inset-x-0 top-0 h-px ${styles.sheen}`} /> : null}
+
+            {docked ? (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Charis's width"
+                aria-valuenow={Math.round(frame.dock)}
+                aria-valuemin={320}
+                aria-valuemax={Math.round(frame.screen.width / 2)}
+                tabIndex={0}
+                title="Drag to make Charis wider or narrower · double-click for the usual width"
+                onPointerDown={(event) => {
+                  const start = frame.dock;
+                  track(event, (dx) => dockBy(-dx, start));
+                }}
+                onDoubleClick={() => setFrame({ dock: DOCK_WIDTH })}
+                onKeyDown={(event) => {
+                  const step = { ArrowLeft: 16, ArrowRight: -16 }[event.key];
+                  if (step === undefined) return;
+                  event.preventDefault();
+                  dockBy(step);
+                }}
+                className="absolute inset-y-0 left-0 z-10 hidden w-2 cursor-col-resize transition hover:bg-gold/30 focus-visible:bg-gold/40 lg:block"
+              />
+            ) : (
+              <button
+                type="button"
+                aria-label="Resize Charis: arrow keys to resize, Alt and arrow keys to move"
+                title="Drag to resize · double-click for the usual size and place"
+                onPointerDown={(event) => {
+                  const start = from();
+                  track(event, (dx, dy) => sizeBy(dx, dy, start));
+                }}
+                onDoubleClick={() => setFrame({ float: null })}
+                onKeyDown={(event) => {
+                  const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[event.key];
+                  if (!step) return;
+                  event.preventDefault();
+                  if (event.altKey) moveBy(step[0]!, step[1]!);
+                  else sizeBy(step[0]!, step[1]!);
+                }}
+                className="absolute right-0 bottom-0 z-10 hidden size-5 cursor-nwse-resize rounded-br-[28px] text-charcoal/25 transition hover:text-charcoal/60 focus-visible:text-charcoal sm:block"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden className="size-full">
+                  <path d="M15 9 9 15M15 13l-2 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
 
             {/* Phones: a handle to pull the sheet up to the whole screen. */}
             {!docked ? (
@@ -264,6 +332,15 @@ function CharisPanel() {
                   useCharis.setState({ turns: [] });
                 }}
                 onClose={hide}
+                onGrab={
+                  docked
+                    ? undefined
+                    : (event) => {
+                        const start = from();
+                        track(event, (dx, dy) => moveBy(dx, dy, start));
+                      }
+                }
+                onHome={() => setFrame({ float: null })}
               />
 
               {rehearsing !== null ? (
@@ -388,10 +465,25 @@ function Bar(props: {
   onTall: () => void;
   onClear: () => void;
   onClose: () => void;
+  /** Floating: drag the bar to move her. */
+  onGrab?: (event: React.PointerEvent<HTMLDivElement>) => void;
+  /** Back to the usual size and place. */
+  onHome: () => void;
 }) {
   const icon = "grid size-8 place-items-center rounded-full text-slate transition hover:bg-charcoal/5 hover:text-charcoal";
   return (
-    <div className="flex shrink-0 items-center gap-2.5 px-4 pt-3 pb-1">
+    <div
+      className={`flex shrink-0 items-center gap-2.5 px-4 pt-3 pb-1 ${props.onGrab ? "sm:cursor-grab sm:active:cursor-grabbing" : ""}`}
+      title={props.onGrab ? "Drag to move · double-click for the usual place" : undefined}
+      onPointerDown={(event) => {
+        // The buttons on the bar stay buttons; a phone keeps the sheet where it is.
+        if (!props.onGrab || (event.target as HTMLElement).closest("button") || !window.matchMedia("(min-width: 640px)").matches) return;
+        props.onGrab(event);
+      }}
+      onDoubleClick={(event) => {
+        if (props.onGrab && !(event.target as HTMLElement).closest("button")) props.onHome();
+      }}
+    >
       <CharisMark state={props.mark} size={26} />
       <div className="min-w-0 flex-1 leading-tight">
         <div className="font-display text-[1.05rem] text-charcoal">Charis</div>
