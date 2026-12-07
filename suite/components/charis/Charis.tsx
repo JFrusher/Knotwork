@@ -966,6 +966,8 @@ function AssistantTurn({
       tasks: pins.map(([label, due]): [string, string] => [reveal(label, turn.names ?? {}), due]),
       // Moments for the Timeline: the time, then what happens, names back in.
       moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
+      // A quote's figures; a supplier she named by code is that team's id again.
+      quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };
   }, [doc, turn.ids, turn.names, turn.text, text]);
 

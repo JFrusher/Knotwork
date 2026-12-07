@@ -166,6 +166,60 @@ export function momentsReply(draft: MomentsDraft, facts: Facts): string {
   return `${untagged(draft.say)}\n[[action:add-moments${good.map(({ time, what }) => `|${time}>${safe(what)}`).join("")}]]`;
 }
 
+// ── A supplier's quote, for Money ───────────────────────────────────────────
+
+/** Figures as written digits, "" for not in the quote: a schema's null is not kept by every provider. */
+export interface QuoteDraft {
+  say: string;
+  supplier: string;
+  cost: string;
+  deposit: string;
+  balanceDue: string;
+}
+
+export const QUOTE: Schema = {
+  name: "quote",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["say", "supplier", "cost", "deposit", "balanceDue"],
+    properties: {
+      say: { type: "string" },
+      supplier: { type: "string" },
+      cost: { type: "string" },
+      deposit: { type: "string" },
+      balanceDue: { type: "string" },
+    },
+  },
+};
+
+const FIGURE = /^\d+(\.\d{1,2})?$/;
+
+/** What is wrong with the figures read. No supplier and no figures is fine: then she only talks. */
+export function quoteProblems(draft: QuoteDraft): string[] {
+  const { supplier, cost, deposit, balanceDue } = draft;
+  if (!supplier.trim() && !cost && !deposit && !balanceDue) return [];
+  const problems: string[] = [];
+  if (!supplier.trim()) problems.push("`supplier` is empty: say which supplier, as the quote or the person names them, or an S code.");
+  else if (contactDetails(supplier)) problems.push(`\`supplier\` has ${contactDetails(supplier)} in it; give only the name.`);
+  if (!cost && !deposit && !balanceDue) problems.push("No figures: give the cost, the deposit or the date the balance is due.");
+  for (const [field, value] of [["cost", cost], ["deposit", deposit]] as const) {
+    if (value && !FIGURE.test(value)) problems.push(`\`${field}\` "${value}" is not a plain number: digits only, no sign or commas.`);
+  }
+  if (FIGURE.test(cost) && FIGURE.test(deposit) && Number(deposit) > Number(cost)) problems.push(`The deposit ${deposit} is more than the cost ${cost}.`);
+  if (balanceDue && !realDate(balanceDue)) problems.push(`\`balanceDue\` "${balanceDue}" is not a real date, YYYY-MM-DD.`);
+  return problems;
+}
+
+/** Her words, then the figures as a card for Money: only once they all check out. */
+export function quoteReply(draft: QuoteDraft): string {
+  const say = untagged(draft.say);
+  if (!draft.supplier.trim() || quoteProblems(draft).length > 0) return say || "Paste the quote, and tell me which supplier it is from?";
+  const safe = (text: string) => text.replace(/[[\]|>]/g, " ").replace(/\s+/g, " ").trim();
+  const pins = [["supplier", safe(draft.supplier)], ["cost", draft.cost], ["deposit", draft.deposit], ["due", draft.balanceDue]].filter(([, value]) => value);
+  return `${say}\n[[action:read-quote${pins.map(([key, value]) => `|${key}>${value}`).join("")}]]`;
+}
+
 /** Her words with no tags of their own: the app reads the first offer in a reply, and that must be the checked one. */
 function untagged(text: string): string {
   return text.replace(/\[\[|\]\]/g, " ").trim();

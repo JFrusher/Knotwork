@@ -1,11 +1,13 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { hhmm } from "@/lib/dates";
 import { newId } from "@/lib/model/ids";
-import { dayPlaces, isComing, publishDay, readBar, readBoxes, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import { dayPlaces, isComing, publishDay, readBar, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
 import type { Place } from "@/lib/model/slices";
 import type { BlockSpan, Box } from "@/lib/model/types";
 import { DEFAULT_BLOCK_OUTPUTS } from "@/apps/timeline/core/model/defaults";
 import { addBox, addItem } from "@/lib/boxes/actions";
+import { longDate } from "@/lib/dates";
+import { changeTeam, type TeamMoney } from "@/lib/money/edit";
 import type { ActionPlan, Step } from "./actions";
 import { fold } from "./mentions";
 
@@ -182,5 +184,50 @@ export function seedBoxes(doc: Knotwork, leave: Set<string>): ActionPlan | null 
     done: `Made ${plural(steps.length, "box", "boxes")}`,
     steps,
     slices: () => [["boxes", next]],
+  };
+}
+
+// ── A supplier's quote, into Money ───────────────────────────────────────────
+
+/**
+ * The figures Charis read from a quote, onto the supplier's row in Money.
+ * The supplier is a team's id, or the name she read: matched to a team by its
+ * name, either way round ("florist" finds "Florist", "Bloom Florals" finds
+ * "Bloom Florals (flowers)"). No team, or two, and there is nothing to offer.
+ */
+export function readQuote(doc: Knotwork, quote: Record<string, string>, leave: Set<string>): ActionPlan | null {
+  const teams = readCrew(doc).teams;
+  const named = fold((quote["supplier"] ?? "").trim());
+  const byName = named.length < 2 ? [] : teams.filter((team) => fold(team.name).includes(named) || named.includes(fold(team.name)));
+  const team = teams.find((t) => t.id === quote["supplier"]) ?? (byName.length === 1 ? byName[0] : undefined);
+  if (!team) return null;
+
+  const figure = (value: string | undefined) => (value && /^\d+(\.\d{1,2})?$/.test(value) ? Number(value) : null);
+  const cost = figure(quote["cost"]);
+  const deposit = figure(quote["deposit"]);
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(quote["due"] ?? "") ? quote["due"]! : null;
+  const change: TeamMoney = {};
+  const steps: Step[] = [];
+  if (cost !== null && !leave.has("cost")) {
+    change.cost = cost;
+    steps.push({ key: "cost", name: "Cost", to: cost.toLocaleString(), why: team.cost === null ? "None agreed yet" : `Was ${team.cost.toLocaleString()}` });
+  }
+  if (deposit !== null && !leave.has("deposit")) {
+    change.deposit = deposit;
+    steps.push({ key: "deposit", name: "Deposit", to: deposit.toLocaleString(), why: team.deposit === null ? "None set yet" : `Was ${team.deposit.toLocaleString()}` });
+  }
+  if (due !== null && !leave.has("due")) {
+    change.balanceDueOn = due;
+    steps.push({ key: "due", name: "Balance due", to: longDate(due), why: team.balanceDueOn ? `Was ${longDate(team.balanceDueOn)}` : "No date yet" });
+  }
+  if (steps.length === 0) return null;
+  return {
+    id: "read-quote",
+    kind: "write",
+    title: `Put ${team.name}'s quote into Money`,
+    verb: "Put it in",
+    done: `Put ${team.name}'s quote into Money`,
+    steps,
+    slices: (raw) => [["crew", changeTeam((raw["crew"] ?? {}) as Record<string, unknown>, team.id, change)]],
   };
 }

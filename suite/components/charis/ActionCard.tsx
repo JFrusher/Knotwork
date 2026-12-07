@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CalendarPlus, Check, Clock, ListChecks, Mail, Package, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowRight, Banknote, CalendarPlus, Check, Clock, ListChecks, Mail, Package, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
@@ -398,6 +398,7 @@ const THING: Partial<Record<ActionId, LucideIcon>> = {
   "add-moments": Clock,
   "fill-bar": Wine,
   "seed-boxes": Package,
+  "read-quote": Banknote,
 };
 
 /** Where what she made lives, to go and see it. */
@@ -405,4 +406,5 @@ const MADE_IN: Partial<Record<ActionId, { href: string; name: string }>> = {
   "add-moments": { href: "/timeline", name: "the Timeline" },
   "fill-bar": { href: "/bar", name: "the drinks calculator" },
   "seed-boxes": { href: "/boxes", name: "Boxes" },
+  "read-quote": { href: "/money", name: "Money" },
 };

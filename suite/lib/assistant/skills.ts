@@ -15,7 +15,7 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "plan", "do", "together", "whatif", "chase", "send", "money", "day", "timeline", "write", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "write", "breathe"] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
 export interface Skill {
@@ -38,7 +38,7 @@ export interface Skill {
   /** The most a streamed answer may cost, thinking included: a ceiling on a runaway, about four times the most the eval measured. */
   max: number;
   /** Answered as a draft the app checks, not streamed words. */
-  draft?: "tasks" | "nudge" | "moments";
+  draft?: "tasks" | "nudge" | "moments" | "quote";
   /** Facts the app works out for the question before she answers it. */
   facts?: "ripple";
 }
@@ -203,6 +203,26 @@ export const SKILLS: Record<SkillId, Skill> = {
     model: "small",
     effort: "low",
     max: 1024,
+  },
+  quote: {
+    label: "Read a quote",
+    hint: "Paste a supplier's quote; the cost and dates go into Money",
+    placeholder: "Paste the florist's quote here",
+    when: "The person pastes or quotes a supplier's quote, estimate or invoice, or asks to put one into Money.",
+    reads: ["money"],
+    guide: [
+      "Read the quote for the app to put into Money. The app shows the figures as a card they can check and apply; never list them in words.",
+      "`supplier`: which supplier it is for, as the person or the quote names them (\"Florist\", \"Bloom Florals\"), or their S code.",
+      "`cost`: the agreed total. `deposit`: the deposit asked for. Plain digits, no sign or commas (\"1850\", \"400.50\").",
+      "`balanceDue`: when the rest is due, YYYY-MM-DD. Work out a date given as \"six weeks before\" from the wedding date.",
+      "Leave out (\"\") anything the quote does not say. If there is no quote yet, all of them are \"\" and `say` asks for it.",
+      "`say`: one short sentence, such as anything in the quote worth a second look. Do not repeat the figures.",
+    ],
+    steps: ["Reading the quote", "Finding the figures", "Checking every figure"],
+    model: "small",
+    effort: "low",
+    max: 1024,
+    draft: "quote",
   },
   day: {
     label: "The day",

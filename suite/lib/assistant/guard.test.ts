@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { contactDetails } from "./guard";
+import { contactDetails, withoutContacts } from "./guard";
 
 it.each([
   ["mail me at a.b+c@example.co.uk", "an email address"],
@@ -17,3 +17,11 @@ it.each(["The wedding is on 2027-06-12 at 14:30.", "Table 12 seats 10 of 120 gue
     expect(contactDetails(text)).toBeNull();
   },
 );
+
+it("takes every contact detail out of a pasted quote, and keeps its figures and dates", () => {
+  const quote = "Bloom Florals, 12 High St, SW1A 1AA. hello@bloom.example · 020 7946 0958 · https://bloom.example\nTotal £1,850. Deposit £400 by 2027-01-15, balance due 2027-05-01.";
+  const clean = withoutContacts(quote);
+  expect(contactDetails(clean)).toBeNull();
+  expect(clean).toContain("Total £1,850. Deposit £400 by 2027-01-15, balance due 2027-05-01.");
+  expect(clean).toContain("Bloom Florals");
+});

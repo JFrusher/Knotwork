@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { offerIn, planAction, type Steer } from "./actions";
-import { momentsReply } from "./drafts";
-import { dayPlaces, readBar, readBoxes, readTimeline } from "@/lib/model/slices";
+import { momentsReply, quoteProblems, quoteReply } from "./drafts";
+import { dayPlaces, readBar, readBoxes, readCrew, readTimeline } from "@/lib/model/slices";
 
 /** Apply a write plan and read the result back, as the store would. */
 function applied(id: Parameters<typeof planAction>[0], raw: Record<string, unknown>, steer: Steer = {}) {
@@ -100,5 +100,43 @@ describe("boxes for the day", () => {
     expect(made[0]!.items.map((i) => i.label)).toContain("The rings");
     expect(made[1]!.items.map((i) => i.label)).toContain("Table numbers, 1 to 2");
     expect(planAction("seed-boxes", doc)).toBeNull();
+  });
+});
+
+describe("a supplier's quote, into Money", () => {
+  const team = (id: string, name: string, cost: number | null = null) => ({ id, name, cost, deposit: null, depositPaidOn: "", balanceDueOn: "", balancePaidOn: "" });
+  const raw = () => ({ ...emptyKnotwork(), crew: { teams: [team("t1", "Florist"), team("t2", "Photographer", 1200), team("t3", "Ushers")] } });
+  const draft = { say: "The deposit is not refundable.", supplier: "florist", cost: "1850", deposit: "400", balanceDue: "2027-05-01" };
+
+  it("checks the figures before offering them", () => {
+    expect(quoteProblems(draft)).toEqual([]);
+    expect(quoteProblems({ ...draft, cost: "£1,850" })).toHaveLength(1);
+    expect(quoteProblems({ ...draft, deposit: "2000" })).toHaveLength(1);
+    expect(quoteProblems({ ...draft, balanceDue: "2027-02-30" })).toHaveLength(1);
+    expect(quoteProblems({ ...draft, supplier: "" })).toHaveLength(1);
+    // No quote yet: she only talks, and offers nothing.
+    expect(quoteProblems({ say: "Paste it?", supplier: "", cost: "", deposit: "", balanceDue: "" })).toEqual([]);
+    expect(offerIn(quoteReply({ say: "Paste it?", supplier: "", cost: "", deposit: "", balanceDue: "" }))).toBeNull();
+  });
+
+  it("puts the cost, deposit and balance date on the named supplier only", () => {
+    const offer = offerIn(quoteReply(draft))!;
+    expect(offer.id).toBe("read-quote");
+    const { plan, doc } = applied("read-quote", raw(), { quote: Object.fromEntries(offer.pins) });
+    expect(plan.steps.map((step) => step.key)).toEqual(["cost", "deposit", "due"]);
+    const [florist, photographer] = readCrew(doc).teams;
+    expect(florist).toMatchObject({ cost: 1850, deposit: 400, balanceDueOn: "2027-05-01" });
+    expect(photographer).toMatchObject({ cost: 1200, deposit: null });
+  });
+
+  it("takes a team's id, and offers nothing for a supplier it cannot tell", () => {
+    expect(applied("read-quote", raw(), { quote: { supplier: "t2", cost: "1500" } }).doc.crew).toMatchObject({ teams: [{ cost: null }, { cost: 1500 }, { cost: null }] });
+    expect(planAction("read-quote", migrate(raw()), { quote: { supplier: "Caterer", cost: "900" } })).toBeNull();
+    expect(planAction("read-quote", migrate(raw()), { quote: { supplier: "er", cost: "900" } })).toBeNull();
+  });
+
+  it("leaves out what the person unticked", () => {
+    const { doc } = applied("read-quote", raw(), { quote: { supplier: "t1", cost: "1850", deposit: "400" }, leave: ["deposit"] });
+    expect(readCrew(doc).teams[0]).toMatchObject({ cost: 1850, deposit: null });
   });
 });

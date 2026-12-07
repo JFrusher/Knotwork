@@ -5,6 +5,7 @@ import { within } from "@/lib/assistant/allow";
 import { currentAllow } from "@/lib/assistant/useAllow";
 import { currentOwnKey } from "@/lib/assistant/useOwnKey";
 import { redact, type Matcher } from "@/lib/assistant/mentions";
+import { withoutContacts } from "@/lib/assistant/guard";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
@@ -126,7 +127,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const context = assistantContext(doc, raw);
     const past = recoded(get().turns, context.names, context.ids);
     const pointed = about ? aboutOf(doc, context, about) : null;
-    const plain = redact(question, context.people, picks, recentCodes(past));
+    // A pasted quote is full of addresses and numbers: they come out here, and only the figures go.
+    const plain = redact(skill === "quote" ? withoutContacts(question) : question, context.people, picks, recentCodes(past));
     const coded = pointed ? aboutQuestion(pointed, plain) : plain;
     const history = [...past, { id: nextId++, role: "user" as const, text: question, coded, skill, about: pointed?.shown, names: context.names, ids: context.ids }];
     const all = history
