@@ -29,11 +29,11 @@ it("asks once more when the model writes no JSON at all, and only once", async (
   const schema = { name: "route", schema: {} };
 
   const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(unwritten()).mockResolvedValueOnce(written);
-  await expect(complete("k", [], ask, schema)).resolves.toEqual({ skill: "guests" });
+  await expect(complete({ kind: "groq", key: "k" }, [], ask, schema)).resolves.toEqual({ skill: "guests" });
   expect(fetch).toHaveBeenCalledTimes(2);
 
   fetch.mockReset().mockResolvedValueOnce(unwritten()).mockResolvedValueOnce(unwritten());
-  await expect(complete("k", [], ask, schema)).rejects.toThrow(ProviderError);
+  await expect(complete({ kind: "groq", key: "k" }, [], ask, schema)).rejects.toThrow(ProviderError);
   expect(fetch).toHaveBeenCalledTimes(2);
   fetch.mockRestore();
 });

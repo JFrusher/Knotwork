@@ -1,6 +1,7 @@
 import { del, keys } from "idb-keyval";
 import { TAKEN_PREFIX } from "@/lib/binder/binder";
 import { forgetAllow } from "@/lib/assistant/useAllow";
+import { setOwnKey } from "@/lib/assistant/useOwnKey";
 
 /**
  * Printer calibration belongs to the printer beside this device, not to any
@@ -11,7 +12,7 @@ const DEVICE_KEYS = new Set(["plaque.printers", "plaque.printer.active"]);
 /**
  * Everything the wedding left on this device: the document, its link to the
  * account, kept copies, fonts and artwork, and which of its photos the Binder
- * has ticked off, and the person's choices for Charis. For signing out of a
+ * has ticked off, and the person's choices and own AI key for Charis. For signing out of a
  * computer that is not yours. That this device has seen the tour is the
  * device's, and stays.
  */
@@ -23,4 +24,5 @@ export async function removeWeddingFromDevice(): Promise<void> {
     if (key.startsWith(TAKEN_PREFIX)) localStorage.removeItem(key);
   }
   forgetAllow();
+  setOwnKey(null);
 }

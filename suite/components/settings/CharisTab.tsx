@@ -1,9 +1,11 @@
 "use client";
 
-import { Panel, Check } from "@/components/ui/controls";
+import { useState } from "react";
+import { Panel, Check, Button, SelectField, TextField } from "@/components/ui/controls";
 import { Remembered } from "@/components/charis/Remembered";
 import { AREAS, LEVELS, type Area, type Allow } from "@/lib/assistant/allow";
 import { setAllow, useAllow } from "@/lib/assistant/useAllow";
+import { setOwnKey, useOwnKey, type OwnKey } from "@/lib/assistant/useOwnKey";
 
 /**
  * How far Charis comes into this person's planning: her level, what she reads
@@ -110,8 +112,69 @@ export function CharisTab() {
             <p className="mt-2 text-xs text-slate">What she remembers is kept in the wedding, so both of you see it here and can forget any of it.</p>
             <Remembered />
           </Panel>
+
+          <OwnKeyPanel />
         </>
       )}
     </div>
+  );
+}
+
+const SERVICES: Array<{ value: OwnKey["kind"]; label: string }> = [
+  { value: "groq", label: "Groq" },
+  { value: "anthropic", label: "Anthropic (Claude)" },
+  { value: "openai", label: "OpenAI, or any service that works like it" },
+];
+
+/** Charis on the person's own account with an AI service: no daily limit, and they choose the model. */
+function OwnKeyPanel() {
+  const saved = useOwnKey();
+  const [kind, setKind] = useState<OwnKey["kind"]>("groq");
+  const [key, setKey] = useState("");
+  const [base, setBase] = useState("https://api.openai.com/v1");
+  const [model, setModel] = useState("");
+  const draft: OwnKey =
+    kind === "groq" ? { kind, key } : kind === "anthropic" ? { kind, key, model: model || "claude-opus-5-5" } : { kind, key, base, model };
+  const ready = key.trim() !== "" && (kind !== "openai" || (base.trim() !== "" && model.trim() !== ""));
+
+  return (
+    <Panel title="Your own AI key">
+      <p className="text-xs text-slate">
+        Optional. With your own key Charis has no daily limit, and the service bills you. The key stays in this browser. It goes with each question to
+        Knotwork&rsquo;s server, which passes it on to that service and keeps nothing.
+      </p>
+      {saved ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <span className="text-charcoal">
+            Using your {SERVICES.find((service) => service.value === saved.kind)!.label} key, ending {saved.key.slice(-4)}
+            {"model" in saved ? `, model ${saved.model}` : ""}.
+          </span>
+          <Button tone="danger" onClick={() => setOwnKey(null)}>
+            Remove key
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <SelectField label="Service" value={kind} onChange={setKind} options={SERVICES} />
+          <TextField label="Key" type="password" value={key} onChange={setKey} />
+          {kind === "openai" ? <TextField label="Address (https)" value={base} onChange={setBase} /> : null}
+          {kind === "groq" ? null : (
+            <TextField label="Model" value={model} onChange={setModel} placeholder={kind === "anthropic" ? "claude-opus-5-5" : "gpt-5"} />
+          )}
+          <div className="sm:col-span-2">
+            <Button
+              tone="primary"
+              disabled={!ready}
+              onClick={() => {
+                setOwnKey({ ...draft, key: draft.key.trim() });
+                setKey("");
+              }}
+            >
+              Use this key
+            </Button>
+          </div>
+        </div>
+      )}
+    </Panel>
   );
 }

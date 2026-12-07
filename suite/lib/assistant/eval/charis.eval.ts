@@ -137,7 +137,7 @@ function turnFor(test: Case, calls: Result["calls"]) {
     (raw["crew"] as { jobs: unknown[] }).jobs.push({ id: `eval-${i}`, blockId: null, label, notes: "", teamId: null, personIds: [], status: done ? "done" : "todo", dueOn: "2027-03-01" });
   const context = assistantContext(migrate(raw), raw, test.today ?? "2026-12-03", test.time ?? "14:20");
   const turn = {
-    apiKey: apiKey(),
+    key: { kind: "groq" as const, key: apiKey() },
     wedding: context.wedding,
     page: "Home",
     messages: conversation([...(test.before ?? []), { role: "user", content: redact(test.ask, context.people) }]),

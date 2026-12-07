@@ -2,7 +2,7 @@ import { z } from "zod";
 import { offerIn } from "./actions";
 import { NUDGE, nudgeProblems, nudgeReply, TASKS, taskProblems, tasksReply, type Facts, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
-import { complete, ProviderError, stream, type Ask, type Message, type Schema, type Usage } from "./provider";
+import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
 import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
 import { ripple, rippleLines } from "./ripple";
 import { showsIn } from "./show";
@@ -42,7 +42,8 @@ export const weddingSchema = z.looseObject({
 type Sent = z.infer<typeof weddingSchema>;
 
 export interface Turn {
-  apiKey: string;
+  /** Whose key each call goes out on. */
+  key: Key;
   wedding: Sent;
   page: string;
   messages: Message[];
@@ -89,8 +90,15 @@ export function answer(turn: Turn, log: (error: unknown) => void): ReadableStrea
         await run(turn, send);
       } catch (error) {
         const resting = error instanceof ProviderError && error.resting;
+        const keyRefused = error instanceof ProviderError && (error.status === 401 || error.status === 403);
         if (!resting) log(error);
-        send({ error: resting ? "Charis is resting. Try again in a few minutes." : "Something went wrong. Please try again." });
+        send({
+          error: resting
+            ? "Charis is resting. Try again in a few minutes."
+            : keyRefused
+              ? "The AI service refused the key. If it is your own, check it in Settings, under Charis."
+              : "Something went wrong. Please try again.",
+        });
       }
       controller.close();
     },
@@ -141,7 +149,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
       send({ step: spec.steps[2]! });
       chat[0] = { role: "system", content: `${chat[0]!.content}\n\n## The ripple of ${change > 0 ? "+" : ""}${change} guests, worked out by the app\n${rippleLines(ripple(turn.wedding, change)).map((line) => `- ${line}`).join("\n")}` };
     }
-    const words = (await stream(turn.apiKey, chat, asking(turn, skill, spec.model, spec.effort, spec.max))).pipeThrough(offerGuard(turn.wedding)).getReader();
+    const words = (await stream(turn.key, chat, asking(turn, skill, spec.model, spec.effort, spec.max))).pipeThrough(offerGuard(turn.wedding)).getReader();
     for (;;) {
       const { done, value } = await words.read();
       if (done) break;
@@ -160,7 +168,7 @@ async function guestChange(turn: Turn, send: (event: HarnessEvent) => void, step
     schema: { type: "object", additionalProperties: false, required: ["guests"], properties: { guests: { type: "integer" } } },
   };
   const { guests } = await complete<{ guests: number }>(
-    turn.apiKey,
+    turn.key,
     [
       {
         role: "system",
@@ -190,7 +198,7 @@ export async function route(turn: Turn): Promise<SkillId> {
     },
   };
   const { skill } = await complete<{ skill: SkillId }>(
-    turn.apiKey,
+    turn.key,
     [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date) }, transcript(turn)],
     asking(turn, "route", "small", "low", PICK_MAX),
     schema,
@@ -207,12 +215,12 @@ async function drafted<T>(
   problems: (draft: T) => string[],
   send: (event: HarnessEvent) => void,
 ): Promise<T> {
-  const first = await complete<T>(turn.apiKey, chat, asking(turn, `${skill}:draft`, "big", "medium", DRAFT_MAX), schema);
+  const first = await complete<T>(turn.key, chat, asking(turn, `${skill}:draft`, "big", "medium", DRAFT_MAX), schema);
   const wrong = problems(first);
   if (wrong.length === 0) return first;
   send({ step: "Putting right what didn't check out" });
   return complete<T>(
-    turn.apiKey,
+    turn.key,
     [
       ...chat,
       { role: "assistant", content: JSON.stringify(first) },
