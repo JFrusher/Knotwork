@@ -9,14 +9,14 @@ import { overview, type Area, type AreaId } from "@/lib/model/overview";
 import { GUESTS, TOOLS, type Tab } from "@/lib/tools";
 import { SignInFailed } from "./SignInFailed";
 import { TakeTheTour } from "./TourButtons";
-import { useWideScreen } from "./LandscapeGate";
+import { useWideScreen, worksOnAPhone } from "./LandscapeGate";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
 /** Where each area is worked on, and how it is drawn. */
 const PLACES = { guests: GUESTS, ...Object.fromEntries(TOOLS.map((tool) => [tool.id, tool])) } as Record<AreaId, Tab>;
 
 /** Where a link would only say "needs a wider screen" on a phone. */
-const WIDE_ONLY = new Set<string>(TOOLS.filter((tool) => tool.wide).map((tool) => tool.href));
+const WIDE_ONLY = new Set<string>(TOOLS.filter((tool) => !worksOnAPhone(tool.href)).map((tool) => tool.href));
 
 /** Said in place of the action when the screen cannot open where it leads. */
 const ON_A_LAPTOP = "On a laptop or tablet";

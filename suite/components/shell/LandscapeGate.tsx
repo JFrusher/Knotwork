@@ -5,6 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Link as LinkIcon } from "lucide-react";
 import { GUESTS, TOOLS } from "@/lib/tools";
+import { TimelinePhone } from "@/components/phone/TimelinePhone";
+import { SeatingPhone } from "@/components/phone/SeatingPhone";
+import { CeremonyPhone } from "@/components/phone/CeremonyPhone";
+
+/** What a wide tool is on a phone, where it has a phone view: the same wedding, as lists. */
+const ON_A_PHONE: Record<string, () => ReactNode> = {
+  "/timeline": TimelinePhone,
+  "/seating": SeatingPhone,
+  "/ceremony": CeremonyPhone,
+};
+
+/** Whether a tool can be used on a phone: not wide, or wide with a phone view. */
+export const worksOnAPhone = (href: string) => !TOOLS.find((tool) => tool.href === href)?.wide || href in ON_A_PHONE;
 
 /**
  * The narrowest screen the tools are built for: a laptop, a desktop, or a
@@ -76,13 +89,14 @@ export function LandscapeGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return <OnAPhone name={tool.name} />;
+  const Phone = ON_A_PHONE[pathname];
+  return Phone ? <Phone /> : <OnAPhone name={tool.name} />;
 }
 
 /** What a phone can do instead: a dead end lost the people who arrived from a link on one. */
 function OnAPhone({ name }: { name: string }) {
   const [copied, setCopied] = useState(false);
-  const here = [GUESTS, ...TOOLS.filter((candidate) => !candidate.wide)];
+  const here = [GUESTS, ...TOOLS.filter((candidate) => worksOnAPhone(candidate.href))];
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 px-6 py-16">
       <h1 className="text-2xl">{name} needs a wider screen</h1>

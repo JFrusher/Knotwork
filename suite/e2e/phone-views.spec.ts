@@ -1,0 +1,51 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { seedExampleWedding } from "./wedding";
+
+/*
+ * Timeline, Seating and Ceremony are drawn for a wide screen. On a phone each
+ * is the same wedding as a list, to read and change, rather than a page saying
+ * it needs a laptop.
+ */
+test.use({ viewport: { width: 390, height: 844 } });
+
+for (const path of ["/timeline", "/seating", "/ceremony"]) {
+  test(`${path} on a phone has no accessibility violations`, async ({ page }) => {
+    await seedExampleWedding(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("needs a wider screen")).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  });
+}
+
+test("a moment's time typed on a phone moves it, and it stays moved", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+  const first = page.getByLabel(/^When .* starts$/).first();
+  const name = (await first.getAttribute("aria-label"))!;
+  await first.fill("10:05");
+  await page.reload();
+  await expect(page.getByLabel(name)).toHaveValue("10:05");
+});
+
+test("a guest seated on a phone lands at that table", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/seating");
+  const unseated = page.getByRole("region").or(page.locator("section")).filter({ hasText: "Still to seat" });
+  const select = unseated.getByRole("combobox").first();
+  const name = (await select.getAttribute("aria-label"))!;
+  await select.selectOption({ index: 1 });
+  await expect(page.getByRole("heading", { name: "Still to seat · 2" })).toBeVisible();
+  await expect(page.getByLabel(name)).not.toHaveValue("");
+});
+
+test("ceremony words written on a phone are kept", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/ceremony");
+  const words = page.getByLabel(/^The words of /).first();
+  await words.fill("Love is patient, love is kind.");
+  await page.reload();
+  await expect(page.getByLabel(/^The words of /).first()).toHaveValue("Love is patient, love is kind.");
+});
