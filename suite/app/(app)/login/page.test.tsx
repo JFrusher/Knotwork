@@ -14,6 +14,8 @@ const client = { auth: { signInWithOtp, verifyOtp, signInWithOAuth, signInWithPa
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => client }));
 const enabledProviders = vi.fn(async (): Promise<string[]> => ["google"]);
 vi.mock("@/lib/accounts/providers", () => ({ enabledProviders }));
+// The real page only shows where accounts are set up, so this is always set.
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://project.supabase.co";
 
 const { default: LoginPage } = await import("./page");
 

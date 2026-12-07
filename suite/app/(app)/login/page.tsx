@@ -267,16 +267,23 @@ export default function LoginPage() {
       ) : null}
 
       <div className="space-y-3">
+        {providers.includes("google") ? (
+          <>
+            <button type="button" className={BIG.quiet} onClick={() => void withGoogle()} disabled={held}>
+              <GoogleMark />
+              {leaving ? "Taking you to Google…" : "Continue with Google"}
+            </button>
+            {/* Google names our sign-in service's address, not Knotwork; a stranger's address there looked like a trap. */}
+            <p className="text-xs text-slate">
+              Google will say you are continuing to {new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname}. That is Knotwork&rsquo;s sign-in service.
+            </p>
+          </>
+        ) : null}
+        {/* After Google: someone new has no passkey yet, and pressing this first only told them it failed. */}
         {passkeys ? (
           <button type="button" className={BIG.quiet} onClick={() => void withPasskey()} disabled={held}>
             <Fingerprint size={18} aria-hidden="true" />
             Sign in with a passkey
-          </button>
-        ) : null}
-        {providers.includes("google") ? (
-          <button type="button" className={BIG.quiet} onClick={() => void withGoogle()} disabled={held}>
-            <GoogleMark />
-            {leaving ? "Taking you to Google…" : "Continue with Google"}
           </button>
         ) : null}
       </div>

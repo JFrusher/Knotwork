@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { TOOLS } from "@/lib/tools";
+import { Link as LinkIcon } from "lucide-react";
+import { GUESTS, TOOLS } from "@/lib/tools";
 
 /**
  * The narrowest screen the tools are built for: a laptop, a desktop, or a
@@ -75,10 +76,34 @@ export function LandscapeGate({ children }: { children: ReactNode }) {
     );
   }
 
+  return <OnAPhone name={tool.name} />;
+}
+
+/** What a phone can do instead: a dead end lost the people who arrived from a link on one. */
+function OnAPhone({ name }: { name: string }) {
+  const [copied, setCopied] = useState(false);
+  const here = [GUESTS, ...TOOLS.filter((candidate) => !candidate.wide)];
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-3 px-6 py-20">
-      <h1 className="text-2xl">{tool.name} needs a wider screen</h1>
-      <p>It is built for a laptop or a desktop, or a tablet turned on its side.</p>
+    <div className="mx-auto flex max-w-md flex-col gap-4 px-6 py-16">
+      <h1 className="text-2xl">{name} needs a wider screen</h1>
+      <p>It is built for a laptop or a desktop, or a tablet turned on its side. Your wedding is saved in this browser, so open the same link there, or sign in to carry it across.</p>
+      <button
+        type="button"
+        onClick={() => void navigator.clipboard.writeText(window.location.href).then(() => setCopied(true))}
+        className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded border border-charcoal/15 px-4 py-2 text-sm text-charcoal transition hover:border-gold"
+      >
+        <LinkIcon size={15} aria-hidden /> {copied ? "Link copied" : "Copy the link for later"}
+      </button>
+      <h2 className="mt-4 text-lg">On this phone you can</h2>
+      <ul className="grid grid-cols-2 gap-2">
+        {here.map((tab) => (
+          <li key={tab.href}>
+            <Link href={tab.href} className="flex min-h-11 items-center gap-2 rounded border border-charcoal/10 px-3 py-2 text-sm text-charcoal hover:border-gold">
+              <tab.icon size={15} aria-hidden className="text-slate" /> {tab.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
       <p>
         <Link href="/" className="text-charcoal underline underline-offset-4">
           Back to the overview

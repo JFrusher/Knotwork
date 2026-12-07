@@ -2,8 +2,9 @@
 
 import { useSay } from "@/lib/words/useWords";
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Compass, FolderOpen, HandHeart, HardDrive, PenLine, Upload, UserRound, Users } from "lucide-react";
+import { ArrowRight, Compass, HandHeart, HardDrive, UserRound, Users } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { TOOLS } from "@/lib/tools";
 import { useTour } from "@/lib/tour/useTour";
@@ -18,8 +19,8 @@ import { SignInFailed } from "./SignInFailed";
  * six cards saying "nothing yet" — the worst possible first impression, and
  * no answer to the question a new visitor actually has: what is this, and how
  * do I try it? So until there is anything in the wedding, this answers that
- * instead: what Knotwork does, and three ways in — start your own, look around
- * a finished one, or bring what you already have.
+ * instead: what Knotwork looks like, and the ways in — look around a finished
+ * wedding first, start your own, or bring what you already have.
  *
  * Gone the moment anything is in the wedding, by whichever way in.
  */
@@ -29,23 +30,36 @@ export function Welcome() {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:py-16">
       <SignInFailed />
 
-      <section aria-labelledby="welcome-heading" className="max-w-3xl">
-        <h1 id="welcome-heading" className="font-display text-4xl leading-[1.1] text-charcoal sm:text-6xl">
-          Plan the whole wedding in one place.
-        </h1>
-        <p className="mt-5 text-lg leading-relaxed text-slate sm:text-xl">
-          Seat your guests and every place card already knows its table. Move the ceremony and the
-          rest of the day moves with it. Eleven tools share one wedding, so nothing disagrees.
-        </p>
+      <section aria-labelledby="welcome-heading" className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
+        <div>
+          <h1 id="welcome-heading" className="font-display text-4xl leading-[1.1] text-charcoal sm:text-6xl">
+            Plan the whole wedding in one place.
+          </h1>
+          <p className="mt-5 text-lg leading-relaxed text-slate sm:text-xl">
+            Seat your guests and every place card already knows its table. Move the ceremony and the
+            rest of the day moves with it. Free, and no account needed.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <ExploreTheExample />
+            <Link href="/setup" className={QUIET_ACTION}>
+              Set up your wedding <ArrowRight size={15} aria-hidden />
+            </Link>
+          </div>
+          <p className="mt-5 text-sm text-slate">
+            Have a list already?{" "}
+            <Link href="/guests" className={TEXT_LINK}>
+              Import a guest list
+            </Link>{" "}
+            from Joy, Zola, The Knot or a spreadsheet, or{" "}
+            <Link href="/settings?tab=account" className={TEXT_LINK}>
+              open a saved file
+            </Link>
+            .
+          </p>
+          <ReturningVisitor />
+        </div>
+        <Preview />
       </section>
-
-      <section aria-label="Ways to begin" className="mt-10 grid gap-4 md:grid-cols-3">
-        <StartYourOwn />
-        <ExploreTheExample />
-        <BringWhatYouHave />
-      </section>
-
-      <ReturningVisitor />
 
       <ul aria-label="Promises" className="mt-10 grid gap-4 border-y border-charcoal/10 py-6 text-sm text-slate sm:grid-cols-3">
         <Pledge icon={HardDrive}>Your wedding stays in this browser unless you choose to sync it.</Pledge>
@@ -71,38 +85,43 @@ export function Welcome() {
   );
 }
 
-const CARD = "flex flex-col rounded-lg border p-6";
 const PRIMARY_ACTION =
-  "mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25 disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded border border-gold bg-gold/20 px-5 py-2.5 font-medium text-charcoal transition hover:bg-gold/30 disabled:opacity-50";
 const QUIET_ACTION =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded border border-charcoal/15 px-4 py-2 text-sm text-charcoal transition hover:border-gold disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded border border-charcoal/15 px-5 py-2.5 text-charcoal transition hover:border-gold";
+const TEXT_LINK = "text-charcoal underline decoration-gold underline-offset-4 hover:decoration-charcoal";
 
-function CardHeading({ icon: Icon, children }: { icon: typeof Compass; children: React.ReactNode }) {
+/** The example wedding as it looks: a stranger decides from the picture, not the words. */
+function Preview() {
   return (
-    <h2 className="flex items-center gap-2.5 font-display text-2xl text-charcoal">
-      <Icon size={20} className="shrink-0 text-gold" aria-hidden />
-      {children}
-    </h2>
-  );
-}
-
-function StartYourOwn() {
-  return (
-    <div className={`${CARD} border-gold/50 bg-gold/10`}>
-      <CardHeading icon={PenLine}>Start your wedding</CardHeading>
-      <p className="mt-3 mb-6 text-slate">
-        Your names, who is coming, then the room. A few minutes, and every tool has something to
-        work with.
-      </p>
-      <Link href="/setup" className={PRIMARY_ACTION}>
-        Set up your wedding <ArrowRight size={15} aria-hidden />
-      </Link>
-    </div>
+    <figure className="relative pb-10 lg:pb-0">
+      <Image
+        src="/welcome/seating.webp"
+        width={1200}
+        height={900}
+        priority
+        sizes="(min-width: 1024px) 560px, 100vw"
+        alt="The seating plan of the example wedding: a top table and thirteen round tables, each guest in their seat."
+        className="rounded-lg border border-charcoal/10 shadow-lg"
+      />
+      <Image
+        src="/welcome/place-cards.webp"
+        width={480}
+        height={676}
+        sizes="160px"
+        alt="A sheet of place cards printed from that plan, each with its guest's name and table."
+        className="absolute -bottom-2 -left-3 w-32 rounded border border-charcoal/10 shadow-xl sm:w-40 lg:-bottom-8 lg:-left-8"
+      />
+      <figcaption className="mt-3 pl-36 text-right text-xs text-slate sm:pl-44 lg:mt-10">
+        The example wedding. Seat someone, and their place card knows the table.
+      </figcaption>
+    </figure>
   );
 }
 
 function ExploreTheExample() {
-  const { startAll } = useTour();
+  // Only the overview's few steps: "1 of 29" put people off before the first. "Take a tour" still walks every tool.
+  const { start } = useTour();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +130,7 @@ function ExploreTheExample() {
     setBusy(true);
     setError(null);
     try {
-      if ((await loadExampleWedding(confirm)) === "loaded") startAll();
+      if ((await loadExampleWedding(confirm)) === "loaded") start("shell");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The example wedding could not be loaded.");
     } finally {
@@ -120,14 +139,9 @@ function ExploreTheExample() {
   }
 
   return (
-    <div className={`${CARD} border-charcoal/10 bg-parchment`}>
-      <CardHeading icon={Compass}>Explore an example</CardHeading>
-      <p className="mt-3 mb-6 text-slate">
-        Alex and Sam&rsquo;s wedding, planned end to end, with a short guided tour. Change anything,
-        then start your own when you&rsquo;re ready.
-      </p>
-      <button type="button" onClick={() => void explore()} disabled={busy} className={`${QUIET_ACTION} mt-auto`}>
-        {busy ? "Opening the example..." : "Explore the example wedding"}
+    <div className="flex flex-col">
+      <button type="button" onClick={() => void explore()} disabled={busy} className={PRIMARY_ACTION}>
+        <Compass size={17} aria-hidden /> {busy ? "Opening the example..." : "Explore the example wedding"}
       </button>
       {error && (
         <p role="alert" className="mt-3 rounded border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-charcoal">
@@ -138,33 +152,13 @@ function ExploreTheExample() {
   );
 }
 
-function BringWhatYouHave() {
-  return (
-    <div className={`${CARD} border-charcoal/10 bg-parchment`}>
-      <CardHeading icon={Upload}>Bring what you have</CardHeading>
-      <p className="mt-3 mb-6 text-slate">
-        A guest list from Joy, Zola, The Knot or a spreadsheet, or a Knotwork file you saved
-        before.
-      </p>
-      <div className="mt-auto flex flex-col gap-2">
-        <Link href="/guests" className={QUIET_ACTION}>
-          <Users size={15} aria-hidden /> Import a guest list
-        </Link>
-        <Link href="/settings?tab=account" className={QUIET_ACTION}>
-          <FolderOpen size={15} aria-hidden /> Open a saved file
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 /** Only where accounts exist: a link to a page saying "not set up here" helps nobody. */
 function ReturningVisitor() {
   if (!browserClient()) return null;
   return (
-    <p className="mt-6 text-sm text-slate">
+    <p className="mt-2 text-sm text-slate">
       Already planning on another device?{" "}
-      <Link href="/login" className="text-charcoal underline decoration-gold underline-offset-4 hover:decoration-charcoal">
+      <Link href="/login" className={TEXT_LINK}>
         Sign in to carry on
       </Link>
     </p>
