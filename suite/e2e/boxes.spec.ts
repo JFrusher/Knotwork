@@ -63,9 +63,8 @@ test("the Bar's shopping list becomes a box of drinks the couple then packs", as
 test("a new wedding adds Boxes from Tools and starts from the usual ones", async ({ page }) => {
   await page.goto("/");
   const tabs = page.getByRole("navigation", { name: "Tools" });
-  await tabs.getByRole("button", { name: "Add or remove tools" }).click();
-  await page.getByRole("dialog", { name: "Tools" }).getByRole("button", { name: "Add Boxes" }).click();
-  await page.keyboard.press("Escape");
+  await tabs.getByRole("link", { name: "Add or remove tools" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Add Boxes" }).click();
   await tabs.getByRole("link", { name: "Boxes" }).click();
 
   await page.getByRole("button", { name: "Add the usual boxes" }).click();

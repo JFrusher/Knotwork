@@ -32,11 +32,12 @@ test("a guest import and a rename in the Data panel survive editing in Seating",
   const guests = page.getByText(/^\d+ guests · \d+ unassigned$/);
   await expect(guests).toHaveText("106 guests · 3 unassigned");
 
-  await page.getByRole("button", { name: "Data" }).click();
-  const data = page.getByRole("dialog", { name: "Your data" });
-  await data.getByLabel("One of you").fill("Robin");
-  await data.getByLabel("The other").fill("Kit");
-  await data.getByRole("button", { name: "Import guests" }).click();
+  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
+  await page.getByLabel("One of you").fill("Robin");
+  await page.getByLabel("The other").fill("Kit");
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Account, sharing & data" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Import guests" }).click();
   const importer = page.getByRole("dialog", { name: "Import guests" });
   await importer.getByLabel("Guest list CSV").setInputFiles({
     name: "three.csv",
@@ -47,7 +48,7 @@ test("a guest import and a rename in the Data panel survive editing in Seating",
   await importer.getByRole("button", { name: "Import", exact: true }).click();
   await expect(importer.getByText(/Imported: 3 new/)).toBeVisible();
   await importer.getByRole("button", { name: "Done" }).click();
-  await page.keyboard.press("Escape");
+  await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Seating" }).click();
   await expect(guests).toHaveText("109 guests · 6 unassigned");
 
   // Seating shows what the panel wrote, and its own edits land on top of it.

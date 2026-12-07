@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { KO_FI_URL } from "@/lib/support";
-import { useDataPanel } from "./dataPanel";
 
 /**
  * The wedding, and how long there is.
@@ -20,7 +20,6 @@ export function Countdown() {
   const venue = useKnotworkStore((s) => s.doc.event.venueName);
   const date = useKnotworkStore((s) => s.doc.event.date);
   const status = useKnotworkStore((s) => s.status);
-  const showData = useDataPanel((s) => s.show);
 
   if (status !== "ready") {
     return <div className="h-20 animate-pulse rounded-lg bg-stone" />;
@@ -36,13 +35,12 @@ export function Countdown() {
         {venue && date && <span className="px-2 text-charcoal/25">·</span>}
         {date && <span>{longDate(date)}</span>}
         {!venue && !date && (
-          <button
-            type="button"
-            onClick={showData}
+          <Link
+            href="/settings?tab=wedding"
             className="text-slate underline decoration-gold underline-offset-4 hover:text-charcoal"
           >
             No date or venue yet — add them
-          </button>
+          </Link>
         )}
       </p>
       {date && <p className="mt-1 text-sm text-slate">{howLong(date)}</p>}

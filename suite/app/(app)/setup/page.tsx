@@ -317,7 +317,7 @@ function Together() {
             account and on each of your devices. Nobody else reads it.
           </p>
           <Link
-            href={`/login?next=${encodeURIComponent("/account")}`}
+            href={`/login?next=${encodeURIComponent("/settings?tab=account")}`}
             className="inline-flex min-h-11 items-center rounded border border-charcoal/15 px-4 py-2 text-sm text-charcoal transition hover:border-gold"
           >
             Sign in to share it

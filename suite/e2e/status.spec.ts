@@ -22,9 +22,9 @@ test("a change that could not be saved is shown as not saved", async ({ page }) 
     };
   });
 
-  await page.getByRole("button", { name: "Data" }).click();
-  await page.getByRole("dialog", { name: "Your data" }).getByLabel("Venue").fill("Somewhere else");
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
+  await page.getByLabel("Venue").fill("Somewhere else");
 
   await expect(page.getByRole("button", { name: /^Not saved/ })).toBeVisible();
 });

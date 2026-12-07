@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { shownTools } from "@/lib/model/toolbox";
@@ -15,22 +15,14 @@ import { ChromeSlot } from "./chrome";
 import { DataButton } from "./DataButton";
 import { WhoIsHere } from "./WhoIsHere";
 import { ToSend } from "./ToSend";
-import { useDataPanel } from "./dataPanel";
 import { useGuestImport } from "./guestImportPanel";
 import { useSyncPanel } from "./syncPanel";
-import { useToolsPanel } from "./toolsPanel";
 import { usePalette } from "./CommandPalette";
 
-const DataManager = dynamic(() => import("./DataManager").then((m) => m.DataManager), {
-  ssr: false,
-});
 const GuestImport = dynamic(() => import("./GuestImport").then((m) => m.GuestImport), {
   ssr: false,
 });
 const SyncHistory = dynamic(() => import("./SyncHistory").then((m) => m.SyncHistory), {
-  ssr: false,
-});
-const ToolsPanel = dynamic(() => import("./ToolsPanel").then((m) => m.ToolsPanel), {
   ssr: false,
 });
 const CommandPalette = dynamic(() => import("./CommandPalette").then((m) => m.CommandPalette), {
@@ -48,16 +40,6 @@ const CommandPalette = dynamic(() => import("./CommandPalette").then((m) => m.Co
  * tools share, area by area.
  */
 export function Header() {
-  const dataOpen = useDataPanel((s) => s.open);
-  const showData = useDataPanel((s) => s.show);
-  const hideData = useDataPanel((s) => s.hide);
-  // DataManager's chunk (CSV and guest-import parsing, the guest link panel)
-  // is dynamically imported — keep it out of the tree entirely until the user
-  // has opened it once, so the chunk isn't fetched on every route's first
-  // render. Once opened, its dialog element stays mounted and is opened and
-  // closed in place.
-  const [dataEverOpened, setDataEverOpened] = useState(false);
-  if (dataOpen && !dataEverOpened) setDataEverOpened(true);
   // The importer, loaded the same way: only once somebody has asked for it.
   const importOpen = useGuestImport((s) => s.open);
   const [importEverOpened, setImportEverOpened] = useState(false);
@@ -69,13 +51,6 @@ export function Header() {
   const [syncEverOpened, setSyncEverOpened] = useState(false);
   if (syncOpen && !syncEverOpened) setSyncEverOpened(true);
   useEffect(() => useSyncPanel.getState().fromAddress(), []);
-  // Tools, adding and removing them, loaded the same way; `?panel=tools` opens it.
-  const toolsOpen = useToolsPanel((s) => s.open);
-  const showTools = useToolsPanel((s) => s.show);
-  const hideTools = useToolsPanel((s) => s.hide);
-  const [toolsEverOpened, setToolsEverOpened] = useState(false);
-  if (toolsOpen && !toolsEverOpened) setToolsEverOpened(true);
-  useEffect(() => useToolsPanel.getState().fromAddress(), []);
   // The guest list, then the wedding's own choice of tools, the same for
   // everyone planning it.
   const tools = useKnotworkStore((s) => shownTools(s.doc));
@@ -98,9 +73,10 @@ export function Header() {
   const conflict = useKnotworkStore((s) => s.cloudStatus === "conflict");
   // The one question that stops sync opens the panel that asks it.
   const choosing = useKnotworkStore((s) => s.cloudStatus === "choosing");
+  const router = useRouter();
   useEffect(() => {
-    if (choosing) showData();
-  }, [choosing, showData]);
+    if (choosing) router.push("/settings?tab=account");
+  }, [choosing, router]);
   const pathname = usePathname();
 
   return (
@@ -138,15 +114,14 @@ export function Header() {
                 </Link>
               );
             })}
-            <button
-              type="button"
-              onClick={showTools}
+            <Link
+              href="/settings?tab=tools"
               aria-label="Add or remove tools"
               title="Add or remove tools"
               className="flex shrink-0 items-center rounded px-2 py-1.5 text-slate transition hover:bg-stone/60 hover:text-charcoal"
             >
               <Plus size={16} aria-hidden />
-            </button>
+            </Link>
           </nav>
 
           {/*
@@ -183,17 +158,15 @@ export function Header() {
           </button>
           <WhoIsHere />
           <ToSend />
-          <DataButton onOpen={conflict ? showSync : showData} />
+          <DataButton onOpen={conflict ? showSync : () => router.push("/settings?tab=account")} />
 
           <HowThisWorks />
           <AccountStatus />
         </div>
       </header>
 
-      {dataEverOpened ? <DataManager open={dataOpen} onClose={hideData} /> : null}
       {importEverOpened ? <GuestImport /> : null}
       {syncEverOpened ? <SyncHistory open={syncOpen} onClose={hideSync} /> : null}
-      {toolsEverOpened ? <ToolsPanel open={toolsOpen} onClose={hideTools} /> : null}
       {paletteEverOpened ? <CommandPalette /> : null}
     </>
   );
