@@ -16,8 +16,14 @@ async function readJson<T>(response: Response): Promise<T> {
   return body;
 }
 
-async function fetchLinks(weddingId: string): Promise<HelperLink[]> {
-  return (await readJson<{ links: HelperLink[] }>(await fetch(`/api/helpers?wedding=${encodeURIComponent(weddingId)}`))).links;
+interface Fetched {
+  links: HelperLink[];
+  /** Each job or shot ticked from a helper's link, and whose link ticked it. */
+  ticks: Record<string, string>;
+}
+
+async function fetchLinks(weddingId: string): Promise<Fetched> {
+  return readJson<Fetched>(await fetch(`/api/helpers?wedding=${encodeURIComponent(weddingId)}`));
 }
 
 /** Seal this helper's sheet as it is now and publish it — under their link's own key, once it has one. */
@@ -37,7 +43,7 @@ async function publishNow(weddingId: string, doc: Knotwork, personId: string, he
     assertCurrent();
     if (retry) throw new Error("The helper's link could not be published.");
     // Published first from another device, under its key: use that one.
-    const published = (await fetchLinks(weddingId)).find((link) => link.personId === personId);
+    const published = (await fetchLinks(weddingId)).links.find((link) => link.personId === personId);
     if (!published) throw new Error("The helper's link could not be published.");
     assertCurrent();
     return publishNow(weddingId, doc, personId, published, assertCurrent, true);
@@ -68,6 +74,7 @@ interface HelperLinksState {
   weddingId: string | null;
   /** Undefined until read. */
   links: HelperLink[] | undefined;
+  ticks: Record<string, string>;
   problem: string | null;
   load: (weddingId: string) => Promise<void>;
   publish: (personId: string) => Promise<void>;
@@ -85,7 +92,7 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
   useKnotworkStore.subscribe((state, previous) => {
     if (state.weddingId === previous.weddingId) return;
     generation++;
-    set({ weddingId: null, links: undefined, problem: null });
+    set({ weddingId: null, links: undefined, ticks: {}, problem: null });
   });
 
   const attempt = (
@@ -117,14 +124,15 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
   return {
     weddingId: null,
     links: undefined,
+    ticks: {},
     problem: null,
     load: (weddingId) => {
       const request = ++loadRequest;
       if (get().weddingId !== weddingId) {
         generation++;
-        set({ weddingId, links: undefined, problem: null });
+        set({ weddingId, links: undefined, ticks: {}, problem: null });
       }
-      return attempt(async () => ({ links: await fetchLinks(weddingId) }), () => request === loadRequest);
+      return attempt(async () => fetchLinks(weddingId), () => request === loadRequest);
     },
     publish: (personId) =>
       attempt(async (weddingId, assertCurrent) => {
@@ -140,7 +148,7 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
     keepCurrent: () =>
       attempt(async (weddingId, assertCurrent) => {
         // Read again first: a partner's device may already have republished this very change.
-        const current = await fetchLinks(weddingId);
+        const { links: current, ticks } = await fetchLinks(weddingId);
         assertCurrent();
         const { doc } = useKnotworkStore.getState();
         const links: HelperLink[] = [];
@@ -151,7 +159,7 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
           else if (fingerprint(sheet) === link.fingerprint) links.push(link);
           else links.push(await publishNow(weddingId, doc, link.personId, link, assertCurrent));
         }
-        return { links };
+        return { links, ticks };
       }),
   };
 });

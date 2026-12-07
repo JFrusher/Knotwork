@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { HelperPage } from "./HelperPage";
 import { unseal } from "@/lib/share/crypto";
@@ -44,4 +44,23 @@ test("a missing offline copy retains the no-signal message", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
   render(<HelperPage token="token" />);
   expect(await screen.findByText(/this link has not been opened on this phone before/)).toBeTruthy();
+});
+
+test("a tick is sent, shows at once, and is taken back when it does not save", async () => {
+  const withJob = { ...sheet, jobs: [{ id: "job-1", label: "Bring the rings", when: "13:00–13:30", where: "", who: [] }] };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ publishedAt, ticks: [] }))
+    .mockResolvedValueOnce(Response.json({ ticks: ["job-1"] }))
+    .mockRejectedValueOnce(new Error("offline"));
+  vi.stubGlobal("fetch", fetch);
+  vi.mocked(unseal).mockResolvedValue(withJob);
+  render(<HelperPage token="token" />);
+  const box = (await screen.findByRole("checkbox", { name: "Bring the rings: done" })) as HTMLInputElement;
+  fireEvent.click(box);
+  await waitFor(() => expect(box.checked).toBe(true));
+  expect(fetch).toHaveBeenLastCalledWith("/api/helpers/token", expect.objectContaining({ method: "POST", body: JSON.stringify({ item: "job-1", done: true }) }));
+  fireEvent.click(box);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(box.checked).toBe(true);
 });

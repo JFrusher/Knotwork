@@ -48,6 +48,23 @@ export function helperStore(client: SupabaseClient): HelperStore {
       const row = data as { ciphertext: string; iv: string; published_at: string };
       return { ciphertext: row.ciphertext, iv: row.iv, publishedAt: row.published_at };
     },
+
+    async ticks(token) {
+      const { data, error } = await client.rpc("read_helper_ticks", { p_token: token });
+      if (error) throw new Error(error.message);
+      return ((data ?? []) as Array<{ item_id: string }>).map((row) => row.item_id);
+    },
+
+    async tick(token, item, done) {
+      const { error } = await client.rpc("tick_helper_item", { p_token: token, p_item_id: item, p_done: done });
+      if (error) throw new Error(error.message);
+    },
+
+    async ticksOf(weddingId) {
+      const { data, error } = await client.from("helper_ticks").select("item_id, ticked_by").eq("wedding_id", weddingId);
+      if (error) throw new Error(error.message);
+      return Object.fromEntries((data ?? []).map((row) => [row.item_id as string, row.ticked_by as string]));
+    },
   };
 }
 

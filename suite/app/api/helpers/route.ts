@@ -19,7 +19,7 @@ const failed = (request: Request, where: string, error: unknown) => {
   return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
 };
 
-/** The wedding's helpers' links, keys included — for its members. */
+/** The wedding's helpers' links, keys included, and what they have ticked — for its members. */
 export async function GET(request: Request) {
   try {
     if (!accountsConfigured()) return unconfigured();
@@ -29,7 +29,8 @@ export async function GET(request: Request) {
     if (!client) return unconfigured();
     const weddingId = await requestedWedding(request, client, user.id);
     if (!weddingId) return notYours();
-    return NextResponse.json({ links: await helperStore(client).linksOf(weddingId) });
+    const store = helperStore(client);
+    return NextResponse.json({ links: await store.linksOf(weddingId), ticks: await store.ticksOf(weddingId) });
   } catch (error) {
     return failed(request, "GET /api/helpers", error);
   }

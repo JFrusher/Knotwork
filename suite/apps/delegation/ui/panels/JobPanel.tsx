@@ -1,5 +1,6 @@
 import { assigneeNames, blockFor, isOrphan } from "../../core/model/types";
 import { formatClock } from "@/lib/minutes";
+import { useHelperLinks } from "@/lib/helpers/links";
 import { useDelegationDoc, useStore } from "../../state/store";
 import { Button, Panel, SelectField, TextArea, TextField } from "@/components/ui/fields";
 import styles from "./JobPanel.module.css";
@@ -9,6 +10,7 @@ export function JobPanel() {
   const selectedJobId = useStore((state) => state.selectedJobId);
   const updateJob = useStore((state) => state.updateJob);
   const deleteJob = useStore((state) => state.deleteJob);
+  const tickedBy = useHelperLinks((state) => state.ticks);
 
   const job = doc.jobs.find((entry) => entry.id === selectedJobId);
   if (!job) {
@@ -22,6 +24,7 @@ export function JobPanel() {
   const block = blockFor(doc, job);
   const orphan = isOrphan(doc, job);
   const who = assigneeNames(doc, job);
+  const ticker = tickedBy[job.id];
 
   return (
     <Panel title="Job" data-tour="delegation.jobs">
@@ -62,6 +65,12 @@ export function JobPanel() {
       <p className={who.length > 0 ? styles.who : styles.nobody}>
         {who.length > 0 ? who.join(", ") : "Nobody on it yet"}
       </p>
+
+      {ticker !== undefined ? (
+        <p className={styles.when}>
+          ✓ Ticked done on the day by {doc.people.find((person) => person.id === ticker)?.name ?? "a helper"}
+        </p>
+      ) : null}
 
       <TextArea label="Notes" value={job.notes} onChange={(notes) => updateJob(job.id, { notes })} />
 
