@@ -1,0 +1,91 @@
+import type { ActionId } from "./actions";
+import type { AssistantContext } from "./context";
+
+/**
+ * How far one person lets Charis into their planning, on this device.
+ *
+ * Each person's own, not the wedding's: one partner can keep her to chat while
+ * the other lets her do everything. Kept in this browser, never sent.
+ */
+export type Level = "off" | "chat" | "nudges" | "full";
+
+export const LEVELS: Array<{ id: Level; title: string; says: string }> = [
+  { id: "off", title: "Off", says: "Charis is hidden. Nothing is sent to her." },
+  { id: "chat", title: "Chat only", says: "She answers when you ask. She never offers to change anything." },
+  { id: "nudges", title: "Nudges", says: "She also points out what needs doing, and offers to do it. Nothing changes until you press Apply." },
+  { id: "full", title: "Full", says: "She also writes messages for you to send: texts, emails, lists for suppliers. You still press Send." },
+];
+
+export const AREAS = [
+  { id: "guests", title: "Guests", reads: "who is coming, sides, dietary categories, plus-ones" },
+  { id: "seating", title: "Seating", reads: "tables, who sits where, who to keep together or apart" },
+  { id: "money", title: "Money", reads: "budget, what is agreed and paid, what falls due" },
+  { id: "checklist", title: "Checklist", reads: "tasks and their dates" },
+  { id: "day", title: "The day", reads: "the timeline, its places and who does each job" },
+] as const;
+export type Area = (typeof AREAS)[number]["id"];
+
+export interface Allow {
+  level: Level;
+  /** What she is shown, per area. */
+  reads: Record<Area, boolean>;
+  /** What she may offer to change, per area. */
+  changes: Record<Area, boolean>;
+  /** Whether she keeps what you ask her to remember, and is shown it. */
+  remember: boolean;
+}
+
+const every = (on: boolean) => Object.fromEntries(AREAS.map((area) => [area.id, on])) as Record<Area, boolean>;
+
+export const DEFAULT_ALLOW: Allow = { level: "full", reads: every(true), changes: every(true), remember: true };
+
+/** What each of her actions touches. "outward" is a message for someone else, written for you to send. */
+const ACTION_AREA: Record<ActionId, Area | "outward"> = {
+  "seat-unseated": "seating",
+  "separate-clashes": "seating",
+  "keep-company": "seating",
+  "reseat-all": "seating",
+  "crew-jobs": "day",
+  "add-tasks": "checklist",
+  "tick-tasks": "checklist",
+  "caterer-list": "outward",
+  "chase-list": "outward",
+  "supplier-desk": "outward",
+  "crew-texts": "outward",
+  "planning-date": "outward",
+};
+
+/** Whether she may offer this action at all. */
+export function mayDo(allow: Allow, id: ActionId): boolean {
+  const area = ACTION_AREA[id];
+  if (area === "outward") return allow.level === "full";
+  return (allow.level === "nudges" || allow.level === "full") && allow.changes[area] && allow.reads[area];
+}
+
+/**
+ * The wedding as she may see it: areas turned off are sent empty, and named in
+ * `hidden` so she says they are off rather than that there is nothing there.
+ */
+export function within(wedding: AssistantContext["wedding"], allow: Allow): AssistantContext["wedding"] & { hidden: Area[] } {
+  const { reads } = allow;
+  const hidden = AREAS.map((area) => area.id).filter((id) => !reads[id]);
+  return {
+    ...wedding,
+    hidden,
+    guests: {
+      ...wedding.guests,
+      // Table and group are seating's, the rest of a row the guest list's.
+      rows: reads.guests ? (reads.seating ? wedding.guests.rows : wedding.guests.rows.map(([code, rsvp, dietary, side, , , plusOneOf]) => [code, rsvp, dietary, side, null, null, plusOneOf])) : [],
+    },
+    alone: reads.guests && reads.seating ? wedding.alone : [],
+    tables: reads.seating ? wedding.tables : [],
+    constraints: reads.seating ? wedding.constraints : [],
+    money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, left: null, drinks: null, toPay: [] },
+    checklist: reads.checklist ? wedding.checklist : { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
+    day: reads.day ? wedding.day : [],
+    // shortcut: what is left to do carries no area, so any area off sends none of it; tag each item if a partial list is wanted.
+    todo: hidden.length ? [] : wedding.todo,
+    actions: wedding.actions.filter((action) => mayDo(allow, action.id)),
+    notes: allow.remember ? wedding.notes : [],
+  };
+}
