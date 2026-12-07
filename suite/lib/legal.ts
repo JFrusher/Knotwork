@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-07",
-  digest: "6637ab251f84b2be",
+  digest: "2e539440d69ff214",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -100,6 +100,7 @@ export const PRIVACY: Policy = {
         "What does go, depending on the question: each guest's reply, side, table and group, and who you asked to keep apart or together; your tables; your budget and payments; the running order of the day, its places and its jobs; your checklist; the venue and the date; and anything you asked her to remember, which is kept with your wedding like the rest of it.",
         "Being straight about it: a code is not anonymity. Groq cannot tell who G12 is, but your wedding can. And words you typed into a label — a table's name, a group, a task — are sent as you wrote them, with any name the app knows swapped for a code; a name that is on none of your lists is sent as typed.",
         "Groq's own terms say it keeps nothing from these requests by default, but may log them for up to 30 days, in the United States, to fix a fault or look into abuse. The server in between keeps nothing: your wedding arrives with the question and is gone with the answer. What it records is how much each question cost to answer, as numbers, not words.",
+        "If you add your own AI key in Settings, under Charis, the same question goes to the service you chose instead of Groq — Groq, Anthropic, OpenAI or another you name — under that service's terms, and it bills you. The key is kept only in your browser. It travels with each question to the server, which uses it for that question alone and never writes it down. Removing your wedding from this device removes the key too.",
         "To keep the free demo fair, the questions of someone who is not signed in are counted against their IP address, in the server's memory, for the day. It is not written down anywhere, and it is forgotten when the server restarts.",
         "Speaking to her uses your browser's own speech recognition, which may send the sound to the browser's maker to turn it into words — Google, in Chrome; Apple, in Safari. Typing avoids that. Her answers are read aloud only by a voice on your own device.",
       ],

@@ -76,6 +76,9 @@ export const LIBRARY_LIMIT: Limit = { max: 60, windowMs: 60 * 60 * 1000 };
 /** Asking the assistant: each one spends the deployment's shared free quota. */
 export const ASSISTANT_LIMIT: Limit = { max: 50, windowMs: 24 * 60 * 60 * 1000 };
 
+/** Someone using their own AI key: they pay for it, so no daily cap, only enough to stop the server being used as a relay. */
+export const OWN_KEY_LIMIT: Limit = { max: 30, windowMs: 60 * 1000 };
+
 /** A visitor trying Charis on the example wedding, without an account: a taste, by IP. */
 export const VISITOR_LIMIT: Limit = { max: 8, windowMs: 24 * 60 * 60 * 1000 };
 

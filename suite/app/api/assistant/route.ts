@@ -3,12 +3,13 @@ import { z } from "zod";
 import { charisAvailable, env } from "@/lib/env";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { check } from "@/lib/server/check";
-import { allow, ASSISTANT_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
+import { allow, ASSISTANT_LIMIT, OWN_KEY_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { contactDetails } from "@/lib/assistant/guard";
 import { answer, weddingSchema } from "@/lib/assistant/harness";
 import { SKILL_IDS } from "@/lib/assistant/skills";
-import { MODELS } from "@/lib/assistant/provider";
+import { MODELS, type Key } from "@/lib/assistant/provider";
+import { ownKey, ownKeySchema } from "@/lib/assistant/ownKey";
 import { recordUsage, roomToday } from "@/lib/assistant/usage";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
 
@@ -27,6 +28,8 @@ const askSchema = z.object({
     .refine((messages) => messages.at(-1)!.role === "user", "The last message must be the question."),
   /** The skill the couple chose in the composer; otherwise the harness picks one. */
   skill: z.enum(SKILL_IDS).optional(),
+  /** The person's own AI key, from their browser. Used for this question only, never logged or kept. */
+  ownKey: ownKeySchema.optional(),
 });
 
 /**
@@ -36,31 +39,44 @@ const askSchema = z.object({
  */
 export async function POST(request: Request) {
   try {
-    if (!charisAvailable()) {
-      return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
-    }
-    // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
-    const user = await currentUser();
-    if (user ? !allow(`assistant:${user.id}`, ASSISTANT_LIMIT) : !allow(`assistant:visitor:${visitor(request)}`, VISITOR_LIMIT)) {
-      return NextResponse.json(
-        user
-          ? { error: "That is today's questions used up. Try again tomorrow." }
-          : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
-        { status: 429 },
-      );
-    }
-    if (!user && !allow("assistant:visitors", VISITORS_LIMIT)) {
-      return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
-    }
-
-    // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
-    const admin = adminDocumentsClient();
-    if (admin && !(await roomToday(admin, MODELS.big))) {
-      return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC." }, { status: 429 });
-    }
-
     const input = check(askSchema, await request.json().catch(() => null));
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
+
+    // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
+    const user = await currentUser();
+    const caller = user ? user.id : `visitor:${visitor(request)}`;
+    let key: Key;
+    // Only counted against the shared allowance when it is the shared key.
+    let admin: ReturnType<typeof adminDocumentsClient> = null;
+    if (input.value.ownKey) {
+      if (!allow(`assistant:own:${caller}`, OWN_KEY_LIMIT)) {
+        return NextResponse.json({ error: "That is a lot of questions in a minute. Wait a moment and ask again." }, { status: 429 });
+      }
+      const own = await ownKey(input.value.ownKey);
+      if (!own.ok) return NextResponse.json({ error: own.error }, { status: 400 });
+      key = own.key;
+    } else {
+      if (!charisAvailable()) {
+        return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
+      }
+      if (!allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
+        return NextResponse.json(
+          user
+            ? { error: "That is today's questions used up. Try again tomorrow, or add your own AI key in Settings, under Charis." }
+            : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
+          { status: 429 },
+        );
+      }
+      if (!user && !allow("assistant:visitors", VISITORS_LIMIT)) {
+        return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
+      }
+      // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
+      admin = adminDocumentsClient();
+      if (admin && !(await roomToday(admin, MODELS.big))) {
+        return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
+      }
+      key = { kind: "groq", key: env().GROQ_API_KEY! };
+    }
 
     const wedding = JSON.stringify(input.value.wedding);
     const found = contactDetails([wedding, input.value.page, ...input.value.messages.map((m) => m.content)].join("\n"));
@@ -73,7 +89,7 @@ export async function POST(request: Request) {
 
     const events = answer(
       {
-        key: { kind: "groq", key: env().GROQ_API_KEY! },
+        key,
         wedding: input.value.wedding,
         page: input.value.page,
         messages: input.value.messages,

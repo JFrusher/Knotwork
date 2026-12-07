@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { assistantContext } from "@/lib/assistant/context";
 import { within } from "@/lib/assistant/allow";
 import { currentAllow } from "@/lib/assistant/useAllow";
+import { currentOwnKey } from "@/lib/assistant/useOwnKey";
 import { redact, type Matcher } from "@/lib/assistant/mentions";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
@@ -151,7 +152,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
         method: "POST",
         signal: controller.signal,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(sent),
+        // The key goes beside what is shown as sent, never inside it.
+        body: JSON.stringify({ ...sent, ownKey: currentOwnKey() ?? undefined }),
       });
 
       if (!response.ok || !response.body) {

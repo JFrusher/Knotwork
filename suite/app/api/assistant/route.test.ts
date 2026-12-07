@@ -102,3 +102,19 @@ test("a day's questions run out", async () => {
   for (let i = 0; i < 50; i++) expect((await ask(question("hi"))).status).toBe(200);
   expect((await ask(question("hi"))).status).toBe(429);
 });
+
+test("an own key is used instead of the shared one, with no day's cap, even where the shared one is not set up", async () => {
+  configured = false;
+  const ownKey = { kind: "openai", key: "sk-own", base: "https://203.0.113.5/v1/", model: "their-model" };
+  for (let i = 0; i < 30; i++) expect((await ask({ ...question("hi"), ownKey })).status).toBe(200);
+  expect(stream.mock.calls[0]![0]).toEqual({ ...ownKey, base: "https://203.0.113.5/v1" });
+  // Past a minute's worth it waits: the server is not a free relay.
+  expect((await ask({ ...question("hi"), ownKey })).status).toBe(429);
+});
+
+test("an own key pointed inside the network is refused, and nothing is sent", async () => {
+  for (const base of ["https://127.0.0.1/v1", "https://169.254.169.254/latest", "https://[::1]/v1", "https://[::ffff:127.0.0.1]/v1", "http://203.0.113.5/v1"]) {
+    expect((await ask({ ...question("hi"), ownKey: { kind: "openai", key: "k", base, model: "m" } })).status).toBe(400);
+  }
+  expect(stream).not.toHaveBeenCalled();
+});
