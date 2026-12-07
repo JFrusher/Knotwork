@@ -8,7 +8,7 @@ import { seedExampleWedding } from "./wedding";
  * included: landmarks and headings are how a screen reader user finds their
  * way around, and they are what these pages got wrong.
  */
-const PAGES = ["/", "/guests", "/money", "/checklist", "/library", "/binder", "/seating", "/stationery", "/timeline", "/delegation", "/group-shots", "/ceremony", "/boxes", "/bar", "/account", "/login", "/support", "/blog", "/blog/giving-notice-of-marriage", "/blog/how-to-make-a-wedding-seating-chart", "/blog/a-wedding-day-timeline-you-can-move", "/blog/print-your-own-place-cards", "/blog/the-family-photo-list", "/blog/who-does-what-on-the-wedding-day", "/blog/import-your-guest-list-from-joy-zola-or-the-knot", "/blog/share", "/calculators/drinks", "/setup", "/weddings"];
+const PAGES = ["/", "/guests", "/money", "/checklist", "/library", "/binder", "/seating", "/stationery", "/timeline", "/delegation", "/group-shots", "/ceremony", "/boxes", "/bar", "/settings?tab=wedding", "/settings?tab=tools", "/settings?tab=account", "/login", "/support", "/blog", "/blog/giving-notice-of-marriage", "/blog/how-to-make-a-wedding-seating-chart", "/blog/a-wedding-day-timeline-you-can-move", "/blog/print-your-own-place-cards", "/blog/the-family-photo-list", "/blog/who-does-what-on-the-wedding-day", "/blog/import-your-guest-list-from-joy-zola-or-the-knot", "/blog/share", "/calculators/drinks", "/setup", "/weddings"];
 
 for (const path of PAGES) {
   test(`${path} has no accessibility violations`, async ({ page }) => {
@@ -73,21 +73,6 @@ test("a guest link that does not work has no accessibility violations", async ({
 test("an invite page has no accessibility violations", async ({ page }) => {
   await page.goto("/invite/not-a-real-token");
   await page.waitForLoadState("networkidle");
-  await noViolations(page);
-});
-
-test("the Data panel, open, has no accessibility violations", async ({ page }) => {
-  await seedExampleWedding(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Data" }).click();
-  await expect(page.getByRole("dialog", { name: "Your data" })).toBeVisible();
-  await noViolations(page);
-});
-
-test("the Tools panel, open, has no accessibility violations", async ({ page }) => {
-  await seedExampleWedding(page);
-  await page.goto("/?panel=tools");
-  await expect(page.getByRole("dialog", { name: "Tools" })).toBeVisible();
   await noViolations(page);
 });
 

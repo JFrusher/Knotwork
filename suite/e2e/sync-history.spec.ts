@@ -55,7 +55,7 @@ test("the account's saved versions: who saved each, what changed, and one put ba
   await expect(page.getByRole("button", { name: "Data. Saved on this device and to your account." })).toBeVisible();
 
   await page.getByRole("button", { name: /^Data/ }).click();
-  await page.getByRole("dialog", { name: "Your data" }).getByRole("button", { name: "Sync & history" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Sync & history" }).click();
   const panel = page.getByRole("dialog", { name: "Sync & history" });
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(/[?&]panel=sync/);
@@ -80,7 +80,7 @@ test("the account's saved versions: who saved each, what changed, and one put ba
 
   // And the wedding as it was is kept on this device.
   await page.getByRole("button", { name: /^Data/ }).click();
-  await expect(page.getByRole("dialog", { name: "Your data" }).getByText(/Before putting back the version from/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/Before putting back the version from/)).toBeVisible();
 });
 
 test("a link to Sync & history opens it", async ({ page }) => {

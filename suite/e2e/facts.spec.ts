@@ -16,11 +16,10 @@ test("Timeline shows the wedding's facts and sends you to Data to change them", 
   await expect(page.getByText("The Old Granary · 1 June 2028")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Couple", exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Change names, date or venue" }).click();
-  const data = page.getByRole("dialog", { name: "Your data" });
-  await data.getByLabel("One of you").fill("Robin");
-  await data.getByLabel("The other").fill("Kit");
-  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Change names, date or venue" }).click();
+  await page.getByLabel("One of you").fill("Robin");
+  await page.getByLabel("The other").fill("Kit");
+  await page.goBack();
 
   await expect(tool.getByText("Robin & Kit", { exact: true })).toBeVisible();
 });
@@ -46,9 +45,10 @@ test("sides and group shots are named after the partners", async ({ page }) => {
   await expect(page.getByText(/Bride|Groom/)).toHaveCount(0);
 
   // Renamed in one place, renamed everywhere.
-  await page.getByRole("button", { name: "Data" }).click();
-  await page.getByRole("dialog", { name: "Your data" }).getByLabel("The other").fill("Samira");
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
+  await page.getByLabel("The other").fill("Samira");
+  await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Seating" }).click();
   await expect(page.getByRole("button", { name: "Samira’s", exact: true })).toBeVisible();
 
   await page.goto("/group-shots");

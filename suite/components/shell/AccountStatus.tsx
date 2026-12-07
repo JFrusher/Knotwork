@@ -44,7 +44,7 @@ export function AccountStatus() {
     // email address is the widest thing the header could hold, and it pushed
     // the tool's own controls out of sight. It is on the account page.
     <Link
-      href={email ? "/account" : "/login"}
+      href={email ? "/settings?tab=account" : "/login"}
       aria-label={email ? `Your account, ${email}` : "Sign in"}
       title={email ?? undefined}
       className="inline-flex shrink-0 items-center gap-1.5 rounded border border-charcoal/15 px-2.5 py-1.5 text-sm text-slate transition hover:border-gold hover:text-charcoal"

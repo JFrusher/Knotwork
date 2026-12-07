@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 /** Back from the provider: keep the account, encrypted, and return to the account page. */
 export async function GET(request: Request, context: { params: Promise<{ provider: string }> }) {
   const url = new URL(request.url);
-  const back = (outcome: string) => NextResponse.redirect(`${url.origin}/account?mail=${outcome}`);
+  const back = (outcome: string) => NextResponse.redirect(`${url.origin}/settings?tab=account&mail=${outcome}`);
   try {
     const { provider } = await context.params;
     const jar = await cookies();

@@ -41,9 +41,8 @@ test("a figure changed is kept, shows what it usually is, and goes back in one c
 test("a new wedding adds the Bar from Tools and buys for the number typed", async ({ page }) => {
   await page.goto("/");
   const tabs = page.getByRole("navigation", { name: "Tools" });
-  await tabs.getByRole("button", { name: "Add or remove tools" }).click();
-  await page.getByRole("dialog", { name: "Tools" }).getByRole("button", { name: "Add Bar" }).click();
-  await page.keyboard.press("Escape");
+  await tabs.getByRole("link", { name: "Add or remove tools" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Add Bar" }).click();
   await tabs.getByRole("link", { name: "Bar" }).click();
 
   await expect(page.getByText("Nobody to buy for yet.")).toBeVisible();
@@ -76,9 +75,11 @@ test("the drinks print as a shopping list, download as CSV, and join the pack on
   await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download the pack" }).click()]);
   await expect(page.getByText(/The boxes \(\d+\), The drinks \(1\)/)).toBeVisible();
 
-  await page.goto("/?panel=tools");
-  await page.getByRole("dialog", { name: "Tools" }).getByRole("button", { name: "Remove Bar" }).click();
-  await page.keyboard.press("Escape");
+  await page.goto("/settings?tab=tools");
+  await page.getByRole("main").getByRole("button", { name: "Remove Bar" }).click();
+  // Stored before the pack's page is loaded, so the load reads it.
+  await expect.poll(async () => (await storedDocument(page)).tools?.shown).not.toContain("bar");
+  await page.goto("/");
   await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download the pack" }).click()]);
   await expect(page.getByText(/The boxes \(\d+\), The shots/)).toBeVisible();
 });

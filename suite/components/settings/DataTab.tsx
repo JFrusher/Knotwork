@@ -1,19 +1,16 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { CloudOff, Download, FileUp, History, Upload, X } from "lucide-react";
+import { CloudOff, Download, FileUp, History, Upload } from "lucide-react";
 import { migrate } from "@jfrusher/knotwork";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { Button, Notice, Panel, SelectField, TextField } from "@/components/ui/controls";
-import { wordsOf, type Words } from "@/lib/words/words";
-import { Dialog } from "@/components/ui/Dialog";
-import { useWriters } from "@/lib/model/useSuite";
+import { Button, Notice, Panel } from "@/components/ui/controls";
 import { reconcileLoadedDocument } from "@/lib/seating/normalise";
-import { GuestLinkPanel } from "./GuestLinkPanel";
-import { KeptCopies } from "./KeptCopies";
-import { WeddingChoice } from "./WeddingChoice";
-import { useGuestImport } from "./guestImportPanel";
-import { useSyncPanel } from "./syncPanel";
+import { GuestLinkPanel } from "@/components/shell/GuestLinkPanel";
+import { KeptCopies } from "@/components/shell/KeptCopies";
+import { WeddingChoice } from "@/components/shell/WeddingChoice";
+import { useGuestImport } from "@/components/shell/guestImportPanel";
+import { useSyncPanel } from "@/components/shell/syncPanel";
 import { readTextFile } from "@/lib/data/file";
 import { downloadWedding } from "@/lib/data/backup";
 
@@ -21,30 +18,20 @@ import { downloadWedding } from "@/lib/data/backup";
  * Everything that moves data in or out of the machine, in one place.
  *
  * There is no server to hold a backup, so the export button is the only copy
- * the user will ever have — it is the first thing in here, it takes one press,
- * and it writes the whole document rather than a slice.
+ * the user will ever have — it takes one press, and it writes the whole
+ * document rather than a slice.
  */
-export function DataManager({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return (
-    <Dialog open={open} onClose={onClose} labelledBy="data-manager-title">
-      <Body onClose={onClose} />
-    </Dialog>
-  );
-}
-
-function Body({ onClose }: { onClose: () => void }) {
+export function DataTab() {
   const status = useKnotworkStore((s) => s.status);
   const error = useKnotworkStore((s) => s.error);
   const saveError = useKnotworkStore((s) => s.saveError);
   const savedAt = useKnotworkStore((s) => s.savedAt);
   const replaceDocument = useKnotworkStore((s) => s.replaceDocument);
   const guestCount = useKnotworkStore((s) => Object.keys(s.doc.guests).length);
-  const event = useKnotworkStore((s) => s.doc.event);
   const cloudStatus = useKnotworkStore((s) => s.cloudStatus);
   const cloudError = useKnotworkStore((s) => s.cloudError);
   const cloudConflicts = useKnotworkStore((s) => s.cloudConflicts);
   const showSync = useSyncPanel((s) => s.show);
-  const { setEvent } = useWriters();
 
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -84,26 +71,11 @@ function Body({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div className="p-6 sm:p-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h2 id="data-manager-title" className="text-2xl">
-            Your data
-          </h2>
-          <p className="mt-1 text-sm text-slate">
-            {guestCount} {guestCount === 1 ? "guest" : "guests"} on this device
-            {savedAt ? `, saved ${new Date(savedAt).toLocaleTimeString()}` : ""}.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="rounded p-1 text-slate transition hover:bg-stone hover:text-charcoal"
-        >
-          <X size={20} />
-        </button>
-      </header>
+    <div>
+      <p className="mb-6 text-sm text-slate">
+        {guestCount} {guestCount === 1 ? "guest" : "guests"} on this device
+        {savedAt ? `, saved ${new Date(savedAt).toLocaleTimeString()}` : ""}.
+      </p>
 
       {status === "error" ? (
         <Notice tone="danger">
@@ -121,45 +93,6 @@ function Body({ onClose }: { onClose: () => void }) {
 
       {/* First, when it is asked: nothing syncs until it is answered. */}
       <WeddingChoice />
-
-      <Panel title="The wedding">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {/* Each side of the family and every group shot is named after these. */}
-          <TextField
-            label="One of you"
-            value={event.partners[0]}
-            placeholder="Alex"
-            onChange={(name) => setEvent({ partners: [name, event.partners[1]] })}
-          />
-          <TextField
-            label="The other"
-            value={event.partners[1]}
-            placeholder="Sam"
-            onChange={(name) => setEvent({ partners: [event.partners[0], name] })}
-          />
-          <TextField
-            label="Date"
-            type="date"
-            value={event.date}
-            onChange={(date) => setEvent({ date })}
-          />
-          <TextField
-            label="Venue"
-            value={event.venueName}
-            placeholder="The barn"
-            onChange={(venueName) => setEvent({ venueName })}
-          />
-          <SelectField<Words>
-            label="Words"
-            value={wordsOf(event)}
-            onChange={(words) => setEvent({ words })}
-            options={[
-              { value: "uk", label: "UK: order of service, colour" },
-              { value: "us", label: "US: program, color" },
-            ]}
-          />
-        </div>
-      </Panel>
 
       <Panel title="Backup">
         <p className="mb-3 text-sm text-slate">
@@ -213,10 +146,7 @@ function Body({ onClose }: { onClose: () => void }) {
           <div className="mt-3">
             <Button
               icon={History}
-              onClick={() => {
-                onClose();
-                showSync();
-              }}
+              onClick={showSync}
             >
               Sync &amp; history
             </Button>

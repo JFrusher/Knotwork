@@ -9,7 +9,6 @@ import { TOOLS } from "@/lib/tools";
 import { useTour } from "@/lib/tour/useTour";
 import { loadExampleWedding } from "@/lib/tour/exampleWedding";
 import { useConfirm } from "@/components/ui/Confirm";
-import { useDataPanel } from "./dataPanel";
 import { SignInFailed } from "./SignInFailed";
 
 /**
@@ -140,7 +139,6 @@ function ExploreTheExample() {
 }
 
 function BringWhatYouHave() {
-  const showData = useDataPanel((s) => s.show);
   return (
     <div className={`${CARD} border-charcoal/10 bg-parchment`}>
       <CardHeading icon={Upload}>Bring what you have</CardHeading>
@@ -152,9 +150,9 @@ function BringWhatYouHave() {
         <Link href="/guests" className={QUIET_ACTION}>
           <Users size={15} aria-hidden /> Import a guest list
         </Link>
-        <button type="button" onClick={showData} className={QUIET_ACTION}>
+        <Link href="/settings?tab=account" className={QUIET_ACTION}>
           <FolderOpen size={15} aria-hidden /> Open a saved file
-        </button>
+        </Link>
       </div>
     </div>
   );

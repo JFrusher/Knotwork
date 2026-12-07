@@ -36,7 +36,9 @@ test("a device with its own wedding is asked which to keep, and the other can be
   await accountHolding(page, "Robin & Kit");
   await page.goto("/");
 
-  const data = page.getByRole("dialog", { name: "Your data" });
+  // The question is asked on Settings, where the wedding's data lives.
+  await expect(page).toHaveURL(/\/settings\?tab=account/);
+  const data = page.getByRole("main");
   await expect(data.getByText("Two different weddings")).toBeVisible();
   await expect(data.getByText("Alex & Sam — 106 guests", { exact: false })).toBeVisible();
   await expect(data.getByText("Robin & Kit — 2 guests")).toBeVisible();
@@ -48,9 +50,9 @@ test("a device with its own wedding is asked which to keep, and the other can be
   await expect.poll(async () => (await storedWedding(page)).names).toBe("Robin & Kit");
 
   // This device's wedding was kept, and goes back in one step.
-  const copies = data.getByRole("list");
-  await expect(copies.getByText(/^Alex & Sam — 106 guests/)).toBeVisible();
-  await copies.getByRole("button", { name: "Put it back" }).click();
+  const kept = data.getByRole("listitem").filter({ hasText: "Alex & Sam — 106 guests" });
+  await expect(kept).toBeVisible();
+  await kept.getByRole("button", { name: "Put it back" }).click();
   await page.getByRole("dialog", { name: "Put this wedding back?" }).getByRole("button", { name: "Put it back" }).click();
   await expect.poll(async () => (await storedWedding(page)).names).toBe("Alex & Sam");
 });
@@ -60,15 +62,15 @@ test("keeping this device's wedding sends it to the account, and keeps the accou
   const account = await accountHolding(page, "Robin & Kit");
   await page.goto("/");
 
-  const data = page.getByRole("dialog", { name: "Your data" });
+  const data = page.getByRole("main");
   await data.getByRole("button", { name: "Keep this device’s" }).click();
   await expect.poll(() => (account.document["event"] as { coupleNames: string }).coupleNames).toBe("Alex & Sam");
-  await expect(data.getByRole("list").getByText("Robin & Kit — 2 guests")).toBeVisible();
+  await expect(data.getByRole("listitem").filter({ hasText: "Robin & Kit — 2 guests" })).toBeVisible();
 
   // The device now belongs to this wedding: a reload asks nothing.
   await page.reload();
   await expect(page.getByRole("button", { name: "Data. Saved on this device and to your account." })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Your data" })).toBeHidden();
+  await expect(page.getByText("Two different weddings")).toHaveCount(0);
 });
 
 test("a planner switches between clients, and each comes back as it was", async ({ page }) => {
@@ -117,14 +119,14 @@ test("a planner switches between clients, and each comes back as it was", async 
   // An edit that cannot reach the account before the switch.
   offline = true;
   await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
   await page.getByRole("textbox", { name: "One of you", exact: true }).fill("Alexa");
   await expect.poll(async () => (await storedWedding(page)).names).toBe("Alexa & Sam");
-  await page.getByRole("button", { name: "Close" }).click();
   offline = false;
 
   await open("Robin & Kit · client", "Alexa & Sam", "Robin & Kit");
   // Back, with the edit — and the edit goes up now that it can.
   await open("Alex & Sam · client", "Robin & Kit", "Alexa & Sam");
   await expect.poll(() => (clients["c1"]!.document["event"] as { coupleNames: string }).coupleNames).toBe("Alexa & Sam");
-  await expect(page.getByRole("dialog", { name: "Your data" })).toBeHidden();
+  await expect(page).not.toHaveURL(/\/settings/);
 });

@@ -1,7 +1,7 @@
+import Link from "next/link";
 import { formatClock } from "@/lib/minutes";
 import { useSchedule, useStore, useTimelineDoc } from "../../state/store";
-import { Button, Field, NumberField, Panel, Row, TimeField } from "@/components/ui/fields";
-import { useDataPanel } from "@/components/shell/dataPanel";
+import { Field, NumberField, Panel, Row, TimeField } from "@/components/ui/fields";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import styles from "./DayPanel.module.css";
 
@@ -28,7 +28,6 @@ export function DayPanel() {
   const sun = useSchedule().sun;
   // Live from the wedding rather than from Timeline's copy of it.
   const event = useKnotworkStore((state) => state.doc.event);
-  const showData = useDataPanel((state) => state.show);
 
   return (
     <Panel title="The day">
@@ -37,9 +36,9 @@ export function DayPanel() {
         <p className={styles.where}>
           {[event.venueName, event.date ? longDate(event.date) : "No date yet"].filter(Boolean).join(" · ")}
         </p>
-        <Button onClick={showData}>
+        <Link href="/settings?tab=wedding" className={styles.where}>
           Change names, date or venue
-        </Button>
+        </Link>
       </div>
 
       <TimeField
