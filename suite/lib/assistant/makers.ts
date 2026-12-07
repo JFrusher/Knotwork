@@ -1,0 +1,186 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { hhmm } from "@/lib/dates";
+import { newId } from "@/lib/model/ids";
+import { dayPlaces, isComing, publishDay, readBar, readBoxes, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import type { Place } from "@/lib/model/slices";
+import type { BlockSpan, Box } from "@/lib/model/types";
+import { DEFAULT_BLOCK_OUTPUTS } from "@/apps/timeline/core/model/defaults";
+import { addBox, addItem } from "@/lib/boxes/actions";
+import type { ActionPlan, Step } from "./actions";
+import { fold } from "./mentions";
+
+/**
+ * Charis making things in the other tools: moments on the Timeline, the
+ * drinks calculator filled in, boxes for each place on the day. Like every
+ * action, worked out here from the wedding as it is; the model only drafts
+ * the moments' words and times, and the person sees each step before Apply.
+ */
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const LAST_MOMENT_MIN = 30;
+
+// ── The Timeline ─────────────────────────────────────────────────────────────
+
+/** Moments Charis drafted, as blocks pinned to their times; each runs until the next one. Ones the day has already are left out. */
+export function addMoments(doc: Knotwork, drafted: Array<[time: string, label: string]>, leave: Set<string>): ActionPlan | null {
+  const timeline = readTimeline(doc);
+  const have = new Set(timeline.blocks.map((block) => fold(block.label.trim())));
+  const moments: Array<{ at: number; label: string }> = [];
+  for (const [time, written] of drafted) {
+    const clock = CLOCK.exec(time.trim());
+    const label = written.trim().slice(0, 80);
+    if (!clock || !label || have.has(fold(label)) || leave.has(label)) continue;
+    have.add(fold(label));
+    moments.push({ at: Number(clock[1]) * 60 + Number(clock[2]), label });
+  }
+  if (moments.length === 0) return null;
+  moments.sort((a, b) => a.at - b.at);
+
+  const lane = timeline.lanes[0]!;
+  const blocks = moments.map(({ at, label }, i) => ({
+    id: newId("blk"),
+    label,
+    durationMin: Math.max(5, (moments[i + 1]?.at ?? at + LAST_MOMENT_MIN) - at),
+    anchorMin: at,
+    gapMin: 0,
+    bufferMin: 0,
+    lane,
+    tags: [],
+    location: "",
+    notes: "",
+    outputs: [...DEFAULT_BLOCK_OUTPUTS],
+  }));
+  const next = { ...timeline, blocks: [...timeline.blocks, ...blocks] };
+  return {
+    id: "add-moments",
+    kind: "write",
+    title: `Add ${plural(blocks.length, "moment")} to your Timeline`,
+    verb: blocks.length === 1 ? "Add it" : `Add all ${blocks.length}`,
+    done: `Added ${plural(blocks.length, "moment")} to the Timeline`,
+    steps: blocks.map((block) => ({ key: block.label, name: block.label, to: hhmm(block.anchorMin), why: `${block.durationMin} min, on the Timeline` })),
+    slices: () => [
+      ["timeline", next],
+      ["day", publishDay(doc, next)],
+    ],
+  };
+}
+
+// ── The drinks calculator ────────────────────────────────────────────────────
+
+const RECEPTION = /drinks|reception|cocktail|canap/i;
+const MEAL = /dinner|breakfast|meal|supper|banquet/i;
+const EVENING = /evening|first dance|party|dancing|disco|band|dj\b/i;
+
+/** The day's blocks in order, by when they start. */
+const inOrder = (doc: Knotwork) => [...dayPlaces(doc)].sort(([, a], [, b]) => a.startMin - b.startMin);
+
+/** Where the drinks reception and the evening are on the Timeline, by what the blocks are called. */
+function spansFromTheDay(doc: Knotwork): Partial<Record<"reception" | "evening", BlockSpan>> {
+  const day = inOrder(doc);
+  const found: Partial<Record<"reception" | "evening", BlockSpan>> = {};
+  const start = day.findIndex(([, place]) => RECEPTION.test(place.label));
+  if (start !== -1) {
+    const meal = day.findIndex(([, place], i) => i > start && MEAL.test(place.label));
+    found.reception = { from: day[start]![0], to: day[meal === -1 ? start : meal - 1]![0] };
+  }
+  const evening = day.findIndex(([, place]) => EVENING.test(place.label));
+  if (evening !== -1) found.evening = { from: day[evening]![0], to: day.at(-1)![0] };
+  return found;
+}
+
+/** The drinks calculator from what the wedding knows: the guest list's count, and the reception's and evening's hours from the Timeline. */
+export function fillBar(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const bar = readBar(doc);
+  const coming = Object.values(readGuests(doc)).filter(isComing).length;
+  const places = dayPlaces(doc);
+  const steps: Step[] = [];
+  let next = bar;
+
+  if (coming > 0 && bar.people !== null && bar.people !== coming && !leave.has("people")) {
+    next = { ...next, people: null };
+    steps.push({ key: "people", name: "Guests", to: `${coming} coming`, why: `from your guest list, not the ${bar.people} typed; it follows the list from now on` });
+  }
+  const spans = spansFromTheDay(doc);
+  for (const part of ["reception", "evening"] as const) {
+    const span = spans[part];
+    if (!span || bar.spans[part] || leave.has(part)) continue;
+    const from = places.get(span.from)!;
+    const to = places.get(span.to)!;
+    next = { ...next, spans: { ...next.spans, [part]: span } };
+    steps.push({
+      key: part,
+      name: part === "reception" ? "Drinks reception" : "Evening",
+      to: from === to ? from.label : `${from.label} to ${to.label}`,
+      why: `${hours(from, to)} hours, from your Timeline; moving those blocks moves the drinks`,
+    });
+  }
+  if (steps.length === 0) return null;
+  return {
+    id: "fill-bar",
+    kind: "write",
+    title: "Fill in the drinks calculator from your wedding",
+    verb: steps.length === 1 ? "Fill it in" : `Fill in all ${steps.length}`,
+    done: "Filled in the drinks calculator",
+    steps,
+    slices: () => [["bar", next]],
+  };
+}
+
+const hours = (from: Place, to: Place) => Math.round(((to.endMin - from.startMin) / 60) * 2) / 2;
+
+// ── Boxes ────────────────────────────────────────────────────────────────────
+
+/** What a place usually needs, by what happens there. */
+const PACKS: Array<[RegExp, (tables: number) => string[]]> = [
+  [/prep|getting ready|bridal|groom/i, () => ["Emergency kit: plasters, safety pins, painkillers", "Steamer", "Phone chargers", "Snacks and water"]],
+  [/ceremony|vows|service|wedding/i, () => ["The rings", "Vows and readings", "Any paperwork the ceremony needs"]],
+  [RECEPTION, () => ["Signs", "Guest book and pens"]],
+  [MEAL, (tables) => ["Table plan", "Place cards", tables > 0 ? `Table numbers, 1 to ${tables}` : "Table numbers", "Card box"]],
+  [/cake/i, () => ["Cake knife and server"]],
+  [EVENING, () => ["Favours"]],
+];
+
+/** A box for each place on the day that has none, set to its first moment there, with what that place usually needs. */
+export function seedBoxes(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const boxes = readBoxes(doc);
+  const places = dayPlaces(doc);
+  const tables = Object.keys(readSeating(doc).tables).length;
+  const covered = new Set(
+    boxes.boxes.flatMap((box: Box) => [fold(box.name.trim()), box.blockId ? fold(places.get(box.blockId)?.location ?? "") : ""]).filter(Boolean),
+  );
+
+  const at = new Map<string, { blockId: string; place: Place; labels: string[] }>();
+  for (const [blockId, place] of inOrder(doc)) {
+    const where = fold(place.location);
+    if (!where || covered.has(where)) continue;
+    if (!at.has(where)) at.set(where, { blockId, place, labels: [] });
+    at.get(where)!.labels.push(place.label);
+  }
+
+  let next = boxes;
+  const steps: Step[] = [];
+  for (const { blockId, place, labels } of at.values()) {
+    if (leave.has(place.location)) continue;
+    const items = [...new Set(PACKS.filter(([test]) => labels.some((label) => test.test(label))).flatMap(([, list]) => list(tables)))];
+    const added = addBox(next, { name: place.location, blockId });
+    const box = added.boxes.at(-1)!;
+    next = items.reduce((sofar, item) => addItem(sofar, box.id, item), added);
+    steps.push({
+      key: place.location,
+      name: `Box ${box.number}: ${place.location}`,
+      to: `${place.label}, ${hhmm(place.startMin)}`,
+      why: items.length ? items.join(", ") : "empty, for you to fill",
+    });
+  }
+  if (steps.length === 0) return null;
+  return {
+    id: "seed-boxes",
+    kind: "write",
+    title: `Make ${plural(steps.length, "box", "boxes")} for the places on your day`,
+    verb: steps.length === 1 ? "Make it" : `Make all ${steps.length}`,
+    done: `Made ${plural(steps.length, "box", "boxes")}`,
+    steps,
+    slices: () => [["boxes", next]],
+  };
+}

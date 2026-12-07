@@ -109,6 +109,63 @@ export function nudgeReply(draft: NudgeDraft): string {
   return `${untagged(draft.message)}\n[[action:chase-list]]`;
 }
 
+// ── Moments for the run of the day ──────────────────────────────────────────
+
+export interface MomentsDraft {
+  say: string;
+  moments: Array<{ time: string; what: string }>;
+}
+
+export const MOMENTS: Schema = {
+  name: "moments",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["say", "moments"],
+    properties: {
+      say: { type: "string" },
+      moments: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["time", "what"],
+          properties: { time: { type: "string" }, what: { type: "string" } },
+        },
+      },
+    },
+  },
+};
+
+const MAX_MOMENTS = 16;
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** What is wrong with each moment, by its place in the list; and with the list as a whole, under -1. None at all is fine: then she only talks. */
+export function momentProblems(draft: MomentsDraft, facts: Facts): Map<number, string> {
+  const problems = new Map<number, string>();
+  if (draft.moments.length > MAX_MOMENTS) problems.set(-1, `There are ${draft.moments.length} moments: give at most ${MAX_MOMENTS}.`);
+  draft.moments.forEach(({ time, what }, i) => {
+    const name = `"${what}"`;
+    if (what.trim().length < 2) problems.set(i, `Moment ${i + 1} has no words.`);
+    else if (!CLOCK.test(time)) problems.set(i, `${name}: "${time}" is not a time written HH:MM, 24-hour.`);
+    else if (contactDetails(what)) problems.set(i, `${name} has ${contactDetails(what)} in it; take it out.`);
+    else {
+      const unknown = (what.match(CODE) ?? []).find((code) => !facts.codes.has(code));
+      if (unknown) problems.set(i, `${name}: ${unknown} is nobody in this wedding.`);
+    }
+  });
+  return problems;
+}
+
+/** Her words, then the moments that check out as a card for the Timeline. */
+export function momentsReply(draft: MomentsDraft, facts: Facts): string {
+  const problems = momentProblems(draft, facts);
+  const good = draft.moments.filter((_, i) => !problems.has(i)).slice(0, MAX_MOMENTS);
+  if (good.length === 0) return untagged(draft.say) || "Tell me which moments you would like on the day, and roughly when?";
+  const safe = (text: string) => text.replace(/[[\]|>]/g, " ").replace(/\s+/g, " ").trim();
+  return `${untagged(draft.say)}\n[[action:add-moments${good.map(({ time, what }) => `|${time}>${safe(what)}`).join("")}]]`;
+}
+
 /** Her words with no tags of their own: the app reads the first offer in a reply, and that must be the checked one. */
 function untagged(text: string): string {
   return text.replace(/\[\[|\]\]/g, " ").trim();

@@ -53,6 +53,9 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
   "supplier-desk": "outward",
   "crew-texts": "outward",
   "planning-date": "outward",
+  "add-moments": "day",
+  "fill-bar": "money",
+  "seed-boxes": "day",
 };
 
 /** Whether she may offer this action at all. */

@@ -15,7 +15,7 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "plan", "do", "together", "whatif", "chase", "send", "money", "day", "write", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "plan", "do", "together", "whatif", "chase", "send", "money", "day", "timeline", "write", "breathe"] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
 export interface Skill {
@@ -38,7 +38,7 @@ export interface Skill {
   /** The most a streamed answer may cost, thinking included: a ceiling on a runaway, about four times the most the eval measured. */
   max: number;
   /** Answered as a draft the app checks, not streamed words. */
-  draft?: "tasks" | "nudge";
+  draft?: "tasks" | "nudge" | "moments";
   /** Facts the app works out for the question before she answers it. */
   facts?: "ripple";
 }
@@ -208,7 +208,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     label: "The day",
     hint: "Run of show, now and next, who does what",
     placeholder: "What's happening now? Who's on the buttonholes?",
-    when: "The wedding day itself: timings, what happens when or where, what is on now or next, or who is doing a job on the day.",
+    when: "Questions about the wedding day itself: timings, what happens when or where, what is on now or next, or who is doing a job on the day. Not for making or changing the timeline.",
     reads: ["day"],
     guide: [
       "`day` is the run of show in order. On the wedding day, say what is happening now and what is next, with times, by the time where they are.",
@@ -218,6 +218,27 @@ export const SKILLS: Record<SkillId, Skill> = {
     model: "small",
     effort: "low",
     max: 1024,
+  },
+  timeline: {
+    label: "Timeline",
+    hint: "Draft or add to the run of the day",
+    placeholder: "Draft our day? Add a family photo at 15:00?",
+    when: "Making or changing the run of the day: drafting a timeline, adding moments to it, or putting suggested moments into it.",
+    reads: ["day"],
+    guide: [
+      "Draft the moments to add to their Timeline. The app shows them as a card they can edit and apply; never write the timeline out in words.",
+      "Each moment: `time`, when it starts, HH:MM on a 24-hour clock, and `what`, a few words (\"Guests arrive\", \"Family photos\").",
+      "Only what is not on `day` already, unless they ask to change it. In the order of the day, with times that leave room for each part.",
+      "If they say \"add those\" or \"all of them\", use the moments from earlier in the conversation.",
+      "No moments when they are only asking about it: then `moments` is empty and `say` answers.",
+      "`say`: one or two warm sentences. Do not list the moments in it; the app shows them.",
+      'Example: asked "add a family photo after the ceremony" with the ceremony 13:30 to 14:15 → {"say":"Here it is, straight after the ceremony while everyone is together.","moments":[{"time":"14:15","what":"Family photos"}]}',
+    ],
+    steps: ["Reading the run of the day", "Drafting the moments", "Checking every time"],
+    model: "big",
+    effort: "medium",
+    max: 1024,
+    draft: "moments",
   },
   write: {
     label: "Write",

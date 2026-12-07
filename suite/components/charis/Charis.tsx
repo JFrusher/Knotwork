@@ -864,6 +864,8 @@ function AssistantTurn({
       draft: text,
       // A plan's tasks, with anyone in them by name again.
       tasks: pins.map(([label, due]): [string, string] => [reveal(label, turn.names ?? {}), due]),
+      // Moments for the Timeline: the time, then what happens, names back in.
+      moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
     };
   }, [doc, turn.ids, turn.names, turn.text, text]);
 
