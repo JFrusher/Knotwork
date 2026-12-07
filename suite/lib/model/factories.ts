@@ -28,6 +28,8 @@ export function newGuest(partial: Partial<Guest> = {}): Guest {
     assignedTableId: null,
     tags: [],
     plusOneOf: null,
+    gift: "",
+    thankedOn: "",
     ...partial,
   };
 }

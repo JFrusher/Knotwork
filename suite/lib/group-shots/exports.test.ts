@@ -21,6 +21,8 @@ const guest = (id: string, firstName: string, lastName: string): Guest => ({
   assignedTableId: null,
   tags: [],
   plusOneOf: null,
+  gift: "",
+  thankedOn: "",
 });
 
 const guests: Record<string, Guest> = {

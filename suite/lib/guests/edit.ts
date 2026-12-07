@@ -51,7 +51,9 @@ export type GuestChange =
   /** In the guest's own words; the requirement is read from them, as Seating does. */
   | { dietaryRaw: string }
   | { addTag: string }
-  | { removeTag: string };
+  | { removeTag: string }
+  | { gift: string }
+  | { thankedOn: string };
 
 function patchFor(change: GuestChange, guest: Raw): Raw {
   if ("dietaryRaw" in change) return { dietaryRaw: change.dietaryRaw, dietary: normaliseDietary(change.dietaryRaw) };

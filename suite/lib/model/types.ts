@@ -53,6 +53,10 @@ export interface Guest {
    * invited loses why the second is there.
    */
   plusOneOf: string | null;
+  /** What they gave, in the couple's words, for the thank-you notes. Empty for nothing written. */
+  gift: string;
+  /** The day the thank-you went, as YYYY-MM-DD, or "" for not yet. */
+  thankedOn: string;
 }
 
 /** A pair of guests who must, or must not, share a table. */

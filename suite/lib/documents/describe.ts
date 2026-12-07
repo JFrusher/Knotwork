@@ -72,6 +72,8 @@ const FIELD: Record<string, string> = {
   assignedTableId: "Table",
   assignedSeatId: "Seat",
   plusOneOf: "Plus-one of",
+  gift: "Gift",
+  thankedOn: "Thanked on",
   groupId: "Group",
   familyId: "Family",
   label: "Name",

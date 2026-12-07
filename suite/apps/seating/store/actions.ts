@@ -517,6 +517,8 @@ const addGuest =
       assignedSeatId: null,
       notes: (partial.notes || '').trim(),
       tags: Array.isArray(partial.tags) ? partial.tags : [],
+      gift: '',
+      thankedOn: '',
     }
     return {
       type: 'ADD_GUEST',
