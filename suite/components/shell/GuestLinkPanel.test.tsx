@@ -21,7 +21,8 @@ const panel = () =>
 test("off the account, it says where a link lives — and asks for no passphrase", () => {
   useKnotworkStore.setState({ weddingId: null });
   panel();
-  expect(screen.getByText(/It lives on your account/)).toBeTruthy();
+  expect(screen.getByText(/publish one that keeps itself up to date/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "sign in" })).toBeTruthy();
   expect(screen.queryByLabelText(/passphrase/i)).toBeNull();
 });
 

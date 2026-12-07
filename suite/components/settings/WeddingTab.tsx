@@ -1,6 +1,6 @@
 "use client";
 
-import { Panel, SelectField, TextField } from "@/components/ui/controls";
+import { Panel, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { wordsOf, type Words } from "@/lib/words/words";
@@ -38,6 +38,11 @@ export function WeddingTab() {
             value={event.venueName}
             placeholder="The barn"
             onChange={(venueName) => setEvent({ venueName })}
+          />
+          <TextArea
+            label="Its rooms and spaces, one a line: the Timeline and Seating offer them"
+            value={event.rooms.join("\n")}
+            onChange={(text) => setEvent({ rooms: text.split("\n") })}
           />
           <SelectField<Words>
             label="Words"

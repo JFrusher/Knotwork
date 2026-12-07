@@ -28,6 +28,12 @@ export const eventSchema = z.looseObject({
    */
   partners: z.tuple([z.string(), z.string()]).default(["", ""]),
   venueName: z.string().default(""),
+  /**
+   * The venue's rooms and spaces, named once — "Orangery", "Walled garden" —
+   * for every tool that asks where something happens to pick from. Free text
+   * elsewhere stays free text: a place not on this list is still a place.
+   */
+  rooms: z.array(z.string()).default([]),
   /** Minutes from the day's 00:00, as everywhere in Cadence. */
   curfewMin: z.number().nullable().default(null),
   utcOffsetMin: z.number().nullable().default(null),

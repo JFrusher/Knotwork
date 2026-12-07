@@ -7,7 +7,7 @@ import { calendar, message, type Reach } from "./reach";
 import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
-import { addMoments, fillBar, seedBoxes } from "./makers";
+import { addMoments, fillBar, readQuote, seedBoxes } from "./makers";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
@@ -37,7 +37,8 @@ export type ActionId =
   | "planning-date"
   | "add-moments"
   | "fill-bar"
-  | "seed-boxes";
+  | "seed-boxes"
+  | "read-quote";
 
 export interface Step {
   /** What this step is about (a guest's id, a job's, a task's label): the person can leave it out. */
@@ -90,10 +91,11 @@ const ALL: ActionId[] = [
   "add-moments",
   "fill-bar",
   "seed-boxes",
+  "read-quote",
 ];
 
 /** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
-export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes"]);
+export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes", "read-quote"]);
 
 export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
@@ -112,6 +114,8 @@ export interface Steer {
   tasks?: Array<[label: string, dueOn: string]>;
   /** Moments Charis drafted for the Timeline: the time, HH:MM, and what happens. */
   moments?: Array<[time: string, label: string]>;
+  /** A quote Charis read: `supplier` (a team's id, or the name she read), `cost`, `deposit`, `due`. */
+  quote?: Record<string, string>;
   /** Steps the person unticked, by key: the plan is made again without them. */
   leave?: string[];
 }
@@ -177,6 +181,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return fillBar(doc, leave);
     case "seed-boxes":
       return seedBoxes(doc, leave);
+    case "read-quote":
+      return readQuote(doc, steer.quote ?? {}, leave);
   }
 }
 

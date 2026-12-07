@@ -93,6 +93,9 @@ const schema = z
      */
     GROQ_API_KEY: absent(z.string().min(1)),
 
+    /** The token OpenAI gives to prove this domain is ours, for the ChatGPT app directory. Unset: 404. */
+    OPENAI_APPS_CHALLENGE: absent(z.string().min(1)),
+
     /**
      * Sending email from the couple's own Gmail or Outlook. Each provider is
      * an OAuth client: both of its pair, or neither. MAIL_TOKEN_KEY (32 bytes,

@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-07",
-  digest: "5b88e4c38b872ef8",
+  digest: "5348088d7e5406a0",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -85,6 +85,7 @@ export const PRIVACY: Policy = {
       heading: "What an account holds, and who can read it",
       paragraphs: [
         "An account exists so you and your partner can plan on separate devices. Making one stores your email address — there is no password, no profile, and no name field. Signing in with your email sends a six-digit code to that address; entering it is what proves it is you. If you choose Continue with Google instead, Google confirms who you are and tells the app your email address, along with the name on that account, which the sign-in service keeps with your account and the app never reads or shows. Google learns that you signed in here; it never sees your wedding. If you add a passkey, your device keeps its private half and unlocks it with your face, fingerprint or screen lock; the sign-in service keeps only the public half, a name for it such as the password manager that holds it, and when it was added and last used.",
+        "You can also make a link without signing up. That makes an account with no email at all: only the browser that made it holds the key to it. Your wedding is stored on it exactly as below. Clear that browser, or sign out, and nobody can reach the account again, so the wedding on it is deleted with the others nobody uses, as described under how long things are kept. Adding your email in Settings keeps the same account and the wedding with it.",
         "Your wedding is then stored in a database as one document, encrypted at rest, with database rules that make it unreadable to any other account. Inviting your partner or your planner makes a link that works once, for 14 days: whoever accepts it first, signed in, joins the wedding, whatever their email address, so send it only to them. An invite you email goes to the address you name. Your planner can also add their assistants, who can read and edit the wedding as your planner does, and invite nobody. Either of you can see everyone who has access, and remove your planner or any assistant at any time.",
         "Being straight about it: this is ordinary, well-guarded storage, not encryption I cannot undo. I do not read your wedding and there is no support tool that would let me browse it, but I administer the database, so I could. If that matters more to you than planning across devices does, use the app without an account — it is the default, and nothing leaves your browser unless you ask Charis a question.",
         "Earlier versions are kept alongside the current one, so a mistake can be recovered rather than being final: one for every ten minutes each of you spends changing it, and past a month, one for each day it changed.",

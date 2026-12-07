@@ -1,7 +1,7 @@
 "use client";
 
+import { NoSignUp } from "./NoSignUp";
 import { useState } from "react";
-import Link from "next/link";
 import { Check as CheckIcon, Copy, Link2, Unlink } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { linkUrl, useGuestLink } from "@/lib/share/guestLink";
@@ -51,13 +51,7 @@ export function GuestLinkPanel() {
       </p>
 
       {weddingId === null ? (
-        <p className="mt-2 text-sm text-slate">
-          It lives on your account, so it can keep itself up to date as seats change.{" "}
-          <Link href="/login" className="text-charcoal underline decoration-gold">
-            Sign in
-          </Link>{" "}
-          to publish one.
-        </p>
+        <NoSignUp className="mt-2 text-sm text-slate" to="publish one that keeps itself up to date as seats change" />
       ) : link === undefined ? (
         <p className="mt-2 text-sm text-slate">Checking for a link…</p>
       ) : link === null ? (

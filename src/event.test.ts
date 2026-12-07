@@ -20,6 +20,7 @@ describe("eventSchema", () => {
       coupleNames: "",
       partners: ["", ""],
       venueName: "",
+      rooms: [],
       curfewMin: null,
       utcOffsetMin: null,
       words: null,

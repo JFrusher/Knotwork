@@ -16,7 +16,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListing } from "@/lib/accounts/handlers";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
-type AccountState = { signedIn: false } | { signedIn: true; me: string; weddings: WeddingListing[] };
+type AccountState = { signedIn: false } | { signedIn: true; me: string; anonymous: boolean; weddings: WeddingListing[] };
 
 interface Notice {
   text: string;
@@ -57,7 +57,7 @@ export function AccountTab() {
         }
         const response = await fetch("/api/accounts/weddings");
         const body = await readJson<{ weddings?: WeddingListing[] }>(response);
-        setState({ signedIn: true, me: data.user.id, weddings: (response.ok && body?.weddings) || [] });
+        setState({ signedIn: true, me: data.user.id, anonymous: data.user.is_anonymous === true, weddings: (response.ok && body?.weddings) || [] });
       })
       .catch(() => {
         // Never leave the page on "Loading…" because a request threw.
@@ -136,6 +136,8 @@ export function AccountTab() {
               {notice.text}
             </p>
           )}
+
+          {state.anonymous && client ? <KeepWithEmail auth={client.auth} onNotice={say} /> : null}
 
           {state.weddings.length === 0 ? (
             <section className="space-y-3">
@@ -216,5 +218,42 @@ export function AccountTab() {
         </div>
       )}
     </div>
+  );
+}
+
+/** An account made without signing up has no email: adding one keeps the same account, and the wedding with it. */
+function KeepWithEmail({ auth, onNotice }: { auth: NonNullable<ReturnType<typeof browserClient>>["auth"]; onNotice: (text: string, tone: "ok" | "error") => void }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function add() {
+    setBusy(true);
+    const { error } = await auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${window.location.origin}/settings?tab=account` });
+    setBusy(false);
+    if (error) onNotice(`That email could not be added: ${error.message}`, "error");
+    else onNotice(`Check ${email.trim()} for a link to confirm it. Until then, only this browser can open your wedding.`, "ok");
+  }
+
+  return (
+    <section className="space-y-3 rounded border border-gold/50 bg-white p-4">
+      <h2 className={`text-slate ${EYEBROW}`}>Keep this wedding</h2>
+      <p className="text-sm text-slate">
+        Your account has no email, so only this browser can open it. Clear the browser, sign out or change device, and
+        the wedding on the server cannot be reached again. Add your email to keep it.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <input
+          type="email"
+          aria-label="Your email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="min-w-0 flex-1 rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold"
+        />
+        <Button onClick={() => void add()} disabled={busy || !email.includes("@")}>
+          Add my email
+        </Button>
+      </div>
+    </section>
   );
 }

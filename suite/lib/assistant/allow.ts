@@ -56,6 +56,7 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
   "add-moments": "day",
   "fill-bar": "money",
   "seed-boxes": "day",
+  "read-quote": "money",
 };
 
 /** Whether she may offer this action at all. */

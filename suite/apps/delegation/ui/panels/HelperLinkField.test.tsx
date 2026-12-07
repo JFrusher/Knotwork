@@ -26,7 +26,8 @@ const link = (personId: string, token: string) => ({ personId, token, key: "k".r
 test("off the account, it says a link needs one", () => {
   useKnotworkStore.setState({ weddingId: null });
   field();
-  expect(screen.getByText(/to send Ines Ashdown a link to their own sheet for the day/)).toBeTruthy();
+  expect(screen.getByText(/To send Ines Ashdown a link to their own sheet for the day/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "go on without signing up" })).toBeTruthy();
 });
 
 test("with no link yet, one press makes one", () => {

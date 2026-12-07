@@ -21,3 +21,12 @@ export function contactDetails(text: string): string | null {
   for (const [kind, pattern] of PATTERNS) if (pattern.test(undated)) return kind;
   return null;
 }
+
+/** `text` with every contact detail taken out, for a pasted quote: the quote's figures go, its addresses and numbers stay here. */
+export function withoutContacts(text: string): string {
+  // Dates are kept whole, as above: split them out, clean between them.
+  return text
+    .split(/(\b\d{4}-\d{2}-\d{2}\b)/)
+    .map((part, i) => (i % 2 === 1 ? part : PATTERNS.reduce((out, [, pattern]) => out.replace(new RegExp(pattern.source, `${pattern.flags}g`), "(removed)"), part)))
+    .join("");
+}

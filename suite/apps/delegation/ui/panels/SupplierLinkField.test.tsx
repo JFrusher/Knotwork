@@ -30,7 +30,8 @@ const link = (confirmedAt: string | null, publishedAt = "2026-09-28T12:00:00Z") 
 test("off the account, it says a link needs one", () => {
   useKnotworkStore.setState({ weddingId: null });
   field();
-  expect(screen.getByText(/to send Eleanor Vane Photography a link to their own call sheet/)).toBeTruthy();
+  expect(screen.getByText(/To send Eleanor Vane Photography a link to their own call sheet/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "go on without signing up" })).toBeTruthy();
 });
 
 test("with no link yet, one press makes one", () => {

@@ -145,7 +145,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
 
   return {
     names,
-    ids: Object.fromEntries([...codeOf].map(([id, code]) => [code, id])),
+    ids: Object.fromEntries([...codeOf, ...supplierCode].map(([id, code]) => [code, id])),
     people,
     wedding: {
       date: doc.event.date,

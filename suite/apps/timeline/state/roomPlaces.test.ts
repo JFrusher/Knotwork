@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { roomPlaces } from "./roomPlaces";
+import { emptyKnotwork } from "@jfrusher/knotwork";
+import { roomPlaces, venuePlaces } from "./roomPlaces";
 
 /**
  * The trap this guards is that Seating keeps two things that both sound like
@@ -41,5 +42,12 @@ describe("places offered from the room", () => {
     expect(roomPlaces({ room: { spaces: [{ id: "s1" }, { id: "s2", label: "Barn" }] } })).toEqual([
       "Barn",
     ]);
+  });
+});
+
+describe("places offered for the day", () => {
+  it("are the rooms named once and the spaces drawn, each once", () => {
+    const doc = { ...emptyKnotwork(), event: { ...emptyKnotwork().event, rooms: ["Walled garden", " Orangery ", ""] }, seating: { room: { spaces: [{ id: "s1", label: "Orangery" }] } } };
+    expect(venuePlaces(doc)).toEqual(["Orangery", "Walled garden"]);
   });
 });
