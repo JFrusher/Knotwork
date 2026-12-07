@@ -1,4 +1,5 @@
 import { useSay } from '@/lib/words/useWords'
+import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
 import { useStore } from '../../store/useStore'
 import { DEFAULT_PPU } from '../../utils/seatPositions'
 import { toDisplay, parseDisplay, sizeProblem } from '../../utils/units'
@@ -19,6 +20,8 @@ import styles from './TableInspector.module.css'
 export default function SpaceInspector({ spaceId }: { spaceId: string }) {
   const say = useSay()
   const space = useStore((s) => (s.room.spaces || []).find((sp) => sp.id === spaceId))
+  // The venue's rooms, named once in Settings, offered as names for what is drawn.
+  const rooms = useKnotworkStore((s) => s.doc.event.rooms)
   const spaceCount = useStore((s) => (s.room.spaces || []).length)
   const renameSpace = useStore((s) => s.renameSpace)
   const recolourSpace = useStore((s) => s.recolourSpace)
@@ -48,7 +51,13 @@ export default function SpaceInspector({ spaceId }: { spaceId: string }) {
           onCommit={(v) => renameSpace(spaceId, { label: v.trim() })}
           invalid={(v) => (v.trim() ? null : 'A space needs a name')}
           aria-label="Space name"
+          list="venue-rooms"
         />
+        <datalist id="venue-rooms">
+          {rooms.filter((room) => room.trim()).map((room) => (
+            <option key={room} value={room.trim()} />
+          ))}
+        </datalist>
       </div>
 
       {space.shape === 'rect' ? (

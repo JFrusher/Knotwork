@@ -1,11 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { hhmm } from "@/lib/dates";
 import { readTimeline, resolvedDay } from "@/lib/model/slices";
 import { useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { addBlock, patchBlock, removeBlock } from "./timelineEdits";
+import { venuePlaces } from "@/apps/timeline/state/roomPlaces";
 
 const FIELD = "min-h-11 rounded border border-charcoal/15 bg-parchment px-2 text-base text-charcoal focus:border-gold";
 
@@ -18,6 +20,8 @@ const minutes = (value: string) => {
 export function TimelinePhone() {
   const timeline = useKnotworkStore((s) => readTimeline(s.doc));
   const day = useKnotworkStore((s) => resolvedDay(s.doc));
+  const doc = useKnotworkStore((s) => s.doc);
+  const places = useMemo(() => venuePlaces(doc), [doc]);
   const { setTimeline } = useWriters();
   // Always from the latest, so two quick edits never undo each other.
   const latest = () => readTimeline(useKnotworkStore.getState().doc);
@@ -55,6 +59,7 @@ export function TimelinePhone() {
                 <input
                   aria-label={`Where ${name} is`}
                   placeholder="Where"
+                  list="venue-places"
                   value={block.location}
                   onChange={(event) => setTimeline(patchBlock(latest(), row.id, { location: event.target.value }), { label: "a place" })}
                   className={`${FIELD} min-w-0 flex-1`}
@@ -85,6 +90,11 @@ export function TimelinePhone() {
           );
         })}
       </ol>
+      <datalist id="venue-places">
+        {places.map((place) => (
+          <option key={place} value={place} />
+        ))}
+      </datalist>
       <button
         type="button"
         onClick={() => setTimeline(addBlock(latest(), end), { label: "adding a moment" })}

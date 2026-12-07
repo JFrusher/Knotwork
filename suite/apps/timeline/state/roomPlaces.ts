@@ -1,3 +1,5 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+
 /**
  * The named parts of the room, for the Location field on a block.
  *
@@ -30,4 +32,10 @@ export function roomPlaces(raw: unknown): string[] {
     .filter(Boolean);
 
   return [...new Set(labels)].sort((a, b) => a.localeCompare(b, "en"));
+}
+
+/** Every place to offer where something happens: the venue's rooms, named once, and the spaces drawn in Seating. */
+export function venuePlaces(doc: Knotwork): string[] {
+  const named = doc.event.rooms.map((room) => room.trim()).filter(Boolean);
+  return [...new Set([...named, ...roomPlaces(doc.seating)])].sort((a, b) => a.localeCompare(b, "en"));
 }
