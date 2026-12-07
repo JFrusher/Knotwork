@@ -22,7 +22,7 @@ export function contactDetails(text: string): string | null {
   return null;
 }
 
-/** `text` with every contact detail taken out, for a pasted quote: the quote's figures go, its addresses and numbers stay here. */
+/** `text` with every contact detail taken out: what the person typed or pasted goes, its addresses and numbers stay in the browser. */
 export function withoutContacts(text: string): string {
   // Dates are kept whole, as above: split them out, clean between them.
   return text

@@ -55,9 +55,11 @@ export interface AssistantContext {
       budget: number | null;
       committed: number;
       paid: number;
+      /** Agreed but not yet paid: committed less paid. */
+      stillToPay: number;
       left: number | null;
       /** What the Bar estimates the drinks will cost, or null. */
-      drinks: number | null;
+      drinksEstimate: number | null;
       toPay: Array<{ supplier: string; what: string; amount: number; due: string | null }>;
     };
     /** Their tasks before the day: open ones by when, and how many are done. */
@@ -193,8 +195,9 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         budget: accounts.budget,
         committed: accounts.committed,
         paid: accounts.paid,
+        stillToPay: accounts.committed - accounts.paid,
         left: accounts.left,
-        drinks: drinksEstimate(doc),
+        drinksEstimate: drinksEstimate(doc),
         toPay: accounts.toPay
           .slice(0, LISTED)
           .map((payment) => ({ supplier: supplierCode.get(payment.teamId)!, what: payment.kind, amount: payment.amount, due: payment.dueOn || null })),

@@ -47,7 +47,7 @@ describe("within", () => {
 
   it("empties money, checklist and the day when each is off, and drops the to-do list", () => {
     const sent = within(wedding, allow({ reads: { ...DEFAULT_ALLOW.reads, money: false, checklist: false, day: false } }));
-    expect(sent.money).toEqual({ budget: null, committed: 0, paid: 0, left: null, drinks: null, toPay: [] });
+    expect(sent.money).toEqual({ budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [] });
     expect(sent.checklist.undated).toEqual([]);
     expect(sent.day).toEqual([]);
     expect(sent.todo).toEqual([]);

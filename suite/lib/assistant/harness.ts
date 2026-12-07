@@ -30,8 +30,9 @@ export const weddingSchema = z.looseObject({
   counts: z.looseObject({ waiting: z.number(), yes: z.number(), dietary: z.record(z.string(), z.number()) }),
   guests: z.looseObject({ rows: z.array(z.array(z.string().nullable())) }),
   tables: z.array(z.looseObject({ label: z.string(), capacity: z.number(), seated: z.number() })),
-  money: z.looseObject({ budget: z.number().nullable(), committed: z.number(), left: z.number().nullable(), drinks: z.number().nullable() }),
+  money: z.looseObject({ budget: z.number().nullable(), committed: z.number(), left: z.number().nullable(), drinksEstimate: z.number().nullable() }),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
+  day: z.array(z.looseObject({ time: z.string(), what: z.string() })),
   checklist: z.looseObject({
     overdue: z.array(z.looseObject({ task: z.string() })),
     comingUp: z.array(z.looseObject({ task: z.string() })),
@@ -125,6 +126,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
   const facts: Facts = {
     today: turn.wedding.now.date,
     date: turn.wedding.date,
+    day: turn.wedding.day,
     codes: new Set(turn.wedding.guests.rows.map((row) => row[0]!).concat(codesIn(JSON.stringify(turn.wedding)))),
   };
 
