@@ -29,6 +29,13 @@ export function setAllow(next: Allow): void {
   for (const listener of listeners) listener();
 }
 
+/** For leaving a computer that is not yours: these choices are the person's, so they go too. */
+export function forgetAllow(): void {
+  localStorage.removeItem(KEY);
+  cached = null;
+  for (const listener of listeners) listener();
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

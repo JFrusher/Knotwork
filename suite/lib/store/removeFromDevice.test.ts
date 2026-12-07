@@ -28,6 +28,8 @@ test("removes which of the wedding's photos the Binder has ticked off, and keeps
   localStorage.setItem("knotwork.binder.taken.w1", '["shot-1"]');
   localStorage.setItem("knotwork.binder.taken.this-device", '["shot-2"]');
   localStorage.setItem("knotwork.tour.seen", "1");
+  // The person's own choices for Charis go with them.
+  localStorage.setItem("knotwork.charis.allow", '{"level":"chat"}');
   await removeWeddingFromDevice();
   expect(Object.keys(localStorage)).toEqual(["knotwork.tour.seen"]);
 });

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AccountTab } from "./AccountTab";
+import { CharisTab } from "./CharisTab";
 import { DataTab } from "./DataTab";
 import { ToolsTab } from "./ToolsTab";
 import { WeddingTab } from "./WeddingTab";
@@ -34,6 +35,7 @@ export function SettingsPage({ tab }: { tab: TabId }) {
       <div className="mt-8">
         {tab === "wedding" ? <WeddingTab /> : null}
         {tab === "tools" ? <ToolsTab /> : null}
+        {tab === "charis" ? <CharisTab /> : null}
         {tab === "account" ? (
           <div className="space-y-12">
             <AccountTab />

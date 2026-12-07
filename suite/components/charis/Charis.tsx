@@ -10,6 +10,9 @@ import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
+import { Remembered } from "./Remembered";
+import { useAllow } from "@/lib/assistant/useAllow";
+import { mayDo } from "@/lib/assistant/allow";
 import { SinceLast } from "./SinceLast";
 import { RippleCard } from "./RippleCard";
 import { Shows } from "./Show";
@@ -27,7 +30,7 @@ import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches } from "./Skills"
 import { brief } from "@/lib/assistant/brief";
 import { SKILLS, type SkillId } from "@/lib/assistant/skills";
 import { todayIso } from "@/lib/dates";
-import { broken, cannotKeep, readNotes, ruleIn, toRemember, withNote, withoutNote, withoutRule, withRule, type Note } from "@/lib/assistant/notes";
+import { broken, cannotKeep, readNotes, ruleIn, toRemember, withNote, withRule, type Note } from "@/lib/assistant/notes";
 import { readSeating } from "@/lib/model/slices";
 import { newId } from "@/lib/model/ids";
 import { aboutOf, pointedAt, QUESTIONS, type About, type Pointed } from "@/lib/assistant/point";
@@ -44,7 +47,12 @@ import styles from "./charis.module.css";
  */
 const SPRING = { type: "spring", stiffness: 380, damping: 34, mass: 0.9 } as const;
 
+/** At Off, as this person chose in Settings, there is no Charis at all: nothing to open, nothing sent. */
 export function Charis() {
+  return useAllow().level === "off" ? null : <CharisPanel />;
+}
+
+function CharisPanel() {
   const { open, docked, status, turns, show, hide, setDocked, ask, stop } = useCharis();
   const doc = useKnotworkStore((s) => s.doc);
   const raw = useKnotworkStore((s) => s.raw);
@@ -61,6 +69,7 @@ export function Charis() {
   const speech = useSpeech();
   // Asked aloud: answered aloud.
   const spoken = useRef(false);
+  const allowed = useAllow();
 
   const send = (text: string, options: AskOptions = {}) => {
     setDraft("");
@@ -74,6 +83,7 @@ export function Charis() {
   // "Remember that…" is kept here, in the wedding, with no call to her: she has it from the next question on.
   // Two guests to keep apart or together is a seating rule too, checked on every move.
   const remember = (said: string, note: string, picks: Record<string, string | null> = {}) => {
+    if (!allowed.remember) return useCharis.getState().aside(said, "Remembering is off in Settings, under Charis, so I won't keep that.");
     const why = cannotKeep(note, readNotes(doc));
     if (why) return useCharis.getState().aside(said, why);
     const { people, ids } = assistantContext(doc, raw);
@@ -307,7 +317,8 @@ type Voice = ReturnType<typeof useVoice>;
 /** What Charis can see needs doing, worked out here: no model, nothing sent. */
 function useNoticed() {
   const doc = useKnotworkStore((s) => s.doc);
-  return useMemo(() => offers(doc).filter((offer) => !ON_REQUEST.has(offer.id)), [doc]);
+  const allow = useAllow();
+  return useMemo(() => offers(doc).filter((offer) => !ON_REQUEST.has(offer.id) && mayDo(allow, offer.id)), [doc, allow]);
 }
 
 function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
@@ -818,45 +829,6 @@ export function bubbleAt(rect: Pick<DOMRect, "left" | "top" | "bottom">, screen 
   return { left, top: 8, maxHeight: screen.height - 16, overflowY: "auto" };
 }
 
-/** What the couple asked her to remember, each to forget with a tap; a rule goes with its note. */
-function Remembered() {
-  const doc = useKnotworkStore((s) => s.doc);
-  const notes = useMemo(() => readNotes(doc), [doc]);
-  const forget = (note: Note) => {
-    const { raw, setSlices } = useKnotworkStore.getState();
-    const slices: Array<[SliceName, unknown]> = [["charis", withoutNote(raw["charis"], note.id)]];
-    if (note.rule) slices.push(["seating", withoutRule(raw["seating"], note.rule)]);
-    setSlices(slices, { label: "Charis: forgot something" });
-  };
-  if (notes.length === 0) return null;
-  return (
-    <div className="mt-5">
-      <div className="mb-2 text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">What I remember</div>
-      <ul className="space-y-1">
-        {notes.map((note) => (
-          <li key={note.id} className="flex items-center gap-2 rounded-xl border border-charcoal/5 bg-white/50 px-3 py-1.5 text-sm text-charcoal">
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-gold" />
-            <span className="min-w-0 flex-1">{note.text}</span>
-            {note.rule ? (
-              <span title="A seating rule: I check it on every move" className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-[0.65rem] tracking-wide text-charcoal uppercase">
-                Rule
-              </span>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => forget(note)}
-              aria-label={`Forget “${note.text}”`}
-              className="shrink-0 rounded-full px-2 py-0.5 text-xs text-slate transition hover:bg-stone hover:text-charcoal"
-            >
-              Forget
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /** An answer as the person reads it: names back, the tags for cards taken out. */
 function answerText(turn: Turn, live = false): string {
   return reveal(unechoed(turn.text).replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
@@ -876,8 +848,11 @@ function AssistantTurn({
   onNext: (task: string) => void;
 }) {
   const doc = useKnotworkStore((s) => s.doc);
+  const allow = useAllow();
   // `[[action:…]]` is Charis offering to do something: a card, never words.
-  const offer = offerIn(turn.text);
+  // A card only for what this person lets her change: an older answer, or a stray tag, offers nothing more.
+  const found = offerIn(turn.text);
+  const offer = found && mayDo(allow, found.id) ? found : null;
   // `[[ripple:N]]` is the app's own: the what-if card, to turn up and down.
   const rippled = /\[\[ripple:(-?\d+)\]\]/.exec(turn.text);
   const shown = showsIn(turn.text).length > 0;
