@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CalendarPlus, Check, ListChecks, Mail, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarPlus, Check, Clock, ListChecks, Mail, Package, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
@@ -133,6 +133,11 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
                     <Reaches reach={done.reach} labelled />
                   </div>
                 ) : null}
+                {MADE_IN[done.id] && pathname !== MADE_IN[done.id]!.href ? (
+                  <Link href={MADE_IN[done.id]!.href} className="mt-1 inline-block text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+                    Open {MADE_IN[done.id]!.name}
+                  </Link>
+                ) : null}
                 {next && onNext ? (
                   <button
                     type="button"
@@ -195,7 +200,10 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
                     ) : null}
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white font-display text-[0.7rem] text-charcoal shadow-[0_0_0_1px_rgb(28_25_23/0.08)]">
                       {/* A job or a task is a thing to do, not a person. */}
-                      {plan.id === "add-tasks" || plan.id === "tick-tasks" || plan.id === "crew-jobs" || plan.id === "planning-date" ? <ListChecks size={13} className="text-gold" aria-hidden /> : initials(step.name)}
+                      {THING[plan.id] ? (() => {
+                        const Icon = THING[plan.id]!;
+                        return <Icon size={13} className="text-gold" aria-hidden />;
+                      })() : initials(step.name)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-charcoal">{step.name}</span>
@@ -380,3 +388,21 @@ function initials(name: string): string {
     .join("")
     .toUpperCase();
 }
+
+/** Steps that are things, not people: an icon where the initials would go. */
+const THING: Partial<Record<ActionId, LucideIcon>> = {
+  "add-tasks": ListChecks,
+  "tick-tasks": ListChecks,
+  "crew-jobs": ListChecks,
+  "planning-date": ListChecks,
+  "add-moments": Clock,
+  "fill-bar": Wine,
+  "seed-boxes": Package,
+};
+
+/** Where what she made lives, to go and see it. */
+const MADE_IN: Partial<Record<ActionId, { href: string; name: string }>> = {
+  "add-moments": { href: "/timeline", name: "the Timeline" },
+  "fill-bar": { href: "/bar", name: "the drinks calculator" },
+  "seed-boxes": { href: "/boxes", name: "Boxes" },
+};

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { offerIn } from "./actions";
-import { NUDGE, nudgeProblems, nudgeReply, TASKS, taskProblems, tasksReply, type Facts, type NudgeDraft, type TasksDraft } from "./drafts";
+import { MOMENTS, momentProblems, momentsReply, NUDGE, nudgeProblems, nudgeReply, TASKS, taskProblems, tasksReply, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
 import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
@@ -133,6 +133,11 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     const draft = await drafted<TasksDraft>(turn, skill, chat, TASKS, (d) => [...taskProblems(d, facts).values()], send);
     send({ step: spec.steps[2]! });
     send({ text: tasksReply(draft, facts) });
+  } else if (spec.draft === "moments") {
+    send({ step: spec.steps[1]! });
+    const draft = await drafted<MomentsDraft>(turn, skill, chat, MOMENTS, (d) => [...momentProblems(d, facts).values()], send);
+    send({ step: spec.steps[2]! });
+    send({ text: momentsReply(draft, facts) });
   } else if (spec.draft === "nudge") {
     if (turn.wedding.counts.waiting === 0) {
       send({ text: "Everyone has replied, so there is nobody to chase. That is a lovely place to be." });

@@ -7,6 +7,7 @@ import { calendar, message, type Reach } from "./reach";
 import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
+import { addMoments, fillBar, seedBoxes } from "./makers";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
@@ -33,7 +34,10 @@ export type ActionId =
   | "chase-list"
   | "supplier-desk"
   | "crew-texts"
-  | "planning-date";
+  | "planning-date"
+  | "add-moments"
+  | "fill-bar"
+  | "seed-boxes";
 
 export interface Step {
   /** What this step is about (a guest's id, a job's, a task's label): the person can leave it out. */
@@ -83,10 +87,13 @@ const ALL: ActionId[] = [
   "supplier-desk",
   "crew-texts",
   "planning-date",
+  "add-moments",
+  "fill-bar",
+  "seed-boxes",
 ];
 
 /** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
-export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date", "tick-tasks"]);
+export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes"]);
 
 export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
@@ -103,6 +110,8 @@ export interface Steer {
   draft?: string;
   /** Tasks Charis drafted, names already back in: label and the ISO date to do it by. */
   tasks?: Array<[label: string, dueOn: string]>;
+  /** Moments Charis drafted for the Timeline: the time, HH:MM, and what happens. */
+  moments?: Array<[time: string, label: string]>;
   /** Steps the person unticked, by key: the plan is made again without them. */
   leave?: string[];
 }
@@ -162,6 +171,12 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return crewTexts(doc, leave);
     case "planning-date":
       return planningDate(doc, leave, todayIso());
+    case "add-moments":
+      return addMoments(doc, steer.moments ?? [], leave);
+    case "fill-bar":
+      return fillBar(doc, leave);
+    case "seed-boxes":
+      return seedBoxes(doc, leave);
   }
 }
 
