@@ -1,6 +1,8 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
 import { assistantContext } from "@/lib/assistant/context";
+import { within } from "@/lib/assistant/allow";
+import { currentAllow } from "@/lib/assistant/useAllow";
 import { redact, type Matcher } from "@/lib/assistant/mentions";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
@@ -134,7 +136,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
       }))
       .filter((message) => message.content);
     const kept = lastFew(all);
-    const sent = { wedding: context.wedding, page, skill, messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
+    // Only what this person lets her see, and offer, in Settings.
+    const sent = { wedding: within(context.wedding, currentAllow()), page, skill, messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
     set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 
