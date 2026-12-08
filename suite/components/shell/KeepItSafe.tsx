@@ -7,7 +7,7 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { summarise, worthKeeping } from "@/lib/model/content";
 import { isExampleWedding } from "@/lib/tour/exampleWedding";
 
-const DISMISSED = "knotwork:keep-it-safe-dismissed";
+const DISMISSED = "knotwork.keepItSafe.dismissed";
 
 /**
  * Once a wedding only in this browser holds real work, offer the account that keeps it.
