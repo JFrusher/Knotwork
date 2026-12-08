@@ -1,5 +1,6 @@
 "use client";
 
+import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, FileUp, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -115,6 +116,7 @@ export function GuestsPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <ToolUndo />
+      <KeepItSafe />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
