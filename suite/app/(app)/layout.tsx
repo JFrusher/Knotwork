@@ -8,6 +8,7 @@ import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
 import { TourProvider } from "@/lib/tour/useTour";
 import { TourOverlay } from "@/components/tour/TourOverlay";
 import { ConfirmProvider } from "@/components/ui/Confirm";
+import { HandoffOffer } from "@/components/shell/HandoffOffer";
 import { Charis } from "@/components/charis/Charis";
 import { charisAvailable } from "@/lib/env";
 
@@ -31,6 +32,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <HelperLinkKeeper />
       {/* One confirmation dialog for the whole app — see `components/ui/Confirm`. */}
       <ConfirmProvider>
+        <HandoffOffer />
         {/* Above the route content, so a chapter that walks from Seating to
             Timeline keeps its place across the navigation. */}
         <TourProvider>

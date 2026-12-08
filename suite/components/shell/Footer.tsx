@@ -34,6 +34,12 @@ export function Footer() {
             Guides and stories
           </Link>
           <Link
+            href="/calculators"
+            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
+          >
+            Calculators
+          </Link>
+          <Link
             href="/privacy"
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
           >
@@ -68,6 +74,12 @@ export function Footer() {
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
           >
             Something missing? Tell me.
+          </a>
+          <a
+            href="https://github.com/JFrusher/Knotwork"
+            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
+          >
+            Star it on GitHub
           </a>
         </nav>
         <span className="ms-auto">
