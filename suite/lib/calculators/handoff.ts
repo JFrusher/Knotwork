@@ -3,7 +3,7 @@ import { z } from "zod";
 import { addMoments } from "@/lib/assistant/makers";
 import { newId } from "@/lib/model/ids";
 import { newTable } from "@/lib/model/factories";
-import { readSeating } from "@/lib/model/slices";
+import { readGuests, readSeating } from "@/lib/model/slices";
 import { changeBudget } from "@/lib/money/edit";
 
 /**
@@ -96,7 +96,10 @@ export function planHandoff(handoff: Handoff, doc: Knotwork): HandoffPlan | null
     case "shots":
       return {
         title: `Add ${handoff.shots.length} family photos?`,
-        body: "They go in a new Family photos section. Add who is in each from your guest list. Undo takes them back.",
+        // Group shots shows nothing until there are guests, so say where the list went.
+        body: `They go in a new Family photos section. ${
+          Object.keys(readGuests(doc)).length ? "Add who is in each from your guest list." : "You will see them in Group shots once your guest list is in."
+        } Undo takes them back.`,
         label: "the family photo list",
         slices: (raw) => {
           const shots = record(raw["shots"]);
