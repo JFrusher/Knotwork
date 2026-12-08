@@ -11,6 +11,7 @@ import { useTour } from "@/lib/tour/useTour";
 import { loadExampleWedding } from "@/lib/tour/exampleWedding";
 import { useConfirm } from "@/components/ui/Confirm";
 import { SignInFailed } from "./SignInFailed";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 /**
  * The front page for someone with nothing in their wedding yet.
@@ -125,6 +126,8 @@ function ExploreTheExample() {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The welcome shows while a stored wedding may still be loading: until it has, "empty" is not known.
+  const ready = useKnotworkStore((s) => s.status !== "idle" && s.status !== "loading");
 
   async function explore() {
     setBusy(true);
@@ -140,7 +143,7 @@ function ExploreTheExample() {
 
   return (
     <div className="flex flex-col">
-      <button type="button" onClick={() => void explore()} disabled={busy} className={PRIMARY_ACTION}>
+      <button type="button" onClick={() => void explore()} disabled={busy || !ready} className={PRIMARY_ACTION}>
         <Compass size={17} aria-hidden /> {busy ? "Opening the example..." : "Explore the example wedding"}
       </button>
       {error && (
