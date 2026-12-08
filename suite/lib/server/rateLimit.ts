@@ -102,3 +102,6 @@ export function allow(key: string, limit: Limit): boolean {
 
 /** Email sent from a connected Gmail or Outlook, per person: a wedding's worth in a day, not a mailing list. */
 export const MAIL_LIMIT: Limit = { max: 200, windowMs: 24 * 60 * 60 * 1000 };
+
+/** The public calculators over MCP: anyone, no sign-in, so per address; a chat's worth, not a scraper's. */
+export const CALCULATOR_LIMIT: Limit = { max: 60, windowMs: 60 * 1000 };

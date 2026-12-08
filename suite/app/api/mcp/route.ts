@@ -20,7 +20,7 @@ const VERSIONS = ["2025-03-26", "2025-06-18", "2025-11-25"];
 
 const INSTRUCTIONS =
   "Knotwork holds a couple's wedding: guests, seating, the day's timeline, suppliers and helpers. " +
-  "Start with list_weddings, then read_wedding. Emails and phone numbers are never shown to you. " +
+  "Start with list_weddings, then read_wedding. To change the wedding, prefer plan_change, show the couple its steps, then make_change; use edit_wedding only for what no change covers. Emails and phone numbers are never shown to you. " +
   "You cannot send anything. draft_message puts a message in the couple's To send tray, and one of them reads it and presses Send.";
 
 type Id = string | number | null;

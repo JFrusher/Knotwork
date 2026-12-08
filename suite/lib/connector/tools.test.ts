@@ -23,7 +23,7 @@ const call = async (name: string, args: unknown) => {
 
 describe("the connector's tools", () => {
   it("has no tool that sends", () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(["list_weddings", "read_wedding", "edit_wedding", "draft_message"]);
+    expect(TOOLS.map((t) => t.name)).toEqual(["list_weddings", "read_wedding", "edit_wedding", "draft_message", "plan_change", "make_change"]);
   });
 
   it("reads without contact details, and only weddings this person is on", async () => {
@@ -48,5 +48,22 @@ describe("the connector's tools", () => {
     const saved = (await ctx.documents.getDocument(weddingId))!.document as { outbox: { messages: unknown[] } };
     expect(saved.outbox.messages).toEqual([expect.objectContaining({ to: { kind: "guest", id: "g1" }, from: "claude", body: "Can you come at two?" })]);
     expect((await call("draft_message", { wedding_id: weddingId, to: { kind: "guest", id: "nobody" }, subject: "", body: "x" })).isError).toBe(true);
+  });
+
+  it("plans Charis's change without saving, then makes it at that version, leaving out what the couple did not want", async () => {
+    const args = { wedding_id: weddingId, change: "add-tasks", tasks: [{ label: "Book the cake", due: "2027-01-10" }, { label: "Order flowers" }] };
+    const plan = await call("plan_change", args);
+    expect(plan.value).toMatchObject({ version: 1, steps: [expect.objectContaining({ name: "Book the cake" }), expect.objectContaining({ name: "Order flowers" })] });
+    expect(JSON.stringify(plan.value)).not.toMatch(/reach|outgoing|example\.com/);
+    expect((await ctx.documents.getDocument(weddingId))!.version).toBe(1);
+    const leave = [plan.value.steps[1].key];
+    const made = await call("make_change", { ...args, version: 1, leave });
+    expect(made.value).toMatchObject({ saved: true, version: 2 });
+    const saved = (await ctx.documents.getDocument(weddingId))!.document as { guests: typeof guests };
+    expect(JSON.stringify(saved)).toContain("Book the cake");
+    expect(JSON.stringify(saved)).not.toContain("Order flowers");
+    expect(saved.guests.g1.email).toBe("ana@example.com");
+    expect((await call("make_change", { ...args, version: 1 })).text).toMatch(/changed since/);
+    expect((await call("plan_change", { wedding_id: weddingId, change: "seat-unseated", seat: [{ guest_id: "g1", table: "Table 99" }] })).text).toMatch(/no table called Table 99/);
   });
 });

@@ -58,6 +58,12 @@ export function Footer() {
             Charis
           </Link>
           <Link
+            href="/connect"
+            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
+          >
+            Use with your AI
+          </Link>
+          <Link
             href="/planners"
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
           >
