@@ -52,6 +52,8 @@ export interface Turn {
   skill?: SkillId;
   /** Told what each call to the provider cost: `call` is the skill, or the step ("route", "money:change"). */
   meter: (call: string, usage: Usage) => void;
+  /** Told when a call waits out the provider's short pause. */
+  pause: (seconds: number) => void;
 }
 
 /** How many of the latest messages the router reads, and how much of each. */
@@ -81,14 +83,15 @@ const asking = (turn: Turn, call: string, model: Ask["model"], effort: Ask["effo
   effort,
   max,
   meter: (usage) => turn.meter(call, usage),
+  pause: turn.pause,
 });
 
-export function answer(turn: Turn, log: (error: unknown) => void): ReadableStream<string> {
+export function answer(turn: Omit<Turn, "pause">, log: (error: unknown) => void): ReadableStream<string> {
   return new ReadableStream<string>({
     async start(controller) {
       const send = (event: HarnessEvent) => controller.enqueue(`${JSON.stringify(event)}\n`);
       try {
-        await run(turn, send);
+        await run({ ...turn, pause: (seconds) => send({ step: `Catching my breath, back in ${seconds} seconds` }) }, send);
       } catch (error) {
         const resting = error instanceof ProviderError && error.resting;
         const keyRefused = error instanceof ProviderError && (error.status === 401 || error.status === 403);

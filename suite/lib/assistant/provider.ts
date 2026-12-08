@@ -36,6 +36,8 @@ export interface Ask {
   max: number;
   /** Told what the call cost, once it is done. */
   meter: Meter;
+  /** Told when the provider asks for a short pause before it answers, in seconds. */
+  pause: (seconds: number) => void;
 }
 
 /** What one call cost, as the provider counted it. */
@@ -92,7 +94,10 @@ export class ProviderError extends Error {
   }
 }
 
-async function call(key: Exclude<Key, { kind: "anthropic" }>, messages: Message[], ask: Ask, extra: Record<string, unknown>): Promise<Response> {
+/** The longest pause asked for that is waited out; a longer one is a day's limit, not a minute's. */
+const WAIT_MAX_S = 30;
+
+async function call(key: Exclude<Key, { kind: "anthropic" }>, messages: Message[], ask: Ask, extra: Record<string, unknown>, waited = false): Promise<Response> {
   const response = await fetch(key.kind === "groq" ? ENDPOINT : `${key.base}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${key.key}`, "content-type": "application/json" },
@@ -105,6 +110,13 @@ async function call(key: Exclude<Key, { kind: "anthropic" }>, messages: Message[
       ...extra,
     }),
   });
+  // The minute's token allowance is spent: the provider says how many seconds until it is back.
+  const seconds = Number(response.headers.get("retry-after"));
+  if (response.status === 429 && !waited && seconds > 0 && seconds <= WAIT_MAX_S) {
+    ask.pause(seconds);
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    return call(key, messages, ask, extra, true);
+  }
   if (!response.ok || !response.body) {
     const error = ((await response.json().catch(() => null)) as { error?: { message?: string; code?: string } } | null)?.error;
     throw new ProviderError(response.status, response.status === 429 || response.status >= 500, (error?.message ?? "").slice(0, 300), error?.code ?? "");
