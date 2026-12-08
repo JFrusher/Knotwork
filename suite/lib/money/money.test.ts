@@ -19,7 +19,7 @@ const team = (id: string, over: Partial<Team>): Team => ({
   ...over,
 });
 
-const crew = (teams: Team[], budget: number | null = null): Crew => ({ teams, people: [], jobs: [], budget, errandsDone: [] });
+const crew = (teams: Team[], budget: number | null = null): Crew => ({ teams, people: [], jobs: [], budget, errandsDone: [], plan: [] });
 
 describe("money", () => {
   it("adds up what is committed, paid and still to pay", () => {

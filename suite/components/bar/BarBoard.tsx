@@ -7,9 +7,6 @@ import { FileSpreadsheet, ListChecks, RotateCcw } from "lucide-react";
 import { Button, Check, Panel, Segmented, SelectField } from "@/components/ui/controls";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { ToolUndo } from "@/components/shell/ToolUndo";
-import { useConfirm } from "@/components/ui/Confirm";
-import { fromCalculator } from "@/lib/bar/calculator";
-import { applyTo } from "@/lib/library/items";
 import {
   chooseKind,
   resetMix,
@@ -58,26 +55,6 @@ export function BarBoard() {
   const doc = useKnotworkStore((s) => s.doc);
   const event = useEvent();
   const { setBar } = useWriters();
-  const confirm = useConfirm();
-
-  // Settings carried from the public calculator are offered, never applied
-  // unasked: they replace this wedding's, as a kept Bar from the library does.
-  useEffect(() => {
-    if (status !== "ready") return;
-    const content = fromCalculator(window.location.hash);
-    if (!content) return;
-    window.history.replaceState(null, "", window.location.pathname);
-    void (async () => {
-      const ok = await confirm({
-        title: "Use the calculator's figures here?",
-        body: <p>The bar&rsquo;s settings here are replaced. How many are coming, hours taken from your Timeline, and what is already bought, are not. Undo takes it back.</p>,
-        action: "Use them",
-      });
-      if (!ok) return;
-      const state = useKnotworkStore.getState();
-      state.setSlices(applyTo("bar", content, state.raw), { label: "using the calculator's figures" });
-    })();
-  }, [status, confirm]);
 
   if (status !== "ready") return null;
 
@@ -90,9 +67,7 @@ export function BarBoard() {
 }
 
 /**
- * The figures and what to buy, for the Bar and the public calculator alike, so
- * the two show the same sums the same way. With no wedding (`doc` null) the
- * head count is typed and the hours are never read from a Timeline.
+ * The figures and what to buy.
  */
 export function BarSheet({
   bar,
@@ -103,7 +78,7 @@ export function BarSheet({
 }: {
   bar: Bar;
   sum: BarSum;
-  doc: Knotwork | null;
+  doc: Knotwork;
   coupleNames: string;
   write: (next: Bar, label: string) => void;
 }) {
@@ -191,12 +166,12 @@ export function BarSheet({
         <Panel title="The day">
           <p className="mb-2 text-xs text-slate">Drinks each, for those drinking. Set a part to nothing if you are not buying for it — a venue&rsquo;s own bar.</p>
           <div className="flex flex-col gap-2">
-            {doc ? <HoursField part="reception" bar={bar} doc={doc} typed={field("receptionHours")} onChange={write} /> : field("receptionHours")}
+            <HoursField part="reception" bar={bar} doc={doc} typed={field("receptionHours")} onChange={write} />
             {field("receptionPerHour")}
             <Each>{number(each.reception)} each at the reception</Each>
             {field("toastGlasses")}
             {field("mealGlasses")}
-            {doc ? <HoursField part="evening" bar={bar} doc={doc} typed={field("eveningHours")} onChange={write} /> : field("eveningHours")}
+            <HoursField part="evening" bar={bar} doc={doc} typed={field("eveningHours")} onChange={write} />
             {field("eveningPerHour")}
             <Each>{number(each.evening)} each in the evening</Each>
           </div>

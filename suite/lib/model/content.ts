@@ -25,6 +25,8 @@ interface WeddingSummary {
   boxes: number;
   /** Things chosen on the Bar: a figure changed, a price typed. */
   bar: number;
+  /** Money's own: the budget, and each line of its plan. */
+  money: number;
 }
 
 export function summarise(raw: unknown): WeddingSummary {
@@ -43,6 +45,7 @@ export function summarise(raw: unknown): WeddingSummary {
     walking: readCeremony(doc).processional.length,
     boxes: readBoxes(doc).boxes.length,
     bar: choices(readBar(doc)),
+    money: (crew.budget === null ? 0 : 1) + crew.plan.length,
   };
 }
 
@@ -66,6 +69,7 @@ export function describe(summary: WeddingSummary): string {
     summary.walking && `${plural(summary.walking, "group")} in the processional`,
     summary.boxes && plural(summary.boxes, "box", "boxes"),
     summary.bar && plural(summary.bar, "choice", "choices") + " for the bar",
+    summary.money && "a budget",
   ].filter(Boolean);
   const name = summary.names || "A wedding with no names yet";
   return parts.length > 0 ? `${name} — ${parts.join(", ")}` : name;

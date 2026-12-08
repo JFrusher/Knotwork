@@ -17,9 +17,9 @@ const CALCULATORS = [
 
 export default function CalculatorsPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-3xl">Free wedding calculators</h1>
-      <p className="mt-4 max-w-2xl text-slate">No sign-up, nothing kept. Each one can drop its answer into your own wedding in Knotwork.</p>
+      <p className="mt-4 max-w-2xl text-slate">No sign-up. Each one is a real part of Knotwork, so what you work out is saved as the start of your wedding, in this browser.</p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {CALCULATORS.map(([href, name, what]) => (
           <li key={href} className="rounded-lg border border-stone p-4">
@@ -30,6 +30,6 @@ export default function CalculatorsPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

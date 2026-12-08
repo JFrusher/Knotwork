@@ -26,6 +26,8 @@ test.each([
   ["a group shot", { shots: { ...empty.shots, sections: [{ id: "s", name: "Family", shots: [{ id: "x", label: "", members: [], notes: "" }] }] } }],
   ["a crew member", { crew: { teams: [], people: [{ id: "p1", name: "Jo" }], jobs: [], budget: null } }],
   ["a group in the processional", { ceremony: { processional: [{ id: "w1", label: "", members: [] }] } }],
+  ["a budget", { crew: { teams: [], people: [], jobs: [], budget: 20000 } }],
+  ["a line of the budget's plan", { crew: { teams: [], people: [], jobs: [], budget: null, plan: [{ id: "l1", what: "Venue", amount: 9000 }] } }],
 ])("%s is content", (_, part) => {
   expect(hasContent(summarise({ ...empty, ...part }))).toBe(true);
 });

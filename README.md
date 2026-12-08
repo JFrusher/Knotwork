@@ -158,8 +158,9 @@ look around first, press **Explore the example wedding** on the front page: 100
 guests, seated, and a full day.
 
 Not ready to start? The [free calculators](https://knotwork-suite.vercel.app/calculators)
-work on their own, with no sign-up: budget, drinks, tables, a day timeline and
-a family photo list. Each one can drop its answer into your wedding later.
+are the real tools with one starter question each: budget, drinks, tables, a
+day timeline and a family photo list. What you work out there is already the
+start of your wedding, saved in your browser.
 
 > [!NOTE]
 > An account only adds syncing between devices and planning with your partner

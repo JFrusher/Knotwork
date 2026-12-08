@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork } from "@jfrusher/knotwork";
-import { splitBudget, SHARES } from "./budget";
-import { handoffHref, planHandoff, readHandoff, type Handoff } from "./handoff";
+import { planned, SHARES, usualPlan } from "@/lib/money/plan";
+import { readCrew, readSeating, readShots, readTimeline } from "@/lib/model/slices";
+import { hiddenToolIds } from "@/lib/model/toolbox";
+import { startBudget, startPhotos, startTables, startTimeline, wantsStarter } from "./starters";
 import { photoList } from "./photos";
 import { tablesFor } from "./tables";
 import { dayTemplate } from "./timeline";
 
 describe("calculators", () => {
-  it("splits the whole budget", () => {
+  it("splits the whole budget into lines that add up to it", () => {
     expect(SHARES.reduce((sum, [, percent]) => sum + percent, 0)).toBe(100);
-    const { lines, perGuest } = splitBudget(20000, 80);
-    expect(lines[0]).toEqual({ what: "Venue and catering", percent: 45, amount: 9000 });
-    expect(perGuest).toBe(250);
-    expect(splitBudget(1000, 0).perGuest).toBeNull();
+    const plan = usualPlan(20000);
+    expect(plan[0]).toMatchObject({ what: "Venue and catering", amount: 9000 });
+    expect(planned(plan)).toBe(20000);
   });
 
   it("times a day from the ceremony, and refuses a bad clock", () => {
@@ -47,29 +48,41 @@ describe("calculators", () => {
   });
 });
 
-describe("handoff", () => {
-  const all: Handoff[] = [
-    { kind: "budget", budget: 20000 },
-    { kind: "moments", moments: [["13:00", "Ceremony"]] },
-    { kind: "tables", tables: 3, seats: 10 },
-    { kind: "shots", shots: ["Everyone"] },
-  ];
+describe("starters", () => {
+  // The document as the store would hold it after these slices were written.
+  const after = (doc: ReturnType<typeof emptyKnotwork>, slices: Array<[string, unknown]>) =>
+    ({ ...doc, ...Object.fromEntries(slices) }) as ReturnType<typeof emptyKnotwork>;
+  const raw = (doc: ReturnType<typeof emptyKnotwork>) => doc as unknown as Record<string, unknown>;
 
-  it("reads back what it wrote, and nothing else", () => {
-    for (const handoff of all) expect(readHandoff(new URL(handoffHref(handoff), "https://x").hash)).toEqual(handoff);
-    expect(readHandoff("#from-calculator=1")).toBeNull();
-    expect(readHandoff("#keep=%7B")).toBeNull();
-    expect(readHandoff(`#keep=${encodeURIComponent(JSON.stringify({ kind: "budget", budget: -1 }))}`)).toBeNull();
-    expect(readHandoff(`#keep=${encodeURIComponent(JSON.stringify({ kind: "tables", tables: 999, seats: 10 }))}`)).toBeNull();
+  it("fills each empty part once, and switches its tool on", () => {
+    const empty = emptyKnotwork();
+    for (const calculator of ["budget", "tables", "timeline", "photos"] as const) expect(wantsStarter(calculator, empty)).toBe(true);
+    expect(wantsStarter("drinks", empty)).toBe(false);
+
+    const budget = after(empty, startBudget(empty, raw(empty), 20000));
+    expect(readCrew(budget)).toMatchObject({ budget: 20000 });
+    expect(planned(readCrew(budget).plan)).toBe(20000);
+    expect(hiddenToolIds(budget).has("money")).toBe(false);
+    expect(wantsStarter("budget", budget)).toBe(false);
+
+    const tables = after(empty, startTables(empty, raw(empty), 13, 10));
+    expect(Object.values(readSeating(tables).tables).map((table) => table.capacity)).toEqual(Array(13).fill(10));
+    expect(readSeating(tables).room.height).toBeGreaterThanOrEqual(150 + 4 * 240);
+    expect(wantsStarter("tables", tables)).toBe(false);
+
+    const day = after(empty, startTimeline(empty, raw(empty), [["13:00", "Ceremony"], ["14:00", "Drinks reception"]]));
+    expect(readTimeline(day).blocks.map((block) => block.label)).toEqual(["Ceremony", "Drinks reception"]);
+    expect(wantsStarter("timeline", day)).toBe(false);
+
+    const photos = after(empty, startPhotos(empty, raw(empty), ["Everyone"]));
+    expect(readShots(photos).sections.at(-1)).toMatchObject({ name: "Family photos", shots: [{ label: "Everyone" }] });
+    expect(wantsStarter("photos", photos)).toBe(false);
   });
 
-  it("writes each kind into its own slice", () => {
-    const doc = emptyKnotwork();
-    const raw = doc as unknown as Record<string, unknown>;
-    const written = Object.fromEntries(all.flatMap((handoff) => planHandoff(handoff, doc)!.slices(raw)));
-    expect((written["crew"] as { budget: number }).budget).toBe(20000);
-    expect(Object.values((written["seating"] as { tables: Record<string, { capacity: number }> }).tables).map((t) => t.capacity)).toEqual([10, 10, 10]);
-    expect((written["shots"] as { sections: Array<{ name: string; shots: unknown[] }> }).sections.at(-1)).toMatchObject({ name: "Family photos", shots: [{ label: "Everyone" }] });
-    expect(written["timeline"]).toBeDefined();
+  it("refuses what makes no sense", () => {
+    const empty = emptyKnotwork();
+    expect(() => startBudget(empty, raw(empty), 0)).toThrow();
+    expect(() => startTables(empty, raw(empty), 0, 10)).toThrow();
+    expect(() => startPhotos(empty, raw(empty), [])).toThrow();
   });
 });

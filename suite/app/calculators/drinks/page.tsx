@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DrinksCalculator } from "@/components/bar/DrinksCalculator";
+import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
+import { BarClient } from "@/app/(app)/bar/BarClient";
+import { charisAvailable } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Wedding drinks calculator",
@@ -8,23 +10,23 @@ export const metadata: Metadata = {
   alternates: { canonical: "/calculators/drinks" },
 };
 
-/**
- * Outside the app's route group, like the blog: no wedding, no account, and a
- * search engine finds a working page. The sums are the Bar's own.
- */
+/** The real tool, with a line for search engines above it: whatever is worked out here is already the start of a wedding. */
 export default function DrinksCalculatorPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <h1 className="text-3xl">Wedding drinks calculator</h1>
-      <p className="mt-4 max-w-2xl text-slate">
-        Type how many are coming and change any figure: the amounts are worked out in UK bottles and cases as you go. Add a
-        price to a line to see what it costs. Nothing you type is kept or sent anywhere.{" "}
-        <Link href="/blog/how-much-drink-for-a-uk-wedding" className="underline underline-offset-2 hover:text-charcoal">
-          How the numbers are worked out
-        </Link>
-        .
-      </p>
-      <DrinksCalculator />
-    </main>
+    <>
+      <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+        <h1 className="text-3xl">Wedding drinks calculator</h1>
+        <p className="mt-3 max-w-2xl text-slate">
+          Type how many are coming and change any figure: the amounts are worked out in bottles and cases as you go. Add a price to a line to see what it costs.{" "}
+          <Link href="/blog/how-much-drink-for-a-uk-wedding" className="underline underline-offset-2 hover:text-charcoal">
+            How the numbers are worked out
+          </Link>
+          .
+        </p>
+      </div>
+      <CalculatorFrame calculator="drinks" charis={charisAvailable()}>
+        <BarClient />
+      </CalculatorFrame>
+    </>
   );
 }

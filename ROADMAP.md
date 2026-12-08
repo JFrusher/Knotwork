@@ -95,7 +95,9 @@ each changes who can see what.
   Boxes, Bar and the Binder work on a phone. Seating, Timeline, Stationery and
   Ceremony still need a screen 1024px wide.
 - ✅ **Public calculator pages.** Budget, drinks, tables, a day timeline and a
-  family photo list at `/calculators`, each able to drop its answer into a wedding.
+  family photo list at `/calculators`: the real tools behind one starter question,
+  so what a visitor works out is already the start of their wedding. Money gains a
+  budget plan, line by line.
 - 💭 **A keyboard shortcut for the toolbox.**
 - 💭 **More ways in.** Importers for other planners' exports, and tools
   nobody has thought of yet. Build one with

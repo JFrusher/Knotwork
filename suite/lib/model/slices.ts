@@ -769,6 +769,9 @@ export function readCrew(doc: Knotwork): Crew {
       }),
       budget: typeof raw["budget"] === "number" ? raw["budget"] : null,
       errandsDone: Array.isArray(raw["errandsDone"]) ? raw["errandsDone"].filter((id): id is string => typeof id === "string") : [],
+      plan: list(raw["plan"], (l) =>
+        isRecord(l) && typeof l["id"] === "string" && typeof l["amount"] === "number" ? { id: l["id"], what: str(l["what"]), amount: l["amount"] } : null,
+      ),
     };
   });
 }

@@ -36,7 +36,8 @@ export function GroupShotsBoard() {
     <ToolUndo />
   );
 
-  if (Object.keys(guests).length === 0) {
+  // With no guests and no shots there is nothing to show; a list made before the guests came in is shown, waiting for its people.
+  if (Object.keys(guests).length === 0 && shots.sections.every((section) => section.shots.length === 0)) {
     return (
       <>
         {undo}
