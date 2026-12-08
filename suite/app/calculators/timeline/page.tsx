@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd, calculator } from "@/components/seo/JsonLd";
 import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
 import { TimelineApp } from "@/app/(app)/(tools)/timeline/TimelineClient";
 import { LandscapeGate } from "@/components/shell/LandscapeGate";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function TimelineCalculatorPage() {
   return (
     <>
+      <JsonLd data={calculator("Wedding day timeline template", "A whole wedding day timed from your ceremony, in a timeline you can drag about: photos, dinner, speeches, first dance. Free, no sign-up.", "/calculators/timeline")} />
       <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
         <h1 className="text-3xl">Wedding day timeline template</h1>
         <p className="mt-3 max-w-2xl text-slate">

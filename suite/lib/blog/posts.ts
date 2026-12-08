@@ -33,6 +33,50 @@ interface Post {
 
 export const POSTS: readonly Post[] = [
   {
+    slug: "how-many-tables-for-a-wedding",
+    title: "How many tables do you need for your wedding?",
+    description:
+      "Take the top table's guests off the total, divide the rest by the seats at each table, and round up. Then check the tables fit the room.",
+    published: "2026-12-08",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/seating", name: "Seating", invitation: "Lay out your tables" },
+    sections: [
+      {
+        paragraphs: [
+          "Take the guests sitting at the top table off your total, divide the rest by the number of seats at each guest table, and round up. That is how many tables you need. The seats left over are spare, and a few spare seats are useful.",
+        ],
+      },
+      {
+        heading: "Two worked examples",
+        paragraphs: [
+          "120 guests, with 8 at the top table and the rest at tables of 10: 112 guests to seat, which is 12 tables, with 8 seats spare.",
+          "The same 120 guests at tables of 8: 14 tables, with no seats spare. Smaller tables mean more of them, and more of the room taken up.",
+        ],
+      },
+      {
+        heading: "Ask the venue first",
+        paragraphs: [
+          "How many seats a table takes depends on the tables your venue has and the room they go in, so ask the venue how many tables they own, what size, and how many they can fit with room to walk between. Their answer sets your seats per table, and sometimes caps your guest list.",
+          "Without a top table, divide everyone by the seats per table: 80 guests at tables of 10 is 8 tables.",
+        ],
+      },
+      {
+        heading: "Spare seats are not wasted",
+        paragraphs: [
+          "Tables do not all need to be full. A table or two one seat short lets you keep a family together or move someone who has fallen out with someone else, and a late reply has somewhere to go.",
+        ],
+      },
+      {
+        heading: "Then check they fit",
+        paragraphs: [
+          "Draw the room to scale with the tables in it before you send anything to the caterer. A plan that fits on paper and not in the room is found out on the day.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
     slug: "the-family-photo-list",
     title: "The family photo list: who is in each shot, and in what order",
     description:

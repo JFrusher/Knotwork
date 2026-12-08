@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd, calculator } from "@/components/seo/JsonLd";
 import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
 import { SeatingApp } from "@/app/(app)/(tools)/seating/SeatingClient";
 import { LandscapeGate } from "@/components/shell/LandscapeGate";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function TablesCalculatorPage() {
   return (
     <>
+      <JsonLd data={calculator("Wedding table calculator", "How many tables your wedding needs, laid out in a seating plan you can move and fill with guests. Free, no sign-up.", "/calculators/tables")} />
       <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
         <h1 className="text-3xl">Wedding table calculator</h1>
         <p className="mt-3 max-w-2xl text-slate">
