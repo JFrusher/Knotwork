@@ -1,4 +1,4 @@
-import type { Team } from "@/lib/model/types";
+import type { BudgetLine, Team } from "@/lib/model/types";
 
 type Raw = Record<string, unknown>;
 
@@ -18,4 +18,8 @@ export function changeTeam(crew: Raw, teamId: string, change: TeamMoney): Raw {
 
 export function changeBudget(crew: Raw, budget: number | null): Raw {
   return { ...crew, budget };
+}
+
+export function changePlan(crew: Raw, plan: BudgetLine[]): Raw {
+  return { ...crew, plan };
 }

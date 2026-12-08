@@ -69,6 +69,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
         jobs: crew.jobs.map((job) => ({ ...job, personIds: [], status: "todo", dueOn: "" })),
         budget: null,
         errandsDone: [],
+        plan: [],
       },
     ],
     [

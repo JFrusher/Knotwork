@@ -71,8 +71,10 @@ export function useRevealOnPhone<T extends HTMLElement>(key: string | null) {
  * store, its autosave and its reads of the wedding do not run behind a
  * message saying it is not there.
  */
-export function LandscapeGate({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+export function LandscapeGate({ tool: href, children }: { tool?: string; children: ReactNode }) {
+  // A calculator page shows a tool at its own address, so it names the tool.
+  const here = usePathname();
+  const pathname = href ?? here;
   const wide = useWideScreen();
 
   const tool = TOOLS.find((candidate) => candidate.href === pathname);

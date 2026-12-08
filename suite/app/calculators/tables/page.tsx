@@ -1,19 +1,30 @@
 import type { Metadata } from "next";
-import { TableCalculator } from "@/components/calculators/Calculators";
+import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
+import { SeatingApp } from "@/app/(app)/(tools)/seating/SeatingClient";
+import { LandscapeGate } from "@/components/shell/LandscapeGate";
+import { charisAvailable } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Wedding table calculator",
-  description: "How many guest tables you need for your wedding, from your guest count, seats per table and top table.",
+  description: "How many tables your wedding needs, laid out in a seating plan you can move and fill with guests. Free, no sign-up.",
   alternates: { canonical: "/calculators/tables" },
 };
 
-/** Outside the app's route group, like the drinks calculator: no wedding, no account, and a search engine finds a working page. */
-export default function TableCalculatorPage() {
+/** The real tool, with a line for search engines above it: whatever is worked out here is already the start of a wedding. */
+export default function TablesCalculatorPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <h1 className="text-3xl">Wedding table calculator</h1>
-      <p className="mt-4 max-w-2xl text-slate">Type how many are coming and how many sit at each table. Nothing you type is kept or sent anywhere.</p>
-      <TableCalculator />
-    </main>
+    <>
+      <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+        <h1 className="text-3xl">Wedding table calculator</h1>
+        <p className="mt-3 max-w-2xl text-slate">
+          Type how many are coming and how many sit at each table, and the tables are laid out in a real seating plan. Move them, then seat your guests.
+        </p>
+      </div>
+      <CalculatorFrame calculator="tables" charis={charisAvailable()}>
+        <LandscapeGate tool="/seating">
+          <SeatingApp />
+        </LandscapeGate>
+      </CalculatorFrame>
+    </>
   );
 }

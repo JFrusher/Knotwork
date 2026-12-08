@@ -298,6 +298,14 @@ export interface Crew {
   budget: number | null;
   /** The ids of errands the Checklist works out from other tools (the Bar's shopping) that are ticked off. */
   errandsDone: string[];
+  /** How the couple mean to split the budget, line by line: Money's plan. */
+  plan: BudgetLine[];
+}
+
+export interface BudgetLine {
+  id: string;
+  what: string;
+  amount: number;
 }
 
 // group shots ------------------------------------------------------------------

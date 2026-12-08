@@ -1,19 +1,30 @@
 import type { Metadata } from "next";
-import { TimelineTemplate } from "@/components/calculators/Calculators";
+import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
+import { TimelineApp } from "@/app/(app)/(tools)/timeline/TimelineClient";
+import { LandscapeGate } from "@/components/shell/LandscapeGate";
+import { charisAvailable } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Wedding day timeline template",
-  description: "A wedding day timeline from your ceremony time: getting ready, photos, dinner, speeches, first dance and the last song.",
+  description: "A whole wedding day timed from your ceremony, in a timeline you can drag about: photos, dinner, speeches, first dance. Free, no sign-up.",
   alternates: { canonical: "/calculators/timeline" },
 };
 
-/** Outside the app's route group, like the drinks calculator: no wedding, no account, and a search engine finds a working page. */
-export default function TimelineTemplatePage() {
+/** The real tool, with a line for search engines above it: whatever is worked out here is already the start of a wedding. */
+export default function TimelineCalculatorPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <h1 className="text-3xl">Wedding day timeline template</h1>
-      <p className="mt-4 max-w-2xl text-slate">Pick when the ceremony starts and get a whole day, timed the usual way. Move any moment once it is in your wedding. Nothing you type is kept or sent anywhere.</p>
-      <TimelineTemplate />
-    </main>
+    <>
+      <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+        <h1 className="text-3xl">Wedding day timeline template</h1>
+        <p className="mt-3 max-w-2xl text-slate">
+          Say when the ceremony starts and the whole day is timed the usual way. Then drag anything about, and see what collides.
+        </p>
+      </div>
+      <CalculatorFrame calculator="timeline" charis={charisAvailable()}>
+        <LandscapeGate tool="/timeline">
+          <TimelineApp />
+        </LandscapeGate>
+      </CalculatorFrame>
+    </>
   );
 }

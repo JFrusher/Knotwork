@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
-import { FamilyPhotoList } from "@/components/calculators/Calculators";
+import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
+import { GroupShotsClient } from "@/app/(app)/group-shots/GroupShotsClient";
+import { charisAvailable } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Wedding family photo list",
-  description: "A family photo shot list for your wedding, in the order that lets relatives leave once they are done.",
+  description: "A family photo shot list for your wedding, in the order that lets relatives leave once they are done. Free, no sign-up.",
   alternates: { canonical: "/calculators/family-photos" },
 };
 
-/** Outside the app's route group, like the drinks calculator: no wedding, no account, and a search engine finds a working page. */
-export default function FamilyPhotoListPage() {
+/** The real tool, with a line for search engines above it: whatever is worked out here is already the start of a wedding. */
+export default function FamilyPhotosCalculatorPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <h1 className="text-3xl">Wedding family photo list</h1>
-      <p className="mt-4 max-w-2xl text-slate">Tick who is in each family and get the group shots in a good order: each family on its own first, everyone last. Nothing you type is kept or sent anywhere.</p>
-      <FamilyPhotoList />
-    </main>
+    <>
+      <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+        <h1 className="text-3xl">Wedding family photo list</h1>
+        <p className="mt-3 max-w-2xl text-slate">
+          Tick who is in each family and get the group shots in a good order: each family on its own first, everyone last. Add your guests later and pick who is in each.
+        </p>
+      </div>
+      <CalculatorFrame calculator="photos" charis={charisAvailable()}>
+        <GroupShotsClient />
+      </CalculatorFrame>
+    </>
   );
 }

@@ -8,7 +8,8 @@ import { readCrew } from "@/lib/model/slices";
 import { money, type Payment } from "@/lib/money/money";
 import { drinksEstimate } from "@/lib/money/drinks";
 import { daysUntil, longDate, todayIso } from "@/lib/dates";
-import { changeBudget, changeTeam, type TeamMoney } from "@/lib/money/edit";
+import { changeBudget, changePlan, changeTeam, type TeamMoney } from "@/lib/money/edit";
+import { BudgetPlan } from "./BudgetPlan";
 import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -96,6 +97,8 @@ export function MoneyPage() {
               : ` With them, ${amount(Math.round(accounts.left - drinks))} of the budget left.`}
         </p>
       )}
+
+      <BudgetPlan plan={crew.plan} budget={accounts.budget} write={(plan, label) => write(changePlan(storedCrew(), plan), label)} />
 
       {crew.teams.length === 0 ? (
         <div className="mt-10">

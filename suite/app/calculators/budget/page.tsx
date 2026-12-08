@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
-import { BudgetCalculator } from "@/components/calculators/Calculators";
+import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
+import { MoneyPage } from "@/components/money/MoneyPage";
+import { charisAvailable } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Wedding budget calculator",
-  description: "Split your total wedding budget into venue, photos, flowers, outfits and the rest, with a sum per guest.",
+  description: "Split your wedding budget into venue, photos, flowers, outfits and the rest, then change any line. Free, no sign-up.",
   alternates: { canonical: "/calculators/budget" },
 };
 
-/** Outside the app's route group, like the drinks calculator: no wedding, no account, and a search engine finds a working page. */
+/** The real tool, with a line for search engines above it: whatever is worked out here is already the start of a wedding. */
 export default function BudgetCalculatorPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <h1 className="text-3xl">Wedding budget calculator</h1>
-      <p className="mt-4 max-w-2xl text-slate">Type your total and how many are coming: it splits the money the way UK and US weddings usually spend it. Change any line once it is in your wedding. Nothing you type is kept or sent anywhere.</p>
-      <BudgetCalculator />
-    </main>
+    <>
+      <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+        <h1 className="text-3xl">Wedding budget calculator</h1>
+        <p className="mt-3 max-w-2xl text-slate">
+          Type your total and it is split the way weddings usually spend it. Change any line, add your own, and track what your suppliers cost against it.
+        </p>
+      </div>
+      <CalculatorFrame calculator="budget" charis={charisAvailable()}>
+        <MoneyPage />
+      </CalculatorFrame>
+    </>
   );
 }
