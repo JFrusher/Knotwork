@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd, calculator } from "@/components/seo/JsonLd";
 import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
 import { MoneyPage } from "@/components/money/MoneyPage";
 import { charisAvailable } from "@/lib/env";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 export default function BudgetCalculatorPage() {
   return (
     <>
+      <JsonLd data={calculator("Wedding budget calculator", "Split your wedding budget into venue, photos, flowers, outfits and the rest, then change any line. Free, no sign-up.", "/calculators/budget")} />
       <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
         <h1 className="text-3xl">Wedding budget calculator</h1>
         <p className="mt-3 max-w-2xl text-slate">

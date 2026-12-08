@@ -97,3 +97,9 @@ test("starting your own leaves an empty wedding, keeps the example, and can be u
   useKnotworkStore.getState().undo();
   expect(isExampleWedding(useKnotworkStore.getState().raw)).toBe(true);
 });
+
+test("the example is refused while the stored wedding is still loading: it only looks empty", async () => {
+  useKnotworkStore.setState({ status: "loading", raw: {} });
+  await expect(loadExampleWedding(async () => true)).rejects.toThrow("still loading");
+  useKnotworkStore.setState({ status: "ready" });
+});

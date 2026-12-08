@@ -23,7 +23,9 @@ export function isWeddingEmpty(): boolean {
 }
 
 export async function loadExampleWedding(confirm: Confirm): Promise<"loaded" | "cancelled"> {
-  const { raw, cloudStatus } = useKnotworkStore.getState();
+  const { raw, cloudStatus, status } = useKnotworkStore.getState();
+  // Before the stored wedding is read, it looks empty: replacing it then would lose it with no copy.
+  if (status === "idle" || status === "loading") throw new Error("Your wedding is still loading. Try again in a moment.");
   if (!isWeddingEmpty()) {
     // Synced, the example goes to the account too — and to whoever else is on
     // the wedding. The question has to say so.
