@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StartPlanning } from "./StartPlanning";
 import { POSTS } from "@/lib/blog/posts";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
@@ -24,6 +25,7 @@ export default function Blog() {
         Plain answers to the questions planning a UK wedding throws up, each checked against its sources — and stories from couples
         who have planned one.
       </p>
+      <StartPlanning className="mt-6" />
 
       <ol aria-label="Posts" className="mt-10 flex flex-col gap-8">
         {POSTS.map((post) => (

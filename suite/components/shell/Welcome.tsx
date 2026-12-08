@@ -10,6 +10,7 @@ import { TOOLS } from "@/lib/tools";
 import { useTour } from "@/lib/tour/useTour";
 import { loadExampleWedding } from "@/lib/tour/exampleWedding";
 import { useConfirm } from "@/components/ui/Confirm";
+import { PRIMARY_ACTION, QUIET_ACTION } from "@/components/ui/actions";
 import { SignInFailed } from "./SignInFailed";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -86,10 +87,6 @@ export function Welcome() {
   );
 }
 
-const PRIMARY_ACTION =
-  "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded border border-gold bg-gold/20 px-5 py-2.5 font-medium text-charcoal transition hover:bg-gold/30 disabled:opacity-50";
-const QUIET_ACTION =
-  "inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded border border-charcoal/15 px-5 py-2.5 text-charcoal transition hover:border-gold";
 const TEXT_LINK = "text-charcoal underline decoration-gold underline-offset-4 hover:decoration-charcoal";
 
 /** The example wedding as it looks: a stranger decides from the picture, not the words. */
