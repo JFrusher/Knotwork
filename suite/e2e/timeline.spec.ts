@@ -18,7 +18,7 @@ const ceremony = async (page: Parameters<typeof storedDocument>[0]) => {
 test("a block renamed is stored at once, and the header's undo takes it back", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/timeline");
-  await page.getByRole("button", { name: /^Ceremony, / }).click();
+  await page.getByRole("button", { name: /^Ceremony \d/ }).click();
   await page.getByRole("textbox", { name: "Label" }).fill("Ceremony and vows");
   await expect.poll(() => ceremony(page)).toEqual({ label: "Ceremony and vows", published: "Ceremony and vows" });
 
