@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Panel, Check, Button, SelectField, TextField } from "@/components/ui/controls";
 import { Remembered } from "@/components/charis/Remembered";
 import { AREAS, LEVELS, type Area, type Allow } from "@/lib/assistant/allow";
 import { setAllow, useAllow } from "@/lib/assistant/useAllow";
 import { setOwnKey, useOwnKey, type OwnKey } from "@/lib/assistant/useOwnKey";
+import { weddingForAI } from "@/lib/model/forYourAI";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 /**
  * How far Charis comes into this person's planning: her level, what she reads
@@ -116,7 +119,31 @@ export function CharisTab() {
           <OwnKeyPanel />
         </>
       )}
+
+      <YourOwnAIPanel />
     </div>
+  );
+}
+
+/** The wedding as text for any AI, and the way to connect Claude or ChatGPT. */
+function YourOwnAIPanel() {
+  const raw = useKnotworkStore((s) => s.raw);
+  const [copied, setCopied] = useState(false);
+  return (
+    <Panel title="Take your wedding to your own AI">
+      <p className="text-sm text-slate">
+        Copy your wedding as text to paste into any AI: names, replies, tables, the day and your tasks. Contact details, dietary needs and
+        notes are left out.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button onClick={() => void navigator.clipboard.writeText(weddingForAI(raw)).then(() => setCopied(true))}>
+          {copied ? "Copied" : "Copy my wedding"}
+        </Button>
+        <Link href="/connect" className="text-sm underline underline-offset-2 hover:text-charcoal">
+          Or connect Claude or ChatGPT
+        </Link>
+      </div>
+    </Panel>
   );
 }
 
