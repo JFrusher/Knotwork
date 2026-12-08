@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { handoffHref } from "../lib/calculators/handoff";
 import { seedExampleWedding } from "./wedding";
 
 /*
@@ -37,4 +38,41 @@ test("a balance paid, and a budget cut, show wherever money is counted", async (
   await expect(page.getByRole("spinbutton", { name: "Budget" })).toHaveCount(0);
   // Delegation's own pointer to Money, not the header's tab of the same name.
   await expect(page.getByRole("main").getByRole("link", { name: "Money" })).toBeVisible();
+});
+
+/*
+ * A budget share is the public calculator's link, `/money#keep=…`, built by
+ * the app's own `handoffHref`. It asks before it writes. Keep it and Cancel
+ * are separate tests, so each runs in its own browser context and neither
+ * can leave a budget behind for the other. The shared figure is invented,
+ * and different from the example wedding's budget of 24,000.
+ */
+const BUDGET_SHARE = handoffHref({ kind: "budget", budget: 18_000 });
+
+test("a budget share leaves the budget until Keep it, then the visible budget updates", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto(BUDGET_SHARE);
+
+  const budget = page.getByRole("region", { name: "In all" }).getByLabel("Budget");
+  const offer = page.getByRole("dialog", { name: "Use this budget?" });
+  await expect(offer).toBeVisible();
+  await expect(budget).toHaveValue("24000");
+
+  await offer.getByRole("button", { name: "Keep it" }).click();
+  await expect(offer).toBeHidden();
+  await expect(budget).toHaveValue("18000");
+});
+
+test("cancelling a budget share leaves the visible budget as it was", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto(BUDGET_SHARE);
+
+  const budget = page.getByRole("region", { name: "In all" }).getByLabel("Budget");
+  const offer = page.getByRole("dialog", { name: "Use this budget?" });
+  await expect(offer).toBeVisible();
+  await expect(budget).toHaveValue("24000");
+
+  await offer.getByRole("button", { name: "Cancel" }).click();
+  await expect(offer).toBeHidden();
+  await expect(budget).toHaveValue("24000");
 });
