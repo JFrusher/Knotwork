@@ -416,7 +416,7 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
       type="button"
       transition={SPRING}
       style={{ borderRadius: 18 }}
-      aria-label="Ask Charis (⌘J). Press and hold to talk."
+      aria-label={`Ask Charis (⌘J). Press and hold to talk.${noticed > 0 ? ` Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}.` : ""}`}
       title="Ask Charis · ⌘J · hold Space to talk"
       onPointerDown={() => {
         if (!voice.supported) return;
@@ -446,7 +446,7 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
         <motion.span
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          aria-label={`Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}`}
+          aria-hidden="true"
           className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-gold text-[0.6rem] font-semibold text-charcoal shadow-[0_0_10px_rgb(212_175_55/0.9)]"
         >
           {noticed}

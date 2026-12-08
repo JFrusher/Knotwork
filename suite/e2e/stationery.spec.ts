@@ -58,7 +58,7 @@ test("a second piece is designed on its own and kept in the wedding beside the f
 test("a table renamed in Seating is on the cards with nothing pressed", async ({ page }) => {
   await seedExampleWedding(page);
   await openSeating(page);
-  await page.getByRole("button", { name: /^Top table, / }).click();
+  await page.getByRole("button", { name: /^Top table, / }).click({ position: { x: 4, y: 4 } });
   await page.getByLabel("Table name").fill("Head table");
   await page.getByLabel("Table name").press("Enter");
 
@@ -196,7 +196,7 @@ test("after printing, a change in the room names the cards it made wrong, and re
   await expect(page.getByRole("status").filter({ hasText: "changed" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Seating" }).click();
-  await page.getByRole("button", { name: /^Top table, / }).click();
+  await page.getByRole("button", { name: /^Top table, / }).click({ position: { x: 4, y: 4 } });
   await page.getByLabel("Table name").fill("Head table");
   await page.getByLabel("Table name").press("Enter");
   await page.getByRole("link", { name: "Stationery" }).click();
@@ -235,7 +235,7 @@ test("Seating's Print opens Stationery on the floor plan, making it the first ti
 test("a chair picked on the map goes into the text, and the card names whoever sits there", async ({ page }) => {
   await seedExampleWedding(page);
   await openSeating(page);
-  await page.getByRole("button", { name: /^Top table, / }).click();
+  await page.getByRole("button", { name: /^Top table, / }).click({ position: { x: 4, y: 4 } });
   await page.getByRole("button", { name: "Seat-level" }).click();
 
   await page.getByRole("link", { name: "Stationery" }).click();
@@ -262,7 +262,7 @@ test("a chair picked on the map goes into the text, and the card names whoever s
 test("a plan's names stamped out as boxes of their own say the same names, once each", async ({ page }) => {
   await seedExampleWedding(page);
   await openSeating(page);
-  await page.getByRole("button", { name: /^Top table, / }).click();
+  await page.getByRole("button", { name: /^Top table, / }).click({ position: { x: 4, y: 4 } });
   await page.getByRole("button", { name: "Seat-level" }).click();
 
   await page.getByRole("link", { name: "Stationery" }).click();

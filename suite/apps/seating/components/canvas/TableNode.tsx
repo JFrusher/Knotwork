@@ -318,25 +318,6 @@ function TableNodeBase({
         transform: `translate(-50%, -50%) rotate(${rot}deg)`,
       }}
       data-canvas-item
-      // Reachable from the keyboard: Enter or Space selects the table and
-      // opens its panel; the arrow keys move it one grid step.
-      tabIndex={0}
-      role="button"
-      aria-label={`${table.label}, ${seated} of ${capacity} seats taken`}
-      aria-pressed={isSelected}
-      onKeyDown={(e) => {
-        if (e.target !== e.currentTarget) return
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          select('table', tableId)
-          return
-        }
-        const steps: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
-        const step = steps[e.key]
-        if (!step) return
-        e.preventDefault()
-        moveTable(tableId, table.x + step[0] * gridSize, table.y + step[1] * gridSize)
-      }}
       onPointerDown={handlePointerDown}
       onDoubleClick={(e) => {
         e.stopPropagation()
@@ -371,6 +352,29 @@ function TableNodeBase({
           <Shape geom={geom} inflate={RING_PAD + 3} fill="none" stroke="#D4AF37" strokeWidth={3} className={styles.charisRing} />
         )}
       </svg>
+
+      {/* The table's control, beside the guests rather than around them: a button's
+          name must hold the text inside it, and the names seated here are not its name.
+          Reachable from the keyboard: Enter or Space selects the table and opens its
+          panel; the arrow keys move it one grid step. */}
+      <button
+        type="button"
+        className={styles.hit}
+        aria-label={`${table.label}, ${seated} of ${capacity} seats taken`}
+        aria-pressed={isSelected}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            select('table', tableId)
+            return
+          }
+          const steps: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+          const step = steps[e.key]
+          if (!step) return
+          e.preventDefault()
+          moveTable(tableId, table.x + step[0] * gridSize, table.y + step[1] * gridSize)
+        }}
+      />
 
       {incoming.length > 0 && (
         <span

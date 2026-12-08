@@ -111,7 +111,7 @@ test("a table renamed is stored at once, and the header's undo takes it back", a
   const topTable = async () =>
     ((await storedDocument(page)).seating.tables as Record<string, { label: string }>)["tbl_mulleqvk1f43i"]!.label;
 
-  await page.getByRole("button", { name: /^Top table, / }).click();
+  await page.getByRole("button", { name: /^Top table, / }).click({ position: { x: 4, y: 4 } });
   await page.getByLabel("Table name").fill("Head table");
   await page.getByLabel("Table name").press("Enter");
   await expect.poll(topTable).toBe("Head table");
