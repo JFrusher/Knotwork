@@ -15,6 +15,8 @@ Plan a whole wedding in one place, without five tools disagreeing about it.
 [![No account needed](https://img.shields.io/badge/account-not%20needed-2f855a)](https://knotwork-suite.vercel.app)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-e05d44)](CONTRIBUTING.md)
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FJFrusher%2FKnotwork&root-directory=suite&project-name=knotwork)
+
 [**Open Knotwork →**](https://knotwork-suite.vercel.app) &nbsp;·&nbsp;
 [Run your own copy](#run-your-own-copy) &nbsp;·&nbsp;
 [How it works](#how-it-works) &nbsp;·&nbsp;
@@ -147,13 +149,17 @@ Try her on the example wedding with no account. The full write-up is at
 
 1. Open **[knotwork-suite.vercel.app](https://knotwork-suite.vercel.app)**.
    There is no sign-up.
-2. Press **Data**, and put in your names, your venue and the date.
+2. Open **Settings** (the gear), and put in your names, your venue and the date.
 3. Import your guest list as a CSV.
 4. Open **Seating** and drag a few tables onto the canvas.
 
 That is enough to be useful. Everything else builds on it. If you would rather
-look around first, the guided tour opens an example wedding with 100 guests
-and a full day.
+look around first, press **Explore the example wedding** on the front page: 100
+guests, seated, and a full day.
+
+Not ready to start? The [free calculators](https://knotwork-suite.vercel.app/calculators)
+work on their own, with no sign-up: budget, drinks, tables, a day timeline and
+a family photo list. Each one can drop its answer into your wedding later.
 
 > [!NOTE]
 > An account only adds syncing between devices and planning with your partner

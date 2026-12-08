@@ -9,6 +9,15 @@ seat links. **If you just want to plan a wedding on one machine, you do not
 need any of this** — clone it, install, `npm run dev`, and the whole suite
 works with no account and no backend, exactly as it does hosted.
 
+## The quickest way: one click
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FJFrusher%2FKnotwork&root-directory=suite&project-name=knotwork)
+
+This copies the repo to your GitHub and deploys `suite/` with no settings at
+all: the whole suite, local-only, on your own address. Follow steps 3 and 4 and put
+the values in the Vercel project's Environment Variables when you want
+accounts and sync, and `GROQ_API_KEY` for Charis.
+
 ## What you are running
 
 Two pieces, licensed differently (see [`LICENSE`](../LICENSE)):
