@@ -3,6 +3,7 @@ import { Overview } from "@/components/shell/Overview";
 import { Countdown } from "@/components/shell/Countdown";
 import { WeddingPack } from "@/components/shell/WeddingPack";
 import { ExampleBanner } from "@/components/shell/ExampleBanner";
+import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { FrontPage } from "@/components/shell/FrontPage";
 import { FortnightCard } from "@/components/shell/FortnightCard";
 
@@ -28,6 +29,7 @@ export default function Home() {
       dashboard={
         <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
           <ExampleBanner />
+          <KeepItSafe />
           <Countdown />
           <FortnightCard />
 

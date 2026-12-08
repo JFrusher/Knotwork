@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { emptyKnotwork } from "@jfrusher/knotwork";
-import { describe, hasContent, summarise } from "./content";
+import { describe, hasContent, summarise, worthKeeping } from "./content";
 
 const empty = emptyKnotwork();
 
@@ -42,3 +42,12 @@ test("a wedding is described by its names and what is in it", () => {
   expect(describe(summarise(empty))).toBe("A wedding with no names yet");
 });
 
+
+test("ten things typed in, in any tools, are worth keeping; names alone are not", () => {
+  const guests = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`g${i}`, { id: `g${i}`, firstName: "Ann" }]));
+  const named = { ...empty.event, coupleNames: "Alex & Sam", date: "2027-06-12", venueName: "The Barn" };
+  expect(worthKeeping(summarise({ ...empty, event: named, guests: guests(9) }))).toBe(false);
+  expect(worthKeeping(summarise({ ...empty, guests: guests(10) }))).toBe(true);
+  const budget = { teams: [], people: [], jobs: [], budget: 20000, plan: [] };
+  expect(worthKeeping(summarise({ ...empty, guests: guests(9), crew: budget }))).toBe(true);
+});

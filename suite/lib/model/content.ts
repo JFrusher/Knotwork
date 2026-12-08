@@ -55,6 +55,12 @@ export function hasContent(summary: WeddingSummary): boolean {
   return names !== "" || date !== "" || venue !== "" || Object.values(counts).some((n) => n > 0);
 }
 
+/** Enough typed in that losing it with the browser would hurt: ten things, in any tools. */
+export function worthKeeping(summary: WeddingSummary): boolean {
+  const { names: _names, date: _date, venue: _venue, ...counts } = summary;
+  return Object.values(counts).reduce((sum, n) => sum + n, 0) >= 10;
+}
+
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "Alex & Sam — 100 guests, 12 tables, 30 blocks of the day". */
