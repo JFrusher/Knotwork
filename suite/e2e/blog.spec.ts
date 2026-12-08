@@ -17,6 +17,12 @@ test("the blog lists its guides, and each is a page a search engine can read, wi
   const article = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
   expect(article).toMatchObject({ "@type": "BlogPosting", headline: "How much drink to buy for a UK wedding", datePublished: "2026-09-29" });
 
+  // A reader from a search or an AI answer sees the way in before the article, and again after it.
+  const start = page.getByRole("link", { name: "Start planning your wedding" });
+  await expect(start).toHaveCount(2);
+  await expect(start.first()).toHaveAttribute("href", "/setup");
+  await expect(start.first()).toBeInViewport();
+
   await page.getByRole("link", { name: "Work it out for your own guest list in Bar" }).click();
   await expect(page).toHaveURL(/\/bar$/);
 });

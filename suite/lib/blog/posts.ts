@@ -14,7 +14,7 @@ interface PostSection {
   paragraphs: string[];
 }
 
-interface Post {
+export interface Post {
   /** The address: /blog/<slug>. Never changed once published — links point at it. */
   slug: string;
   title: string;
