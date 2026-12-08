@@ -74,6 +74,36 @@ test("the day downloads as a calendar, whole or one supplier's part of it", asyn
   expect(summaries(readFileSync(await one.path(), "utf8"))).toEqual(["SUMMARY:Rings to the best man", "SUMMARY:Ceremony"]);
 });
 
+test("the full timeline copies as chronologically ordered text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await seedExampleWedding(page);
+  for (const route of ["/timeline", "/calculators/timeline"]) {
+    await page.goto(route);
+    await page.getByRole("button", { name: "Copy as text" }).click();
+    await expect(page.getByText("Copied — paste the day into a group chat.", { exact: true })).toBeVisible();
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain("The day — Alex & Sam");
+    expect(copied).toContain("08:00  Getting ready");
+    expect(copied).toContain("13:30  Ceremony (45m) — Main day · Orangery");
+    expect(copied.indexOf("08:00  Getting ready")).toBeLessThan(copied.indexOf("13:30  Ceremony"));
+  }
+});
+
+test("the timeline explains when clipboard access is refused", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async () => { throw new Error("Permission denied"); } },
+    });
+  });
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+
+  await page.getByRole("button", { name: "Copy as text" }).click();
+  await expect(page.getByText("This browser would not copy. Select and copy the timeline instead.", { exact: true })).toBeVisible();
+});
+
 /*
  * The clocks. A new wedding's used to show British Summer Time as if chosen —
  * a fallback — and choosing it did nothing, since it was already "selected".

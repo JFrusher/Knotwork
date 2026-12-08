@@ -5,12 +5,14 @@ import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import { Presentation } from "./render/screen/Presentation";
 import { Timeline } from "./render/screen/Timeline";
 import { formatDuration } from "@/lib/minutes";
+import { timelineText } from "./render/text";
 import { restoreFonts } from "./state/fontLoader";
 import { spanOf } from "./render/screen/ticks";
 import { ZOOM_STEP, currentDoc, useSchedule, useStore, useTimelineDoc } from "./state/store";
 import { useKeyboard } from "./state/useKeyboard";
 import { Announcer } from "./ui/Announcer";
 import { Button } from "@/components/ui/fields";
+import { Copy } from "lucide-react";
 import { ChromeFill } from "@/components/shell/chrome";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { ExportBar } from "./ui/ExportBar";
@@ -28,6 +30,15 @@ export function App() {
   const zoomBy = useStore((state) => state.zoomBy);
   const fitDay = useStore((state) => state.fitDay);
   useKeyboard();
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(timelineText(doc.day.coupleNames, doc.blocks, schedule.resolved));
+      setNotice("Copied — paste the day into a group chat.");
+    } catch {
+      setNotice("This browser would not copy. Select and copy the timeline instead.");
+    }
+  };
 
   // Timeline keeps no copy and no history of its own: its edits are on the
   // wedding's, so that is the one the header's undo drives. The stack is
@@ -66,6 +77,12 @@ export function App() {
           </span>
         )}
         <span className={styles.zoom}>
+          {doc.blocks.length > 0 && (
+            <Button variant="quiet" onClick={() => void copy()}>
+              <Copy size={14} aria-hidden="true" />
+              Copy as text
+            </Button>
+          )}
           <Button variant="quiet" onClick={() => zoomBy(1 / ZOOM_STEP)} title="Zoom out">
             −
           </Button>
