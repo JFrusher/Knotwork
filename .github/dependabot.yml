@@ -6,6 +6,10 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    # Pinned in the root package.json's overrides; a bump here leaves the lockfile out of sync.
+    ignore:
+      - dependency-name: "@playwright/test"
+      - dependency-name: "playwright-core"
     groups:
       minor-and-patch:
         patterns:
