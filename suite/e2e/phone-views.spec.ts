@@ -26,6 +26,23 @@ test("a moment's time typed on a phone moves it, and it stays moved", async ({ p
   const first = page.getByLabel(/^When .* starts$/).first();
   const name = (await first.getAttribute("aria-label"))!;
   await first.fill("10:05");
+  // Reload only once the edit is in IndexedDB: reloading mid-write lost it about one run in five.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<string>((resolve, reject) => {
+            const open = indexedDB.open("keyval-store");
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const read = open.result.transaction("keyval").objectStore("keyval").get("knotwork.document");
+              read.onerror = () => reject(read.error);
+              read.onsuccess = () => resolve(JSON.stringify(read.result));
+            };
+          }),
+      ),
+    )
+    .toContain('"anchorMin":605');
   await page.reload();
   await expect(page.getByLabel(name)).toHaveValue("10:05");
 });
