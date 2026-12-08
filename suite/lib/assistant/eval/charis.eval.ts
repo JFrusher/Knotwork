@@ -146,6 +146,7 @@ function turnFor(test: Case, calls: Result["calls"]) {
       calls.push({ call, ...usage });
       spent.push([Date.now(), usage.prompt - usage.cached + usage.completion]);
     },
+    pause: () => {},
   };
   return { turn, context };
 }

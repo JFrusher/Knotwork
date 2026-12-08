@@ -94,8 +94,8 @@ each changes who can see what.
 - 💭 **Editing on phones.** Guests, Checklist, Money, Delegation, Group shots,
   Boxes, Bar and the Binder work on a phone. Seating, Timeline, Stationery and
   Ceremony still need a screen 1024px wide.
-- 💭 **More public calculator pages.** The drinks calculator is live at
-  `/calculators/drinks`; others could follow it.
+- ✅ **Public calculator pages.** Budget, drinks, tables, a day timeline and a
+  family photo list at `/calculators`, each able to drop its answer into a wedding.
 - 💭 **A keyboard shortcut for the toolbox.**
 - 💭 **More ways in.** Importers for other planners' exports, and tools
   nobody has thought of yet. Build one with

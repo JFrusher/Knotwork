@@ -25,7 +25,7 @@ it("reads the words out of server-sent events, across chunk boundaries", async (
 it("asks once more when the model writes no JSON at all, and only once", async () => {
   const unwritten = () => Response.json({ error: { message: "Failed to validate JSON.", code: "json_validate_failed" } }, { status: 400 });
   const written = Response.json({ choices: [{ message: { content: '{"skill":"guests"}' }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
-  const ask = { model: "small", effort: "low", max: 512, meter: () => {} } as const;
+  const ask = { model: "small", effort: "low", max: 512, meter: () => {}, pause: () => {} } as const;
   const schema = { name: "route", schema: {} };
 
   const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(unwritten()).mockResolvedValueOnce(written);
@@ -36,4 +36,31 @@ it("asks once more when the model writes no JSON at all, and only once", async (
   await expect(complete({ kind: "groq", key: "k" }, [], ask, schema)).rejects.toThrow(ProviderError);
   expect(fetch).toHaveBeenCalledTimes(2);
   fetch.mockRestore();
+});
+
+it("waits out the provider's short pause once, and gives up on a long one", async () => {
+  vi.useFakeTimers();
+  const busy = (seconds: number) => Response.json({ error: { message: "Rate limit reached" } }, { status: 429, headers: { "retry-after": String(seconds) } });
+  const written = () => Response.json({ choices: [{ message: { content: '{"skill":"guests"}' }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+  const pause = vi.fn();
+  const ask = { model: "small", effort: "low", max: 512, meter: () => {}, pause } as const;
+  const schema = { name: "route", schema: {} };
+
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(busy(8)).mockResolvedValueOnce(written());
+  const answered = complete({ kind: "groq", key: "k" }, [], ask, schema);
+  await vi.advanceTimersByTimeAsync(8000);
+  await expect(answered).resolves.toEqual({ skill: "guests" });
+  expect(pause).toHaveBeenCalledWith(8);
+
+  fetch.mockReset().mockResolvedValueOnce(busy(3600));
+  await expect(complete({ kind: "groq", key: "k" }, [], ask, schema)).rejects.toMatchObject({ status: 429, resting: true });
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  fetch.mockReset().mockResolvedValueOnce(busy(2)).mockResolvedValueOnce(busy(2));
+  const twice = expect(complete({ kind: "groq", key: "k" }, [], ask, schema)).rejects.toMatchObject({ resting: true });
+  await vi.advanceTimersByTimeAsync(2000);
+  await twice;
+  expect(fetch).toHaveBeenCalledTimes(2);
+  fetch.mockRestore();
+  vi.useRealTimers();
 });

@@ -50,7 +50,11 @@ export function Countdown() {
           <a href={KO_FI_URL} className="text-charcoal underline underline-offset-2">
             a coffee on Ko-fi
           </a>{" "}
-          helps keep it free for the next couple.
+          helps keep it free for the next couple. Or{" "}
+          <a href="https://github.com/JFrusher/Knotwork" className="text-charcoal underline underline-offset-2">
+            a star on GitHub
+          </a>
+          , which helps the next couple find it.
         </p>
       )}
     </header>
