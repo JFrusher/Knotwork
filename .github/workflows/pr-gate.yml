@@ -1,0 +1,108 @@
+name: PR Gate
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+
+permissions:
+  pull-requests: write
+  issues: read
+
+jobs:
+  gate:
+    name: Verify Contributor & Template
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR requirements
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            const assoc = pr.author_association;
+
+            // 1. Always allow repo owners, members, and collaborators
+            if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(assoc)) {
+              core.info(`Skipping gate for trusted author ${author} (${assoc}).`);
+              return;
+            }
+
+            // 2. Allow docs-only PRs (pure Markdown changes) without an assigned issue
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+            const isDocsOnly = files.length > 0 && files.every(f => f.filename.endsWith('.md'));
+
+            const body = pr.body || '';
+            const reasons = [];
+
+            // 3. Check for unchecked PR template boxes
+            if (body.includes('- [ ]')) {
+              reasons.push(
+                'All checklist boxes in the pull request template must be completed (`- [x]`).'
+              );
+            }
+
+            // 4. Verify a linked issue exists and the PR author is assigned to it (unless docs-only)
+            if (!isDocsOnly) {
+              const issueMatches = [...body.matchAll(/(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|linked issue:?)\s+#(\d+)/gi)];
+              const issueNumbers = [...new Set(issueMatches.map(m => Number(m[1])))];
+
+              if (issueNumbers.length === 0) {
+                reasons.push(
+                  'No linked issue found (include e.g. `Fixes #123` or `Linked issue: #123` in the description).'
+                );
+              } else {
+                let isAssigned = false;
+                for (const num of issueNumbers) {
+                  try {
+                    const { data: issue } = await github.rest.issues.get({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      issue_number: num,
+                    });
+                    if (!issue.pull_request && issue.assignees.some(a => a.login === author)) {
+                      isAssigned = true;
+                      break;
+                    }
+                  } catch (err) {
+                    core.warning(`Could not fetch #${num}: ${err.message}`);
+                  }
+                }
+
+                if (!isAssigned) {
+                  reasons.push(
+                    `You must comment on the linked issue with your proposed approach and be **assigned** by a maintainer before opening a PR.`
+                  );
+                }
+              }
+            }
+
+            // 5. Comment and close if any gate failed
+            if (reasons.length > 0) {
+              const reasonList = reasons.map(r => `- ${r}`).join('\n');
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: [
+                  `Thanks for your interest in **Knotwork**, @${author}!`,
+                  '',
+                  `To keep reviews sustainable and prevent unverified drive-by submissions, this PR was automatically closed because:`,
+                  reasonList,
+                  '',
+                  `Please see [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/CONTRIBUTING.md) for the workflow. Once you've commented on an issue and been assigned (or ticked all template checks), feel free to reopen or submit a new PR.`,
+                ].join('\n'),
+              });
+
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                state: 'closed',
+              });
+
+              core.setFailed(`PR #${pr.number} closed by PR Gate.`);
+            }
