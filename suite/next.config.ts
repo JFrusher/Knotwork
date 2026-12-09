@@ -77,6 +77,15 @@ export function supabaseOrigin(url: string | undefined): string | null {
 }
 
 /**
+ * Supabase's realtime WebSocket origin. A CSP `https://` source does not cover
+ * `wss://`, so without this the browser blocks live sync on every page load.
+ */
+export function supabaseSocketOrigin(url: string | undefined): string | null {
+  const origin = supabaseOrigin(url);
+  return origin && origin.replace(/^https:/, "wss:");
+}
+
+/**
  * Content Security Policy, without a nonce, and deliberately.
  *
  * The strict form — a per-request nonce from middleware plus `strict-dynamic` —
@@ -123,6 +132,7 @@ const contentSecurityPolicy = [
     "connect-src 'self'",
     sentryOrigin(env().NEXT_PUBLIC_SENTRY_DSN),
     supabaseOrigin(env().NEXT_PUBLIC_SUPABASE_URL),
+    supabaseSocketOrigin(env().NEXT_PUBLIC_SUPABASE_URL),
   ]
     .filter(Boolean)
     .join(" "),

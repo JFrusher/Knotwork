@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { sentryOrigin, supabaseOrigin } from "./next.config";
+import { sentryOrigin, supabaseOrigin, supabaseSocketOrigin } from "./next.config";
 
 describe("sentryOrigin", () => {
   it("returns null when no DSN is set", () => {
@@ -28,6 +28,17 @@ describe("supabaseOrigin", () => {
 
   it("returns null for an unparseable URL rather than throwing", () => {
     expect(supabaseOrigin("not-a-url")).toBeNull();
+  });
+});
+
+describe("supabaseSocketOrigin", () => {
+  it("is the wss form of the project origin, which an https source does not cover", () => {
+    expect(supabaseSocketOrigin("https://divyddjzzibhayssmgll.supabase.co")).toBe("wss://divyddjzzibhayssmgll.supabase.co");
+  });
+
+  it("is null when accounts are not configured or the URL is unparseable", () => {
+    expect(supabaseSocketOrigin(undefined)).toBeNull();
+    expect(supabaseSocketOrigin("not-a-url")).toBeNull();
   });
 });
 
