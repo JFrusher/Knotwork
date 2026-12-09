@@ -87,10 +87,10 @@ export function brief(doc: Knotwork, today: string): Brief {
     });
   }
   if (tables > 0 && unseated > 0) {
-    // With a plan under way, these are new yeses: seating them moves nobody already seated.
+    // With a plan under way: seating them moves nobody already seated.
     todo.push(
       unseated < coming.length
-        ? { tone: "nudge", text: `${plural(unseated, "new yes", "new yeses")} ${unseated === 1 ? "has" : "have"} no seat yet.`, ask: "Seat the new guests", skill: "seating" }
+        ? { tone: "nudge", text: `${plural(unseated, "guest")} ${unseated === 1 ? "has" : "have"} no seat yet.`, ask: "Seat the new guests", skill: "seating" }
         : { tone: "nudge", text: `${plural(unseated, "guest")} still ${unseated === 1 ? "needs" : "need"} a table.`, ask: "Who's still without a table?", skill: "seating" },
     );
   }

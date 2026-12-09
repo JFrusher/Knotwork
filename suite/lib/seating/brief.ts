@@ -54,9 +54,16 @@ function stringsOf(v: unknown): Record<string, string> {
 /** A brief as stored, read as far as it makes sense. */
 export function parseSeatingBrief(stored: unknown): SeatingBrief {
   const raw: Record<string, unknown> = isRecord(stored) ? stored : {};
-  const rules = Array.isArray(raw["rules"]) ? raw["rules"].flatMap((r) => { const parsed = ruleSchema.safeParse(r); return parsed.success ? [parsed.data] : []; }) : [];
+  const rules: Rule[] = [];
+  const answers = stringsOf(raw["answers"]);
+  for (const r of Array.isArray(raw["rules"]) ? raw["rules"] : []) {
+    const parsed = ruleSchema.safeParse(r);
+    if (parsed.success) rules.push(parsed.data);
+    // A rule an answer made that no longer reads: ask the question again.
+    else if (isRecord(r) && typeof r["by"] === "string") delete answers[r["by"]];
+  }
   const emphasis = EMPHASES.find((e) => e === raw["emphasis"]) ?? "families-tight";
-  return { answers: stringsOf(raw["answers"]), rules, emphasis, pins: stringsOf(raw["pins"]), skipped: raw["skipped"] === true };
+  return { answers, rules, emphasis, pins: stringsOf(raw["pins"]), skipped: raw["skipped"] === true };
 }
 
 export function readSeatingBrief(doc: Knotwork): SeatingBrief {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { planAction } from "@/lib/assistant/actions";
 import { MessageCircleQuestion } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
@@ -78,7 +79,17 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
 
   if (!question) {
     const seated = coming.some((g) => g.assignedTableId !== null);
-    return <ActionCard id={seated ? "reseat-all" : "seat-unseated"} />;
+    const id = seated ? "reseat-all" : "seat-unseated";
+    // Nothing to move: the card has nothing to show, so say so, and keep the answers in reach.
+    if (!planAction(id, doc)) {
+      return (
+        <div className="mt-3 rounded-2xl border border-gold/25 bg-white/60 px-4 py-3 text-sm text-charcoal">
+          <p>Your answers are saved. The seating already fits them, so nothing needs to move.</p>
+          <BriefBox />
+        </div>
+      );
+    }
+    return <ActionCard id={id} />;
   }
 
   const groupName = (id: string) => seating.groups[id]?.name ?? "A group";

@@ -234,17 +234,16 @@ export default function GuestPanel() {
         icon: 'x',
         onClick: () => removeFromGroup(g.id),
       },
-      g.assignedTableId &&
-        (pins[g.id]
-          ? { label: 'Unpin', icon: 'pin', onClick: () => unpinGuest(g.id) }
-          : {
-              label: 'Pin to this table',
-              icon: 'pin',
-              onClick: () => {
-                const why = pinGuest(g.id, g.assignedTableId!)
-                if (why) addToast({ type: 'error', message: why })
-              },
-            }),
+      pins[g.id]
+        ? { label: 'Unpin', icon: 'pin', onClick: () => unpinGuest(g.id) }
+        : g.assignedTableId && {
+            label: 'Pin to this table',
+            icon: 'pin',
+            onClick: () => {
+              const why = pinGuest(g.id, g.assignedTableId!)
+              if (why) addToast({ type: 'error', message: why })
+            },
+          },
       g.assignedTableId && {
         label: 'Unassign from table',
         icon: 'x',

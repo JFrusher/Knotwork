@@ -131,8 +131,8 @@ changes. Say yes, and they drop into their seats. One Undo puts it back.
 
 - 🪑 **She seats from your answers.** She asks a few seating questions, keeps
   families and groups together, honours the pins you set and the people you
-  keep apart, and explains the plan with a one-tap "try another". Nobody
-  already seated is moved.
+  keep apart, and explains the plan with a one-tap "try another". When she
+  only seats new guests, nobody already seated is moved.
 - ✨ **She offers, you decide.** Seat the unseated, sort seating clashes, put
   people on unstaffed jobs, the caterer's dietary list, and warm RSVP nudges
   with each guest's name filled in and their email ready.

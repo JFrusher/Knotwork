@@ -47,7 +47,7 @@ describe("the brief", () => {
     expect(moments.map((m) => m.skill)).toEqual(["day"]);
   });
 
-  it("with a seated plan, offers to seat the new yeses; with none seated, just says they need tables", () => {
+  it("with a seated plan, offers to seat the guests with no seat; with none seated, just says they need tables", () => {
     const base = { event: { ...emptyKnotwork().event, date: "2027-09-01" }, seating: { tables: { t1: { id: "t1", label: "T1", capacity: 8 } } } };
     const guest = (id: string, table: string | null) => [id, { id, firstName: id, groupId: "g", rsvpStatus: "confirmed", assignedTableId: table }] as const;
     const asks = (guests: Array<readonly [string, unknown]>) => brief(wedding({ ...base, guests: Object.fromEntries(guests) }), "2027-03-04").moments.map((m) => m.ask);

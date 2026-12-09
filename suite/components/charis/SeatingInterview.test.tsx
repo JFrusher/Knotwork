@@ -72,3 +72,17 @@ test("keeps two guests apart through Seating's rules, and refuses the same pair 
   await keep();
   expect(screen.getByRole("alert").textContent).toMatch(/already a rule/);
 });
+
+test("says nothing needs to move, and keeps the answers in reach, when the plan already fits them", () => {
+  const answers = Object.fromEntries(QUESTIONS.map((q) => [q.id, "skip"]));
+  const raw = {
+    ...emptyKnotwork(),
+    guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed", assignedTableId: "t1" }, b: { id: "b", firstName: "Bea", rsvpStatus: "confirmed", assignedTableId: "t1" } },
+    seating: { tables: { t1: { id: "t1", label: "Table 1", capacity: 4, assignedGuestIds: ["a", "b"] } } },
+    seatingBrief: { answers },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  render(<SeatingInterview />);
+  expect(screen.getByText(/nothing needs to move/)).toBeTruthy();
+  expect(screen.getByText(/Seating answers/)).toBeTruthy();
+});

@@ -88,6 +88,7 @@ export function dropGuests(slices: GuestSlices, ids: readonly string[]): GuestSl
 
 /** A rule that two guests sit together, or are kept apart. One rule to a pair: a second is refused. */
 export function pairGuests(slices: GuestSlices, kind: "together" | "apart", a: string, b: string): GuestSlices {
+  if (!(a in slices.guests) || !(b in slices.guests)) throw new Error("Pick two guests from the list.");
   if (a === b) throw new Error("A rule needs two different guests.");
   const constraints = (slices.seating["constraints"] ?? []) as Constraint[];
   if (ruleFor(constraints, a, b)) throw new Error("There is already a rule about those two.");

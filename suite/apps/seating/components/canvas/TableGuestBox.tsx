@@ -50,7 +50,7 @@ export default function TableGuestBox({
   const familyColour = useStore((s) =>
     showGroupColours && guest?.familyId ? s.families[guest.familyId]?.colour || null : null
   )
-  const pinned = !!usePinnedTable(guestId)
+  const pinned = usePinnedTable(guestId) === tableId
   const addToast = useStore((s) => s.addToast)
   const pinOrToast = (id: string, tb: string) => {
     const why = pinGuest(id, tb)

@@ -131,7 +131,7 @@ Inputs the spec implies and no happy-path test covers, most likely first:
   - `same seed gives the same plan, and shuffled table and guest order do too`
   - `a family that fits one table sits at one table`
   - `a group bigger than a table is on neighbouring tables, not far ones`
-  - `beats the greedy baseline`: score of `solve` is at least the score of a plain first-fit on both fixtures
+  - `beats the greedy baseline`: score of `solve` is at least the score of the old `bestTable` placement (one guest at a time, best table so far) on both fixtures
   - `too many guests: capacity holds, the rest are unplaced with a reason`
   - `an apart guest with nowhere safe is unplaced, not seated`
   - `bigWedding solves in under 1000 ms`

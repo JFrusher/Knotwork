@@ -163,4 +163,11 @@ describe("saving seating wishes", () => {
     const again = migrate({ ...emptyKnotwork(), seating: { tables: {} }, seatingBrief: stored });
     expect(saveBrief(again, [...wishes], new Set())).toBeNull();
   });
+
+  it("lets a later wish bring back an earlier mode, and leaves out only the one in force", () => {
+    const withModes = (...rules: Array<{ kind: string; mode: string; by: string }>) => migrate({ ...emptyKnotwork(), seating: { tables: {} }, seatingBrief: { rules } });
+    const after = withModes({ kind: "sides", mode: "keep", by: "wishes" }, { kind: "sides", mode: "mix", by: "wishes" });
+    expect(saveBrief(after, [{ kind: "sides", mode: "mix" }], new Set())).toBeNull();
+    expect(saveBrief(after, [{ kind: "sides", mode: "keep" }], new Set())).not.toBeNull();
+  });
 });

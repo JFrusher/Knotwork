@@ -50,6 +50,18 @@ describe("seating wishes", () => {
     ]);
   });
 
+  it("brings a zone whose label has punctuation back as its id", () => {
+    const label = "Bar, garden: east";
+    const withZone = { ...facts, zones: [label] };
+    const reply = briefReply({ say, rules: [rule({ kind: "awayFromZone", zone: label, guests: ["G1"] })] }, withZone);
+    expect(briefRulesFrom(offerIn(reply)!.pins, { G1: "g1" }, [{ id: "z1", label }])).toEqual([{ kind: "awayFromZone", zoneId: "z1", guestIds: ["g1"] }]);
+  });
+
+  it("refuses a rule naming a helper or supplier code, which is not a guest", () => {
+    const withHelper = { ...facts, codes: new Set(["G1", "P1", "S1"]) };
+    expect([...briefProblems({ say, rules: [rule({ guests: ["P1"] }), rule({ guests: ["S1"] })] }, withHelper).keys()]).toEqual([0, 1]);
+  });
+
   it("offers nothing when every rule fails its check", () => {
     expect(briefReply({ say, rules: [rule({ guests: ["G9"] })] }, facts)).toMatch(/could not get/);
   });

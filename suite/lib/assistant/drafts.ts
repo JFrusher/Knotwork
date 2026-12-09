@@ -27,6 +27,7 @@ export interface Facts {
 }
 
 const CODE = /\b[GPCS]\d+\b/g;
+const GUEST_CODE = /^G\d+$/;
 const MAX_TASKS = 12;
 
 // ── A plan of tasks ──────────────────────────────────────────────────────────
@@ -284,7 +285,7 @@ const MAX_RULES = 8;
 /** What is wrong with each rule, by its place in the list; and with the list as a whole, under -1. */
 export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, string> {
   const problems = new Map<number, string>();
-  const zones = new Set(facts.zones.map((z) => fold(z.trim())));
+  const zones = new Set(facts.zones.map((z) => fold(safe(z))));
   if (draft.rules.length > MAX_RULES) problems.set(-1, `There are ${draft.rules.length} rules: give at most ${MAX_RULES}.`);
   draft.rules.forEach((rule, i) => {
     const modes = MODES[rule.kind];
@@ -292,14 +293,17 @@ export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, stri
     else if (modes) {
       if (!modes.includes(rule.mode)) problems.set(i, `Rule ${i + 1}: ${rule.kind} mode must be one of ${modes.join(", ")}.`);
     } else {
-      const unknown = rule.guests.find((code) => !facts.codes.has(code));
+      const unknown = rule.guests.find((code) => !GUEST_CODE.test(code) || !facts.codes.has(code));
       if (rule.guests.length === 0) problems.set(i, `Rule ${i + 1} names no guests.`);
       else if (unknown) problems.set(i, `Rule ${i + 1}: ${unknown} is nobody in this wedding.`);
-      else if (rule.kind !== "topTable" && !zones.has(fold(rule.zone.trim()))) problems.set(i, `Rule ${i + 1}: "${rule.zone}" is not a zone on the floor plan.`);
+      else if (rule.kind !== "topTable" && !zones.has(fold(safe(rule.zone)))) problems.set(i, `Rule ${i + 1}: "${rule.zone}" is not a zone on the floor plan.`);
     }
   });
   return problems;
 }
+
+/** A zone label as it travels in the tag: without the characters the tag is made of. Both ends compare labels this way. */
+const safe = (text: string) => text.replace(/[[\]|>:,]/g, " ").replace(/\s+/g, " ").trim();
 
 /** Her words, then the rules that check out as a card to confirm. Each rule is `kind>value`, guests as codes. */
 export function briefReply(draft: BriefDraft, facts: Facts): string {
@@ -307,7 +311,6 @@ export function briefReply(draft: BriefDraft, facts: Facts): string {
   const good = draft.rules.filter((_, i) => !problems.has(i)).slice(0, MAX_RULES);
   if (good.length === 0 && draft.rules.length > 0) return "I could not get those wishes right. Tell me again how you would like the seating?";
   if (good.length === 0) return untagged(draft.say) || "Tell me how you would like the seating, in your own words?";
-  const safe = (text: string) => text.replace(/[[\]|>:,]/g, " ").replace(/\s+/g, " ").trim();
   const value = (r: BriefDraft["rules"][number]) =>
     MODES[r.kind] ? r.mode : r.kind === "topTable" ? r.guests.join(",") : `${safe(r.zone)}:${r.guests.join(",")}`;
   return `${untagged(draft.say)}\n[[action:save-brief${good.map((r) => `|${r.kind}>${value(r)}`).join("")}]]`;
@@ -323,7 +326,7 @@ export function briefRulesFrom(pins: Array<[kind: string, value: string]>, ids: 
     const guestIds = (codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id));
     if (guestIds.length === 0) return [];
     if (kind === "topTable") return [{ kind, guestIds }];
-    const zone = zones.find((z) => fold(z.label.trim()) === fold((zoneLabel ?? "").trim()));
+    const zone = zones.find((z) => fold(safe(z.label)) === fold(safe(zoneLabel ?? "")));
     return zone && (kind === "nearZone" || kind === "awayFromZone") ? [{ kind, zoneId: zone.id, guestIds }] : [];
   });
 }

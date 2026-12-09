@@ -253,12 +253,21 @@ export function describeRule(doc: Knotwork, rule: NewRule): { name: string; to: 
 export function saveBrief(doc: Knotwork, drafted: NewRule[], leave: Set<string>): ActionPlan | null {
   const brief = readSeatingBrief(doc);
   const seen = new Set(brief.rules.map((r) => JSON.stringify({ ...r, by: WISHES })));
+  // The latest kids or sides rule is the one in force, so only it counts as already there.
+  const inForce = new Map<string, string>();
+  for (const r of brief.rules) if (r.kind === "kids" || r.kind === "sides") inForce.set(r.kind, r.mode);
   const fresh: Array<{ key: string; rule: Rule }> = [];
   drafted.forEach((rule, i) => {
     const made = { ...rule, by: WISHES } as Rule;
-    const same = JSON.stringify(made);
-    if (leave.has(String(i)) || seen.has(same)) return;
-    seen.add(same);
+    if (leave.has(String(i))) return;
+    if (made.kind === "kids" || made.kind === "sides") {
+      if (inForce.get(made.kind) === made.mode) return;
+      inForce.set(made.kind, made.mode);
+    } else {
+      const same = JSON.stringify(made);
+      if (seen.has(same)) return;
+      seen.add(same);
+    }
     fresh.push({ key: String(i), rule: made });
   });
   if (fresh.length === 0) return null;

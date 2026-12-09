@@ -67,3 +67,10 @@ describe("resetting answers", () => {
     expect(brief).toEqual({ answers: {}, skipped: false, pins: { g1: "t1" }, emphasis: "families-tight", rules: [{ kind: "sides", mode: "mix", by: "wishes" }] });
   });
 });
+
+describe("a stored rule that no longer reads", () => {
+  it("clears the answer that made it, so the question is asked again, and keeps answers that made no rule", () => {
+    const stored = { answers: { kids: "either", band: "no" }, rules: [{ kind: "kids", mode: "sideways", by: "kids" }] };
+    expect(readSeatingBrief(docWith(stored)).answers).toEqual({ band: "no" });
+  });
+});
