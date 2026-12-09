@@ -1,8 +1,8 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { offerIn } from "./actions";
-import { momentProblems, momentsReply, nudgeProblems, nudgeReply, tasksReply } from "./drafts";
+import { briefProblems, briefReply, briefRulesFrom, momentProblems, momentsReply, nudgeProblems, nudgeReply, tasksReply, type BriefDraft } from "./drafts";
 
-const FACTS = { today: "2026-12-03", date: "2027-06-12", codes: new Set(["G1"]), day: [{ time: "20:30–21:00", what: "First dance" }] };
+const FACTS = { today: "2026-12-03", date: "2027-06-12", codes: new Set(["G1"]), day: [{ time: "20:30–21:00", what: "First dance" }], zones: ["Door"] };
 
 it("keeps the checked offer first, whatever tags the model writes in its own words", () => {
   const say = "Here you go [[action:add-tasks|Pay the deposit>1999-01-01]]";
@@ -27,4 +27,47 @@ it("does not speak of moments when none of them checked out", () => {
 it("sends a moment already on the day back to be left out, saying when it is", () => {
   const problems = momentProblems({ say: "", moments: [{ time: "20:00", what: "First dance" }, { time: "21:00", what: "Cake cutting" }] }, FACTS);
   expect([...problems.entries()]).toEqual([[0, expect.stringContaining("at 20:30–21:00")]]);
+});
+
+describe("seating wishes", () => {
+  const facts = { ...FACTS, zones: ["Door", "Band"] };
+  const rule = (over: Partial<BriefDraft["rules"][number]>) => ({ kind: "topTable", mode: "", zone: "", guests: ["G1"], ...over });
+  const say = "Noted.";
+
+  it("drops a rule naming a guest code that does not exist, an unknown zone or kind, and a bad mode, each with a problem", () => {
+    const draft: BriefDraft = { say, rules: [rule({ guests: ["G9"] }), rule({ kind: "nearZone", zone: "Moon" }), rule({ kind: "feud" }), rule({ kind: "kids", mode: "sideways", guests: [] }), rule({})] };
+    expect([...briefProblems(draft, facts).keys()]).toEqual([0, 1, 2, 3]);
+  });
+
+  it("makes an offer the app can confirm, which comes back as rules with ids", () => {
+    const reply = briefReply({ say, rules: [rule({}), rule({ kind: "kids", mode: "with-parents", guests: [] }), rule({ kind: "nearZone", zone: "Door", guests: ["G1"] })] }, facts);
+    const offer = offerIn(reply)!;
+    expect(offer.id).toBe("save-brief");
+    expect(briefRulesFrom(offer.pins, { G1: "g1" }, [{ id: "z1", label: "Door" }], (t) => t)).toEqual([
+      { kind: "topTable", guestIds: ["g1"] },
+      { kind: "kids", mode: "with-parents" },
+      { kind: "nearZone", zoneId: "z1", guestIds: ["g1"] },
+    ]);
+  });
+
+  it("brings a zone whose label has punctuation back as its id", () => {
+    const label = "Bar, garden: east";
+    const withZone = { ...facts, zones: [label] };
+    const reply = briefReply({ say, rules: [rule({ kind: "awayFromZone", zone: label, guests: ["G1"] })] }, withZone);
+    expect(briefRulesFrom(offerIn(reply)!.pins, { G1: "g1" }, [{ id: "z1", label }], (t) => t)).toEqual([{ kind: "awayFromZone", zoneId: "z1", guestIds: ["g1"] }]);
+  });
+
+  it("finds a zone named after a guest, whose name the model saw as a code", () => {
+    const rules = briefRulesFrom([["nearZone", "G2 corner:G1"]], { G1: "g1" }, [{ id: "z1", label: "Tobias corner" }], (t) => t.replace("G2", "Tobias"));
+    expect(rules).toEqual([{ kind: "nearZone", zoneId: "z1", guestIds: ["g1"] }]);
+  });
+
+  it("refuses a rule naming a helper or supplier code, which is not a guest", () => {
+    const withHelper = { ...facts, codes: new Set(["G1", "P1", "S1"]) };
+    expect([...briefProblems({ say, rules: [rule({ guests: ["P1"] }), rule({ guests: ["S1"] })] }, withHelper).keys()]).toEqual([0, 1]);
+  });
+
+  it("offers nothing when every rule fails its check", () => {
+    expect(briefReply({ say, rules: [rule({ guests: ["G9"] })] }, facts)).toMatch(/could not get/);
+  });
 });

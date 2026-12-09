@@ -129,6 +129,10 @@ changes. Say yes, and they drop into their seats. One Undo puts it back.
 
 ![Asking Charis who still needs a table, steering her plan to Table 12, and the guests landing in their seats](docs/images/charis.gif)
 
+- 🪑 **She seats from your answers.** She asks a few seating questions, keeps
+  families and groups together, honours the pins you set and the people you
+  keep apart, and explains the plan with a one-tap "try another". When she
+  only seats new guests, nobody already seated is moved.
 - ✨ **She offers, you decide.** Seat the unseated, sort seating clashes, put
   people on unstaffed jobs, the caterer's dietary list, and warm RSVP nudges
   with each guest's name filled in and their email ready.
@@ -303,6 +307,67 @@ overruns the next pinned time, the overrun is taken out of blocks you marked
 as squeezable. Whatever cannot be absorbed is reported as the collision it
 is. Travel time between places is checked, and sunset and golden hour are
 computed offline, with no network and no timezone database.
+
+### The seating engine
+
+Charis never decides who sits where. A small, deterministic engine does, and
+she only explains what it found. The same wedding, the same answers and the
+same pins always give the same plan.
+
+```mermaid
+flowchart LR
+  B["Your answers<br/>and pins"] --> F["Freeze<br/>who is already placed"]
+  F --> P["Packed start<br/>families whole, then groups"]
+  P --> I["Improve<br/>seeded swaps and moves"]
+  I --> R["Plan<br/>a reason for every guest"]
+  R --> C["One card<br/>Apply, one Undo"]
+```
+
+**What a good plan is, as one number.** Every plan gets a score, and a change
+is kept only when the whole plan scores higher. Pairs sharing a table earn
+points; the weights live in one place,
+[`lib/seating/score.ts`](suite/lib/seating/score.ts).
+
+| | Worth | Why |
+| --- | --- | --- |
+| 💑 A guest with their plus-one | 50 | The pair always sit together |
+| 🤝 A pair the couple want together | 40 | Your own rule |
+| 👨‍👩‍👧 Family | 8 (16 if "families stay together") | Relatives share a table |
+| 🧩 Subgroup, then group | 5, then 3 | Friends from the same corner of life |
+| ↔️ Sides of the family | 1.5 | Mix or keep apart, as you answered |
+| 🧒 Children and the top table | 20 to 30 | What the brief asked for |
+| 📍 Near or away from a zone | 6 | A door, the toilets, the band |
+| ⚖️ Evenly filled tables | 5 | Used when nothing else decides |
+
+**Four things it never breaks:** a table's capacity, a keep-apart rule, a
+guest you pinned, and a guest who has declined. A pin it cannot honour, to a
+full table or one holding someone the guest must avoid, is not forced. That
+guest is left unseated with the reason said plainly.
+
+**How it searches.** It starts from a packed plan: families whole first, then
+subgroups, then groups, the largest first, each at the table that suits it
+best. Then it tries random swaps and moves, with a fixed seed so the result
+repeats, and two restarts. The work budget scales with the guest list
+(`min(4000, 30 × guests)` steps), which is comfortable to about 200 guests.
+
+**Two modes, never mixed.** *Seat the unseated* freezes everyone already at a
+table and places only the new guests around them. *Seat everyone again* starts
+from an empty room, with your pins kept. Both write one undo step.
+
+**Looking after lonely guests.** Search alone cannot move a pair, so a guest
+left among strangers is repaired in a second pass: move them to a table with
+people they know, and where that table is full, swap them with someone who
+would be better off at theirs. Each guest appears in one step only, and pinned
+guests are never touched. On the example wedding this takes the guests who
+know nobody at their table from 2 to 0.
+
+**The nudge only fires when it can help.** The count on Charis's mark is
+worked out on your device by asking the same planner whether it could move
+anyone. If nothing can be fixed, it stays quiet instead of nagging.
+
+**Proved on a whole wedding.** [`scorecard.test.ts`](suite/lib/seating/scorecard.test.ts)
+seats the example wedding and checks that everyone coming has a seat and no
+table is over capacity, then that the repair pass leaves nobody among strangers.
 
 ### Checks no single tool can run
 

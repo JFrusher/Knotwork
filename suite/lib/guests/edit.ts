@@ -1,7 +1,7 @@
 import { applyPatch } from "@/apps/seating/store/patch";
-import { assignGuest, removeGuests, unassignGuest, updateGuest } from "@/apps/seating/store/actions";
+import { addConstraint, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest } from "@/apps/seating/store/actions";
 import { emptyPlan, SEATING_KEYS } from "@/apps/seating/store/plan";
-import type { Action, Guest, Plan } from "@/apps/seating/store/types";
+import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types";
 import { normaliseDietary } from "@/lib/model/dietary";
 import type { RsvpStatus, Side } from "@/lib/model/types";
 
@@ -84,4 +84,13 @@ export function seatGuests(slices: GuestSlices, ids: readonly string[], tableId:
 /** Off the list, and out of everything that points at them. */
 export function dropGuests(slices: GuestSlices, ids: readonly string[]): GuestSlices {
   return run(slices, [removeGuests(ids)]);
+}
+
+/** A rule that two guests sit together, or are kept apart. One rule to a pair: a second is refused. */
+export function pairGuests(slices: GuestSlices, kind: "together" | "apart", a: string, b: string): GuestSlices {
+  if (!(a in slices.guests) || !(b in slices.guests)) throw new Error("Pick two guests from the list.");
+  if (a === b) throw new Error("A rule needs two different guests.");
+  const constraints = (slices.seating["constraints"] ?? []) as Constraint[];
+  if (ruleFor(constraints, a, b)) throw new Error("There is already a rule about those two.");
+  return run(slices, [addConstraint({ kind, guestIds: [a, b] })]);
 }

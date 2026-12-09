@@ -3,6 +3,8 @@ import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { offerIn, planAction, type Steer } from "./actions";
 import { momentsReply, quoteProblems, quoteReply } from "./drafts";
 import { dayPlaces, readBar, readBoxes, readCrew, readTimeline } from "@/lib/model/slices";
+import { saveBrief } from "./makers";
+import type { NewRule } from "@/lib/seating/brief";
 
 /** Apply a write plan and read the result back, as the store would. */
 function applied(id: Parameters<typeof planAction>[0], raw: Record<string, unknown>, steer: Steer = {}) {
@@ -56,7 +58,7 @@ describe("moments for the Timeline", () => {
   });
 
   it("is offered from a checked draft, and nothing is offered when every moment fails its check", () => {
-    const facts = { today: "2027-01-01", date: "2027-06-12", codes: new Set<string>(), day: [] };
+    const facts = { today: "2027-01-01", date: "2027-06-12", codes: new Set<string>(), day: [], zones: [] };
     const reply = momentsReply({ say: "Here you are.", moments: [{ time: "14:15", what: "Family photos" }, { time: "25:00", what: "Late" }] }, facts);
     expect(offerIn(reply)).toEqual({ id: "add-moments", pins: [["14:15", "Family photos"]] });
     expect(momentsReply({ say: "Which moments?", moments: [] }, facts)).toBe("Which moments?");
@@ -138,5 +140,34 @@ describe("a supplier's quote, into Money", () => {
   it("leaves out what the person unticked", () => {
     const { doc } = applied("read-quote", raw(), { quote: { supplier: "t1", cost: "1850", deposit: "400" }, leave: ["deposit"] });
     expect(readCrew(doc).teams[0]).toMatchObject({ cost: 1850, deposit: null });
+  });
+});
+
+describe("saving seating wishes", () => {
+  const doc = migrate({ ...emptyKnotwork(), guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed" } }, seating: { tables: {}, zones: { z: { id: "z", label: "Door", x: 0, y: 0, width: 10, height: 10, colour: "" } } } });
+  const wishes: NewRule[] = [{ kind: "topTable", guestIds: ["a"] }, { kind: "kids", mode: "with-parents" }, { kind: "nearZone", zoneId: "z", guestIds: ["a"] }];
+
+  it("shows each wish by name, writes them to the brief, and leaves out one left unticked", () => {
+    const plan = saveBrief(doc, [...wishes], new Set(["1"]))!;
+    expect(plan.steps.map((s) => [s.name, s.to])).toEqual([["Ann", "the top table"], ["Ann", "near Door"]]);
+    if (plan.kind !== "write") throw new Error("not a write");
+    const [[slice, value]] = plan.slices({});
+    expect(slice).toBe("seatingBrief");
+    expect((value as { rules: unknown[] }).rules).toHaveLength(2);
+  });
+
+  it("leaves out a wish the plan already has", () => {
+    const once = saveBrief(doc, [...wishes], new Set())!;
+    if (once.kind !== "write") throw new Error("not a write");
+    const [[, stored]] = once.slices({});
+    const again = migrate({ ...emptyKnotwork(), seating: { tables: {} }, seatingBrief: stored });
+    expect(saveBrief(again, [...wishes], new Set())).toBeNull();
+  });
+
+  it("lets a later wish bring back an earlier mode, and leaves out only the one in force", () => {
+    const withModes = (...rules: Array<{ kind: string; mode: string; by: string }>) => migrate({ ...emptyKnotwork(), seating: { tables: {} }, seatingBrief: { rules } });
+    const after = withModes({ kind: "sides", mode: "keep", by: "wishes" }, { kind: "sides", mode: "mix", by: "wishes" });
+    expect(saveBrief(after, [{ kind: "sides", mode: "mix" }], new Set())).toBeNull();
+    expect(saveBrief(after, [{ kind: "sides", mode: "keep" }], new Set())).not.toBeNull();
   });
 });

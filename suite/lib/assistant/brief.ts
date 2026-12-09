@@ -3,7 +3,8 @@ import { daysUntil, longDate } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 import { money } from "@/lib/money/money";
 import { isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
-import { aloneAtTables } from "./actions";
+import { groupingReport } from "@/lib/seating/grouping";
+import { aloneAtTables, planAction } from "./actions";
 import type { SkillId } from "./skills";
 
 /**
@@ -54,7 +55,11 @@ export function brief(doc: Knotwork, today: string): Brief {
   const crew = readCrew(doc);
   const tasks = checklist(crew, today);
   const due = money(crew).toPay.find((payment) => payment.dueOn !== "" && daysUntil(payment.dueOn, today) <= SOON_DAYS);
-  const alone = aloneAtTables(doc).length;
+  const lonely = aloneAtTables(doc);
+  const alone = lonely.length;
+  // Nudge only about those Charis can move: when every table with their people is full, a reminder could never be cleared.
+  // A guest swapped out to make room is not one of them.
+  const movable = planAction("keep-company", doc)?.steps.filter((step) => step.to && lonely.some((g) => g.id === step.guestId)).length ?? 0;
 
   const good: Moment[] = [];
   if (days !== null && MILESTONES.has(days)) {
@@ -86,18 +91,29 @@ export function brief(doc: Knotwork, today: string): Brief {
     });
   }
   if (tables > 0 && unseated > 0) {
-    todo.push({ tone: "nudge", text: `${plural(unseated, "guest")} still ${unseated === 1 ? "needs" : "need"} a table.`, ask: "Who's still without a table?", skill: "seating" });
+    // With a plan under way: seating them moves nobody already seated.
+    todo.push(
+      unseated < coming.length
+        ? { tone: "nudge", text: `${plural(unseated, "guest")} ${unseated === 1 ? "has" : "have"} no seat yet.`, ask: "Seat the new guests", skill: "seating" }
+        : { tone: "nudge", text: `${plural(unseated, "guest")} still ${unseated === 1 ? "needs" : "need"} a table.`, ask: "Who's still without a table?", skill: "seating" },
+    );
   }
-  if (alone > 0) {
+  if (movable > 0) {
     todo.push({
       tone: "nudge",
-      text: `${plural(alone, "guest")} ${alone === 1 ? "knows" : "know"} nobody at their table.`,
+      text: `${plural(movable, "guest")} ${movable === 1 ? "knows" : "know"} nobody at their table.`,
       ask: "Who might feel alone at their table?",
       skill: "seating",
     });
   }
   if (waiting > 0) {
     todo.push({ tone: "nudge", text: `${plural(waiting, "guest")} yet to reply.`, ask: "Write a nudge for the guests who haven't replied", skill: "chase" });
+  }
+  // Last: it matters, but not more than what is due, unseated or unanswered.
+  const ungrouped = groupingReport(doc).find((finding) => finding.kind === "ungrouped");
+  if (ungrouped) {
+    const n = ungrouped.guestIds.length;
+    todo.push({ tone: "nudge", text: `${plural(n, "guest")} ${n === 1 ? "is" : "are"} in no group yet.`, ask: "Help me finish grouping my guests", skill: "guests" });
   }
 
   // One piece of good news, then what needs doing.

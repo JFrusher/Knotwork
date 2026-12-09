@@ -5,6 +5,7 @@ import { useDraggable } from '@dnd-kit/core'
 import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import Icon from '../ui/Icon'
+import { usePinnedTable } from '../../utils/pinning'
 import { useGuestWarnings } from '../../store/warningsContext'
 import { dietaryMeta } from '@/lib/model/dietary'
 import { partnerNames, sideLabel } from '@/lib/model/partners'
@@ -51,6 +52,7 @@ function GuestCardBase({
 
   const warnings = useGuestWarnings(guest.id)
   const assigned = !!guest.assignedTableId
+  const pinned = !!usePinnedTable(guest.id)
   const diet = guest.dietary ? dietaryMeta(guest.dietary) : null
   const side = guest.side ? sideBadge(guest.side, meta) : null
 
@@ -99,6 +101,11 @@ function GuestCardBase({
         <Icon name="link" size={10} className={styles.familyBadge} />
       )}
       <span className={styles.name}>{guest.fullName}</span>
+      {pinned && (
+        <span role="img" aria-label="Pinned to a table" title="Pinned to a table">
+          <Icon name="pin" size={11} />
+        </span>
+      )}
 
       <span className={styles.meta}>
         {warnings.length > 0 && (

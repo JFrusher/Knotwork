@@ -46,6 +46,7 @@ Two layers. The code layer is the guarantee; the instructions layer is a backsto
 - Write scope for v1: every area. Guests & seating, timeline & delegation, checklist & money, stationery & other tools.
 - Every tool's input is validated with the zod schemas in `src/` before it touches the store (model output is untrusted).
 - Actions outside the document (share/helper links, exports) need explicit confirmation.
+- **Seating engine.** Charis seats guests with one scored, deterministic search (hard rules: capacity, keep-apart, pins; soft: families, groups, sides, zones), steered by answers kept in the `seatingBrief` slice. Design: `docs/superpowers/specs/2026-12-09-auto-seater-design.md`.
 
 ## Intelligence
 - Explain blockers: use `readiness()` / `overview()` as tools.

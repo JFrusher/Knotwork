@@ -93,3 +93,10 @@
     box-shadow: 0 0 0 2px #d4af37;
   }
 }
+
+.pin {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  opacity: 0.85;
+}

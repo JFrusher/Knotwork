@@ -10,6 +10,9 @@ import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
+import { SeatingGuide } from "./SeatingGuide";
+import { wantsInterview } from "@/lib/seating/questions";
+import { briefWrite, readSeatingBrief } from "@/lib/seating/brief";
 import { Remembered } from "./Remembered";
 import { useAllow } from "@/lib/assistant/useAllow";
 import { mayDo } from "@/lib/assistant/allow";
@@ -32,6 +35,7 @@ import { SKILLS, type SkillId } from "@/lib/assistant/skills";
 import { todayIso } from "@/lib/dates";
 import { broken, cannotKeep, readNotes, ruleIn, toRemember, withNote, withRule, type Note } from "@/lib/assistant/notes";
 import { readSeating } from "@/lib/model/slices";
+import { briefRulesFrom } from "@/lib/assistant/drafts";
 import { newId } from "@/lib/model/ids";
 import { aboutOf, pointedAt, QUESTIONS, type About, type Pointed } from "@/lib/assistant/point";
 import type { SliceName } from "@jfrusher/knotwork";
@@ -72,6 +76,8 @@ function CharisPanel() {
   // Asked aloud: answered aloud.
   const spoken = useRef(false);
   const allowed = useAllow();
+  // The guided seating flow, where she may change seating.
+  const guiding = useCharis((s) => s.guide) && mayDo(allowed, "seat-unseated");
   const frame = usePanelFrame();
   const panel = useRef<HTMLElement>(null);
   // Moved and sized only as a floating box on a screen wider than a phone; a phone keeps the sheet.
@@ -351,7 +357,9 @@ function CharisPanel() {
                 onHome={() => setFrame({ float: null })}
               />
 
-              {rehearsing !== null ? (
+              {guiding ? (
+                <SeatingGuide onClose={() => useCharis.getState().endSeating()} />
+              ) : rehearsing !== null ? (
                 <Rehearse
                   script={rehearsing}
                   onClose={() => setRehearsing(null)}
@@ -372,7 +380,7 @@ function CharisPanel() {
                 />
               )}
 
-              {rehearsing !== null ? null : (
+              {rehearsing !== null || guiding ? null : (
                 <Composer
                   ref={input}
                   draft={draft}
@@ -562,6 +570,12 @@ function Conversation({
   const content = useRef<HTMLDivElement>(null);
   const noticed = useNoticed();
   const [opened, setOpened] = useState<ActionId | null>(null);
+  const allow = useAllow();
+  const mayInterview = mayDo(allow, "seat-unseated");
+  const skipInterview = () => {
+    const { raw, doc: now, setSlices } = useKnotworkStore.getState();
+    setSlices([briefWrite(raw, { ...readSeatingBrief(now), skipped: true })], { label: "Charis: skipped the seating questions" });
+  };
   const doc = useKnotworkStore((s) => s.doc);
   const today = useMemo(() => brief(doc, todayIso()), [doc]);
   const last = turns.at(-1);
@@ -609,6 +623,22 @@ function Conversation({
               </motion.li>
             ))}
           </ul>
+        ) : null}
+        {mayInterview && wantsInterview(doc) ? (
+          <div className="mt-1.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => useCharis.getState().startSeating()}
+              className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-gold/25 bg-white/50 px-3.5 py-2.5 text-left text-sm text-charcoal transition hover:border-gold/60 hover:bg-white"
+            >
+              <CharisMark state="idle" size={24} />
+              <span className="min-w-0 flex-1">Seat my guests: I will walk you through it</span>
+              <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Start →</span>
+            </button>
+            <button type="button" onClick={skipInterview} className="shrink-0 text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+              Not now
+            </button>
+          </div>
         ) : null}
         {noticed.length > 0 ? (
           <ul className="mt-1.5 space-y-1.5">
@@ -966,6 +996,8 @@ function AssistantTurn({
       tasks: pins.map(([label, due]): [string, string] => [reveal(label, turn.names ?? {}), due]),
       // Moments for the Timeline: the time, then what happens, names back in.
       moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
+      // Seating wishes: guest codes and zone labels back as ids.
+      rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), (text) => reveal(text, turn.names ?? {})),
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };

@@ -37,6 +37,17 @@ describe("rule 1: an app rewrites only its own slice", () => {
   }
 });
 
+describe("the seating brief slice", () => {
+  it("keeps what it holds, unknown keys included", () => {
+    const brief = { pins: { g1: "t1" }, future: 1 };
+    expect(migrate({ seatingBrief: brief }).seatingBrief).toEqual(brief);
+  });
+
+  it("is empty in a document that has none", () => {
+    expect(migrate({}).seatingBrief).toEqual({});
+  });
+});
+
 describe("rule 2: unknown keys inside a known slice survive", () => {
   it("keeps an unknown key on the event through a parse", () => {
     const parsed = migrate(fromTheFuture());

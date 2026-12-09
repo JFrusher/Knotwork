@@ -9,6 +9,9 @@ import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
+import { BriefBox } from "./BriefBox";
+import { PinBox } from "./PinBox";
+import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
 import { useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
@@ -28,8 +31,15 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOWN = 5;
 const LAND_GAP_MS = 160;
 
-export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: Steer; turn?: number; onNext?: (task: string) => void }) {
+const EMPHASIS_LABEL = { "families-tight": "Families together", "mix-sides": "Sides mixed", "even-tables": "Tables evenly filled" } as const;
+
+export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; steer?: Steer; turn?: number; onNext?: (task: string) => void }) {
   const doc = useKnotworkStore((s) => s.doc);
+  // "Try another": the next emphasis for this plan only. Nothing is saved until the plan is applied.
+  const [tried, setTried] = useState(0);
+  const saved = readSeatingBrief(doc).emphasis;
+  const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
+  const steer = useMemo(() => (emphasis ? { ...given, emphasis } : given), [given, emphasis]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>([]);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
@@ -57,7 +67,7 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
   useEffect(() => {
     if (!showing) return;
     const lit: Record<string, string[]> = {};
-    for (const step of showing.steps) if (step.table) (lit[step.table.id] ??= []).push(step.name);
+    for (const step of showing.steps) if (step.table && step.guestId) (lit[step.table.id] ??= []).push(step.guestId);
     // Keyed by card, not by action: two cards for one action each keep their own glow.
     useCharis.getState().setPreview(key, lit);
     return () => useCharis.getState().setPreview(key, null);
@@ -100,7 +110,8 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
   const rows = done ? done.steps.map((step) => ({ step, left: false })) : rowsOf(plan, live, left);
   const steps = all ? rows : rows.slice(0, SHOWN);
   const more = rows.length - steps.length;
-  const doable = live !== null && (live.kind === "copy" || live.steps.some((step) => step.to !== null));
+  // A wish has no destination to point at: saving it is the whole change.
+  const doable = live !== null && (live.kind === "copy" || live.id === "save-brief" || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
   const toggle = (step: Step) => setLeft(left.some((s) => s.key === step.key) ? left.filter((s) => s.key !== step.key) : [...left, step]);
@@ -251,6 +262,21 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
                 )
               ) : null}
 
+              {plan.id === "seat-unseated" || plan.id === "reseat-all" ? (
+                <>
+                  <PinBox />
+                  <BriefBox />
+                </>
+              ) : null}
+              {!done && (plan.id === "seat-unseated" || plan.id === "reseat-all") ? (
+                <p className="mt-2 flex items-center gap-2 text-xs text-slate">
+                  Planned for: {EMPHASIS_LABEL[emphasis ?? saved]}
+                  <button type="button" onClick={() => setTried(tried + 1)} className="rounded-full border border-gold/40 bg-white px-2.5 py-0.5 text-charcoal transition hover:border-gold">
+                    Try another
+                  </button>
+                </p>
+              ) : null}
+
               <div className="mt-3.5 flex flex-wrap items-center gap-2">
                 <motion.button
                   type="button"
@@ -396,6 +422,7 @@ const THING: Partial<Record<ActionId, LucideIcon>> = {
   "crew-jobs": ListChecks,
   "planning-date": ListChecks,
   "add-moments": Clock,
+  "save-brief": ListChecks,
   "fill-bar": Wine,
   "seed-boxes": Package,
   "read-quote": Banknote,
@@ -404,6 +431,7 @@ const THING: Partial<Record<ActionId, LucideIcon>> = {
 /** Where what she made lives, to go and see it. */
 const MADE_IN: Partial<Record<ActionId, { href: string; name: string }>> = {
   "add-moments": { href: "/timeline", name: "the Timeline" },
+  "save-brief": { href: "/seating", name: "Seating" },
   "fill-bar": { href: "/bar", name: "the drinks calculator" },
   "seed-boxes": { href: "/boxes", name: "Boxes" },
   "read-quote": { href: "/money", name: "Money" },

@@ -7,12 +7,17 @@ import { calendar, message, type Reach } from "./reach";
 import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
-import { addMoments, fillBar, readQuote, seedBoxes } from "./makers";
+import { addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
 import { isTask } from "@/lib/checklist/checklist";
 import type { SliceName } from "@jfrusher/knotwork";
+import { planFrom } from "@/apps/seating/store/plan";
+import { makeId } from "@/apps/seating/utils/ids";
+import { readSeatingBrief, type Emphasis, type NewRule } from "@/lib/seating/brief";
+import { livePins } from "@/lib/seating/pins";
+import { solve, type SolveResult } from "@/lib/seating/solve";
 
 /**
  * What Charis can offer to do, worked out here rather than by the model.
@@ -27,6 +32,7 @@ export type ActionId =
   | "separate-clashes"
   | "keep-company"
   | "reseat-all"
+  | "clear-seating"
   | "crew-jobs"
   | "add-tasks"
   | "tick-tasks"
@@ -36,6 +42,7 @@ export type ActionId =
   | "crew-texts"
   | "planning-date"
   | "add-moments"
+  | "save-brief"
   | "fill-bar"
   | "seed-boxes"
   | "read-quote";
@@ -80,6 +87,7 @@ const ALL: ActionId[] = [
   "separate-clashes",
   "keep-company",
   "reseat-all",
+  "clear-seating",
   "crew-jobs",
   "add-tasks",
   "tick-tasks",
@@ -89,13 +97,14 @@ const ALL: ActionId[] = [
   "crew-texts",
   "planning-date",
   "add-moments",
+  "save-brief",
   "fill-bar",
   "seed-boxes",
   "read-quote",
 ];
 
 /** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
-export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes", "read-quote"]);
+export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "clear-seating", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes", "read-quote"]);
 
 export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
@@ -116,6 +125,10 @@ export interface Steer {
   moments?: Array<[time: string, label: string]>;
   /** A quote Charis read: `supplier` (a team's id, or the name she read), `cost`, `deposit`, `due`. */
   quote?: Record<string, string>;
+  /** Wishes Charis drafted for the seating plan, guests already as ids. */
+  rules?: NewRule[];
+  /** What matters most in the seating plan, for this run only: the saved answer is not changed. */
+  emphasis?: Emphasis;
   /** Steps the person unticked, by key: the plan is made again without them. */
   leave?: string[];
 }
@@ -148,17 +161,22 @@ export function pinsFor(doc: Knotwork, ids: Record<string, string>, pins: Array<
   return out;
 }
 
+/** Charis never moves a pinned guest by hand: those two actions treat them as guests to leave. */
+const withPinned = (doc: Knotwork, leave: Set<string>) => new Set([...leave, ...Object.keys(livePins(doc))]);
+
 export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): ActionPlan | null {
   const leave = new Set(steer.leave);
   switch (id) {
     case "seat-unseated":
-      return seatUnseated(doc, steer.pins ?? {}, leave);
+      return seatUnseated(doc, steer.pins ?? {}, leave, steer.emphasis);
     case "separate-clashes":
-      return separateClashes(doc, leave);
+      return separateClashes(doc, withPinned(doc, leave));
     case "keep-company":
-      return keepCompany(doc, leave);
+      return keepCompany(doc, withPinned(doc, leave));
     case "reseat-all":
-      return reseatAll(doc, leave);
+      return reseatAll(doc, leave, steer.emphasis);
+    case "clear-seating":
+      return clearSeating(doc, leave);
     case "crew-jobs":
       return crewJobs(doc, leave);
     case "add-tasks":
@@ -175,6 +193,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return crewTexts(doc, leave);
     case "planning-date":
       return planningDate(doc, leave, todayIso());
+    case "save-brief":
+      return saveBrief(doc, steer.rules ?? [], leave);
     case "add-moments":
       return addMoments(doc, steer.moments ?? [], leave);
     case "fill-bar":
@@ -230,7 +250,8 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
   for (const table of Object.values(seating.tables)) {
     const there = at.get(table.id)!.filter((id) => id !== guest.id);
     if (table.id === not || there.length >= table.capacity) continue;
-    const people = there.map((id) => guests[id]).filter((g): g is Guest => Boolean(g));
+    // A seat held by a guest who is not coming still counts as taken (`there`), but they are no company.
+    const people = there.map((id) => guests[id]).filter((g): g is Guest => Boolean(g) && isComing(g));
     if (people.some((other) => apart.has(other.id))) continue;
 
     const family = guest.familyId ? people.filter((p) => p.familyId === guest.familyId).length : 0;
@@ -270,41 +291,88 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
   return best;
 }
 
-/** Where the person asked for someone to go, if that table has a seat. */
-function pinned(guest: Guest, tableId: string | undefined, seating: Seating, at: Map<string, string[]>) {
-  const table = tableId ? seating.tables[tableId] : undefined;
-  if (!table || at.get(table.id)!.length >= table.capacity) return null;
-  return { table, score: Infinity, why: "where you asked" };
+/**
+ * The engine's plan for `moving`, with `staying` (guests who keep their table)
+ * and everyone else in the room as they are. Pins the person asked for in the
+ * conversation are kept where that table has room. Seats held by guests who
+ * are not coming still count as taken.
+ */
+function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Record<string, string> = {}, emphasis?: Emphasis): { result: SolveResult; asked: Set<string>; pinned: Set<string> } {
+  const seating = readSeating(doc);
+  const seated = staying.filter((g) => g.assignedTableId !== null && seating.tables[g.assignedTableId]);
+  const members = new Map([...moving, ...seated].map((g) => [g.id, g]));
+  const outside = new Map<string, number>();
+  for (const g of Object.values(readGuests(doc))) if (g.assignedTableId && !members.has(g.id)) outside.set(g.assignedTableId, (outside.get(g.assignedTableId) ?? 0) + 1);
+  const tables = Object.values(seating.tables).map((t) => ({ ...t, capacity: Math.max(0, t.capacity - (outside.get(t.id) ?? 0)) }));
+
+  const frozen: Record<string, string> = Object.fromEntries(seated.map((g) => [g.id, g.assignedTableId!]));
+  const used = new Map<string, number>();
+  for (const tableId of Object.values(frozen)) used.set(tableId, (used.get(tableId) ?? 0) + 1);
+  const asked = new Set<string>();
+  const pinned = new Set<string>();
+  // What was asked in the conversation first, then the couple's saved pins: where a table is full, the later one is placed by judgement.
+  // A saved pin that cannot be honoured is not placed by judgement: that guest stays unseated, with the reason.
+  const held = new Map<string, string>();
+  for (const [source, kept] of [[pins, asked], [livePins(doc), pinned]] as const) {
+    for (const [guestId, tableId] of Object.entries(source).sort(([x], [y]) => (x < y ? -1 : 1))) {
+      const table = tables.find((t) => t.id === tableId);
+      if (!table || !members.has(guestId) || guestId in frozen) continue;
+      const full = (used.get(tableId) ?? 0) >= table.capacity;
+      const clash = seating.constraints.some((c) => c.kind === "apart" && c.guestIds.includes(guestId) && c.guestIds.some((other) => other !== guestId && frozen[other] === tableId));
+      if (full || clash) {
+        if (kept === pinned) held.set(guestId, `pinned to ${table.label}, which ${full ? "has no free seat" : "has someone they must be kept apart from"}`);
+        continue;
+      }
+      frozen[guestId] = tableId;
+      used.set(tableId, (used.get(tableId) ?? 0) + 1);
+      kept.add(guestId);
+    }
+  }
+
+  const result = solve({
+    guests: new Map([...members].filter(([id]) => !held.has(id))),
+    tables,
+    constraints: seating.constraints,
+    zones: Object.values(seating.zones),
+    brief: emphasis ? { ...readSeatingBrief(doc), emphasis } : readSeatingBrief(doc),
+    couple: couplesTables(doc),
+    frozen,
+    seed: 1,
+    groupNames: Object.fromEntries(Object.values(seating.groups).map((group) => [group.id, group.name])),
+  });
+  result.unplaced.push(...[...held].map(([guestId, reason]) => ({ guestId, reason })));
+  return { result, asked, pinned };
 }
 
-/** Seat everyone coming who has no table, by family, group, plus-ones and the rules. */
-function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<string>): ActionPlan | null {
-  // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
-  const guests = { ...readGuests(doc) };
+/** Seat everyone coming who has no table, by family, group, plus-ones and the rules. Nobody seated moves. */
+function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<string>, emphasis?: Emphasis): ActionPlan | null {
+  const guests = readGuests(doc);
   const seating = readSeating(doc);
   if (Object.keys(seating.tables).length === 0) return null;
   const waiting = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId === null && !leave.has(g.id));
   if (waiting.length === 0) return null;
+  const staying = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId !== null);
+  const { result, asked, pinned } = engineFor(doc, waiting, staying, pins, emphasis);
 
-  // Plus-ones after the guest they come with, so they can follow them.
+  // Plus-ones after the guest they come with, as they are shown.
   waiting.sort((a, b) => Number(Boolean(a.plusOneOf)) - Number(Boolean(b.plusOneOf)));
   const at = roomOf(seating, guests);
   const placed: Array<{ id: string; tableId: string }> = [];
   const steps: Step[] = [];
   for (const guest of waiting) {
-    const fit = pinned(guest, pins[guest.id], seating, at) ?? bestTable(guest, seating, guests, at, couplesTables(doc));
-    if (fit) {
-      at.get(fit.table.id)!.push(guest.id);
-      guests[guest.id] = { ...guest, assignedTableId: fit.table.id };
-      placed.push({ id: guest.id, tableId: fit.table.id });
+    const tableId = result.assignment[guest.id];
+    const table = tableId ? seating.tables[tableId] : undefined;
+    if (table) {
+      at.get(table.id)!.push(guest.id);
+      placed.push({ id: guest.id, tableId: table.id });
     }
     steps.push({
       key: guest.id,
       name: guestName(guest) || "A guest",
       guestId: guest.id,
-      to: fit?.table.label ?? null,
-      why: fit?.why ?? "no table has a free seat",
-      table: fit ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
+      to: table?.label ?? null,
+      why: table ? (asked.has(guest.id) ? "where you asked" : pinned.has(guest.id) ? "pinned here" : result.why[guest.id]!) : (result.unplaced.find((u) => u.guestId === guest.id)?.reason ?? "no table has a free seat"),
+      table: table ? { id: table.id, seated: at.get(table.id)!.length, capacity: table.capacity } : undefined,
     });
   }
 
@@ -429,6 +497,13 @@ function couplesTables(doc: Knotwork): ReadonlySet<string> {
 /** Tables the couple placed people at on purpose: nobody is moved off or onto them for company. */
 const chosen = (table: Table) => table.designation === "top-table" || table.designation === "kids";
 
+/** Whether the wedding says anyone about `guest`: a family, a group, a plus-one, someone to sit with. */
+function hasLinks(guest: Guest, all: Guest[], seating: Seating): boolean {
+  return Boolean(
+    guest.familyId || guest.groupId || guest.subgroupId || guest.plusOneOf || all.some((g) => g.plusOneOf === guest.id) || seating.constraints.some((c) => c.kind === "together" && c.guestIds.includes(guest.id)),
+  );
+}
+
 /**
  * Guests coming who know nobody at their table. Only those the wedding says
  * someone about (a family, a group, a plus-one): of anyone else, it cannot tell.
@@ -443,14 +518,37 @@ export function aloneAtTables(doc: Knotwork): Guest[] {
   return all.filter((guest) => {
     const table = guest.assignedTableId ? seating.tables[guest.assignedTableId] : undefined;
     if (!table || chosen(table) || theirs.has(table.id) || !isComing(guest)) return false;
-    const linked = guest.familyId || guest.groupId || guest.subgroupId || guest.plusOneOf || all.some((g) => g.plusOneOf === guest.id);
     const there = at.get(table.id)!.map((id) => guests[id]!).filter(isComing);
-    return Boolean(linked) && !knows(guest, there, seating);
+    return hasLinks(guest, all, seating) && !knows(guest, there, seating);
   });
+}
+
+/**
+ * A table where `guest` has people but no room, and someone there to swap places with: coming, no links to anyone,
+ * not one to leave, and kept apart from nobody at the table they would go to.
+ */
+function swapPartner(guest: Guest, from: string, open: Seating, guests: Record<string, Guest>, at: Map<string, string[]>, seating: Seating, leave: Set<string>): [Guest, Table] | null {
+  const all = Object.values(guests);
+  const apart = (a: Guest, ids: string[]) => seating.constraints.some((c) => c.kind === "apart" && c.guestIds.includes(a.id) && c.guestIds.some((o) => o !== a.id && ids.includes(o)));
+  const tables = Object.values(open.tables)
+    .filter((t) => t.id !== from)
+    .map((t) => ({ t, kin: at.get(t.id)!.map((id) => guests[id]!).filter((p) => isComing(p) && knows(guest, [p], seating)).length }))
+    .filter((x) => x.kin > 0)
+    .sort((a, b) => b.kin - a.kin || (a.t.id < b.t.id ? -1 : 1));
+  for (const { t } of tables) {
+    for (const id of at.get(t.id)!) {
+      const other = guests[id]!;
+      const free = isComing(other) && !leave.has(id) && !hasLinks(other, all, seating);
+      if (free && !apart(guest, at.get(t.id)!.filter((o) => o !== id)) && !apart(other, at.get(from)!.filter((o) => o !== guest.id))) return [other, t];
+    }
+  }
+  return null;
 }
 
 /** Everyone who knows nobody at their table, to a table with their own people. */
 function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  // A swap partner is moved once: after that they are left alone, so each guest has one step and one place.
+  const spent = new Set(leave);
   const lonely = aloneAtTables(doc).filter((guest) => !leave.has(guest.id));
   if (lonely.length === 0) return null;
   // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
@@ -469,6 +567,23 @@ function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
     if (knows(guest, people(from), seating)) continue;
     const fit = bestTable(guest, open, guests, at, theirs, from);
     const good = fit !== null && knows(guest, people(fit.table.id), seating);
+    // No room where their people are: swap places with someone there who has no links, so no one is left out.
+    const swap = good ? null : swapPartner(guest, from, open, guests, at, seating, spent);
+    if (swap) {
+      const [other, there] = swap;
+      spent.add(other.id);
+      at.set(from, [...at.get(from)!.filter((id) => id !== guest.id), other.id]);
+      at.set(there.id, [...at.get(there.id)!.filter((id) => id !== other.id), guest.id]);
+      guests[guest.id] = { ...guest, assignedTableId: there.id };
+      guests[other.id] = { ...other, assignedTableId: from };
+      moves.push({ id: guest.id, tableId: there.id }, { id: other.id, tableId: from });
+      const label = (id: string) => seating.tables[id]!.label;
+      steps.push(
+        { key: guest.id, name: guestName(guest), guestId: guest.id, to: there.label, why: `swaps with ${guestName(other)}, to sit with their people`, table: { id: there.id, seated: at.get(there.id)!.length, capacity: there.capacity } },
+        { key: other.id, name: guestName(other), guestId: other.id, to: label(from), why: `swaps with ${guestName(guest)}, who has people at ${there.label}`, table: { id: from, seated: at.get(from)!.length, capacity: seating.tables[from]!.capacity } },
+      );
+      continue;
+    }
     if (good) {
       at.set(from, at.get(from)!.filter((id) => id !== guest.id));
       at.get(fit.table.id)!.push(guest.id);
@@ -503,7 +618,7 @@ function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
  * together, so the first of each picks a table with room and the rest follow;
  * plus-ones straight after the guest they come with.
  */
-function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+function reseatAll(doc: Knotwork, leave: Set<string>, emphasis?: Emphasis): ActionPlan | null {
   const all = readGuests(doc);
   const seating = readSeating(doc);
   if (Object.keys(seating.tables).length === 0) return null;
@@ -515,6 +630,8 @@ function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   const moving = Object.values(all).filter((g) => isComing(g) && !stays(g));
   if (moving.length < 2) return null;
 
+  const staying = Object.values(all).filter((g) => isComing(g) && stays(g));
+  const { result, pinned } = engineFor(doc, moving, staying, {}, emphasis);
   // An empty room but for who stays: a copy, as readGuests is shared by every view of this doc.
   const guests: Record<string, Guest> = { ...all };
   for (const g of moving) guests[g.id] = { ...g, assignedTableId: null };
@@ -530,19 +647,19 @@ function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   const placed: Array<{ id: string; tableId: string }> = [];
   const steps: Step[] = [];
   for (const guest of order) {
-    const fit = bestTable(guest, seating, guests, at, theirs);
-    if (fit) {
-      at.get(fit.table.id)!.push(guest.id);
-      guests[guest.id] = { ...guest, assignedTableId: fit.table.id };
-      placed.push({ id: guest.id, tableId: fit.table.id });
+    const table = result.assignment[guest.id] ? seating.tables[result.assignment[guest.id]!] : undefined;
+    if (table) {
+      at.get(table.id)!.push(guest.id);
+      placed.push({ id: guest.id, tableId: table.id });
     }
+    const why = result.why[guest.id];
     steps.push({
       key: guest.id,
       name: guestName(guest) || "A guest",
       guestId: guest.id,
-      to: fit?.table.label ?? null,
-      why: fit ? (fit.table.id === all[guest.id]!.assignedTableId ? `stays, ${fit.why}` : fit.why) : "no table has a free seat",
-      table: fit ? { id: fit.table.id, seated: at.get(fit.table.id)!.length, capacity: fit.table.capacity } : undefined,
+      to: table?.label ?? null,
+      why: table ? (pinned.has(guest.id) ? "pinned here" : table.id === all[guest.id]!.assignedTableId ? `stays, ${why}` : why!) : "no table has a free seat",
+      table: table ? { id: table.id, seated: at.get(table.id)!.length, capacity: table.capacity } : undefined,
     });
   }
   // Never worse than now: anyone seated left without a seat, or nobody moving, is no plan.
@@ -557,8 +674,32 @@ function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
     done: `Re-seated ${plural(placed.length, "guest")}`,
     steps,
     // Everyone up first, then down where they go: no table is ever over for a moment.
-    slices: (raw) => seatingWrites(raw, [...moving.map((g) => ({ id: g.id, tableId: null })), ...placed]),
+    slices: (raw) => withSnapshot(doc, raw, seatingWrites(raw, [...moving.map((g) => ({ id: g.id, tableId: null })), ...placed])),
   };
+}
+
+/** Take everyone off their table, keeping a snapshot to restore. Tables, groups and rules stay. */
+function clearSeating(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const seating = readSeating(doc);
+  const seated = Object.values(readGuests(doc)).filter((g) => g.assignedTableId !== null && !leave.has(g.id));
+  if (seated.length === 0) return null;
+  return {
+    id: "clear-seating",
+    kind: "write",
+    title: `Take ${plural(seated.length, "guest")} off their tables`,
+    verb: `Unseat ${seated.length}`,
+    done: `Unseated ${plural(seated.length, "guest")}`,
+    steps: seated.map((g) => ({ key: g.id, name: guestName(g) || "A guest", to: "no table", why: `was at ${seating.tables[g.assignedTableId!]?.label ?? "a table"}` })),
+    slices: (raw) => withSnapshot(doc, raw, seatingWrites(raw, seated.map((g) => ({ id: g.id, tableId: null }))), "Before Charis unseated everyone"),
+  };
+}
+
+/** The writes with a snapshot of the plan as it was added to Seating's own list, which keeps the newest ten. */
+function withSnapshot(doc: Knotwork, raw: Record<string, unknown>, writes: Array<[SliceName, unknown]>, name = "Before Charis re-seated"): Array<[SliceName, unknown]> {
+  const { snapshots: _own, ...state } = planFrom(raw, doc.event);
+  const before = (raw["seating"] as { snapshots?: unknown[] } | undefined)?.snapshots;
+  const snapshot = { id: makeId("snap"), name, savedAt: new Date().toISOString(), state };
+  return writes.map(([slice, value]) => (slice === "seating" ? [slice, { ...(value as object), snapshots: [snapshot, ...(Array.isArray(before) ? before : [])].slice(0, 10) }] : [slice, value]));
 }
 
 /** Whether anyone in `seated` must be kept apart from `guestId`. */

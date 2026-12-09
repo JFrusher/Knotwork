@@ -39,6 +39,7 @@ const CHANGES = {
   "separate-clashes": "Move guests apart who are marked as not to sit together.",
   "keep-company": "Move guests to a table with someone they know, if they sit among strangers.",
   "reseat-all": "Seat everyone again from scratch, by who they know.",
+  "clear-seating": "Take every guest off their table, keeping a snapshot to restore. Tables and rules stay.",
   "crew-jobs": "Give unassigned jobs on the day to the helpers best placed to do them.",
   "add-tasks": "Add tasks to the checklist. Give them in tasks, each with a label and, if known, a due date.",
   "tick-tasks": "Tick off checklist tasks that are done. Name them in tasks by label.",
