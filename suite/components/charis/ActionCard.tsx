@@ -10,6 +10,7 @@ import { planAction, type ActionId, type ActionPlan, type Steer, type Step } fro
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { PinBox } from "./PinBox";
+import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
 import { useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
@@ -29,8 +30,15 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOWN = 5;
 const LAND_GAP_MS = 160;
 
-export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: Steer; turn?: number; onNext?: (task: string) => void }) {
+const EMPHASIS_LABEL = { "families-tight": "Families together", "mix-sides": "Sides mixed", "even-tables": "Tables evenly filled" } as const;
+
+export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; steer?: Steer; turn?: number; onNext?: (task: string) => void }) {
   const doc = useKnotworkStore((s) => s.doc);
+  // "Try another": the next emphasis for this plan only. Nothing is saved until the plan is applied.
+  const [tried, setTried] = useState(0);
+  const saved = readSeatingBrief(doc).emphasis;
+  const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
+  const steer = useMemo(() => (emphasis ? { ...given, emphasis } : given), [given, emphasis]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>([]);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
@@ -253,6 +261,14 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
               ) : null}
 
               {plan.id === "seat-unseated" || plan.id === "reseat-all" ? <PinBox /> : null}
+              {!done && (plan.id === "seat-unseated" || plan.id === "reseat-all") ? (
+                <p className="mt-2 flex items-center gap-2 text-xs text-slate">
+                  Planned for: {EMPHASIS_LABEL[emphasis ?? saved]}
+                  <button type="button" onClick={() => setTried(tried + 1)} className="rounded-full border border-gold/40 bg-white px-2.5 py-0.5 text-charcoal transition hover:border-gold">
+                    Try another
+                  </button>
+                </p>
+              ) : null}
 
               <div className="mt-3.5 flex flex-wrap items-center gap-2">
                 <motion.button

@@ -15,7 +15,7 @@ import { isTask } from "@/lib/checklist/checklist";
 import type { SliceName } from "@jfrusher/knotwork";
 import { planFrom } from "@/apps/seating/store/plan";
 import { makeId } from "@/apps/seating/utils/ids";
-import { readSeatingBrief } from "@/lib/seating/brief";
+import { readSeatingBrief, type Emphasis } from "@/lib/seating/brief";
 import { livePins } from "@/lib/seating/pins";
 import { solve, type SolveResult } from "@/lib/seating/solve";
 
@@ -121,6 +121,8 @@ export interface Steer {
   moments?: Array<[time: string, label: string]>;
   /** A quote Charis read: `supplier` (a team's id, or the name she read), `cost`, `deposit`, `due`. */
   quote?: Record<string, string>;
+  /** What matters most in the seating plan, for this run only: the saved answer is not changed. */
+  emphasis?: Emphasis;
   /** Steps the person unticked, by key: the plan is made again without them. */
   leave?: string[];
 }
@@ -157,13 +159,13 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
   const leave = new Set(steer.leave);
   switch (id) {
     case "seat-unseated":
-      return seatUnseated(doc, steer.pins ?? {}, leave);
+      return seatUnseated(doc, steer.pins ?? {}, leave, steer.emphasis);
     case "separate-clashes":
       return separateClashes(doc, leave);
     case "keep-company":
       return keepCompany(doc, leave);
     case "reseat-all":
-      return reseatAll(doc, leave);
+      return reseatAll(doc, leave, steer.emphasis);
     case "crew-jobs":
       return crewJobs(doc, leave);
     case "add-tasks":
@@ -281,7 +283,7 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
  * conversation are kept where that table has room. Seats held by guests who
  * are not coming still count as taken.
  */
-function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Record<string, string> = {}): { result: SolveResult; asked: Set<string>; pinned: Set<string> } {
+function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Record<string, string> = {}, emphasis?: Emphasis): { result: SolveResult; asked: Set<string>; pinned: Set<string> } {
   const seating = readSeating(doc);
   const seated = staying.filter((g) => g.assignedTableId !== null && seating.tables[g.assignedTableId]);
   const members = new Map([...moving, ...seated].map((g) => [g.id, g]));
@@ -310,7 +312,7 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
     tables,
     constraints: seating.constraints,
     zones: Object.values(seating.zones),
-    brief: readSeatingBrief(doc),
+    brief: emphasis ? { ...readSeatingBrief(doc), emphasis } : readSeatingBrief(doc),
     couple: couplesTables(doc),
     frozen,
     seed: 1,
@@ -320,14 +322,14 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
 }
 
 /** Seat everyone coming who has no table, by family, group, plus-ones and the rules. Nobody seated moves. */
-function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<string>): ActionPlan | null {
+function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<string>, emphasis?: Emphasis): ActionPlan | null {
   const guests = readGuests(doc);
   const seating = readSeating(doc);
   if (Object.keys(seating.tables).length === 0) return null;
   const waiting = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId === null && !leave.has(g.id));
   if (waiting.length === 0) return null;
   const staying = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId !== null);
-  const { result, asked, pinned } = engineFor(doc, waiting, staying, pins);
+  const { result, asked, pinned } = engineFor(doc, waiting, staying, pins, emphasis);
 
   // Plus-ones after the guest they come with, as they are shown.
   waiting.sort((a, b) => Number(Boolean(a.plusOneOf)) - Number(Boolean(b.plusOneOf)));
@@ -546,7 +548,7 @@ function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
  * together, so the first of each picks a table with room and the rest follow;
  * plus-ones straight after the guest they come with.
  */
-function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+function reseatAll(doc: Knotwork, leave: Set<string>, emphasis?: Emphasis): ActionPlan | null {
   const all = readGuests(doc);
   const seating = readSeating(doc);
   if (Object.keys(seating.tables).length === 0) return null;
@@ -559,7 +561,7 @@ function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   if (moving.length < 2) return null;
 
   const staying = Object.values(all).filter((g) => isComing(g) && stays(g));
-  const { result, pinned } = engineFor(doc, moving, staying);
+  const { result, pinned } = engineFor(doc, moving, staying, {}, emphasis);
   // An empty room but for who stays: a copy, as readGuests is shared by every view of this doc.
   const guests: Record<string, Guest> = { ...all };
   for (const g of moving) guests[g.id] = { ...g, assignedTableId: null };

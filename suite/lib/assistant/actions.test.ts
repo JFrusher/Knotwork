@@ -468,3 +468,25 @@ describe("seat everyone again", () => {
     expect(snapshots[0]!.state.guests["x1"]!.assignedTableId).toBe("t2");
   });
 });
+
+describe("trying another plan", () => {
+  // Eight guests, four a-side and four b-side, to two tables of four: by default sides sit together, mixing sides splits them.
+  const eight = () =>
+    wedding({
+      guests: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`g${i}`, { id: `g${i}`, firstName: `G${i}`, side: i < 4 ? "a" : "b", rsvpStatus: "confirmed" }])),
+      seating: { tables: { t1: { id: "t1", label: "T1", capacity: 4, x: 0, y: 0, assignedGuestIds: [] }, t2: { id: "t2", label: "T2", capacity: 4, x: 300, y: 0, assignedGuestIds: [] } } },
+    });
+  const sidesAt = (doc: ReturnType<typeof migrate>, steer?: Parameters<typeof planAction>[2]) => {
+    const at = new Map<string, Set<string>>();
+    for (const step of planAction("seat-unseated", doc, steer)!.steps) at.set(step.to!, (at.get(step.to!) ?? new Set()).add(readGuests(doc)[step.guestId!]!.side));
+    return [...at.values()].map((sides) => sides.size);
+  };
+
+  it("a steered emphasis changes the plan for one run and saves nothing", () => {
+    const { raw, doc } = eight();
+    expect(sidesAt(doc)).toEqual([1, 1]);
+    expect(sidesAt(doc, { emphasis: "mix-sides" })).toEqual([2, 2]);
+    expect(raw["seatingBrief"]).toEqual({});
+    expect(sidesAt(doc)).toEqual([1, 1]);
+  });
+});
