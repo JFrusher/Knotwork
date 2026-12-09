@@ -22,6 +22,7 @@ import { Shows } from "./Show";
 import { showsIn } from "@/lib/assistant/show";
 import { NowNext } from "./NowNext";
 import { Rehearse } from "./Rehearse";
+import { nextIn } from "@/lib/assistant/next";
 import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
 import { nextMessage, pageName, suggestionsFor, walk } from "./suggestions";
 import { unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
@@ -393,6 +394,7 @@ function CharisPanel() {
                   busy={busy}
                   voice={voice}
                   sent={turns.filter((turn) => turn.role === "user").map((turn) => turn.text)}
+                  follow={status === "idle" && last?.role === "assistant" && !last.error ? reveal(nextIn(last.text) ?? "", last.names ?? {}) || null : null}
                   pathname={pathname}
                   onSend={() => send(draft, { picks, skill: skill ?? undefined })}
                   onStop={stop}
@@ -1092,6 +1094,7 @@ function Composer({
   busy,
   voice,
   sent,
+  follow,
   pathname,
   onSend,
   onStop,
@@ -1108,6 +1111,8 @@ function Composer({
   voice: Voice;
   /** What was sent in this conversation, oldest first. */
   sent: string[];
+  /** What she suggested after her last answer, names back in. */
+  follow: string | null;
   pathname: string;
   onSend: () => void;
   onStop: () => void;
@@ -1118,7 +1123,7 @@ function Composer({
   const [back, setBack] = useState(0);
   const [typing, setTyping] = useState("");
   // The greyed-out next message; → takes it. Not while walking back, or while a skill is being chosen.
-  const ghost = back === 0 && !skill && slash.length === 0 && !draft.includes("\n") ? nextMessage(draft, sent, pathname) : null;
+  const ghost = back === 0 && !skill && slash.length === 0 && !draft.includes("\n") ? nextMessage(draft, sent, pathname, follow) : null;
   const submit = () => {
     setBack(0);
     onSend();

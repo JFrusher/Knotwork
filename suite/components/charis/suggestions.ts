@@ -28,12 +28,13 @@ export function pageName(pathname: string): string {
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
- * The message to offer next, greyed out in the box: the first question for this page not yet asked in
- * this conversation. With words already typed, the first such question they begin, so the rest can be
+ * The message to offer next, greyed out in the box: what she suggested after her last answer, else the first
+ * question for this page not yet asked in this conversation. With words already typed, the first such question they begin, so the rest can be
  * completed. Null when there is nothing to offer.
  */
-export function nextMessage(draft: string, asked: readonly string[], pathname: string): string | null {
-  const fresh = [...suggestionsFor(pathname), ...ANYWHERE].filter((text) => !asked.some((a) => same(a, text)));
+export function nextMessage(draft: string, asked: readonly string[], pathname: string, follow: string | null = null): string | null {
+  // Her own suggestion, from the answer just given, comes before the page's.
+  const fresh = [...(follow ? [follow] : []), ...suggestionsFor(pathname), ...ANYWHERE].filter((text) => !asked.some((a) => same(a, text)));
   if (draft.trim() === "") return fresh[0] ?? null;
   const typed = draft.toLowerCase();
   return fresh.find((text) => text.length > draft.length && text.toLowerCase().startsWith(typed)) ?? null;

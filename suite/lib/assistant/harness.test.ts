@@ -142,6 +142,12 @@ describe("the offer guard", () => {
     expect(await guarded("Lovely. [[action:tick-tasks|Hire a yacht]]")).toBe("Lovely. ");
   });
 
+  it("keeps a suggested next message, split across chunks, only if it names guests that exist", async () => {
+    expect(await guarded("Done. [[ne", "xt:Move G1 to Table 4?]]")).toBe("Done. [[next:Move G1 to Table 4?]]");
+    expect(await guarded("Done. [[next:Move G7 to Table 4?]]")).toBe("Done. ");
+    expect(await guarded(`Done. [[next:${"x".repeat(81)}]]`)).toBe("Done. ");
+  });
+
   it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {
     expect(await guarded("Here. [[show:table:", "table 4]] [[show:money]]")).toBe("Here. [[show:table:Table 4]] [[show:money]]");
     expect(await guarded("Here. [[show:table:Table 9]][[show:guests]]")).toBe("Here. ");

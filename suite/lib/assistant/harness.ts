@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { offerIn } from "./actions";
+import { nextIn } from "./next";
 import { BRIEF, briefProblems, briefReply, MOMENTS, momentProblems, momentsReply, NUDGE, nudgeProblems, nudgeReply, QUOTE, quoteProblems, quoteReply, type QuoteDraft, TASKS, taskProblems, tasksReply, type BriefDraft, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
@@ -271,6 +272,11 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const { checklist } = wedding;
   const tasks = new Set([...checklist.overdue, ...checklist.comingUp, ...checklist.later].map((t) => t.task).concat(checklist.undated).map((t) => t.toLowerCase()));
   const checked = (tag: string) => {
+    // A follow-up for the box: only about people who exist.
+    if (tag.startsWith("[[next:")) {
+      const next = nextIn(tag);
+      return next && codesIn(next).every((code) => guests.has(code)) ? `[[next:${next}]]` : "";
+    }
     const [show] = showsIn(tag);
     if (show) {
       if (show.kind !== "table") return `[[show:${show.kind}]]`;
