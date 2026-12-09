@@ -1,4 +1,5 @@
 import { useKnotworkStore, type WriteOptions } from '@/lib/store/useKnotworkStore'
+import { followMoves } from '@/lib/seating/pins'
 import { planFrom, slicesOf } from './plan'
 import type { Plan } from './types'
 
@@ -33,15 +34,23 @@ export function isWriting(): boolean {
   return writing
 }
 
-/** Into the wedding, as one step on its history. */
+/**
+ * Into the wedding, as one step on its history. A pinned guest moved by hand
+ * takes their pin to the new table in the same step: pins hold the engine,
+ * never the person.
+ */
 export function writeDoc(plan: Plan, options: WriteOptions): void {
   const { guests, seating } = slicesOf(plan)
+  const stored = useKnotworkStore.getState().raw['seatingBrief']
+  const pins = followMoves(stored, guests)
+  const brief: Array<['seatingBrief', unknown]> = pins ? [['seatingBrief', { ...(typeof stored === 'object' ? stored : {}), pins }]] : []
   writing = true
   try {
     useKnotworkStore.getState().setSlices(
       [
         ['guests', guests],
         ['seating', seating],
+        ...brief,
       ],
       options,
     )

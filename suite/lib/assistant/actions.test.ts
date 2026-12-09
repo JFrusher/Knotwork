@@ -48,6 +48,17 @@ describe("seat the unseated", () => {
     expect(readSeating(doc).tables.t2!.assignedGuestIds).toEqual(["c", "d", "e"]);
   });
 
+  it("seats an unseated guest at their pin", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", rsvpStatus: "confirmed" } },
+      seating: { tables: TABLES },
+      seatingBrief: { pins: { d: "t2" } },
+    });
+    const { plan, doc } = applied("seat-unseated", raw);
+    expect(readGuests(doc).d!.assignedTableId).toBe("t2");
+    expect(plan.steps[0]!.why).toBe("pinned here");
+  });
+
   it("never moves anyone who already has a seat", () => {
     const { raw, doc } = wedding({
       guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", rsvpStatus: "confirmed" } },
@@ -435,6 +446,16 @@ describe("seat everyone again", () => {
     const after = readGuests(applied("reseat-all", raw).doc);
     expect(new Set(["x0", "x1", "x2", "x3"].map((id) => after[id]!.assignedTableId)).size).toBe(1);
     expect(new Set(["y0", "y1", "y2", "y3"].map((id) => after[id]!.assignedTableId)).size).toBe(1);
+  });
+
+  it("keeps a pinned guest at their pinned table, and ignores a pin to a table that is gone", () => {
+    const guests = Object.fromEntries([...four("x", ["t1", "t2", "t1", "t2"]), ...four("y", ["t2", "t3", "t3", "t2"])]);
+    const tables = Object.fromEntries(["t1", "t2", "t3"].map((id) => [id, { id, label: id, capacity: 4, assignedGuestIds: Object.values(guests).filter((g) => g.assignedTableId === id).map((g) => g.id) }]));
+    const { raw } = wedding({ guests, seating: { tables }, seatingBrief: { pins: { x0: "t3", y0: "gone" } } });
+    const { plan, doc } = applied("reseat-all", raw);
+    expect(readGuests(doc).x0!.assignedTableId).toBe("t3");
+    expect(plan.steps.find((s) => s.key === "x0")!.why).toBe("pinned here");
+    expect(readGuests(doc).y0!.assignedTableId).not.toBeNull();
   });
 
   it("keeps a snapshot of the plan as it was, ahead of the ones already there", () => {

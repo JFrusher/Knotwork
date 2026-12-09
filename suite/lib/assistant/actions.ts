@@ -16,6 +16,7 @@ import type { SliceName } from "@jfrusher/knotwork";
 import { planFrom } from "@/apps/seating/store/plan";
 import { makeId } from "@/apps/seating/utils/ids";
 import { readSeatingBrief } from "@/lib/seating/brief";
+import { livePins } from "@/lib/seating/pins";
 import { solve, type SolveResult } from "@/lib/seating/solve";
 
 /**
@@ -280,7 +281,7 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
  * conversation are kept where that table has room. Seats held by guests who
  * are not coming still count as taken.
  */
-function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Record<string, string> = {}): { result: SolveResult; asked: Set<string> } {
+function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Record<string, string> = {}): { result: SolveResult; asked: Set<string>; pinned: Set<string> } {
   const seating = readSeating(doc);
   const seated = staying.filter((g) => g.assignedTableId !== null && seating.tables[g.assignedTableId]);
   const members = new Map([...moving, ...seated].map((g) => [g.id, g]));
@@ -292,12 +293,16 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
   const used = new Map<string, number>();
   for (const tableId of Object.values(frozen)) used.set(tableId, (used.get(tableId) ?? 0) + 1);
   const asked = new Set<string>();
-  for (const [guestId, tableId] of Object.entries(pins).sort(([x], [y]) => (x < y ? -1 : 1))) {
-    const table = tables.find((t) => t.id === tableId);
-    if (!table || !members.has(guestId) || guestId in frozen || (used.get(tableId) ?? 0) >= table.capacity) continue;
-    frozen[guestId] = tableId;
-    used.set(tableId, (used.get(tableId) ?? 0) + 1);
-    asked.add(guestId);
+  const pinned = new Set<string>();
+  // What was asked in the conversation first, then the couple's saved pins: where a table is full, the later one is placed by judgement.
+  for (const [source, kept] of [[pins, asked], [livePins(doc), pinned]] as const) {
+    for (const [guestId, tableId] of Object.entries(source).sort(([x], [y]) => (x < y ? -1 : 1))) {
+      const table = tables.find((t) => t.id === tableId);
+      if (!table || !members.has(guestId) || guestId in frozen || (used.get(tableId) ?? 0) >= table.capacity) continue;
+      frozen[guestId] = tableId;
+      used.set(tableId, (used.get(tableId) ?? 0) + 1);
+      kept.add(guestId);
+    }
   }
 
   const result = solve({
@@ -311,7 +316,7 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
     seed: 1,
     groupNames: Object.fromEntries(Object.values(seating.groups).map((group) => [group.id, group.name])),
   });
-  return { result, asked };
+  return { result, asked, pinned };
 }
 
 /** Seat everyone coming who has no table, by family, group, plus-ones and the rules. Nobody seated moves. */
@@ -322,7 +327,7 @@ function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<st
   const waiting = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId === null && !leave.has(g.id));
   if (waiting.length === 0) return null;
   const staying = Object.values(guests).filter((g) => isComing(g) && g.assignedTableId !== null);
-  const { result, asked } = engineFor(doc, waiting, staying, pins);
+  const { result, asked, pinned } = engineFor(doc, waiting, staying, pins);
 
   // Plus-ones after the guest they come with, as they are shown.
   waiting.sort((a, b) => Number(Boolean(a.plusOneOf)) - Number(Boolean(b.plusOneOf)));
@@ -341,7 +346,7 @@ function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<st
       name: guestName(guest) || "A guest",
       guestId: guest.id,
       to: table?.label ?? null,
-      why: table ? (asked.has(guest.id) ? "where you asked" : result.why[guest.id]!) : (result.unplaced.find((u) => u.guestId === guest.id)?.reason ?? "no table has a free seat"),
+      why: table ? (asked.has(guest.id) ? "where you asked" : pinned.has(guest.id) ? "pinned here" : result.why[guest.id]!) : (result.unplaced.find((u) => u.guestId === guest.id)?.reason ?? "no table has a free seat"),
       table: table ? { id: table.id, seated: at.get(table.id)!.length, capacity: table.capacity } : undefined,
     });
   }
@@ -554,7 +559,7 @@ function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   if (moving.length < 2) return null;
 
   const staying = Object.values(all).filter((g) => isComing(g) && stays(g));
-  const { result } = engineFor(doc, moving, staying);
+  const { result, pinned } = engineFor(doc, moving, staying);
   // An empty room but for who stays: a copy, as readGuests is shared by every view of this doc.
   const guests: Record<string, Guest> = { ...all };
   for (const g of moving) guests[g.id] = { ...g, assignedTableId: null };
@@ -581,7 +586,7 @@ function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
       name: guestName(guest) || "A guest",
       guestId: guest.id,
       to: table?.label ?? null,
-      why: table ? (table.id === all[guest.id]!.assignedTableId ? `stays, ${why}` : why!) : "no table has a free seat",
+      why: table ? (pinned.has(guest.id) ? "pinned here" : table.id === all[guest.id]!.assignedTableId ? `stays, ${why}` : why!) : "no table has a free seat",
       table: table ? { id: table.id, seated: at.get(table.id)!.length, capacity: table.capacity } : undefined,
     });
   }

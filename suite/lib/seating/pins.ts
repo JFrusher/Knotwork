@@ -1,6 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
-import { readSeatingBrief, type SeatingBrief } from "./brief";
+import { parseSeatingBrief, readSeatingBrief, type SeatingBrief } from "./brief";
 
 export type PinResult = { ok: true; brief: SeatingBrief } | { ok: false; reason: string };
 
@@ -59,4 +59,21 @@ export function stalePins(doc: Knotwork): StalePin[] {
 export function livePins(doc: Knotwork): Record<string, string> {
   const stale = new Set(stalePins(doc).map((p) => p.guestId));
   return Object.fromEntries(Object.entries(readSeatingBrief(doc).pins).filter(([id]) => !stale.has(id)));
+}
+
+/**
+ * The pins after guests were moved by hand: a pinned guest seated at another
+ * table takes their pin there, and a pin for a guest who is gone is dropped.
+ * Null when nothing changed. A pinned guest taken off their table keeps the pin.
+ */
+export function followMoves(storedBrief: unknown, guests: Record<string, { assignedTableId: string | null }>): Record<string, string> | null {
+  const pins = parseSeatingBrief(storedBrief).pins;
+  const next: Record<string, string> = {};
+  for (const [id, tableId] of Object.entries(pins)) {
+    const guest = guests[id];
+    if (!guest) continue;
+    next[id] = guest.assignedTableId ?? tableId;
+  }
+  const same = Object.keys(pins).length === Object.keys(next).length && Object.entries(pins).every(([id, tb]) => next[id] === tb);
+  return same ? null : next;
 }

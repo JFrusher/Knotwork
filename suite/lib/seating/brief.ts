@@ -49,13 +49,16 @@ function stringsOf(v: unknown): Record<string, string> {
   return Object.fromEntries(Object.entries(v).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
+/** A brief as stored, read as far as it makes sense. */
+export function parseSeatingBrief(stored: unknown): SeatingBrief {
+  const raw: Record<string, unknown> = isRecord(stored) ? stored : {};
+  const rules = Array.isArray(raw["rules"]) ? raw["rules"].flatMap((r) => { const parsed = ruleSchema.safeParse(r); return parsed.success ? [parsed.data] : []; }) : [];
+  const emphasis = EMPHASES.find((e) => e === raw["emphasis"]) ?? "families-tight";
+  return { answers: stringsOf(raw["answers"]), rules, emphasis, pins: stringsOf(raw["pins"]) };
+}
+
 export function readSeatingBrief(doc: Knotwork): SeatingBrief {
-  return cached(doc, "seatingBrief", () => {
-    const raw: Record<string, unknown> = isRecord(doc.seatingBrief) ? doc.seatingBrief : {};
-    const rules = Array.isArray(raw["rules"]) ? raw["rules"].flatMap((r) => { const parsed = ruleSchema.safeParse(r); return parsed.success ? [parsed.data] : []; }) : [];
-    const emphasis = EMPHASES.find((e) => e === raw["emphasis"]) ?? "families-tight";
-    return { answers: stringsOf(raw["answers"]), rules, emphasis, pins: stringsOf(raw["pins"]) };
-  });
+  return cached(doc, "seatingBrief", () => parseSeatingBrief(doc.seatingBrief));
 }
 
 /** The brief with one question answered: its earlier rules replaced, everyone else's kept. */
