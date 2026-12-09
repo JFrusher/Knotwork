@@ -67,7 +67,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   useEffect(() => {
     if (!showing) return;
     const lit: Record<string, string[]> = {};
-    for (const step of showing.steps) if (step.table) (lit[step.table.id] ??= []).push(step.name);
+    for (const step of showing.steps) if (step.table && step.guestId) (lit[step.table.id] ??= []).push(step.guestId);
     // Keyed by card, not by action: two cards for one action each keep their own glow.
     useCharis.getState().setPreview(key, lit);
     return () => useCharis.getState().setPreview(key, null);

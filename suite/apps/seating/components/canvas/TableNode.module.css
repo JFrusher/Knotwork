@@ -203,9 +203,14 @@
   position: absolute;
   top: 0;
   right: 0;
-  z-index: 2;
-  max-width: 9rem;
-  padding: 1px 8px;
+  z-index: 3;
+  outline: none;
+}
+
+.charisBadgeInner {
+  display: block;
+  max-width: 10rem;
+  padding: 1px 9px;
   border-radius: 9999px;
   background: #d4af37;
   color: #1c1917;
@@ -215,14 +220,53 @@
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 2px 8px rgb(212 175 55 / 0.5);
-  pointer-events: none;
-}
-
-.charisBadgeInner {
-  display: inline-block;
+  cursor: default;
   opacity: 0;
   animation: charisWash 0.35s ease-out forwards;
   animation-delay: calc(0.3s + var(--i, 0) * 140ms);
+}
+
+/* The people, in a box that opens on hover or focus. */
+.charisCard {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 9rem;
+  max-width: 14rem;
+  padding: 8px 10px;
+  border: 1px solid rgb(212 175 55 / 0.6);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-md);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s;
+  pointer-events: none;
+}
+.charisCard ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.charisCard li {
+  padding: 1px 0;
+}
+.charisBadge:hover .charisCard,
+.charisBadge:focus-visible .charisCard {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.charisBadge:focus-visible .charisBadgeInner {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

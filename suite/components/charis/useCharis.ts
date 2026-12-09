@@ -67,8 +67,8 @@ interface CharisState {
   docked: boolean;
   status: Status;
   turns: Turn[];
-  /** For each card on show, table id to the names it would seat there: lit on the floor plan. */
-  preview: Record<string, Record<string, string[]> | undefined>;
+  /** For each card on show, table id to the ids of the guests it would seat there: lit on the floor plan. */
+  preview: Record<string, Record<string, string[]> | undefined>; // card → table id → the guests it would seat there
   setPreview: (card: string, lit: Record<string, string[]> | null) => void;
   /** Pointing at something in the page to ask about it. */
   pointing: boolean;

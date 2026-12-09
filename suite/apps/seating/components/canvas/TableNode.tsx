@@ -25,6 +25,7 @@ import TableHandles from './TableHandles'
 import ContextMenu, { useContextMenu, type MenuItem } from '../ui/ContextMenu'
 import Icon from '../ui/Icon'
 import { useTableWarnings } from '../../store/warningsContext'
+import { tableTitle } from '@/lib/seating/summary'
 import styles from './TableNode.module.css'
 import { useShallow } from 'zustand/react/shallow'
 import { useCharis } from '@/components/charis/useCharis'
@@ -88,6 +89,9 @@ function TableNodeBase({
   const incoming = useCharis(useShallow((s) => Object.values(s.preview).flatMap((lit) => lit?.[tableId] ?? [])))
   // Where this table comes in the plan, so the lit tables arrive one after another.
   const order = useCharis((s) => Object.values(s.preview).flatMap((lit) => Object.keys(lit ?? {})).indexOf(tableId))
+  const people = useStore((s) => s.guests)
+  const families = useStore((s) => s.families)
+  const groups = useStore((s) => s.groups)
   const warnings = useTableWarnings(tableId)
   const { menu, openAt, close } = useContextMenu()
   const [editing, setEditing] = useState(false)
@@ -385,10 +389,18 @@ function TableNodeBase({
         <span
           className={styles.charisBadge}
           style={{ transform: `translate(50%, -50%) rotate(${-rot}deg)`, '--i': order } as CSSProperties}
-          title={`Charis would seat ${incoming.join(', ')} here`}
+          tabIndex={0}
+          aria-label={`Charis would seat ${incoming.length} here: ${tableTitle(incoming, { guests: people, families, groups })}`}
         >
-          <span className={styles.charisBadgeInner}>
-            {incoming.length === 1 ? incoming[0]!.split(' ')[0] : `${incoming[0]!.split(' ')[0]} +${incoming.length - 1}`}
+          <span className={styles.charisBadgeInner}>{tableTitle(incoming, { guests: people, families, groups })}</span>
+          <span className={styles.charisCard} role="tooltip">
+            <strong>{tableTitle(incoming, { guests: people, families, groups })}</strong>
+            <ul>
+              {incoming.slice(0, 12).map((id) => (
+                <li key={id}>{people[id]?.fullName || 'A guest'}</li>
+              ))}
+            </ul>
+            {incoming.length > 12 && <span>+{incoming.length - 12} more</span>}
           </span>
         </span>
       )}
