@@ -46,4 +46,12 @@ describe("the brief", () => {
     expect(headline).toBe("Today's the day.");
     expect(moments.map((m) => m.skill)).toEqual(["day"]);
   });
+
+  it("with a seated plan, offers to seat the new yeses; with none seated, just says they need tables", () => {
+    const base = { event: { ...emptyKnotwork().event, date: "2027-09-01" }, seating: { tables: { t1: { id: "t1", label: "T1", capacity: 8 } } } };
+    const guest = (id: string, table: string | null) => [id, { id, firstName: id, groupId: "g", rsvpStatus: "confirmed", assignedTableId: table }] as const;
+    const asks = (guests: Array<readonly [string, unknown]>) => brief(wedding({ ...base, guests: Object.fromEntries(guests) }), "2027-03-04").moments.map((m) => m.ask);
+    expect(asks([guest("a", "t1"), guest("b", null)])).toContain("Seat the new guests");
+    expect(asks([guest("a", null), guest("b", null)])).toContain("Who's still without a table?");
+  });
 });
