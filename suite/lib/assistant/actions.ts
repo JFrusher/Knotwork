@@ -247,7 +247,8 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
   for (const table of Object.values(seating.tables)) {
     const there = at.get(table.id)!.filter((id) => id !== guest.id);
     if (table.id === not || there.length >= table.capacity) continue;
-    const people = there.map((id) => guests[id]).filter((g): g is Guest => Boolean(g));
+    // A seat held by a guest who is not coming still counts as taken (`there`), but they are no company.
+    const people = there.map((id) => guests[id]).filter((g): g is Guest => Boolean(g) && isComing(g));
     if (people.some((other) => apart.has(other.id))) continue;
 
     const family = guest.familyId ? people.filter((p) => p.familyId === guest.familyId).length : 0;
@@ -486,6 +487,13 @@ function couplesTables(doc: Knotwork): ReadonlySet<string> {
 /** Tables the couple placed people at on purpose: nobody is moved off or onto them for company. */
 const chosen = (table: Table) => table.designation === "top-table" || table.designation === "kids";
 
+/** Whether the wedding says anyone about `guest`: a family, a group, a plus-one, someone to sit with. */
+function hasLinks(guest: Guest, all: Guest[], seating: Seating): boolean {
+  return Boolean(
+    guest.familyId || guest.groupId || guest.subgroupId || guest.plusOneOf || all.some((g) => g.plusOneOf === guest.id) || seating.constraints.some((c) => c.kind === "together" && c.guestIds.includes(guest.id)),
+  );
+}
+
 /**
  * Guests coming who know nobody at their table. Only those the wedding says
  * someone about (a family, a group, a plus-one): of anyone else, it cannot tell.
@@ -500,10 +508,31 @@ export function aloneAtTables(doc: Knotwork): Guest[] {
   return all.filter((guest) => {
     const table = guest.assignedTableId ? seating.tables[guest.assignedTableId] : undefined;
     if (!table || chosen(table) || theirs.has(table.id) || !isComing(guest)) return false;
-    const linked = guest.familyId || guest.groupId || guest.subgroupId || guest.plusOneOf || all.some((g) => g.plusOneOf === guest.id);
     const there = at.get(table.id)!.map((id) => guests[id]!).filter(isComing);
-    return Boolean(linked) && !knows(guest, there, seating);
+    return hasLinks(guest, all, seating) && !knows(guest, there, seating);
   });
+}
+
+/**
+ * A table where `guest` has people but no room, and someone there to swap places with: coming, no links to anyone,
+ * not one to leave, and kept apart from nobody at the table they would go to.
+ */
+function swapPartner(guest: Guest, from: string, open: Seating, guests: Record<string, Guest>, at: Map<string, string[]>, seating: Seating, leave: Set<string>): [Guest, Table] | null {
+  const all = Object.values(guests);
+  const apart = (a: Guest, ids: string[]) => seating.constraints.some((c) => c.kind === "apart" && c.guestIds.includes(a.id) && c.guestIds.some((o) => o !== a.id && ids.includes(o)));
+  const tables = Object.values(open.tables)
+    .filter((t) => t.id !== from)
+    .map((t) => ({ t, kin: at.get(t.id)!.map((id) => guests[id]!).filter((p) => isComing(p) && knows(guest, [p], seating)).length }))
+    .filter((x) => x.kin > 0)
+    .sort((a, b) => b.kin - a.kin || (a.t.id < b.t.id ? -1 : 1));
+  for (const { t } of tables) {
+    for (const id of at.get(t.id)!) {
+      const other = guests[id]!;
+      const free = isComing(other) && !leave.has(id) && !hasLinks(other, all, seating);
+      if (free && !apart(guest, at.get(t.id)!.filter((o) => o !== id)) && !apart(other, at.get(from)!.filter((o) => o !== guest.id))) return [other, t];
+    }
+  }
+  return null;
 }
 
 /** Everyone who knows nobody at their table, to a table with their own people. */
@@ -526,6 +555,22 @@ function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
     if (knows(guest, people(from), seating)) continue;
     const fit = bestTable(guest, open, guests, at, theirs, from);
     const good = fit !== null && knows(guest, people(fit.table.id), seating);
+    // No room where their people are: swap places with someone there who has no links, so no one is left out.
+    const swap = good ? null : swapPartner(guest, from, open, guests, at, seating, leave);
+    if (swap) {
+      const [other, there] = swap;
+      at.set(from, [...at.get(from)!.filter((id) => id !== guest.id), other.id]);
+      at.set(there.id, [...at.get(there.id)!.filter((id) => id !== other.id), guest.id]);
+      guests[guest.id] = { ...guest, assignedTableId: there.id };
+      guests[other.id] = { ...other, assignedTableId: from };
+      moves.push({ id: guest.id, tableId: there.id }, { id: other.id, tableId: from });
+      const label = (id: string) => seating.tables[id]!.label;
+      steps.push(
+        { key: guest.id, name: guestName(guest), guestId: guest.id, to: there.label, why: `swaps with ${guestName(other)}, to sit with their people`, table: { id: there.id, seated: at.get(there.id)!.length, capacity: there.capacity } },
+        { key: other.id, name: guestName(other), guestId: other.id, to: label(from), why: `swaps with ${guestName(guest)}, who has people at ${there.label}`, table: { id: from, seated: at.get(from)!.length, capacity: seating.tables[from]!.capacity } },
+      );
+      continue;
+    }
     if (good) {
       at.set(from, at.get(from)!.filter((id) => id !== guest.id));
       at.get(fit.table.id)!.push(guest.id);

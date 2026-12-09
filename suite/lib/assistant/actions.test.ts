@@ -298,6 +298,50 @@ describe("keep company", () => {
     ]);
   });
 
+  it("swaps a guest into their people's full table with someone there who has no links, and moves nobody who has", () => {
+    const g = (id: string, over: Record<string, unknown>) => [id, { id, firstName: id, rsvpStatus: "confirmed", ...over }] as const;
+    const { raw, doc } = wedding({
+      guests: Object.fromEntries([
+        g("a", { groupId: "uni", assignedTableId: "t1" }),
+        g("b", { groupId: "uni", assignedTableId: "t1" }),
+        g("x", { assignedTableId: "t1" }),
+        g("c", { groupId: "uni", assignedTableId: "t2" }),
+        g("y", { assignedTableId: "t2" }),
+      ]),
+      seating: {
+        tables: { t1: { id: "t1", label: "Table 1", capacity: 3, assignedGuestIds: ["a", "b", "x"] }, t2: { id: "t2", label: "Table 2", capacity: 3, assignedGuestIds: ["c", "y"] } },
+        groups,
+      },
+    });
+    expect(aloneAtTables(doc).map((x) => x.id)).toEqual(["c"]);
+    const { plan, doc: after } = applied("keep-company", raw);
+    expect(plan.steps.map((s) => [s.name, s.to])).toEqual([["c", "Table 1"], ["x", "Table 2"]]);
+    expect(Object.fromEntries(Object.values(readGuests(after)).map((x) => [x.id, x.assignedTableId]))).toEqual({ a: "t1", b: "t1", x: "t2", c: "t1", y: "t2" });
+    expect(aloneAtTables(after)).toEqual([]);
+  });
+
+  it("does not count a table's guests who are not coming as company", () => {
+    const g = (id: string, over: Record<string, unknown>) => [id, { id, firstName: id, rsvpStatus: "confirmed", ...over }] as const;
+    const { raw } = wedding({
+      guests: Object.fromEntries([
+        g("a", { groupId: "uni", assignedTableId: "t1", rsvpStatus: "declined" }),
+        g("b", { groupId: "uni", assignedTableId: "t1", rsvpStatus: "declined" }),
+        g("d", { groupId: "uni", assignedTableId: "t2" }),
+        g("c", { groupId: "uni", assignedTableId: "t3" }),
+      ]),
+      seating: {
+        tables: {
+          t1: { id: "t1", label: "Table 1", capacity: 3, assignedGuestIds: ["a", "b"] },
+          t2: { id: "t2", label: "Table 2", capacity: 3, assignedGuestIds: ["d"] },
+          t3: { id: "t3", label: "Table 3", capacity: 3, assignedGuestIds: ["c"] },
+        },
+        groups,
+      },
+    });
+    const { doc: after } = applied("keep-company", raw);
+    expect(aloneAtTables(after)).toEqual([]);
+  });
+
   it("finds them their people at an ordinary table, though their plus-one is on the top table", () => {
     const { raw } = wedding({
       guests: {

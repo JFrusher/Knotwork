@@ -231,6 +231,8 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
+  /* As wide as its longest name: a badge is narrow, so shrink-to-fit would wrap every name. */
+  width: max-content;
   min-width: 9rem;
   max-width: 14rem;
   padding: 8px 10px;

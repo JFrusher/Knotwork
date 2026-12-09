@@ -48,7 +48,11 @@ export default function Toolbar() {
 
       <div className={styles.right}>
         {allow.level !== 'off' && mayDo(allow, 'seat-unseated') && (
-          <Button variant="primary" size="sm" icon="users" onClick={() => useCharis.getState().startSeating()}>
+          <Button variant="primary" size="sm" icon="users" onClick={() => {
+              // The floor plan needs the room: with Charis docked beside it, the overview would hide half the tables.
+              if (useStore.getState().panels.right) togglePanel('right')
+              useCharis.getState().startSeating()
+            }}>
             Seat with Charis
           </Button>
         )}
