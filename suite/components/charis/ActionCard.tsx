@@ -415,6 +415,7 @@ const THING: Partial<Record<ActionId, LucideIcon>> = {
   "crew-jobs": ListChecks,
   "planning-date": ListChecks,
   "add-moments": Clock,
+  "save-brief": ListChecks,
   "fill-bar": Wine,
   "seed-boxes": Package,
   "read-quote": Banknote,
@@ -423,6 +424,7 @@ const THING: Partial<Record<ActionId, LucideIcon>> = {
 /** Where what she made lives, to go and see it. */
 const MADE_IN: Partial<Record<ActionId, { href: string; name: string }>> = {
   "add-moments": { href: "/timeline", name: "the Timeline" },
+  "save-brief": { href: "/seating", name: "Seating" },
   "fill-bar": { href: "/bar", name: "the drinks calculator" },
   "seed-boxes": { href: "/boxes", name: "Boxes" },
   "read-quote": { href: "/money", name: "Money" },

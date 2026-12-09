@@ -2,13 +2,15 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { readSeatingBrief } from "./brief";
 
-export interface SeatingFacts {
+export type SeatingFacts = {
   tables: Array<{ label: string; fill: string; groups: string[]; note: string | null }>;
   /** Groups seated across more than one table, and across how many. */
   split: string[];
   /** Guests coming who have no table, by code. */
   unplaced: string[];
-}
+  /** The labels of the zones drawn on the floor plan. */
+  zones: string[];
+};
 
 /**
  * What Charis needs to describe a seating plan in words, and nothing else:
@@ -39,6 +41,7 @@ export function seatingFacts(doc: Knotwork, codeOf: Map<string, string>, clean: 
   return {
     tables,
     split: [...spans].filter(([, at]) => at.size > 1).sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, at]) => `${groupName(id)}: ${at.size} tables`),
+    zones: Object.values(seating.zones).map((z) => clean(z.label)),
     unplaced: coming.filter((g) => g.assignedTableId === null).map((g) => codeOf.get(g.id)!).filter(Boolean),
   };
 }

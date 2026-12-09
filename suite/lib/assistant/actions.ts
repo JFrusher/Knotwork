@@ -7,7 +7,7 @@ import { calendar, message, type Reach } from "./reach";
 import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
-import { addMoments, fillBar, readQuote, seedBoxes } from "./makers";
+import { addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
@@ -15,7 +15,7 @@ import { isTask } from "@/lib/checklist/checklist";
 import type { SliceName } from "@jfrusher/knotwork";
 import { planFrom } from "@/apps/seating/store/plan";
 import { makeId } from "@/apps/seating/utils/ids";
-import { readSeatingBrief, type Emphasis } from "@/lib/seating/brief";
+import { readSeatingBrief, type Emphasis, type NewRule } from "@/lib/seating/brief";
 import { livePins } from "@/lib/seating/pins";
 import { solve, type SolveResult } from "@/lib/seating/solve";
 
@@ -41,6 +41,7 @@ export type ActionId =
   | "crew-texts"
   | "planning-date"
   | "add-moments"
+  | "save-brief"
   | "fill-bar"
   | "seed-boxes"
   | "read-quote";
@@ -94,6 +95,7 @@ const ALL: ActionId[] = [
   "crew-texts",
   "planning-date",
   "add-moments",
+  "save-brief",
   "fill-bar",
   "seed-boxes",
   "read-quote",
@@ -121,6 +123,8 @@ export interface Steer {
   moments?: Array<[time: string, label: string]>;
   /** A quote Charis read: `supplier` (a team's id, or the name she read), `cost`, `deposit`, `due`. */
   quote?: Record<string, string>;
+  /** Wishes Charis drafted for the seating plan, guests already as ids. */
+  rules?: NewRule[];
   /** What matters most in the seating plan, for this run only: the saved answer is not changed. */
   emphasis?: Emphasis;
   /** Steps the person unticked, by key: the plan is made again without them. */
@@ -182,6 +186,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return crewTexts(doc, leave);
     case "planning-date":
       return planningDate(doc, leave, todayIso());
+    case "save-brief":
+      return saveBrief(doc, steer.rules ?? [], leave);
     case "add-moments":
       return addMoments(doc, steer.moments ?? [], leave);
     case "fill-bar":

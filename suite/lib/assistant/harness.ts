@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { offerIn } from "./actions";
-import { MOMENTS, momentProblems, momentsReply, NUDGE, nudgeProblems, nudgeReply, QUOTE, quoteProblems, quoteReply, type QuoteDraft, TASKS, taskProblems, tasksReply, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
+import { BRIEF, briefProblems, briefReply, MOMENTS, momentProblems, momentsReply, NUDGE, nudgeProblems, nudgeReply, QUOTE, quoteProblems, quoteReply, type QuoteDraft, TASKS, taskProblems, tasksReply, type BriefDraft, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
 import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
@@ -33,6 +33,7 @@ export const weddingSchema = z.looseObject({
   money: z.looseObject({ budget: z.number().nullable(), committed: z.number(), left: z.number().nullable(), drinksEstimate: z.number().nullable() }),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
   day: z.array(z.looseObject({ time: z.string(), what: z.string() })),
+  plan: z.looseObject({ zones: z.array(z.string()) }),
   checklist: z.looseObject({
     overdue: z.array(z.looseObject({ task: z.string() })),
     comingUp: z.array(z.looseObject({ task: z.string() })),
@@ -130,6 +131,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     today: turn.wedding.now.date,
     date: turn.wedding.date,
     day: turn.wedding.day,
+    zones: turn.wedding.plan.zones,
     codes: new Set(turn.wedding.guests.rows.map((row) => row[0]!).concat(codesIn(JSON.stringify(turn.wedding)))),
   };
 
@@ -143,6 +145,11 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     const draft = await drafted<MomentsDraft>(turn, skill, chat, MOMENTS, (d) => [...momentProblems(d, facts).values()], send);
     send({ step: spec.steps[2]! });
     send({ text: momentsReply(draft, facts) });
+  } else if (spec.draft === "brief") {
+    send({ step: spec.steps[1]! });
+    const draft = await drafted<BriefDraft>(turn, skill, chat, BRIEF, (d) => [...briefProblems(d, facts).values()], send);
+    send({ step: spec.steps[2]! });
+    send({ text: briefReply(draft, facts) });
   } else if (spec.draft === "quote") {
     send({ step: spec.steps[1]! });
     const draft = await drafted<QuoteDraft>(turn, skill, chat, QUOTE, quoteProblems, send);

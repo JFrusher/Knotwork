@@ -34,6 +34,7 @@ import { SKILLS, type SkillId } from "@/lib/assistant/skills";
 import { todayIso } from "@/lib/dates";
 import { broken, cannotKeep, readNotes, ruleIn, toRemember, withNote, withRule, type Note } from "@/lib/assistant/notes";
 import { readSeating } from "@/lib/model/slices";
+import { briefRulesFrom } from "@/lib/assistant/drafts";
 import { newId } from "@/lib/model/ids";
 import { aboutOf, pointedAt, QUESTIONS, type About, type Pointed } from "@/lib/assistant/point";
 import type { SliceName } from "@jfrusher/knotwork";
@@ -984,6 +985,8 @@ function AssistantTurn({
       tasks: pins.map(([label, due]): [string, string] => [reveal(label, turn.names ?? {}), due]),
       // Moments for the Timeline: the time, then what happens, names back in.
       moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
+      // Seating wishes: guest codes and zone labels back as ids.
+      rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones)),
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };

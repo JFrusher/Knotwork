@@ -15,7 +15,7 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "write", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "write", "breathe"] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
 export interface Skill {
@@ -38,7 +38,7 @@ export interface Skill {
   /** The most a streamed answer may cost, thinking included: a ceiling on a runaway, about four times the most the eval measured. */
   max: number;
   /** Answered as a draft the app checks, not streamed words. */
-  draft?: "tasks" | "nudge" | "moments" | "quote";
+  draft?: "tasks" | "nudge" | "moments" | "quote" | "brief";
   /** Facts the app works out for the question before she answers it. */
   facts?: "ripple";
 }
@@ -85,6 +85,25 @@ export const SKILLS: Record<SkillId, Skill> = {
     model: "big",
     effort: "low",
     max: 1024,
+  },
+  wishes: {
+    label: "Seating wishes",
+    hint: "Tell her how you want the seating, in your own words",
+    placeholder: "Gran must sit near the door? Keep the band away from the elders?",
+    when: "Telling her what they want from the seating plan in their own words: who must be near the top table or a place on the floor plan, who must be kept away from one, where the children sit, whether the two sides mix.",
+    reads: ["guests", "plan"],
+    guide: [
+      "Turn what they want into rules for the seating plan. The app shows them as a card they confirm; never say they are saved.",
+      "Each rule has a `kind`: `kids` (`mode`: with-parents, kids-table or either), `sides` (`mode`: mix or keep), `topTable` (`guests`: codes), `nearZone` or `awayFromZone` (`zone`: a label from `plan.zones`, `guests`: codes).",
+      "Leave `mode` or `zone` as an empty string when the kind does not use it, and `guests` as an empty list.",
+      "Only wishes they have said. No rules when they are only asking: then `rules` is empty and `say` answers.",
+      "`say`: one or two warm sentences. Do not list the rules in it; the app shows them.",
+    ],
+    steps: ["Reading your seating plan", "Turning your wishes into rules", "Checking every guest and zone"],
+    model: "big",
+    effort: "low",
+    max: 1024,
+    draft: "brief",
   },
   plan: {
     label: "Plan",

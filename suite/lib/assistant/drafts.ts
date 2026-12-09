@@ -1,6 +1,7 @@
 import { contactDetails } from "./guard";
 import { fold } from "./mentions";
 import type { Schema } from "./provider";
+import type { NewRule } from "@/lib/seating/brief";
 
 /**
  * Plans Charis drafts as JSON, checked here before anyone sees them.
@@ -21,6 +22,8 @@ export interface Facts {
   codes: Set<string>;
   /** What is on the run of the day already. */
   day: Array<{ time: string; what: string }>;
+  /** The labels of the zones on the floor plan. */
+  zones: string[];
 }
 
 const CODE = /\b[GPCS]\d+\b/g;
@@ -237,4 +240,90 @@ function untagged(text: string): string {
 export function realDate(iso: string): boolean {
   const when = new Date(`${iso}T00:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(when.getTime()) && when.toISOString().startsWith(iso);
+}
+
+// ── What they want from the seating, in their own words ─────────────────────
+
+export const BRIEF_KINDS = ["kids", "sides", "topTable", "nearZone", "awayFromZone"] as const;
+const MODES: Record<string, readonly string[]> = { kids: ["with-parents", "kids-table", "either"], sides: ["mix", "keep"] };
+
+export interface BriefDraft {
+  say: string;
+  /** `mode` for kids and sides, `zone` for the zone rules ("" otherwise), `guests` as codes for the rest. */
+  rules: Array<{ kind: string; mode: string; zone: string; guests: string[] }>;
+}
+
+export const BRIEF: Schema = {
+  name: "brief",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["say", "rules"],
+    properties: {
+      say: { type: "string" },
+      rules: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["kind", "mode", "zone", "guests"],
+          properties: {
+            kind: { type: "string", enum: [...BRIEF_KINDS] },
+            mode: { type: "string" },
+            zone: { type: "string" },
+            guests: { type: "array", items: { type: "string" } },
+          },
+        },
+      },
+    },
+  },
+};
+
+const MAX_RULES = 8;
+
+/** What is wrong with each rule, by its place in the list; and with the list as a whole, under -1. */
+export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, string> {
+  const problems = new Map<number, string>();
+  const zones = new Set(facts.zones.map((z) => fold(z.trim())));
+  if (draft.rules.length > MAX_RULES) problems.set(-1, `There are ${draft.rules.length} rules: give at most ${MAX_RULES}.`);
+  draft.rules.forEach((rule, i) => {
+    const modes = MODES[rule.kind];
+    if (!(BRIEF_KINDS as readonly string[]).includes(rule.kind)) problems.set(i, `Rule ${i + 1}: "${rule.kind}" is not a kind of rule.`);
+    else if (modes) {
+      if (!modes.includes(rule.mode)) problems.set(i, `Rule ${i + 1}: ${rule.kind} mode must be one of ${modes.join(", ")}.`);
+    } else {
+      const unknown = rule.guests.find((code) => !facts.codes.has(code));
+      if (rule.guests.length === 0) problems.set(i, `Rule ${i + 1} names no guests.`);
+      else if (unknown) problems.set(i, `Rule ${i + 1}: ${unknown} is nobody in this wedding.`);
+      else if (rule.kind !== "topTable" && !zones.has(fold(rule.zone.trim()))) problems.set(i, `Rule ${i + 1}: "${rule.zone}" is not a zone on the floor plan.`);
+    }
+  });
+  return problems;
+}
+
+/** Her words, then the rules that check out as a card to confirm. Each rule is `kind>value`, guests as codes. */
+export function briefReply(draft: BriefDraft, facts: Facts): string {
+  const problems = briefProblems(draft, facts);
+  const good = draft.rules.filter((_, i) => !problems.has(i)).slice(0, MAX_RULES);
+  if (good.length === 0 && draft.rules.length > 0) return "I could not get those wishes right. Tell me again how you would like the seating?";
+  if (good.length === 0) return untagged(draft.say) || "Tell me how you would like the seating, in your own words?";
+  const safe = (text: string) => text.replace(/[[\]|>:,]/g, " ").replace(/\s+/g, " ").trim();
+  const value = (r: BriefDraft["rules"][number]) =>
+    MODES[r.kind] ? r.mode : r.kind === "topTable" ? r.guests.join(",") : `${safe(r.zone)}:${r.guests.join(",")}`;
+  return `${untagged(draft.say)}\n[[action:save-brief${good.map((r) => `|${r.kind}>${value(r)}`).join("")}]]`;
+}
+
+/** The inverse of `briefReply`'s tag: rules with guest codes and zone labels back as ids. What matches nobody is dropped. */
+export function briefRulesFrom(pins: Array<[kind: string, value: string]>, ids: Record<string, string>, zones: Array<{ id: string; label: string }>): NewRule[] {
+  return pins.flatMap(([kind, value]): NewRule[] => {
+    const modes = MODES[kind];
+    if (kind === "kids" && modes?.includes(value)) return [{ kind, mode: value as "with-parents" | "kids-table" | "either" }];
+    if (kind === "sides" && modes?.includes(value)) return [{ kind, mode: value as "mix" | "keep" }];
+    const [zoneLabel, codes] = kind === "topTable" ? ["", value] : value.split(":");
+    const guestIds = (codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id));
+    if (guestIds.length === 0) return [];
+    if (kind === "topTable") return [{ kind, guestIds }];
+    const zone = zones.find((z) => fold(z.label.trim()) === fold((zoneLabel ?? "").trim()));
+    return zone && (kind === "nearZone" || kind === "awayFromZone") ? [{ kind, zoneId: zone.id, guestIds }] : [];
+  });
 }
