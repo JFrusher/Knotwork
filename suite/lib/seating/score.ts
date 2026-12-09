@@ -23,7 +23,7 @@ export const WEIGHTS = {
   kidsOn: 20,
   topOff: 20,
   topOn: 20,
-  balance: 30,
+  balance: 5,
   zone: 6,
 } as const;
 
@@ -164,7 +164,7 @@ export function spread(plan: Plan, at: ReadonlyMap<string, string[]>): number {
   const ratios = plan.tables.filter((tb) => tb.capacity > 0).map((tb) => (at.get(tb.id)?.length ?? 0) / tb.capacity);
   if (ratios.length > 0) {
     const mean = ratios.reduce((s, r) => s + r, 0) / ratios.length;
-    total -= WEIGHTS.balance * (plan.brief.emphasis === "even-tables" ? 3 : 1) * ratios.reduce((s, r) => s + (r - mean) ** 2, 0);
+    total -= WEIGHTS.balance * (plan.brief.emphasis === "even-tables" ? 8 : 1) * ratios.reduce((s, r) => s + (r - mean) ** 2, 0);
   }
   return total;
 }

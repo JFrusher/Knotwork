@@ -43,9 +43,19 @@ describe("seat the unseated", () => {
     expect(guests.d!.assignedTableId).toBe("t2");
     expect(guests.e!.assignedTableId).toBe("t2");
     expect(guests.f!.assignedTableId).toBeNull(); // not coming
-    expect(plan.steps.map((s) => s.why)).toEqual(["with 1 from Work", "with the guest they're coming with"]);
+    expect(plan.steps.map((s) => s.why)).toEqual(["with their plus-one", "with the guest they're coming with"]);
     // The table and the guest agree, as Seating keeps them.
     expect(readSeating(doc).tables.t2!.assignedGuestIds).toEqual(["c", "d", "e"]);
+  });
+
+  it("never moves anyone who already has a seat", () => {
+    const { raw, doc } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", rsvpStatus: "confirmed" } },
+      seating: { tables: TABLES },
+    });
+    const after = readGuests(applied("seat-unseated", raw).doc);
+    for (const id of ["a", "b", "c"]) expect(after[id]!.assignedTableId).toBe(readGuests(doc)[id]!.assignedTableId);
+    expect(after.d!.assignedTableId).not.toBeNull();
   });
 
   it("leaves the wedding as it found it, so the same plan comes out twice", () => {
@@ -411,5 +421,19 @@ describe("seat everyone again", () => {
     expect(readGuests(unmarked).n!.assignedTableId).not.toBe("top");
     // Never news: it is always possible, so it is not something Charis noticed.
     expect(offers(doc).map((o) => o.id)).toContain("reseat-all");
+  });
+});
+
+describe("seat everyone again", () => {
+  const four = (group: string, tables: string[]) => tables.map((t, i) => [`${group}${i}`, { id: `${group}${i}`, firstName: `${group}${i}`, groupId: group, assignedTableId: t, rsvpStatus: "confirmed" }] as const);
+
+  it("brings a group that fits one table onto one table", () => {
+    const guests = Object.fromEntries([...four("x", ["t1", "t2", "t1", "t2"]), ...four("y", ["t2", "t3", "t3", "t2"])]);
+    const seatsOf = (...ids: string[]) => ids;
+    const tables = Object.fromEntries(["t1", "t2", "t3"].map((id) => [id, { id, label: id, capacity: 4, assignedGuestIds: seatsOf(...Object.values(guests).filter((g) => g.assignedTableId === id).map((g) => g.id)) }]));
+    const { raw } = wedding({ guests, seating: { tables, groups: { x: { id: "x", name: "X" }, y: { id: "y", name: "Y" } } } });
+    const after = readGuests(applied("reseat-all", raw).doc);
+    expect(new Set(["x0", "x1", "x2", "x3"].map((id) => after[id]!.assignedTableId)).size).toBe(1);
+    expect(new Set(["y0", "y1", "y2", "y3"].map((id) => after[id]!.assignedTableId)).size).toBe(1);
   });
 });
