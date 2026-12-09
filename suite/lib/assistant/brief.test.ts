@@ -27,6 +27,20 @@ describe("the brief", () => {
     expect(moments[1]).toMatchObject({ tone: "nudge", text: "1 guest yet to reply.", skill: "chase" });
   });
 
+  it("nags about guests who are in no group, without naming them", () => {
+    const guests = Object.fromEntries(["a", "b", "c", "d"].map((id) => [id, { id, firstName: `Name${id}`, rsvpStatus: "confirmed" }]));
+    const { moments } = brief(wedding({ event: { ...emptyKnotwork().event, date: "2027-06-12" }, guests }), "2027-01-04");
+    const nag = moments.find((m) => m.text.includes("in no group"));
+    expect(nag).toMatchObject({ tone: "nudge", text: "4 guests are in no group yet.", ask: "Help me finish grouping my guests", skill: "guests" });
+    expect(nag!.ask).not.toMatch(/Name/);
+  });
+
+  it("does not nag when everyone is grouped", () => {
+    const guests = Object.fromEntries(["a", "b"].map((id) => [id, { id, firstName: id, groupId: "g", rsvpStatus: "confirmed" }]));
+    const { moments } = brief(wedding({ event: { ...emptyKnotwork().event, date: "2027-06-12" }, guests, seating: { groups: { g: { id: "g", name: "G" } } } }), "2027-01-04");
+    expect(moments.some((m) => m.text.includes("in no group"))).toBe(false);
+  });
+
   it("on the day, offers the run of the day and nothing else", () => {
     const { headline, moments } = brief(wedding({ event: { ...emptyKnotwork().event, date: "2027-06-12" } }), "2027-06-12");
     expect(headline).toBe("Today's the day.");

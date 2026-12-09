@@ -3,6 +3,7 @@ import { daysUntil, longDate } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 import { money } from "@/lib/money/money";
 import { isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { groupingReport } from "@/lib/seating/grouping";
 import { aloneAtTables } from "./actions";
 import type { SkillId } from "./skills";
 
@@ -98,6 +99,12 @@ export function brief(doc: Knotwork, today: string): Brief {
   }
   if (waiting > 0) {
     todo.push({ tone: "nudge", text: `${plural(waiting, "guest")} yet to reply.`, ask: "Write a nudge for the guests who haven't replied", skill: "chase" });
+  }
+  // Last: it matters, but not more than what is due, unseated or unanswered.
+  const ungrouped = groupingReport(doc).find((finding) => finding.kind === "ungrouped");
+  if (ungrouped) {
+    const n = ungrouped.guestIds.length;
+    todo.push({ tone: "nudge", text: `${plural(n, "guest")} ${n === 1 ? "is" : "are"} in no group yet.`, ask: "Help me finish grouping my guests", skill: "guests" });
   }
 
   // One piece of good news, then what needs doing.
