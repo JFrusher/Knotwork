@@ -10,7 +10,7 @@ import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
-import { SeatingInterview } from "./SeatingInterview";
+import { SeatingGuide } from "./SeatingGuide";
 import { wantsInterview } from "@/lib/seating/questions";
 import { briefWrite, readSeatingBrief } from "@/lib/seating/brief";
 import { Remembered } from "./Remembered";
@@ -76,6 +76,8 @@ function CharisPanel() {
   // Asked aloud: answered aloud.
   const spoken = useRef(false);
   const allowed = useAllow();
+  // The guided seating flow, where she may change seating.
+  const guiding = useCharis((s) => s.guide) && mayDo(allowed, "seat-unseated");
   const frame = usePanelFrame();
   const panel = useRef<HTMLElement>(null);
   // Moved and sized only as a floating box on a screen wider than a phone; a phone keeps the sheet.
@@ -355,7 +357,9 @@ function CharisPanel() {
                 onHome={() => setFrame({ float: null })}
               />
 
-              {rehearsing !== null ? (
+              {guiding ? (
+                <SeatingGuide onClose={() => useCharis.getState().endSeating()} />
+              ) : rehearsing !== null ? (
                 <Rehearse
                   script={rehearsing}
                   onClose={() => setRehearsing(null)}
@@ -376,7 +380,7 @@ function CharisPanel() {
                 />
               )}
 
-              {rehearsing !== null ? null : (
+              {rehearsing !== null || guiding ? null : (
                 <Composer
                   ref={input}
                   draft={draft}
@@ -566,7 +570,6 @@ function Conversation({
   const content = useRef<HTMLDivElement>(null);
   const noticed = useNoticed();
   const [opened, setOpened] = useState<ActionId | null>(null);
-  const [interviewing, setInterviewing] = useState(false);
   const allow = useAllow();
   const mayInterview = mayDo(allow, "seat-unseated");
   const skipInterview = () => {
@@ -621,25 +624,21 @@ function Conversation({
             ))}
           </ul>
         ) : null}
-        {mayInterview && (interviewing || wantsInterview(doc)) ? (
-          interviewing ? (
-            <SeatingInterview />
-          ) : (
-            <div className="mt-1.5 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setInterviewing(true)}
-                className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-gold/25 bg-white/50 px-3.5 py-2.5 text-left text-sm text-charcoal transition hover:border-gold/60 hover:bg-white"
-              >
-                <CharisMark state="idle" size={24} />
-                <span className="min-w-0 flex-1">Want me to ask a few seating questions first?</span>
-                <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Ask me →</span>
-              </button>
-              <button type="button" onClick={skipInterview} className="shrink-0 text-xs text-slate underline underline-offset-2 hover:text-charcoal">
-                Not now
-              </button>
-            </div>
-          )
+        {mayInterview && wantsInterview(doc) ? (
+          <div className="mt-1.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => useCharis.getState().startSeating()}
+              className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-gold/25 bg-white/50 px-3.5 py-2.5 text-left text-sm text-charcoal transition hover:border-gold/60 hover:bg-white"
+            >
+              <CharisMark state="idle" size={24} />
+              <span className="min-w-0 flex-1">Seat my guests: I will walk you through it</span>
+              <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Start →</span>
+            </button>
+            <button type="button" onClick={skipInterview} className="shrink-0 text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+              Not now
+            </button>
+          </div>
         ) : null}
         {noticed.length > 0 ? (
           <ul className="mt-1.5 space-y-1.5">

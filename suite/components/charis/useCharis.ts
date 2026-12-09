@@ -81,6 +81,10 @@ interface CharisState {
   show: () => void;
   hide: () => void;
   setDocked: (docked: boolean) => void;
+  /** The guided seating flow is on show. Starting it opens her and docks her to the side, so the floor plan stays in view. */
+  guide: boolean;
+  startSeating: () => void;
+  endSeating: () => void;
   ask: (text: string, doc: Knotwork, raw: unknown, page: string, options?: AskOptions) => Promise<void>;
   /** An exchange answered here, without her: the person's words and the reply. */
   aside: (said: string, reply: string) => void;
@@ -106,6 +110,9 @@ export const useCharis = create<CharisState>()((set, get) => ({
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
   setDocked: (docked) => set({ docked }),
+  guide: false,
+  startSeating: () => set({ open: true, docked: true, guide: true }),
+  endSeating: () => set({ guide: false }),
 
   aside: (said, reply) =>
     set({

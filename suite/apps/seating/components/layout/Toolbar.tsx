@@ -1,6 +1,10 @@
 import { useStore } from '../../store/useStore'
 import { useWarnings } from '../../store/warningsContext'
 import IconButton from '../ui/IconButton'
+import Button from '../ui/Button'
+import { useCharis } from '@/components/charis/useCharis'
+import { useAllow } from '@/lib/assistant/useAllow'
+import { mayDo } from '@/lib/assistant/allow'
 import { ToolUndo } from '@/components/shell/ToolUndo'
 import Icon from '../ui/Icon'
 import TablePalette from '../toolbar/TablePalette'
@@ -27,6 +31,7 @@ function WarningsButton() {
 export default function Toolbar() {
   const openModal = useStore((s) => s.openModal)
   const togglePanel = useStore((s) => s.togglePanel)
+  const allow = useAllow()
 
   return (
     <div className={styles.toolbar}>
@@ -42,6 +47,11 @@ export default function Toolbar() {
       </div>
 
       <div className={styles.right}>
+        {allow.level !== 'off' && mayDo(allow, 'seat-unseated') && (
+          <Button variant="primary" size="sm" icon="users" onClick={() => useCharis.getState().startSeating()}>
+            Seat with Charis
+          </Button>
+        )}
         <WarningsButton />
         <span className={styles.divider} />
         <div className={styles.group}>
