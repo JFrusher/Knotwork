@@ -32,6 +32,7 @@ export type ActionId =
   | "separate-clashes"
   | "keep-company"
   | "reseat-all"
+  | "clear-seating"
   | "crew-jobs"
   | "add-tasks"
   | "tick-tasks"
@@ -86,6 +87,7 @@ const ALL: ActionId[] = [
   "separate-clashes",
   "keep-company",
   "reseat-all",
+  "clear-seating",
   "crew-jobs",
   "add-tasks",
   "tick-tasks",
@@ -102,7 +104,7 @@ const ALL: ActionId[] = [
 ];
 
 /** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
-export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes", "read-quote"]);
+export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "clear-seating", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes", "read-quote"]);
 
 export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
@@ -170,6 +172,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return keepCompany(doc, leave);
     case "reseat-all":
       return reseatAll(doc, leave, steer.emphasis);
+    case "clear-seating":
+      return clearSeating(doc, leave);
     case "crew-jobs":
       return crewJobs(doc, leave);
     case "add-tasks":
@@ -616,11 +620,27 @@ function reseatAll(doc: Knotwork, leave: Set<string>, emphasis?: Emphasis): Acti
   };
 }
 
+/** Take everyone off their table, keeping a snapshot to restore. Tables, groups and rules stay. */
+function clearSeating(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const seating = readSeating(doc);
+  const seated = Object.values(readGuests(doc)).filter((g) => g.assignedTableId !== null && !leave.has(g.id));
+  if (seated.length === 0) return null;
+  return {
+    id: "clear-seating",
+    kind: "write",
+    title: `Take ${plural(seated.length, "guest")} off their tables`,
+    verb: `Unseat ${seated.length}`,
+    done: `Unseated ${plural(seated.length, "guest")}`,
+    steps: seated.map((g) => ({ key: g.id, name: guestName(g) || "A guest", to: "no table", why: `was at ${seating.tables[g.assignedTableId!]?.label ?? "a table"}` })),
+    slices: (raw) => withSnapshot(doc, raw, seatingWrites(raw, seated.map((g) => ({ id: g.id, tableId: null }))), "Before Charis unseated everyone"),
+  };
+}
+
 /** The writes with a snapshot of the plan as it was added to Seating's own list, which keeps the newest ten. */
-function withSnapshot(doc: Knotwork, raw: Record<string, unknown>, writes: Array<[SliceName, unknown]>): Array<[SliceName, unknown]> {
+function withSnapshot(doc: Knotwork, raw: Record<string, unknown>, writes: Array<[SliceName, unknown]>, name = "Before Charis re-seated"): Array<[SliceName, unknown]> {
   const { snapshots: _own, ...state } = planFrom(raw, doc.event);
   const before = (raw["seating"] as { snapshots?: unknown[] } | undefined)?.snapshots;
-  const snapshot = { id: makeId("snap"), name: "Before Charis re-seated", savedAt: new Date().toISOString(), state };
+  const snapshot = { id: makeId("snap"), name, savedAt: new Date().toISOString(), state };
   return writes.map(([slice, value]) => (slice === "seating" ? [slice, { ...(value as object), snapshots: [snapshot, ...(Array.isArray(before) ? before : [])].slice(0, 10) }] : [slice, value]));
 }
 

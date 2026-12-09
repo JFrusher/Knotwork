@@ -45,6 +45,7 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
   "separate-clashes": "seating",
   "keep-company": "seating",
   "reseat-all": "seating",
+  "clear-seating": "seating",
   "crew-jobs": "day",
   "add-tasks": "checklist",
   "tick-tasks": "checklist",

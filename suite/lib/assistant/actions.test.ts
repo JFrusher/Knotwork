@@ -27,6 +27,18 @@ const GUESTS = {
   c: { id: "c", firstName: "Cal", groupId: "work", assignedTableId: "t2", rsvpStatus: "confirmed" },
 };
 
+describe("clear the seating", () => {
+  it("takes everyone off their table, keeps a snapshot, and offers nothing when nobody is seated", () => {
+    const { raw } = wedding({ guests: GUESTS, seating: { tables: TABLES } });
+    const { plan, doc } = applied("clear-seating", raw);
+    expect(Object.values(readGuests(doc)).every((g) => g.assignedTableId === null)).toBe(true);
+    expect(Object.values(readSeating(doc).tables).every((t) => t.assignedGuestIds.length === 0)).toBe(true);
+    expect(plan.steps).toHaveLength(3);
+    expect((doc.seating as { snapshots: Array<{ name: string }> }).snapshots[0]!.name).toBe("Before Charis unseated everyone");
+    expect(planAction("clear-seating", migrate({ ...raw, ...Object.fromEntries(plan.slices(raw)) }))).toBeNull();
+  });
+});
+
 describe("seat the unseated", () => {
   it("puts a guest with their group, and a plus-one with who they came with", () => {
     const { raw } = wedding({
@@ -105,7 +117,7 @@ describe("seat the unseated", () => {
     });
     const plan = planAction("seat-unseated", migrate(raw))!;
     expect(plan.steps).toEqual([{ key: "d", name: "Dee", guestId: "d", to: null, why: "no table has a free seat", table: undefined }]);
-    expect(offers(migrate(raw))).toEqual([]);
+    expect(offers(migrate(raw)).filter((o) => !ON_REQUEST.has(o.id))).toEqual([]);
   });
 });
 
