@@ -23,7 +23,7 @@ import { showsIn } from "@/lib/assistant/show";
 import { NowNext } from "./NowNext";
 import { Rehearse } from "./Rehearse";
 import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
-import { pageName, suggestionsFor } from "./suggestions";
+import { nextMessage, pageName, suggestionsFor, walk } from "./suggestions";
 import { unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
@@ -392,6 +392,8 @@ function CharisPanel() {
                   mark={mark}
                   busy={busy}
                   voice={voice}
+                  sent={turns.filter((turn) => turn.role === "user").map((turn) => turn.text)}
+                  pathname={pathname}
                   onSend={() => send(draft, { picks, skill: skill ?? undefined })}
                   onStop={stop}
                 />
@@ -1089,6 +1091,8 @@ function Composer({
   mark,
   busy,
   voice,
+  sent,
+  pathname,
   onSend,
   onStop,
 }: {
@@ -1102,11 +1106,35 @@ function Composer({
   mark: MarkState;
   busy: boolean;
   voice: Voice;
+  /** What was sent in this conversation, oldest first. */
+  sent: string[];
+  pathname: string;
   onSend: () => void;
   onStop: () => void;
 }) {
   const slash = slashMatches(draft);
   const ready = draft.trim().length > 0 && slash.length === 0;
+  // How far back through `sent` the box is showing (0: what is being typed), and what was being typed.
+  const [back, setBack] = useState(0);
+  const [typing, setTyping] = useState("");
+  // The greyed-out next message; → takes it. Not while walking back, or while a skill is being chosen.
+  const ghost = back === 0 && !skill && slash.length === 0 && !draft.includes("\n") ? nextMessage(draft, sent, pathname) : null;
+  const submit = () => {
+    setBack(0);
+    onSend();
+  };
+  const show = (text: string) => {
+    setDraft(text);
+    // The box grows with the message put into it.
+    requestAnimationFrame(() => {
+      const box = document.querySelector<HTMLTextAreaElement>("textarea[aria-label='Ask Charis']");
+      if (box) {
+        box.style.height = "auto";
+        box.style.height = `${Math.min(box.scrollHeight, 140)}px`;
+        box.setSelectionRange(text.length, text.length);
+      }
+    });
+  };
   const pick = (id: SkillId) => {
     setSkill(id);
     setDraft("");
@@ -1125,13 +1153,21 @@ function Composer({
             {voice.transcript || <span className="text-slate/60">Listening… let go to send</span>}
           </p>
         ) : (
+          <div className="relative min-h-[2.25rem] flex-1">
+          {ghost ? (
+            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words py-2 text-[0.95rem]">
+              <span className="invisible">{draft}</span>
+              <span className="text-slate/45">{ghost.slice(draft.length)}</span>
+            </div>
+          ) : null}
           <textarea
             ref={ref}
             rows={1}
             value={draft}
-            placeholder={skill ? SKILLS[skill].placeholder : "Ask about your wedding… or / for a skill"}
+            placeholder={ghost ? "" : skill ? SKILLS[skill].placeholder : "Ask about your wedding… or / for a skill"}
             aria-label="Ask Charis"
             onChange={(event) => {
+              setBack(0);
               setDraft(event.target.value);
               event.target.style.height = "auto";
               event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`;
@@ -1142,13 +1178,29 @@ function Composer({
                 pick(slash[0]!);
               } else if (event.key === "Backspace" && draft === "" && skill) {
                 setSkill(null);
+              } else if (event.key === "ArrowRight" && ghost && event.currentTarget.selectionStart === draft.length && event.currentTarget.selectionEnd === draft.length) {
+                event.preventDefault();
+                show(ghost);
+              } else if (event.key === "ArrowUp" && !event.shiftKey && sent.length > 0 && event.currentTarget.selectionEnd === 0 && back < sent.length) {
+                // Only from the very start of the box, so a long message can still be walked through with the arrows.
+                event.preventDefault();
+                if (back === 0) setTyping(draft);
+                const next = walk(sent, back, "up");
+                setBack(next);
+                show(sent[sent.length - next]!);
+              } else if (event.key === "ArrowDown" && !event.shiftKey && back > 0 && event.currentTarget.selectionStart === draft.length) {
+                event.preventDefault();
+                const next = walk(sent, back, "down");
+                setBack(next);
+                show(next === 0 ? typing : sent[sent.length - next]!);
               } else if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                if (ready && !busy) onSend();
+                if (ready && !busy) submit();
               }
             }}
-            className="max-h-36 min-h-[2.25rem] flex-1 resize-none bg-transparent py-2 text-[0.95rem] text-charcoal outline-none placeholder:text-slate/55 focus-visible:outline-none!"
+            className="relative max-h-36 min-h-[2.25rem] w-full resize-none bg-transparent py-2 text-[0.95rem] text-charcoal outline-none placeholder:text-slate/55 focus-visible:outline-none!"
           />
+          </div>
         )}
         {voice.supported ? (
           <button
@@ -1170,7 +1222,7 @@ function Composer({
         ) : (
           <motion.button
             type="button"
-            onClick={onSend}
+            onClick={submit}
             disabled={!ready}
             aria-label="Send"
             animate={{ scale: ready ? 1 : 0.9, opacity: ready ? 1 : 0.4 }}

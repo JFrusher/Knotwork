@@ -57,6 +57,14 @@ describe("seating wishes", () => {
     expect(briefRulesFrom(offerIn(reply)!.pins, { G1: "g1" }, [{ id: "z1", label }], (t) => t)).toEqual([{ kind: "awayFromZone", zoneId: "z1", guestIds: ["g1"] }]);
   });
 
+  it("never picks between two zones whose labels differ only by punctuation", () => {
+    const zones = [{ id: "z1", label: "Bar: east" }, { id: "z2", label: "Bar, east" }];
+    expect(briefRulesFrom([["nearZone", "Bar east:G1"]], { G1: "g1" }, zones, (t) => t)).toEqual([]);
+    const withZones = { ...facts, zones: zones.map((z) => z.label) };
+    const problems = briefProblems({ say, rules: [rule({ kind: "nearZone", zone: "Bar east", guests: ["G1"] })] }, withZones);
+    expect(problems.get(0)).toMatch(/more than one zone/);
+  });
+
   it("finds a zone named after a guest, whose name the model saw as a code", () => {
     const rules = briefRulesFrom([["nearZone", "G2 corner:G1"]], { G1: "g1" }, [{ id: "z1", label: "Tobias corner" }], (t) => t.replace("G2", "Tobias"));
     expect(rules).toEqual([{ kind: "nearZone", zoneId: "z1", guestIds: ["g1"] }]);

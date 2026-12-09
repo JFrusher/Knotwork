@@ -285,7 +285,7 @@ const MAX_RULES = 8;
 /** What is wrong with each rule, by its place in the list; and with the list as a whole, under -1. */
 export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, string> {
   const problems = new Map<number, string>();
-  const zones = new Set(facts.zones.map((z) => fold(safe(z))));
+  const zoneKeys = facts.zones.map((z) => fold(safe(z)));
   if (draft.rules.length > MAX_RULES) problems.set(-1, `There are ${draft.rules.length} rules: give at most ${MAX_RULES}.`);
   draft.rules.forEach((rule, i) => {
     const modes = MODES[rule.kind];
@@ -296,7 +296,11 @@ export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, stri
       const unknown = rule.guests.find((code) => !GUEST_CODE.test(code) || !facts.codes.has(code));
       if (rule.guests.length === 0) problems.set(i, `Rule ${i + 1} names no guests.`);
       else if (unknown) problems.set(i, `Rule ${i + 1}: ${unknown} is nobody in this wedding.`);
-      else if (rule.kind !== "topTable" && !zones.has(fold(safe(rule.zone)))) problems.set(i, `Rule ${i + 1}: "${rule.zone}" is not a zone on the floor plan.`);
+      else if (rule.kind !== "topTable") {
+        const matches = zoneKeys.filter((key) => key === fold(safe(rule.zone))).length;
+        if (matches === 0) problems.set(i, `Rule ${i + 1}: "${rule.zone}" is not a zone on the floor plan.`);
+        else if (matches > 1) problems.set(i, `Rule ${i + 1}: more than one zone is called "${rule.zone}" once punctuation is ignored, so I cannot tell which.`);
+      }
     }
   });
   return problems;
@@ -332,7 +336,10 @@ export function briefRulesFrom(
     const guestIds = (codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id));
     if (guestIds.length === 0) return [];
     if (kind === "topTable") return [{ kind, guestIds }];
-    const zone = zones.find((z) => fold(safe(z.label)) === fold(safe(restore(zoneLabel ?? ""))));
+    const wanted = fold(safe(restore(zoneLabel ?? "")));
+    const named = zones.filter((z) => fold(safe(z.label)) === wanted);
+    // Two zones that read the same once punctuation is gone are ambiguous: neither is chosen.
+    const zone = named.length === 1 ? named[0] : undefined;
     return zone && (kind === "nearZone" || kind === "awayFromZone") ? [{ kind, zoneId: zone.id, guestIds }] : [];
   });
 }

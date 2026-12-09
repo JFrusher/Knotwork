@@ -24,3 +24,25 @@ export function pageName(pathname: string): string {
   const page = pathname.split("/")[1];
   return page ? page.replace(/-/g, " ") : "front";
 }
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The message to offer next, greyed out in the box: the first question for this page not yet asked in
+ * this conversation. With words already typed, the first such question they begin, so the rest can be
+ * completed. Null when there is nothing to offer.
+ */
+export function nextMessage(draft: string, asked: readonly string[], pathname: string): string | null {
+  const fresh = [...suggestionsFor(pathname), ...ANYWHERE].filter((text) => !asked.some((a) => same(a, text)));
+  if (draft.trim() === "") return fresh[0] ?? null;
+  const typed = draft.toLowerCase();
+  return fresh.find((text) => text.length > draft.length && text.toLowerCase().startsWith(typed)) ?? null;
+}
+
+/**
+ * Walking back through what was sent, as in a terminal. `at` is how far back (0: not walking).
+ * Up goes to an earlier message, down to a later one and, past the newest, back to what was being typed.
+ */
+export function walk(sent: readonly string[], at: number, direction: "up" | "down"): number {
+  return direction === "up" ? Math.min(at + 1, sent.length) : Math.max(at - 1, 0);
+}
