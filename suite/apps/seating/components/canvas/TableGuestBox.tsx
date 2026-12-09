@@ -6,6 +6,8 @@ import Tooltip from '../ui/Tooltip'
 import { pickGuestLabel } from '../../utils/guestFilters'
 import { readableTextColour } from '../../utils/colour'
 import styles from './TableGuestBox.module.css'
+import Icon from '../ui/Icon'
+import { pinGuest, unpinGuest, usePinnedTable } from '../../utils/pinning'
 import { useCharis } from '@/components/charis/useCharis'
 
 /**
@@ -48,6 +50,12 @@ export default function TableGuestBox({
   const familyColour = useStore((s) =>
     showGroupColours && guest?.familyId ? s.families[guest.familyId]?.colour || null : null
   )
+  const pinned = !!usePinnedTable(guestId)
+  const addToast = useStore((s) => s.addToast)
+  const pinOrToast = (id: string, tb: string) => {
+    const why = pinGuest(id, tb)
+    if (why) addToast({ type: 'error', message: why })
+  }
   const { menu, openAt, close } = useContextMenu()
 
   // Pointer listeners only, not dnd-kit's `attributes`: those made this a
@@ -102,6 +110,7 @@ export default function TableGuestBox({
               aria-hidden="true"
             />
           )}
+          {pinned && <Icon name="pin" size={9} className={styles.pin} />}
           <span className={styles.name}>{label}</span>
         </div>
       </Tooltip>
@@ -111,6 +120,9 @@ export default function TableGuestBox({
           y={menu.y}
           items={[
             { label: 'Edit guest', icon: 'user', onClick: () => select('guest', guestId) },
+            pinned
+              ? { label: 'Unpin', icon: 'pin', onClick: () => unpinGuest(guestId) }
+              : { label: 'Pin to this table', icon: 'pin', onClick: () => pinOrToast(guestId, tableId) },
             {
               label: 'Remove from table',
               icon: 'x',

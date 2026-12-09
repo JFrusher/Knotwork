@@ -9,6 +9,7 @@ import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
+import { PinBox } from "./PinBox";
 import { useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
@@ -250,6 +251,8 @@ export function ActionCard({ id, steer, turn, onNext }: { id: ActionId; steer?: 
                   </Link>
                 )
               ) : null}
+
+              {plan.id === "seat-unseated" || plan.id === "reseat-all" ? <PinBox /> : null}
 
               <div className="mt-3.5 flex flex-wrap items-center gap-2">
                 <motion.button

@@ -77,3 +77,9 @@ export function followMoves(storedBrief: unknown, guests: Record<string, { assig
   const same = Object.keys(pins).length === Object.keys(next).length && Object.entries(pins).every(([id, tb]) => next[id] === tb);
   return same ? null : next;
 }
+
+/** The write that sets the pins, keeping whatever else the stored brief holds. */
+export function pinsWrite(raw: Record<string, unknown>, pins: Record<string, string>): ["seatingBrief", unknown] {
+  const stored = raw["seatingBrief"];
+  return ["seatingBrief", { ...(typeof stored === "object" && stored !== null ? stored : {}), pins }];
+}
