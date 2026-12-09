@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { emptySeatingBrief } from "./brief";
 import { solve, type SolveInput } from "./solve";
 import { bigWedding, planOf, smallFamilies, tight, unevenWedding } from "./fixtures";
 import { apartMap, packedStart } from "./start";
@@ -126,5 +127,23 @@ describe("solve", () => {
     const start = performance.now();
     solve(input(plan));
     expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  describe("the brief's rules", () => {
+    const guests = Array.from({ length: 8 }, (_, i) => newGuest({ id: `g${i}`, rsvpStatus: "confirmed" }));
+    const tables = [newTable({ id: "t1", label: "t1", x: 0, y: 0, capacity: 4 }), newTable({ id: "t2", label: "t2", x: 500, y: 0, capacity: 4, designation: "top-table" })];
+    const withRules = (rules: Plan["brief"]["rules"]) => planOf(guests, tables, { brief: { ...emptySeatingBrief(), rules }, zones: [{ id: "z", label: "Door", x: 450, y: -50, width: 100, height: 100, colour: "" }] });
+
+    it("seats a topTable guest at the top table", () => {
+      const plan = withRules([{ kind: "topTable", guestIds: ["g3"], by: "topTable" }]);
+      expect(solve(input(plan)).assignment["g3"]).toBe("t2");
+    });
+
+    it("seats a nearZone guest at the table by the zone, and an awayFromZone guest at the other", () => {
+      const near = solve(input(withRules([{ kind: "nearZone", zoneId: "z", guestIds: ["g5"], by: "access" }])));
+      const away = solve(input(withRules([{ kind: "awayFromZone", zoneId: "z", guestIds: ["g5"], by: "band" }])));
+      expect(near.assignment["g5"]).toBe("t2");
+      expect(away.assignment["g5"]).toBe("t1");
+    });
   });
 });
