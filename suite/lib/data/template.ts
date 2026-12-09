@@ -31,6 +31,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     ["cast", blank.cast],
     ["charis", blank.charis],
     ["outbox", blank.outbox],
+    ["seatingBrief", blank.seatingBrief],
     [
       "seating",
       {

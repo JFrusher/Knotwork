@@ -42,6 +42,7 @@ describe("SLICE_NAMES", () => {
       "bar",
       "charis",
       "outbox",
+      "seatingBrief",
     ]);
   });
 
