@@ -129,6 +129,10 @@ changes. Say yes, and they drop into their seats. One Undo puts it back.
 
 ![Asking Charis who still needs a table, steering her plan to Table 12, and the guests landing in their seats](docs/images/charis.gif)
 
+- 🪑 **She seats from your answers.** She asks a few seating questions, keeps
+  families and groups together, honours the pins you set and the people you
+  keep apart, and explains the plan with a one-tap "try another". Nobody
+  already seated is moved.
 - ✨ **She offers, you decide.** Seat the unseated, sort seating clashes, put
   people on unstaffed jobs, the caterer's dietary list, and warm RSVP nudges
   with each guest's name filled in and their email ready.
