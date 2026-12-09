@@ -1,4 +1,6 @@
-import type { NewRule, SeatingBrief } from "./brief";
+import type { Knotwork } from "@jfrusher/knotwork";
+import { isComing, readGuests, readSeating } from "@/lib/model/slices";
+import { readSeatingBrief, type NewRule, type SeatingBrief } from "./brief";
 
 export interface Question {
   id: string;
@@ -81,4 +83,9 @@ export function rulesFor(question: Question, choice: string, picked: { guestIds?
 /** The first question the couple has not answered. */
 export function nextQuestion(brief: SeatingBrief): Question | null {
   return QUESTIONS.find((q) => brief.answers[q.id] === undefined) ?? null;
+}
+
+/** Worth offering the questions: there are tables, guests coming, and something left to ask. */
+export function wantsInterview(doc: Knotwork): boolean {
+  return Object.keys(readSeating(doc).tables).length > 0 && Object.values(readGuests(doc)).some(isComing) && nextQuestion(readSeatingBrief(doc)) !== null;
 }

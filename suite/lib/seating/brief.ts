@@ -71,3 +71,9 @@ export function answerQuestion(brief: SeatingBrief, questionId: string, choice: 
     rules: [...brief.rules.filter((r) => r.by !== questionId), ...rules.map((r) => ({ ...r, by: questionId }) as Rule)],
   };
 }
+
+/** The write that stores a brief, keeping whatever else the stored slice holds. */
+export function briefWrite(raw: Record<string, unknown>, brief: SeatingBrief): ["seatingBrief", unknown] {
+  const stored = raw["seatingBrief"];
+  return ["seatingBrief", { ...(typeof stored === "object" && stored !== null ? stored : {}), ...brief }];
+}

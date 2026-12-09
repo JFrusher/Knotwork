@@ -10,6 +10,8 @@ import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
+import { SeatingInterview } from "./SeatingInterview";
+import { wantsInterview } from "@/lib/seating/questions";
 import { Remembered } from "./Remembered";
 import { useAllow } from "@/lib/assistant/useAllow";
 import { mayDo } from "@/lib/assistant/allow";
@@ -562,6 +564,7 @@ function Conversation({
   const content = useRef<HTMLDivElement>(null);
   const noticed = useNoticed();
   const [opened, setOpened] = useState<ActionId | null>(null);
+  const [interviewing, setInterviewing] = useState(false);
   const doc = useKnotworkStore((s) => s.doc);
   const today = useMemo(() => brief(doc, todayIso()), [doc]);
   const last = turns.at(-1);
@@ -609,6 +612,21 @@ function Conversation({
               </motion.li>
             ))}
           </ul>
+        ) : null}
+        {interviewing || wantsInterview(doc) ? (
+          interviewing ? (
+            <SeatingInterview />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setInterviewing(true)}
+              className="group mt-1.5 flex w-full items-center gap-3 rounded-2xl border border-gold/25 bg-white/50 px-3.5 py-2.5 text-left text-sm text-charcoal transition hover:border-gold/60 hover:bg-white"
+            >
+              <CharisMark state="idle" size={24} />
+              <span className="min-w-0 flex-1">Want me to ask a few seating questions first?</span>
+              <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Ask me →</span>
+            </button>
+          )
         ) : null}
         {noticed.length > 0 ? (
           <ul className="mt-1.5 space-y-1.5">

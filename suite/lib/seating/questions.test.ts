@@ -41,3 +41,12 @@ test("nextQuestion skips answered questions and returns null when all are answer
   for (const question of QUESTIONS) brief = answerQuestion(brief, question.id, question.choices[0]!.id, []);
   expect(nextQuestion(brief)).toBeNull();
 });
+
+test("the interview is offered only with tables, guests coming and a question left", async () => {
+  const { emptyKnotwork, migrate } = await import("@jfrusher/knotwork");
+  const { wantsInterview } = await import("./questions");
+  const make = (extra: Record<string, unknown>) => migrate({ ...emptyKnotwork(), guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed" } }, seating: { tables: { t1: { id: "t1", label: "T1", capacity: 4 } } }, ...extra });
+  expect(wantsInterview(make({}))).toBe(true);
+  expect(wantsInterview(make({ seating: { tables: {} } }))).toBe(false);
+  expect(wantsInterview(make({ seatingBrief: { answers: Object.fromEntries(QUESTIONS.map((x) => [x.id, "no"])) } }))).toBe(false);
+});
