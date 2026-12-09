@@ -4,7 +4,7 @@ import { checklist } from "@/lib/checklist/checklist";
 import { money } from "@/lib/money/money";
 import { isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
 import { groupingReport } from "@/lib/seating/grouping";
-import { aloneAtTables } from "./actions";
+import { aloneAtTables, planAction } from "./actions";
 import type { SkillId } from "./skills";
 
 /**
@@ -56,6 +56,8 @@ export function brief(doc: Knotwork, today: string): Brief {
   const tasks = checklist(crew, today);
   const due = money(crew).toPay.find((payment) => payment.dueOn !== "" && daysUntil(payment.dueOn, today) <= SOON_DAYS);
   const alone = aloneAtTables(doc).length;
+  // Nudge only about those Charis can move: when every table with their people is full, a reminder could never be cleared.
+  const movable = planAction("keep-company", doc)?.steps.filter((step) => step.to).length ?? 0;
 
   const good: Moment[] = [];
   if (days !== null && MILESTONES.has(days)) {
@@ -94,10 +96,10 @@ export function brief(doc: Knotwork, today: string): Brief {
         : { tone: "nudge", text: `${plural(unseated, "guest")} still ${unseated === 1 ? "needs" : "need"} a table.`, ask: "Who's still without a table?", skill: "seating" },
     );
   }
-  if (alone > 0) {
+  if (movable > 0) {
     todo.push({
       tone: "nudge",
-      text: `${plural(alone, "guest")} ${alone === 1 ? "knows" : "know"} nobody at their table.`,
+      text: `${plural(movable, "guest")} ${movable === 1 ? "knows" : "know"} nobody at their table.`,
       ask: "Who might feel alone at their table?",
       skill: "seating",
     });

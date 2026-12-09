@@ -54,4 +54,18 @@ describe("the brief", () => {
     expect(asks([guest("a", "t1"), guest("b", null)])).toContain("Seat the new guests");
     expect(asks([guest("a", null), guest("b", null)])).toContain("Who's still without a table?");
   });
+
+  it("stays quiet about a guest apart from their people when no table with them has room", () => {
+    const guest = (id: string, group: string, table: string) => [id, { id, firstName: id, groupId: group, rsvpStatus: "confirmed", assignedTableId: table }] as const;
+    const tables = { t1: { id: "t1", label: "T1", capacity: 2 }, t2: { id: "t2", label: "T2", capacity: 2 }, t3: { id: "t3", label: "T3", capacity: 1 } };
+    const { moments } = brief(
+      wedding({
+        event: { ...emptyKnotwork().event, date: "2027-09-01" },
+        guests: Object.fromEntries([guest("a", "g", "t1"), guest("b", "g", "t1"), guest("c", "g", "t3"), guest("x", "h", "t2"), guest("y", "h", "t2")]),
+        seating: { tables, groups: { g: { id: "g", name: "G" }, h: { id: "h", name: "H" } } },
+      }),
+      "2027-03-04",
+    );
+    expect(moments.some((m) => m.text.includes("nobody at their table"))).toBe(false);
+  });
 });
