@@ -35,7 +35,6 @@
     "clean": "git clean -Xdf node_modules dist .next coverage"
   },
   "dependencies": {
-    "@sentry/nextjs": "^11.25.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
