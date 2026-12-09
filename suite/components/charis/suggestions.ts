@@ -35,7 +35,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export function nextMessage(draft: string, asked: readonly string[], pathname: string, follow: string | null = null): string | null {
   // Her own suggestion, from the answer just given, comes before the page's.
   const fresh = [...(follow ? [follow] : []), ...suggestionsFor(pathname), ...ANYWHERE].filter((text) => !asked.some((a) => same(a, text)));
-  if (draft.trim() === "") return fresh[0] ?? null;
+  if (draft.length === 0) return fresh[0] ?? null;
   const typed = draft.toLowerCase();
   return fresh.find((text) => text.length > draft.length && text.toLowerCase().startsWith(typed)) ?? null;
 }
@@ -45,5 +45,6 @@ export function nextMessage(draft: string, asked: readonly string[], pathname: s
  * Up goes to an earlier message, down to a later one and, past the newest, back to what was being typed.
  */
 export function walk(sent: readonly string[], at: number, direction: "up" | "down"): number {
+  if (at < 0 || at > sent.length) return 0;
   return direction === "up" ? Math.min(at + 1, sent.length) : Math.max(at - 1, 0);
 }

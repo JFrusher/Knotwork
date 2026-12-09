@@ -148,6 +148,11 @@ describe("the offer guard", () => {
     expect(await guarded(`Done. [[next:${"x".repeat(81)}]]`)).toBe("Done. ");
   });
 
+  it("drops a suggested next message containing marker delimiters", async () => {
+    expect(await guarded("Done. [[next:Ask about [Table 4]]")).toBe("Done. ");
+    expect(await guarded("Done. [[next:Ask about G1 | Table 4]]")).toBe("Done. ");
+  });
+
   it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {
     expect(await guarded("Here. [[show:table:", "table 4]] [[show:money]]")).toBe("Here. [[show:table:Table 4]] [[show:money]]");
     expect(await guarded("Here. [[show:table:Table 9]][[show:guests]]")).toBe("Here. ");

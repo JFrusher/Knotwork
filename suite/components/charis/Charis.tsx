@@ -1122,6 +1122,10 @@ function Composer({
   // How far back through `sent` the box is showing (0: what is being typed), and what was being typed.
   const [back, setBack] = useState(0);
   const [typing, setTyping] = useState("");
+  if (sent.length === 0 && (back !== 0 || typing !== "")) {
+    setBack(0);
+    setTyping("");
+  }
   // The greyed-out next message; → takes it. Not while walking back, or while a skill is being chosen.
   const ghost = back === 0 && !skill && slash.length === 0 && !draft.includes("\n") ? nextMessage(draft, sent, pathname, follow) : null;
   const submit = () => {
@@ -1139,6 +1143,13 @@ function Composer({
         box.setSelectionRange(text.length, text.length);
       }
     });
+  };
+  const recall = (next: number) => {
+    if (next < 0 || next > sent.length) return;
+    const text = next === 0 ? typing : sent[sent.length - next];
+    if (text === undefined) return;
+    setBack(next);
+    show(text);
   };
   const pick = (id: SkillId) => {
     setSkill(id);
@@ -1186,18 +1197,14 @@ function Composer({
               } else if (event.key === "ArrowRight" && ghost && event.currentTarget.selectionStart === draft.length && event.currentTarget.selectionEnd === draft.length) {
                 event.preventDefault();
                 show(ghost);
-              } else if (event.key === "ArrowUp" && !event.shiftKey && sent.length > 0 && event.currentTarget.selectionEnd === 0 && back < sent.length) {
+              } else if (event.key === "ArrowUp" && !event.shiftKey && back >= 0 && back < sent.length && event.currentTarget.selectionEnd === 0) {
                 // Only from the very start of the box, so a long message can still be walked through with the arrows.
                 event.preventDefault();
                 if (back === 0) setTyping(draft);
-                const next = walk(sent, back, "up");
-                setBack(next);
-                show(sent[sent.length - next]!);
-              } else if (event.key === "ArrowDown" && !event.shiftKey && back > 0 && event.currentTarget.selectionStart === draft.length) {
+                recall(walk(sent, back, "up"));
+              } else if (event.key === "ArrowDown" && !event.shiftKey && back > 0 && back <= sent.length && event.currentTarget.selectionStart === draft.length) {
                 event.preventDefault();
-                const next = walk(sent, back, "down");
-                setBack(next);
-                show(next === 0 ? typing : sent[sent.length - next]!);
+                recall(walk(sent, back, "down"));
               } else if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
                 if (ready && !busy) submit();
