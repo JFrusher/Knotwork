@@ -50,3 +50,10 @@ test("the interview is offered only with tables, guests coming and a question le
   expect(wantsInterview(make({ seating: { tables: {} } }))).toBe(false);
   expect(wantsInterview(make({ seatingBrief: { answers: Object.fromEntries(QUESTIONS.map((x) => [x.id, "no"])) } }))).toBe(false);
 });
+
+test("a couple who said not now is not offered the interview", async () => {
+  const { emptyKnotwork, migrate } = await import("@jfrusher/knotwork");
+  const { wantsInterview } = await import("./questions");
+  const doc = migrate({ ...emptyKnotwork(), guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed" } }, seating: { tables: { t1: { id: "t1", label: "T1", capacity: 4 } } }, seatingBrief: { skipped: true } });
+  expect(wantsInterview(doc)).toBe(false);
+});

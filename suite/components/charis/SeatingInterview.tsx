@@ -9,6 +9,7 @@ import { groupingReport, type Finding } from "@/lib/seating/grouping";
 import { nextQuestion, rulesFor } from "@/lib/seating/questions";
 import { pairGuests } from "@/lib/guests/edit";
 import { ActionCard } from "./ActionCard";
+import { BriefBox } from "./BriefBox";
 
 /** Two guests who must not share a table, added the way Seating adds a rule. */
 function Feud({ guests }: { guests: Array<{ id: string; name: string }> }) {
@@ -136,6 +137,7 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
         ))}
       </div>
       {error ? <p role="alert" className="mt-2 text-xs text-red-700">{error}</p> : null}
+      <BriefBox />
       <Feud guests={coming.map((g) => ({ id: g.id, name: guestName(g) }))} />
     </div>
   );

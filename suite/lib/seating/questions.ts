@@ -87,5 +87,5 @@ export function nextQuestion(brief: SeatingBrief): Question | null {
 
 /** Worth offering the questions: there are tables, guests coming, and something left to ask. */
 export function wantsInterview(doc: Knotwork): boolean {
-  return Object.keys(readSeating(doc).tables).length > 0 && Object.values(readGuests(doc)).some(isComing) && nextQuestion(readSeatingBrief(doc)) !== null;
+  return Object.keys(readSeating(doc).tables).length > 0 && Object.values(readGuests(doc)).some(isComing) && !readSeatingBrief(doc).skipped && nextQuestion(readSeatingBrief(doc)) !== null;
 }

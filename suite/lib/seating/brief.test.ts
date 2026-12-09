@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
-import { answerQuestion, emptySeatingBrief, readSeatingBrief } from "./brief";
+import { answerQuestion, emptySeatingBrief, readSeatingBrief, resetAnswers } from "./brief";
 
 const docWith = (seatingBrief: unknown) => migrate({ seatingBrief });
 
@@ -26,6 +26,7 @@ describe("reading the seating brief", () => {
       ],
       emphasis: "mix-sides",
       pins: { g1: "t1" },
+      skipped: true,
     };
     expect(readSeatingBrief(docWith(valid))).toEqual(valid);
   });
@@ -56,5 +57,13 @@ describe("answering a question", () => {
     const before = emptySeatingBrief();
     answerQuestion(before, "kids", "either", [{ kind: "kids", mode: "either" }]);
     expect(before).toEqual(emptySeatingBrief());
+  });
+});
+
+describe("resetting answers", () => {
+  it("forgets the questions' answers and rules, keeps wishes and pins, and lets the questions be asked again", () => {
+    const stored = { answers: { kids: "either" }, skipped: true, pins: { g1: "t1" }, emphasis: "even-tables", rules: [{ kind: "kids", mode: "either", by: "kids" }, { kind: "sides", mode: "mix", by: "wishes" }] };
+    const brief = resetAnswers(readSeatingBrief(docWith(stored)));
+    expect(brief).toEqual({ answers: {}, skipped: false, pins: { g1: "t1" }, emphasis: "families-tight", rules: [{ kind: "sides", mode: "mix", by: "wishes" }] });
   });
 });

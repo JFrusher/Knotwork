@@ -9,6 +9,7 @@ import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
+import { BriefBox } from "./BriefBox";
 import { PinBox } from "./PinBox";
 import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
 import { useCharis } from "./useCharis";
@@ -260,7 +261,12 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                 )
               ) : null}
 
-              {plan.id === "seat-unseated" || plan.id === "reseat-all" ? <PinBox /> : null}
+              {plan.id === "seat-unseated" || plan.id === "reseat-all" ? (
+                <>
+                  <PinBox />
+                  <BriefBox />
+                </>
+              ) : null}
               {!done && (plan.id === "seat-unseated" || plan.id === "reseat-all") ? (
                 <p className="mt-2 flex items-center gap-2 text-xs text-slate">
                   Planned for: {EMPHASIS_LABEL[emphasis ?? saved]}

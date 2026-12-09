@@ -36,10 +36,12 @@ export interface SeatingBrief {
   emphasis: Emphasis;
   /** Guest id to table id: a guest the engine never moves. */
   pins: Record<string, string>;
+  /** The couple chose not to be asked the questions. */
+  skipped: boolean;
 }
 
 export function emptySeatingBrief(): SeatingBrief {
-  return { answers: {}, rules: [], emphasis: "families-tight", pins: {} };
+  return { answers: {}, rules: [], emphasis: "families-tight", pins: {}, skipped: false };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -54,7 +56,7 @@ export function parseSeatingBrief(stored: unknown): SeatingBrief {
   const raw: Record<string, unknown> = isRecord(stored) ? stored : {};
   const rules = Array.isArray(raw["rules"]) ? raw["rules"].flatMap((r) => { const parsed = ruleSchema.safeParse(r); return parsed.success ? [parsed.data] : []; }) : [];
   const emphasis = EMPHASES.find((e) => e === raw["emphasis"]) ?? "families-tight";
-  return { answers: stringsOf(raw["answers"]), rules, emphasis, pins: stringsOf(raw["pins"]) };
+  return { answers: stringsOf(raw["answers"]), rules, emphasis, pins: stringsOf(raw["pins"]), skipped: raw["skipped"] === true };
 }
 
 export function readSeatingBrief(doc: Knotwork): SeatingBrief {
@@ -77,3 +79,11 @@ export function briefWrite(raw: Record<string, unknown>, brief: SeatingBrief): [
   const stored = raw["seatingBrief"];
   return ["seatingBrief", { ...(typeof stored === "object" && stored !== null ? stored : {}), ...brief }];
 }
+
+/** The brief as if the questions had never been asked: wishes in their own words and pins are kept. */
+export function resetAnswers(brief: SeatingBrief): SeatingBrief {
+  return { ...brief, answers: {}, rules: brief.rules.filter((r) => r.by === WISHES), emphasis: "families-tight", skipped: false };
+}
+
+/** Rules Charis drafted from the couple's own words, as `by` records them. */
+export const WISHES = "wishes";
