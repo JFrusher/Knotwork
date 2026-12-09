@@ -16,6 +16,8 @@ function applied(id: Parameters<typeof planAction>[0], raw: Record<string, unkno
   return { plan, doc: migrate(next) };
 }
 
+const seatingOf = (doc: ReturnType<typeof migrate>, id: string) => readSeating(doc).tables[readGuests(doc)[id]!.assignedTableId!]!.label;
+
 const TABLES = {
   t1: { id: "t1", label: "Table 1", capacity: 3, assignedGuestIds: ["a", "b"] },
   t2: { id: "t2", label: "Table 2", capacity: 3, assignedGuestIds: ["c"] },
@@ -318,6 +320,68 @@ describe("keep company", () => {
     expect(plan.steps.map((s) => [s.name, s.to])).toEqual([["c", "Table 1"], ["x", "Table 2"]]);
     expect(Object.fromEntries(Object.values(readGuests(after)).map((x) => [x.id, x.assignedTableId]))).toEqual({ a: "t1", b: "t1", x: "t2", c: "t1", y: "t2" });
     expect(aloneAtTables(after)).toEqual([]);
+  });
+
+  it("never swaps out or moves a pinned guest", () => {
+    const g = (id: string, over: Record<string, unknown>) => [id, { id, firstName: id, rsvpStatus: "confirmed", ...over }] as const;
+    const base = {
+      guests: Object.fromEntries([
+        g("a", { groupId: "uni", assignedTableId: "t1" }),
+        g("b", { groupId: "uni", assignedTableId: "t1" }),
+        g("x", { assignedTableId: "t1" }),
+        g("c", { groupId: "uni", assignedTableId: "t2" }),
+        g("y", { assignedTableId: "t2" }),
+      ]),
+      seating: {
+        tables: { t1: { id: "t1", label: "Table 1", capacity: 3, assignedGuestIds: ["a", "b", "x"] }, t2: { id: "t2", label: "Table 2", capacity: 3, assignedGuestIds: ["c", "y"] } },
+        groups,
+      },
+    };
+    // x is the only guest at Table 1 free to swap, and is pinned there: no one is helped.
+    expect(planAction("keep-company", wedding({ ...base, seatingBrief: { pins: { x: "t1" } } }).doc)?.steps.filter((s) => s.to) ?? []).toEqual([]);
+    // c is pinned at Table 2: they are not moved to their people either.
+    expect(planAction("keep-company", wedding({ ...base, seatingBrief: { pins: { c: "t2" } } }).doc)).toBeNull();
+    expect(planAction("keep-company", wedding(base).doc)!.steps.filter((s) => s.to)).toHaveLength(2);
+  });
+
+  it("gives each guest one step and one place, though two lonely guests would swap with the same one", () => {
+    const g = (id: string, over: Record<string, unknown>) => [id, { id, firstName: id, rsvpStatus: "confirmed", ...over }] as const;
+    // a (family) needs b's table, c (group) needs u's table: and the only guest free to swap at either is x.
+    const { raw } = wedding({
+      guests: Object.fromEntries([
+        g("a", { familyId: "f", assignedTableId: "t1" }),
+        g("u", { groupId: "uni", assignedTableId: "t1" }),
+        g("b", { familyId: "f", assignedTableId: "t2" }),
+        g("x", { assignedTableId: "t2" }),
+        g("c", { groupId: "uni", assignedTableId: "t3" }),
+      ]),
+      seating: {
+        tables: {
+          t1: { id: "t1", label: "Table 1", capacity: 2, assignedGuestIds: ["a", "u"] },
+          t2: { id: "t2", label: "Table 2", capacity: 2, assignedGuestIds: ["b", "x"] },
+          t3: { id: "t3", label: "Table 3", capacity: 1, assignedGuestIds: ["c"] },
+        },
+        groups,
+        families: { f: { id: "f", name: "Fox", colour: "#000", memberIds: ["a", "b"], parentGroupId: null, parentSubgroupId: null } },
+      },
+    });
+    const { plan, doc: after } = applied("keep-company", raw);
+    const keys = plan.steps.map((s) => s.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const s of plan.steps.filter((s) => s.to)) expect(s.to).toBe(seatingOf(after, s.key));
+  });
+
+  it("leaves a guest pinned to a full table unseated, with why, rather than seating them by judgement", () => {
+    const { doc } = wedding({
+      guests: {
+        a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed", assignedTableId: "t1" },
+        b: { id: "b", firstName: "Bea", rsvpStatus: "confirmed", assignedTableId: null },
+      },
+      seating: { tables: { t1: { id: "t1", label: "Table 1", capacity: 1, assignedGuestIds: ["a"] }, t2: { id: "t2", label: "Table 2", capacity: 2, assignedGuestIds: [] } } },
+      seatingBrief: { pins: { b: "t1" } },
+    });
+    const plan = planAction("seat-unseated", doc)!;
+    expect(plan.steps.map((s) => [s.name, s.to, s.why])).toEqual([["Bea", null, "pinned to Table 1, which has no free seat"]]);
   });
 
   it("does not count a table's guests who are not coming as company", () => {

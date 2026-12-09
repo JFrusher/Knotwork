@@ -29,7 +29,8 @@ function most(values: string[]): [value: string, count: number] | null {
 export function tableTitle(ids: readonly string[], c: Company): string {
   const people = ids.flatMap((id) => (c.guests[id] ? [c.guests[id]!] : []));
   if (people.length === 0) return "";
-  if (people.length === 1) return [people[0]!.firstName, people[0]!.lastName].filter(Boolean).join(" ");
+  // A guest just added has no name yet: still a title, not a blank badge.
+  if (people.length === 1) return [people[0]!.firstName, people[0]!.lastName].filter(Boolean).join(" ") || "1 guest";
   const need = Math.ceil(people.length * SHARE);
 
   const family = most(people.flatMap((p) => (p.familyId && c.families[p.familyId] ? [p.familyId] : [])));

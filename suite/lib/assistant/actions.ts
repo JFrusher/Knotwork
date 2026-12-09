@@ -161,15 +161,18 @@ export function pinsFor(doc: Knotwork, ids: Record<string, string>, pins: Array<
   return out;
 }
 
+/** Charis never moves a pinned guest by hand: those two actions treat them as guests to leave. */
+const withPinned = (doc: Knotwork, leave: Set<string>) => new Set([...leave, ...Object.keys(livePins(doc))]);
+
 export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): ActionPlan | null {
   const leave = new Set(steer.leave);
   switch (id) {
     case "seat-unseated":
       return seatUnseated(doc, steer.pins ?? {}, leave, steer.emphasis);
     case "separate-clashes":
-      return separateClashes(doc, leave);
+      return separateClashes(doc, withPinned(doc, leave));
     case "keep-company":
-      return keepCompany(doc, leave);
+      return keepCompany(doc, withPinned(doc, leave));
     case "reseat-all":
       return reseatAll(doc, leave, steer.emphasis);
     case "clear-seating":
@@ -308,12 +311,18 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
   const asked = new Set<string>();
   const pinned = new Set<string>();
   // What was asked in the conversation first, then the couple's saved pins: where a table is full, the later one is placed by judgement.
+  // A saved pin that cannot be honoured is not placed by judgement: that guest stays unseated, with the reason.
+  const held = new Map<string, string>();
   for (const [source, kept] of [[pins, asked], [livePins(doc), pinned]] as const) {
     for (const [guestId, tableId] of Object.entries(source).sort(([x], [y]) => (x < y ? -1 : 1))) {
       const table = tables.find((t) => t.id === tableId);
-      if (!table || !members.has(guestId) || guestId in frozen || (used.get(tableId) ?? 0) >= table.capacity) continue;
+      if (!table || !members.has(guestId) || guestId in frozen) continue;
+      const full = (used.get(tableId) ?? 0) >= table.capacity;
       const clash = seating.constraints.some((c) => c.kind === "apart" && c.guestIds.includes(guestId) && c.guestIds.some((other) => other !== guestId && frozen[other] === tableId));
-      if (clash) continue;
+      if (full || clash) {
+        if (kept === pinned) held.set(guestId, `pinned to ${table.label}, which ${full ? "has no free seat" : "has someone they must be kept apart from"}`);
+        continue;
+      }
       frozen[guestId] = tableId;
       used.set(tableId, (used.get(tableId) ?? 0) + 1);
       kept.add(guestId);
@@ -321,7 +330,7 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
   }
 
   const result = solve({
-    guests: members,
+    guests: new Map([...members].filter(([id]) => !held.has(id))),
     tables,
     constraints: seating.constraints,
     zones: Object.values(seating.zones),
@@ -331,6 +340,7 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
     seed: 1,
     groupNames: Object.fromEntries(Object.values(seating.groups).map((group) => [group.id, group.name])),
   });
+  result.unplaced.push(...[...held].map(([guestId, reason]) => ({ guestId, reason })));
   return { result, asked, pinned };
 }
 
@@ -537,6 +547,8 @@ function swapPartner(guest: Guest, from: string, open: Seating, guests: Record<s
 
 /** Everyone who knows nobody at their table, to a table with their own people. */
 function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  // A swap partner is moved once: after that they are left alone, so each guest has one step and one place.
+  const spent = new Set(leave);
   const lonely = aloneAtTables(doc).filter((guest) => !leave.has(guest.id));
   if (lonely.length === 0) return null;
   // A copy: plans move guests as they go, and readGuests is shared by every view of this doc.
@@ -556,9 +568,10 @@ function keepCompany(doc: Knotwork, leave: Set<string>): ActionPlan | null {
     const fit = bestTable(guest, open, guests, at, theirs, from);
     const good = fit !== null && knows(guest, people(fit.table.id), seating);
     // No room where their people are: swap places with someone there who has no links, so no one is left out.
-    const swap = good ? null : swapPartner(guest, from, open, guests, at, seating, leave);
+    const swap = good ? null : swapPartner(guest, from, open, guests, at, seating, spent);
     if (swap) {
       const [other, there] = swap;
+      spent.add(other.id);
       at.set(from, [...at.get(from)!.filter((id) => id !== guest.id), other.id]);
       at.set(there.id, [...at.get(there.id)!.filter((id) => id !== other.id), guest.id]);
       guests[guest.id] = { ...guest, assignedTableId: there.id };

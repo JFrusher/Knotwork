@@ -43,7 +43,7 @@ describe("seating wishes", () => {
     const reply = briefReply({ say, rules: [rule({}), rule({ kind: "kids", mode: "with-parents", guests: [] }), rule({ kind: "nearZone", zone: "Door", guests: ["G1"] })] }, facts);
     const offer = offerIn(reply)!;
     expect(offer.id).toBe("save-brief");
-    expect(briefRulesFrom(offer.pins, { G1: "g1" }, [{ id: "z1", label: "Door" }])).toEqual([
+    expect(briefRulesFrom(offer.pins, { G1: "g1" }, [{ id: "z1", label: "Door" }], (t) => t)).toEqual([
       { kind: "topTable", guestIds: ["g1"] },
       { kind: "kids", mode: "with-parents" },
       { kind: "nearZone", zoneId: "z1", guestIds: ["g1"] },
@@ -54,7 +54,12 @@ describe("seating wishes", () => {
     const label = "Bar, garden: east";
     const withZone = { ...facts, zones: [label] };
     const reply = briefReply({ say, rules: [rule({ kind: "awayFromZone", zone: label, guests: ["G1"] })] }, withZone);
-    expect(briefRulesFrom(offerIn(reply)!.pins, { G1: "g1" }, [{ id: "z1", label }])).toEqual([{ kind: "awayFromZone", zoneId: "z1", guestIds: ["g1"] }]);
+    expect(briefRulesFrom(offerIn(reply)!.pins, { G1: "g1" }, [{ id: "z1", label }], (t) => t)).toEqual([{ kind: "awayFromZone", zoneId: "z1", guestIds: ["g1"] }]);
+  });
+
+  it("finds a zone named after a guest, whose name the model saw as a code", () => {
+    const rules = briefRulesFrom([["nearZone", "G2 corner:G1"]], { G1: "g1" }, [{ id: "z1", label: "Tobias corner" }], (t) => t.replace("G2", "Tobias"));
+    expect(rules).toEqual([{ kind: "nearZone", zoneId: "z1", guestIds: ["g1"] }]);
   });
 
   it("refuses a rule naming a helper or supplier code, which is not a guest", () => {

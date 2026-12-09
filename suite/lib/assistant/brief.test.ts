@@ -68,4 +68,20 @@ describe("the brief", () => {
     );
     expect(moments.some((m) => m.text.includes("nobody at their table"))).toBe(false);
   });
+
+  it("counts the guests who are moved for their people, not the one swapped out to make room", () => {
+    const g = (id: string, over: Record<string, unknown>) => [id, { id, firstName: id, rsvpStatus: "confirmed", ...over }] as const;
+    const { moments } = brief(
+      wedding({
+        event: { ...emptyKnotwork().event, date: "2027-09-01" },
+        guests: Object.fromEntries([g("a", { groupId: "g", assignedTableId: "t1" }), g("b", { groupId: "g", assignedTableId: "t1" }), g("x", { assignedTableId: "t1" }), g("c", { groupId: "g", assignedTableId: "t2" }), g("y", { assignedTableId: "t2" })]),
+        seating: {
+          tables: { t1: { id: "t1", label: "T1", capacity: 3 }, t2: { id: "t2", label: "T2", capacity: 3 } },
+          groups: { g: { id: "g", name: "G" } },
+        },
+      }),
+      "2027-03-04",
+    );
+    expect(moments.find((m) => m.text.includes("nobody at their table"))?.text).toBe("1 guest knows nobody at their table.");
+  });
 });

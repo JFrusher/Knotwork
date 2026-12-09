@@ -317,7 +317,13 @@ export function briefReply(draft: BriefDraft, facts: Facts): string {
 }
 
 /** The inverse of `briefReply`'s tag: rules with guest codes and zone labels back as ids. What matches nobody is dropped. */
-export function briefRulesFrom(pins: Array<[kind: string, value: string]>, ids: Record<string, string>, zones: Array<{ id: string; label: string }>): NewRule[] {
+export function briefRulesFrom(
+  pins: Array<[kind: string, value: string]>,
+  ids: Record<string, string>,
+  zones: Array<{ id: string; label: string }>,
+  /** A zone label as the model saw it has guest names swapped for codes: this puts the names back. */
+  restore: (text: string) => string,
+): NewRule[] {
   return pins.flatMap(([kind, value]): NewRule[] => {
     const modes = MODES[kind];
     if (kind === "kids" && modes?.includes(value)) return [{ kind, mode: value as "with-parents" | "kids-table" | "either" }];
@@ -326,7 +332,7 @@ export function briefRulesFrom(pins: Array<[kind: string, value: string]>, ids: 
     const guestIds = (codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id));
     if (guestIds.length === 0) return [];
     if (kind === "topTable") return [{ kind, guestIds }];
-    const zone = zones.find((z) => fold(safe(z.label)) === fold(safe(zoneLabel ?? "")));
+    const zone = zones.find((z) => fold(safe(z.label)) === fold(safe(restore(zoneLabel ?? ""))));
     return zone && (kind === "nearZone" || kind === "awayFromZone") ? [{ kind, zoneId: zone.id, guestIds }] : [];
   });
 }

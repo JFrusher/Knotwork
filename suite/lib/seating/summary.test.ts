@@ -41,4 +41,8 @@ describe("tableTitle", () => {
     expect(tableTitle(["a", "b"], { ...company, families: { f1: { name: "The Smiths" } } })).toBe("The Smiths");
     expect(tableTitle(["a", "b"], { ...company, families: { f1: { name: "Jones" } } })).toBe("The Joneses");
   });
+
+  it("never gives a blank title: a guest just added has no name yet", () => {
+    expect(tableTitle(["x"], { ...company, guests: { x: g("") } })).toBe("1 guest");
+  });
 });

@@ -114,3 +114,32 @@ test("a zone question asks for the area first, then who, and saves the rule", as
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
   expect(stored().rules).toContainEqual({ kind: "nearZone", zoneId: "z1", guestIds: ["a"], by: "access" });
 });
+
+test("with no tables on the floor plan, says so instead of claiming the seating fits", async () => {
+  const raw = {
+    ...emptyKnotwork(),
+    guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed" } },
+    seatingBrief: { answers: Object.fromEntries(QUESTIONS.map((q) => [q.id, "skip"])) },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  render(<SeatingInterview />);
+  expect(await screen.findByText(/no tables on the floor plan yet/, {}, { timeout: 6000 })).toBeTruthy();
+}, 10000);
+
+test("going Back from drawing an area hands the floor plan its pointer back", async () => {
+  const { useStore: seatingStore } = await import("@/apps/seating/store/useStore");
+  seatingStore.getState().setActiveTool("select");
+  const raw = {
+    ...emptyKnotwork(),
+    guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed" } },
+    seating: { tables: { t1: { id: "t1", label: "Table 1", capacity: 4 } } },
+    seatingBrief: { answers: { kids: "either", sides: "mix", emphasis: "even-tables", topTable: "no" } },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  render(<SeatingInterview />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Yes, let me pick" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Draw a new area" })));
+  expect(seatingStore.getState().activeTool).toBe("zone");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Back" })));
+  expect(seatingStore.getState().activeTool).toBe("select");
+});

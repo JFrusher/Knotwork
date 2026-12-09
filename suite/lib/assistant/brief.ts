@@ -55,9 +55,11 @@ export function brief(doc: Knotwork, today: string): Brief {
   const crew = readCrew(doc);
   const tasks = checklist(crew, today);
   const due = money(crew).toPay.find((payment) => payment.dueOn !== "" && daysUntil(payment.dueOn, today) <= SOON_DAYS);
-  const alone = aloneAtTables(doc).length;
+  const lonely = aloneAtTables(doc);
+  const alone = lonely.length;
   // Nudge only about those Charis can move: when every table with their people is full, a reminder could never be cleared.
-  const movable = planAction("keep-company", doc)?.steps.filter((step) => step.to).length ?? 0;
+  // A guest swapped out to make room is not one of them.
+  const movable = planAction("keep-company", doc)?.steps.filter((step) => step.to && lonely.some((g) => g.id === step.guestId)).length ?? 0;
 
   const good: Moment[] = [];
   if (days !== null && MILESTONES.has(days)) {

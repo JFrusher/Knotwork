@@ -76,6 +76,9 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
   const [engaged, setEngaged] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [thought, setThought] = useState(false);
+  // Chosen once, when she has thought: seating the guests changes which one fits, and the card must stay the same one to show its Undo.
+  const [planId, setPlanId] = useState<"seat-unseated" | "reseat-all">("seat-unseated");
+  const cardShown = useRef(false);
   const zonesBefore = useRef<Set<string>>(new Set());
   const tool = useSeatingStore((s) => s.activeTool);
   const router = useRouter();
@@ -98,20 +101,41 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
     } else if (tool !== "zone") setDrawing(false);
   }, [drawing, zones, tool]);
 
-  if (!question && !thought) return <SeatingThinking onDone={() => setThought(true)} />;
+  // The zone tool is ours while drawing: cancelled, finished or unmounted, give the floor plan its pointer back.
+  useEffect(() => {
+    if (!drawing) return;
+    return () => {
+      const seatingStore = useSeatingStore.getState();
+      if (seatingStore.activeTool === "zone") seatingStore.setActiveTool("select");
+    };
+  }, [drawing]);
+
+  if (!question && !thought) {
+    return (
+      <SeatingThinking
+        onDone={() => {
+          setPlanId(coming.some((g) => g.assignedTableId !== null) ? "reseat-all" : "seat-unseated");
+          setThought(true);
+        }}
+      />
+    );
+  }
   if (!question) {
-    const seated = coming.some((g) => g.assignedTableId !== null);
-    const id = seated ? "reseat-all" : "seat-unseated";
-    // Nothing to move: the card has nothing to show, so say so, and keep the answers in reach.
-    if (!planAction(id, doc)) {
+    if (planAction(planId, doc)) cardShown.current = true;
+    // Once shown, the card stays: applying the plan leaves nothing to move, and it holds the success message and Undo.
+    if (!cardShown.current) {
       return (
         <div className="mt-3 rounded-2xl border border-gold/25 bg-white/60 px-4 py-3 text-sm text-charcoal">
-          <p>Your answers are saved. The seating already fits them, so nothing needs to move.</p>
+          <p>
+            {Object.keys(seating.tables).length === 0
+              ? "Your answers are saved. There are no tables on the floor plan yet, so there is nothing to seat anyone at. Add some, then ask me again."
+              : "Your answers are saved. The seating already fits them, so nothing needs to move."}
+          </p>
           <BriefBox />
         </div>
       );
     }
-    return <ActionCard id={id} />;
+    return <ActionCard id={planId} />;
   }
 
   const groupName = (id: string) => seating.groups[id]?.name ?? "A group";
@@ -139,8 +163,9 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
     const zone = readSeating(now).zones[zoneId];
     const name = label.trim();
     if (!zone || !name) return;
-    const seatingRaw = raw["seating"] as { zones: Record<string, unknown> };
-    setSlices([["seating", { ...seatingRaw, zones: { ...seatingRaw.zones, [zoneId]: { ...zone, label: name } } }]], { label: "Charis: named a zone" });
+    const seatingRaw = raw["seating"] as { zones: Record<string, object> };
+    // The stored zone, not the read one: reading leaves out fields such as the shape.
+    setSlices([["seating", { ...seatingRaw, zones: { ...seatingRaw.zones, [zoneId]: { ...seatingRaw.zones[zoneId], label: name } } }]], { label: "Charis: named a zone" });
   };
   const leave = () => {
     setEngaged(false);
@@ -167,7 +192,7 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
               <p className="text-xs text-slate">First, the area. Choose one you have drawn, or draw it now.</p>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 {zones.map((z) => (
-                  <button key={z.id} type="button" onClick={() => setZoneId(z.id)} className="rounded-full border border-gold/40 bg-white px-3 py-1 text-xs transition hover:border-gold">
+                  <button key={z.id} type="button" onClick={() => { setDrawing(false); setZoneId(z.id); }} className="rounded-full border border-gold/40 bg-white px-3 py-1 text-xs transition hover:border-gold">
                     {z.label}
                   </button>
                 ))}
