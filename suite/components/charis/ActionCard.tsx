@@ -110,7 +110,8 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const rows = done ? done.steps.map((step) => ({ step, left: false })) : rowsOf(plan, live, left);
   const steps = all ? rows : rows.slice(0, SHOWN);
   const more = rows.length - steps.length;
-  const doable = live !== null && (live.kind === "copy" || live.steps.some((step) => step.to !== null));
+  // A wish has no destination to point at: saving it is the whole change.
+  const doable = live !== null && (live.kind === "copy" || live.id === "save-brief" || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
   const toggle = (step: Step) => setLeft(left.some((s) => s.key === step.key) ? left.filter((s) => s.key !== step.key) : [...left, step]);

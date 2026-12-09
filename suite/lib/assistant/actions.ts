@@ -307,6 +307,8 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
     for (const [guestId, tableId] of Object.entries(source).sort(([x], [y]) => (x < y ? -1 : 1))) {
       const table = tables.find((t) => t.id === tableId);
       if (!table || !members.has(guestId) || guestId in frozen || (used.get(tableId) ?? 0) >= table.capacity) continue;
+      const clash = seating.constraints.some((c) => c.kind === "apart" && c.guestIds.includes(guestId) && c.guestIds.some((other) => other !== guestId && frozen[other] === tableId));
+      if (clash) continue;
       frozen[guestId] = tableId;
       used.set(tableId, (used.get(tableId) ?? 0) + 1);
       kept.add(guestId);

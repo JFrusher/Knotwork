@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
-import { livePins, pinGuests, stalePins, unpinGuests } from "./pins";
+import { followMoves, livePins, pinGuests, stalePins, unpinGuests } from "./pins";
 
 const guest = (id: string, over: Record<string, unknown> = {}) => [id, { id, firstName: id.toUpperCase(), rsvpStatus: "confirmed", ...over }] as const;
 const wedding = (over: Record<string, unknown> = {}) =>
@@ -64,5 +64,28 @@ describe("stale pins", () => {
 
   it("leaves them out of the live pins", () => {
     expect(livePins(d)).toEqual({ a: "t1" });
+  });
+});
+
+describe("followMoves", () => {
+  const at = (id: string | null) => ({ assignedTableId: id });
+
+  it("takes a pin to where a guest was moved", () => {
+    expect(followMoves({ pins: { a: "t1" } }, { a: at("t1") }, { a: at("t2") })).toEqual({ a: "t2" });
+  });
+
+  it("leaves a pin set apart from where the guest sits while they have not moved", () => {
+    expect(followMoves({ pins: { a: "t2" } }, { a: at("t1") }, { a: at("t1") })).toBeNull();
+  });
+
+  it("keeps the pin when the guest is taken off their table, and drops it when they are gone", () => {
+    expect(followMoves({ pins: { a: "t1", b: "t1" } }, { a: at("t1"), b: at("t1") }, { a: at(null) })).toEqual({ a: "t1" });
+  });
+});
+
+describe("pinning beside live pins", () => {
+  it("ignores a declined guest's stale pin when counting seats", () => {
+    const d = wedding({ seatingBrief: { pins: { d: "t1", a: "t1" } } });
+    expect(pinGuests(d, ["b"], "t1")).toMatchObject({ ok: true });
   });
 });

@@ -1,4 +1,5 @@
 import { useKnotworkStore, type WriteOptions } from '@/lib/store/useKnotworkStore'
+import { readGuests } from '@/lib/model/slices'
 import { followMoves } from '@/lib/seating/pins'
 import { planFrom, slicesOf } from './plan'
 import type { Plan } from './types'
@@ -42,7 +43,7 @@ export function isWriting(): boolean {
 export function writeDoc(plan: Plan, options: WriteOptions): void {
   const { guests, seating } = slicesOf(plan)
   const stored = useKnotworkStore.getState().raw['seatingBrief']
-  const pins = followMoves(stored, guests)
+  const pins = followMoves(stored, readGuests(useKnotworkStore.getState().doc), guests)
   const brief: Array<['seatingBrief', unknown]> = pins ? [['seatingBrief', { ...(typeof stored === 'object' ? stored : {}), pins }]] : []
   writing = true
   try {

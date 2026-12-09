@@ -20,7 +20,7 @@ export function pinGuests(doc: Knotwork, guestIds: readonly string[], tableId: s
     if (!isComing(guest)) return { ok: false, reason: `${guestName(guest)} has declined, so there is nothing to pin.` };
   }
   const brief = readSeatingBrief(doc);
-  const there = [...new Set([...Object.entries(brief.pins).filter(([id, tb]) => tb === tableId && !guestIds.includes(id)).map(([id]) => id), ...guestIds])];
+  const there = [...new Set([...Object.entries(livePins(doc)).filter(([id, tb]) => tb === tableId && !guestIds.includes(id)).map(([id]) => id), ...guestIds])];
   if (there.length > table.capacity) return { ok: false, reason: `${table.label} has ${table.capacity} seats, and ${there.length} would be pinned to it.` };
   for (const c of seating.constraints) {
     const [a, b] = c.guestIds;
@@ -62,17 +62,23 @@ export function livePins(doc: Knotwork): Record<string, string> {
 }
 
 /**
- * The pins after guests were moved by hand: a pinned guest seated at another
- * table takes their pin there, and a pin for a guest who is gone is dropped.
+ * The pins after guests were moved by hand: a pinned guest whose seat changed
+ * takes their pin to the new table, and a pin for a guest who is gone is
+ * dropped. A pin set apart from where a guest sits stays until they move.
  * Null when nothing changed. A pinned guest taken off their table keeps the pin.
  */
-export function followMoves(storedBrief: unknown, guests: Record<string, { assignedTableId: string | null }>): Record<string, string> | null {
+export function followMoves(
+  storedBrief: unknown,
+  before: Record<string, { assignedTableId: string | null }>,
+  after: Record<string, { assignedTableId: string | null }>,
+): Record<string, string> | null {
   const pins = parseSeatingBrief(storedBrief).pins;
   const next: Record<string, string> = {};
   for (const [id, tableId] of Object.entries(pins)) {
-    const guest = guests[id];
+    const guest = after[id];
     if (!guest) continue;
-    next[id] = guest.assignedTableId ?? tableId;
+    const moved = guest.assignedTableId !== (before[id]?.assignedTableId ?? null);
+    next[id] = moved ? (guest.assignedTableId ?? tableId) : tableId;
   }
   const same = Object.keys(pins).length === Object.keys(next).length && Object.entries(pins).every(([id, tb]) => next[id] === tb);
   return same ? null : next;

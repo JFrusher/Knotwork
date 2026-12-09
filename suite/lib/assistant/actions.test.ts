@@ -59,6 +59,17 @@ describe("seat the unseated", () => {
     expect(plan.steps[0]!.why).toBe("pinned here");
   });
 
+  it("does not keep a pin beside someone the guest must be kept apart from", () => {
+    const { raw } = wedding({
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", rsvpStatus: "confirmed" } },
+      seating: { tables: TABLES, constraints: [{ id: "x", kind: "apart", guestIds: ["c", "d"], note: "" }] },
+      seatingBrief: { pins: { d: "t2" } },
+    });
+    const { plan, doc } = applied("seat-unseated", raw);
+    expect(readGuests(doc).d!.assignedTableId).not.toBe("t2");
+    expect(plan.steps[0]!.why).not.toBe("pinned here");
+  });
+
   it("never moves anyone who already has a seat", () => {
     const { raw, doc } = wedding({
       guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "uni", rsvpStatus: "confirmed" } },

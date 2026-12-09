@@ -567,6 +567,8 @@ function Conversation({
   const noticed = useNoticed();
   const [opened, setOpened] = useState<ActionId | null>(null);
   const [interviewing, setInterviewing] = useState(false);
+  const allow = useAllow();
+  const mayInterview = mayDo(allow, "seat-unseated");
   const skipInterview = () => {
     const { raw, doc: now, setSlices } = useKnotworkStore.getState();
     setSlices([briefWrite(raw, { ...readSeatingBrief(now), skipped: true })], { label: "Charis: skipped the seating questions" });
@@ -619,7 +621,7 @@ function Conversation({
             ))}
           </ul>
         ) : null}
-        {interviewing || wantsInterview(doc) ? (
+        {mayInterview && (interviewing || wantsInterview(doc)) ? (
           interviewing ? (
             <SeatingInterview />
           ) : (
