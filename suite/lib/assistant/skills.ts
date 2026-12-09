@@ -76,8 +76,9 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "Tables, who sits where, who might feel alone",
     placeholder: "Who's without a table? Who knows nobody at theirs?",
     when: "Tables, seats, who sits with whom, moving someone, clashes, or guests who know nobody at their table.",
-    reads: ["guests", "tables", "constraints", "alone"],
+    reads: ["guests", "tables", "constraints", "alone", "plan"],
     guide: [
+      "`plan` is how the seating stands: each table with its fill and biggest groups, groups split across tables, and who has no table. To explain a plan, say what you saw in it and why that might be (\"I put the uni group across two tables because none holds all nine\"), then offer at most one change as an action.",
       "`alone` lists guests who know nobody at their table: no family, group or plus-one there. Mention them kindly when it fits; keep-company moves them to their people.",
     ],
     steps: ["Reading your seating plan"],
