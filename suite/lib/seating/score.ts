@@ -41,7 +41,7 @@ const KID = /^(kid|kids|child|children)$/i;
 export const isKid = (guest: Guest): boolean => guest.tags.some((tag) => KID.test(tag.trim()));
 
 const wantsSides = (brief: SeatingBrief): "mix" | "keep" | null => {
-  const rule = brief.rules.find((r) => r.kind === "sides");
+  const rule = brief.rules.findLast((r) => r.kind === "sides");
   if (rule?.kind === "sides") return rule.mode;
   return brief.emphasis === "mix-sides" ? "mix" : null;
 };
@@ -106,7 +106,7 @@ function prepare(plan: Plan): Prepared {
     for (const r of rule) if (r.kind === kind) out.set(r.zoneId, new Set([...(out.get(r.zoneId) ?? []), ...r.guestIds]));
     return out;
   };
-  const kids = rule.find((r) => r.kind === "kids");
+  const kids = rule.findLast((r) => r.kind === "kids");
   const result: Prepared = {
     wanted,
     apart,

@@ -110,7 +110,11 @@ export default function TableGuestBox({
               aria-hidden="true"
             />
           )}
-          {pinned && <Icon name="pin" size={9} className={styles.pin} />}
+          {pinned && (
+            <span role="img" aria-label="Pinned to this table" className={styles.pin}>
+              <Icon name="pin" size={9} />
+            </span>
+          )}
           <span className={styles.name}>{label}</span>
         </div>
       </Tooltip>

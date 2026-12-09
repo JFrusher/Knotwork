@@ -101,7 +101,11 @@ function GuestCardBase({
         <Icon name="link" size={10} className={styles.familyBadge} />
       )}
       <span className={styles.name}>{guest.fullName}</span>
-      {pinned && <Icon name="pin" size={11} aria-label="Pinned to a table" />}
+      {pinned && (
+        <span role="img" aria-label="Pinned to a table" title="Pinned to a table">
+          <Icon name="pin" size={11} />
+        </span>
+      )}
 
       <span className={styles.meta}>
         {warnings.length > 0 && (

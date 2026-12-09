@@ -18,6 +18,19 @@ const plan = (guests: Guest[], tables: Table[], over: Partial<Plan> = {}): Plan 
 const brief = (over: Partial<SeatingBrief>): SeatingBrief => ({ ...emptySeatingBrief(), ...over });
 const at = (m: Record<string, string[]>) => new Map(Object.entries(m));
 
+describe("a later rule of the same kind", () => {
+  it("overrides an earlier one: the couple's latest word on kids and on sides stands", () => {
+    const a = g("a", { side: "a" });
+    const b = g("b", { side: "a" });
+    const keepAfterMix = brief({ rules: [{ kind: "sides", mode: "mix", by: "sides" }, { kind: "sides", mode: "keep", by: "wishes" }] });
+    expect(pairAffinity(a, b, false, keepAfterMix)).toBe(WEIGHTS.side);
+    const kid = g("k", { tags: ["kid"] });
+    const kids = t("k", 200, { designation: "kids" });
+    const p = plan([kid], [t("t1", 0), kids], { brief: brief({ rules: [{ kind: "kids", mode: "with-parents", by: "kids" }, { kind: "kids", mode: "kids-table", by: "wishes" }] }) });
+    expect(score(p, at({ k: ["k"], t1: [] })).total).toBeGreaterThan(score(p, at({ t1: ["k"], k: [] })).total);
+  });
+});
+
 describe("pair affinity", () => {
   it("is 50 for a partner and 8 for a family pair", () => {
     expect(pairAffinity(g("a"), g("b", { plusOneOf: "a" }), false, emptySeatingBrief())).toBe(50);
