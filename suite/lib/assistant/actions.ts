@@ -13,6 +13,8 @@ import { guestName, isComing, personName, readCrew, readGuests, readSeating, rea
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
 import { isTask } from "@/lib/checklist/checklist";
 import type { SliceName } from "@jfrusher/knotwork";
+import { planFrom } from "@/apps/seating/store/plan";
+import { makeId } from "@/apps/seating/utils/ids";
 import { readSeatingBrief } from "@/lib/seating/brief";
 import { solve, type SolveResult } from "@/lib/seating/solve";
 
@@ -595,8 +597,16 @@ function reseatAll(doc: Knotwork, leave: Set<string>): ActionPlan | null {
     done: `Re-seated ${plural(placed.length, "guest")}`,
     steps,
     // Everyone up first, then down where they go: no table is ever over for a moment.
-    slices: (raw) => seatingWrites(raw, [...moving.map((g) => ({ id: g.id, tableId: null })), ...placed]),
+    slices: (raw) => withSnapshot(doc, raw, seatingWrites(raw, [...moving.map((g) => ({ id: g.id, tableId: null })), ...placed])),
   };
+}
+
+/** The writes with a snapshot of the plan as it was added to Seating's own list, which keeps the newest ten. */
+function withSnapshot(doc: Knotwork, raw: Record<string, unknown>, writes: Array<[SliceName, unknown]>): Array<[SliceName, unknown]> {
+  const { snapshots: _own, ...state } = planFrom(raw, doc.event);
+  const before = (raw["seating"] as { snapshots?: unknown[] } | undefined)?.snapshots;
+  const snapshot = { id: makeId("snap"), name: "Before Charis re-seated", savedAt: new Date().toISOString(), state };
+  return writes.map(([slice, value]) => (slice === "seating" ? [slice, { ...(value as object), snapshots: [snapshot, ...(Array.isArray(before) ? before : [])].slice(0, 10) }] : [slice, value]));
 }
 
 /** Whether anyone in `seated` must be kept apart from `guestId`. */

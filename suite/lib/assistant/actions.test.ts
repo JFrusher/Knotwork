@@ -436,4 +436,14 @@ describe("seat everyone again", () => {
     expect(new Set(["x0", "x1", "x2", "x3"].map((id) => after[id]!.assignedTableId)).size).toBe(1);
     expect(new Set(["y0", "y1", "y2", "y3"].map((id) => after[id]!.assignedTableId)).size).toBe(1);
   });
+
+  it("keeps a snapshot of the plan as it was, ahead of the ones already there", () => {
+    const guests = Object.fromEntries([...four("x", ["t1", "t2", "t1", "t2"]), ...four("y", ["t2", "t3", "t3", "t2"])]);
+    const tables = Object.fromEntries(["t1", "t2", "t3"].map((id) => [id, { id, label: id, capacity: 4, assignedGuestIds: Object.values(guests).filter((g) => g.assignedTableId === id).map((g) => g.id) }]));
+    const { raw } = wedding({ guests, seating: { tables, snapshots: [{ id: "old", name: "Mine", savedAt: "2026-01-01", state: {} }] } });
+    const { doc } = applied("reseat-all", raw);
+    const snapshots = (doc.seating as { snapshots: Array<{ name: string; state: { guests: Record<string, { assignedTableId: string }> } }> }).snapshots;
+    expect(snapshots.map((x) => x.name)).toEqual(["Before Charis re-seated", "Mine"]);
+    expect(snapshots[0]!.state.guests["x1"]!.assignedTableId).toBe("t2");
+  });
 });
