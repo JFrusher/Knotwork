@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { changeGuests, dropGuests, seatGuests, type GuestSlices } from "./edit";
+import { changeGuests, dropGuests, pairGuests, seatGuests, type GuestSlices } from "./edit";
 
 const slices = (): GuestSlices => ({
   guests: {
@@ -118,5 +118,19 @@ describe("removing guests: everything that points at them", () => {
     const out = dropGuests({ guests, seating }, ["a"]);
     expect(out.seating["somethingOnlySeatingKnows"]).toEqual({ kept: true });
     expect((out.seating["tables"] as Record<string, Record<string, unknown>>)["t1"]!["perSideSeats"]).toEqual({ top: 2 });
+  });
+});
+
+describe("pairing guests", () => {
+  it("adds an apart pair to seating.constraints, leaving everything else as it was", () => {
+    const next = pairGuests(slices(), "apart", "g1", "g2");
+    expect(next.seating["constraints"]).toMatchObject([{ kind: "apart", guestIds: ["g1", "g2"] }]);
+    expect(next.guests).toEqual(slices().guests);
+  });
+
+  it("refuses a second rule for the same pair, in either order", () => {
+    const once = pairGuests(slices(), "apart", "g1", "g2");
+    expect(() => pairGuests(once, "together", "g2", "g1")).toThrow(/already a rule/);
+    expect(() => pairGuests(slices(), "apart", "g1", "g1")).toThrow(/two different/);
   });
 });

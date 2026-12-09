@@ -58,3 +58,17 @@ test("an answered brief goes straight to the seat card", () => {
   expect(screen.queryByText(/Heads up/)).toBeNull();
   expect(screen.queryByRole("button", { name: "With their parents" })).toBeNull();
 });
+
+test("keeps two guests apart through Seating's rules, and refuses the same pair twice", async () => {
+  wedding();
+  render(<SeatingInterview />);
+  const keep = async () => {
+    fireEvent.change(screen.getByLabelText("First guest"), { target: { value: "a" } });
+    fireEvent.change(screen.getByLabelText("Second guest"), { target: { value: "b" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep apart" })));
+  };
+  await keep();
+  expect((useKnotworkStore.getState().raw["seating"] as { constraints: unknown[] }).constraints).toMatchObject([{ kind: "apart", guestIds: ["a", "b"] }]);
+  await keep();
+  expect(screen.getByRole("alert").textContent).toMatch(/already a rule/);
+});
