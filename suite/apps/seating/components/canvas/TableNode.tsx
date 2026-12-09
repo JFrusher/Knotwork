@@ -1,4 +1,4 @@
-import { useState, useRef, memo, type PointerEvent as ReactPointerEvent, type SVGAttributes } from 'react'
+import { useState, useRef, memo, type PointerEvent as ReactPointerEvent, type SVGAttributes, type CSSProperties } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import clsx from 'clsx'
 import type { Table } from '../../store/types'
@@ -86,6 +86,8 @@ function TableNodeBase({
 
   // Who Charis is offering to seat here, while her plan is on show.
   const incoming = useCharis(useShallow((s) => Object.values(s.preview).flatMap((lit) => lit?.[tableId] ?? [])))
+  // Where this table comes in the plan, so the lit tables arrive one after another.
+  const order = useCharis((s) => Object.values(s.preview).flatMap((lit) => Object.keys(lit ?? {})).indexOf(tableId))
   const warnings = useTableWarnings(tableId)
   const { menu, openAt, close } = useContextMenu()
   const [editing, setEditing] = useState(false)
@@ -349,7 +351,10 @@ function TableNodeBase({
           <Shape geom={geom} inflate={RING_PAD} fill="none" stroke={ringColour} strokeWidth={2} />
         )}
         {incoming.length > 0 && (
-          <Shape geom={geom} inflate={RING_PAD + 3} fill="none" stroke="#D4AF37" strokeWidth={3} className={styles.charisRing} />
+          <>
+            <Shape geom={geom} inflate={RING_PAD} fill="rgb(212 175 55 / 0.14)" stroke="none" className={styles.charisWash} style={{ '--i': order } as CSSProperties} />
+            <Shape geom={geom} inflate={RING_PAD + 3} fill="none" stroke="#D4AF37" strokeWidth={3} pathLength={1} className={styles.charisRing} style={{ '--i': order } as CSSProperties} />
+          </>
         )}
       </svg>
 
@@ -379,10 +384,12 @@ function TableNodeBase({
       {incoming.length > 0 && (
         <span
           className={styles.charisBadge}
-          style={{ transform: `translate(50%, -50%) rotate(${-rot}deg)` }}
+          style={{ transform: `translate(50%, -50%) rotate(${-rot}deg)`, '--i': order } as CSSProperties}
           title={`Charis would seat ${incoming.join(', ')} here`}
         >
-          +{incoming.length}
+          <span className={styles.charisBadgeInner}>
+            {incoming.length === 1 ? incoming[0]!.split(' ')[0] : `${incoming[0]!.split(' ')[0]} +${incoming.length - 1}`}
+          </span>
         </span>
       )}
 

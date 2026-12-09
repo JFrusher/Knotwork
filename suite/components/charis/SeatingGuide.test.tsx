@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePathname: () => "/seating" }));
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");

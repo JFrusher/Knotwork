@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePathname: () => "/seating" }));
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
@@ -42,6 +44,7 @@ test("a pick question with nobody picked says so and saves nothing", async () =>
   wedding({ answers: { kids: "either", sides: "mix", emphasis: "even-tables" } });
   render(<SeatingInterview />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Yes, let me pick" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
   expect(screen.getByRole("alert").textContent).toMatch(/at least one guest/);
   expect(stored().answers["topTable"]).toBeUndefined();
 });
@@ -73,7 +76,7 @@ test("keeps two guests apart through Seating's rules, and refuses the same pair 
   expect(screen.getByRole("alert").textContent).toMatch(/already a rule/);
 });
 
-test("says nothing needs to move, and keeps the answers in reach, when the plan already fits them", () => {
+test("says nothing needs to move, and keeps the answers in reach, when the plan already fits them", async () => {
   const answers = Object.fromEntries(QUESTIONS.map((q) => [q.id, "skip"]));
   const raw = {
     ...emptyKnotwork(),
@@ -83,6 +86,31 @@ test("says nothing needs to move, and keeps the answers in reach, when the plan 
   };
   useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
   render(<SeatingInterview />);
-  expect(screen.getByText(/nothing needs to move/)).toBeTruthy();
+  // A beat of thinking comes first.
+  expect(screen.getByRole("status")).toBeTruthy();
+  expect(await screen.findByText(/nothing needs to move/, {}, { timeout: 6000 })).toBeTruthy();
   expect(screen.getByText(/Seating answers/)).toBeTruthy();
+}, 10000);
+
+test("a zone question asks for the area first, then who, and saves the rule", async () => {
+  const raw = {
+    ...emptyKnotwork(),
+    guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed" }, b: { id: "b", firstName: "Bea", rsvpStatus: "confirmed" } },
+    seating: {
+      tables: { t1: { id: "t1", label: "Table 1", capacity: 4 } },
+      zones: { z1: { id: "z1", label: "Dance floor", shape: "rect", x: 0, y: 0, width: 100, height: 100, colour: "" } },
+    },
+    seatingBrief: { answers: { kids: "either", sides: "mix", emphasis: "even-tables", topTable: "no" } },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  render(<SeatingInterview />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Yes, let me pick" })));
+  // The area comes first: no guests to pick until there is one.
+  expect(screen.getByRole("button", { name: "Draw a new area" })).toBeTruthy();
+  expect(screen.queryByLabelText("Which guests")).toBeNull();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Dance floor" })));
+  expect(screen.getByText("Who should sit near Dance floor?")).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByLabelText("Ann")));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  expect(stored().rules).toContainEqual({ kind: "nearZone", zoneId: "z1", guestIds: ["a"], by: "access" });
 });
