@@ -1,0 +1,70 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { z } from "zod";
+import { cached } from "@/lib/model/slices";
+
+/**
+ * What the couple told Charis about their seating, in the wedding file's
+ * `seatingBrief` slice: their answers, the rules made of them, and who is
+ * pinned to which table.
+ *
+ * The slice is loose: whatever is in a file is read as far as it makes sense,
+ * and what does not is dropped, never thrown at. A rule the file got wrong is
+ * a rule the couple answers again, not a seating plan that will not open.
+ */
+export const EMPHASES = ["families-tight", "mix-sides", "even-tables"] as const;
+export type Emphasis = (typeof EMPHASES)[number];
+
+const ids = z.array(z.string());
+const by = z.string();
+const ruleSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("topTable"), guestIds: ids, by }),
+  z.object({ kind: z.literal("kids"), mode: z.enum(["with-parents", "kids-table", "either"]), by }),
+  z.object({ kind: z.literal("sides"), mode: z.enum(["mix", "keep"]), by }),
+  z.object({ kind: z.literal("nearZone"), zoneId: z.string(), guestIds: ids, by }),
+  z.object({ kind: z.literal("awayFromZone"), zoneId: z.string(), guestIds: ids, by }),
+]);
+
+/** One thing the couple wants, and the question it came from. */
+export type Rule = z.infer<typeof ruleSchema>;
+/** A rule as a question makes it: the question's id is filled in by `answerQuestion`. */
+export type NewRule = Rule extends infer R ? (R extends Rule ? Omit<R, "by"> : never) : never;
+
+export interface SeatingBrief {
+  /** Question id to the choice made. A question answered is not asked again. */
+  answers: Record<string, string>;
+  rules: Rule[];
+  emphasis: Emphasis;
+  /** Guest id to table id: a guest the engine never moves. */
+  pins: Record<string, string>;
+}
+
+export function emptySeatingBrief(): SeatingBrief {
+  return { answers: {}, rules: [], emphasis: "families-tight", pins: {} };
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function stringsOf(v: unknown): Record<string, string> {
+  if (!isRecord(v)) return {};
+  return Object.fromEntries(Object.entries(v).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+}
+
+export function readSeatingBrief(doc: Knotwork): SeatingBrief {
+  return cached(doc, "seatingBrief", () => {
+    const raw: Record<string, unknown> = isRecord(doc.seatingBrief) ? doc.seatingBrief : {};
+    const rules = Array.isArray(raw["rules"]) ? raw["rules"].flatMap((r) => { const parsed = ruleSchema.safeParse(r); return parsed.success ? [parsed.data] : []; }) : [];
+    const emphasis = EMPHASES.find((e) => e === raw["emphasis"]) ?? "families-tight";
+    return { answers: stringsOf(raw["answers"]), rules, emphasis, pins: stringsOf(raw["pins"]) };
+  });
+}
+
+/** The brief with one question answered: its earlier rules replaced, everyone else's kept. */
+export function answerQuestion(brief: SeatingBrief, questionId: string, choice: string, rules: NewRule[]): SeatingBrief {
+  const emphasis = questionId === "emphasis" ? (EMPHASES.find((e) => e === choice) ?? brief.emphasis) : brief.emphasis;
+  return {
+    ...brief,
+    emphasis,
+    answers: { ...brief.answers, [questionId]: choice },
+    rules: [...brief.rules.filter((r) => r.by !== questionId), ...rules.map((r) => ({ ...r, by: questionId }) as Rule)],
+  };
+}
