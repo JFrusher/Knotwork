@@ -9,8 +9,10 @@
 .panning {
   cursor: grabbing;
 }
-.drawing {
-  cursor: crosshair;
+/* Over a room, a table or a zone too: their own grab hands are for moving them, not for drawing. */
+.drawing,
+.drawing * {
+  cursor: crosshair !important;
 }
 
 .draftZone {

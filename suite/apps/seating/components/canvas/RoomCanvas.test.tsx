@@ -62,3 +62,25 @@ describe('RoomCanvas drawing, when the pointer is cancelled', () => {
     expect(Object.keys(useStore.getState().zones)).toHaveLength(1)
   })
 })
+
+// The room is on the floor like anything else: a zone is drawn over it, from
+// a press on it, and the pointer says so (a crosshair, not the room's hand).
+describe('RoomCanvas drawing a zone over a room', () => {
+  beforeEach(() => {
+    openPlan({})
+    useStore.getState().addSpace({ x: 0, y: 0, width: 400, height: 300 })
+    useStore.setState({ activeTool: 'zone' })
+  })
+
+  it('starts from a press on the room', () => {
+    const { container } = render(<RoomCanvas />)
+    const room = container.querySelector('rect[data-canvas-item]')!
+    expect(room).not.toBeNull()
+
+    fireEvent.pointerDown(room, { button: 0, clientX: 50, clientY: 50 })
+    pointer('pointermove', 200, 200)
+    expect(container.querySelector('[class*="draftZone"]')).not.toBeNull()
+    pointer('pointerup', 200, 200)
+    expect(Object.keys(useStore.getState().zones)).toHaveLength(1)
+  })
+})
