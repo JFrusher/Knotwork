@@ -2,11 +2,14 @@ import type { Table } from "@/lib/model/types";
 import { rng } from "./rng";
 import { score, spread, tableScore, type Plan } from "./score";
 import { apartMap, packedStart } from "./start";
+import { whyAt } from "./why";
 
 export interface SolveInput extends Plan {
   /** Guest id to table id: seated and not to move (already seated, pinned, or asked for). */
   frozen: Record<string, string>;
   seed: number;
+  /** Group id to its name, for the reasons. */
+  groupNames?: Record<string, string>;
 }
 
 export interface SolveResult {
@@ -15,6 +18,8 @@ export interface SolveResult {
   unplaced: Array<{ guestId: string; reason: string }>;
   score: number;
   byTable: Record<string, number>;
+  /** Guest id to a few words on why they sit where they do. */
+  why: Record<string, string>;
 }
 
 const RESTARTS = 2;
@@ -54,7 +59,9 @@ export function solve(input: SolveInput): SolveResult {
   // A guest the plan has no table for at all (no tables) is unplaced too.
   for (const id of [...plan.guests.keys()].sort()) if (!(id in assignment) && !unplaced.some((u) => u.guestId === id)) unplaced.push({ guestId: id, reason: "no table has a free seat" });
   const final = score(plan, best);
-  return { assignment, unplaced, score: final.total, byTable: final.byTable };
+  const why: Record<string, string> = {};
+  for (const [tableId, ids] of best) for (const id of ids) why[id] = whyAt(plan, id, ids.filter((o) => o !== id), input.groupNames ?? {});
+  return { assignment, unplaced, score: final.total, byTable: final.byTable, why };
 }
 
 function improve(plan: Plan, from: Map<string, string[]>, movable: string[], apart: Map<string, Set<string>>, seed: number, budget: number) {
