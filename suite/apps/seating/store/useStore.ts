@@ -47,6 +47,7 @@ export interface Modals {
   settings: undefined
   customTable: undefined
   print: undefined
+  share: undefined
   calibrate: { pixelDistance: number }
   confirm: ConfirmRequest
 }
