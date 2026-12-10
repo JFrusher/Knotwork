@@ -6,6 +6,8 @@ import { Check as CheckIcon, Copy, Link2, Unlink } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { linkUrl, useGuestLink } from "@/lib/share/guestLink";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { readSeating } from "@/lib/model/slices";
+import { useWriters } from "@/lib/model/useSuite";
 import { Button, Check, Panel } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 
@@ -24,6 +26,12 @@ export function GuestLinkPanel() {
   const publish = useGuestLink((s) => s.publish);
   const takeDown = useGuestLink((s) => s.takeDown);
   const confirm = useConfirm();
+  const doc = useKnotworkStore((s) => s.doc);
+  const { setSeating } = useWriters();
+  const seating = readSeating(doc);
+  // The link keeps itself current, so a changed choice reaches guests by itself.
+  const roomChoice = (patch: Partial<typeof seating.settings>) =>
+    setSeating({ ...seating, settings: { ...seating.settings, ...patch } }, { label: "the guest room view" });
   const [showPlan, setShowPlan] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -43,7 +51,7 @@ export function GuestLinkPanel() {
   const url = link ? linkUrl(link, window.location.origin) : null;
 
   return (
-    <Panel title="A link for the guests">
+    <Panel title="A link for the guests" id="guest-link">
       <p className="text-xs text-slate">
         Names and table numbers only. No email addresses, no phone numbers, no dietary requirements,
         no notes — and nobody who declined. The key that reads it sits in the link after the{" "}
@@ -91,6 +99,12 @@ export function GuestLinkPanel() {
             checked={link.showPlan}
             onChange={(next) => void run(() => publish(next))}
           />
+          {link.showPlan ? (
+            <>
+              <Check label="Pin the guest's own seat, not only their table" checked={seating.settings.guestRoomMarkSeat} onChange={(guestRoomMarkSeat) => roomChoice({ guestRoomMarkSeat })} />
+              <Check label="Fly the room view to the guest's table" checked={seating.settings.guestRoomAnimate} onChange={(guestRoomAnimate) => roomChoice({ guestRoomAnimate })} />
+            </>
+          ) : null}
           <Button
             icon={Unlink}
             tone="danger"

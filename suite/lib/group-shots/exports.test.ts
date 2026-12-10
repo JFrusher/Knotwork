@@ -51,6 +51,8 @@ const seating: Seating = {
     showDietaryBadges: true,
     showGroupColours: true,
     unitSystem: "metric",
+    guestRoomAnimate: true,
+    guestRoomMarkSeat: true,
     customTablePresets: [],
   },
 };

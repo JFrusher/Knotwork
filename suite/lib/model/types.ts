@@ -200,6 +200,10 @@ export interface SeatingSettings {
   showDietaryBadges: boolean;
   showGroupColours: boolean;
   unitSystem: UnitSystem;
+  /** On the guest link's room: fly the view to the guest's table. */
+  guestRoomAnimate: boolean;
+  /** On the guest link's room: pin the guest's own seat, not only their table. */
+  guestRoomMarkSeat: boolean;
   customTablePresets: CustomTablePreset[];
 }
 

@@ -38,7 +38,10 @@ export function GuestRoom({ snapshot, highlight }: { snapshot: ShareSnapshot; hi
   const found = highlight?.table
     ? boxes.find(({ table }) => (highlight.tableId ? table.id === highlight.tableId : table.label === highlight.table))
     : undefined;
-  const seatAt = found && highlight?.seat ? found.geometry.seats[highlight.seat - 1] : undefined;
+  // An older link has no choices, which reads as the defaults.
+  const markSeat = snapshot.room?.markSeat ?? true;
+  const animate = snapshot.room?.animate ?? true;
+  const seatAt = found && markSeat && highlight?.seat ? found.geometry.seats[highlight.seat - 1] : undefined;
 
   const whole = useMemo(() => {
     const spaces = snapshot.room?.spaces ?? [];
@@ -76,19 +79,19 @@ export function GuestRoom({ snapshot, highlight }: { snapshot: ShareSnapshot; hi
   const [overviewOf, setOverviewOf] = useState<string | null>(null);
   const zoomed = found && overviewOf !== key ? zoomOn(found.table, found.geometry) : null;
 
-  const view = useCamera(zoomed ? fit(zoomed) : overview);
+  const view = useCamera(zoomed ? fit(zoomed) : overview, animate);
 
   if (boxes.length === 0) return null;
 
   const description = found
-    ? `The room. ${found.table.label}${highlight?.seat ? `, seat ${highlight.seat}` : ""} is highlighted.`
+    ? `The room. ${found.table.label}${markSeat && highlight?.seat ? `, seat ${highlight.seat}` : ""} is highlighted.`
     : "The room, with the tables labelled";
 
   return (
     <section className="mt-12" aria-label="The room">
       <h2 className={`mb-3 text-center text-slate ${EYEBROW}`}>The room</h2>
       <div className="overflow-hidden rounded-lg border border-charcoal/10 bg-stone/60" style={{ aspectRatio: ratio }}>
-        <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="block h-full w-full" role="img" aria-label={description}>
+        <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block h-full w-full ${animate ? "" : styles.still}`} role="img" aria-label={description}>
           {snapshot.room?.spaces.map((sp) =>
             sp.shape === "rect" ? (
               <rect key={sp.id} x={sp.x} y={sp.y} width={sp.width} height={sp.height} rx={6} fill="var(--color-parchment)" stroke="var(--color-charcoal)" strokeOpacity={0.3} strokeWidth={2} />
@@ -120,7 +123,7 @@ export function GuestRoom({ snapshot, highlight }: { snapshot: ShareSnapshot; hi
         <div className="mt-3 flex items-center justify-center gap-4 text-sm text-slate" aria-live="polite">
           <span>
             {found.table.label}
-            {highlight?.seat ? `, seat ${highlight.seat}` : ""}
+            {markSeat && highlight?.seat ? `, seat ${highlight.seat}` : ""}
           </span>
           <button type="button" className="underline underline-offset-2" onClick={() => setOverviewOf(overviewOf === key ? null : key)}>
             {overviewOf === key ? "Zoom to my table" : "Show the whole room"}
@@ -194,7 +197,7 @@ function TableShape({
 }
 
 /** Eases the view to `target`; at once if the guest has asked their device for less motion. */
-function useCamera(target: Box): Box {
+function useCamera(target: Box, animate: boolean): Box {
   const [view, setView] = useState(target);
   const current = useRef(target);
   const t = `${target.x}|${target.y}|${target.w}|${target.h}`;
@@ -205,7 +208,7 @@ function useCamera(target: Box): Box {
       current.current = b;
       setView(b);
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       set(to);
       return;
     }
@@ -219,7 +222,7 @@ function useCamera(target: Box): Box {
     });
     return () => cancelAnimationFrame(frame);
     // `t` is the target's value; the object is new every render.
-  }, [t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [t, animate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return view;
 }

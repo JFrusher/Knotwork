@@ -130,3 +130,10 @@ describe("what guests see of the ceremony", () => {
     expect(on.fingerprint).not.toBe(off.fingerprint);
   });
 });
+
+test("the room carries the couple's choices for how a guest's seat is shown", () => {
+  const off = { ...seating, settings: { ...seating.settings, guestRoomAnimate: false, guestRoomMarkSeat: false } };
+  const room = shareSnapshot(guests, off, event, { showPlan: true, ceremony: null }).room;
+  expect(room).toMatchObject({ animate: false, markSeat: false });
+  expect(shareSnapshot(guests, off, event, { showPlan: false, ceremony: null }).room).toBeNull();
+});

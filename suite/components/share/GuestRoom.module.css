@@ -81,3 +81,21 @@
     display: none;
   }
 }
+
+/* The couple turned the motion off for this link. */
+.still .table {
+  transition: none;
+}
+.still .found,
+.still .halo,
+.still .pin {
+  animation: none;
+}
+.still .ripple {
+  animation: none;
+  opacity: 0.6;
+  transform: scale(1.9);
+}
+.still .ripple + .ripple {
+  display: none;
+}
