@@ -388,11 +388,11 @@ function TableNodeBase({
       {incoming.length > 0 && (
         <span
           className={styles.charisBadge}
-          style={{ transform: `translate(50%, -50%) rotate(${-rot}deg)`, '--i': order } as CSSProperties}
+          style={{ transform: `translate(-50%, -50%) rotate(${-rot}deg)`, '--i': order } as CSSProperties}
           tabIndex={0}
           aria-label={`Charis would seat ${incoming.length} here: ${tableTitle(incoming, { guests: people, families, groups })}`}
         >
-          <span className={styles.charisBadgeInner}>{tableTitle(incoming, { guests: people, families, groups })}</span>
+          <span className={styles.charisBadgeInner} style={{ '--w': `${W}px` } as CSSProperties}>{tableTitle(incoming, { guests: people, families, groups })}</span>
           <span className={styles.charisCard} role="tooltip">
             <strong>{tableTitle(incoming, { guests: people, families, groups })}</strong>
             <ul>

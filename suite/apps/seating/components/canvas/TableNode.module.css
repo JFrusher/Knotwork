@@ -202,14 +202,15 @@
 .charisBadge {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 50%;
   z-index: 3;
   outline: none;
 }
 
 .charisBadgeInner {
   display: block;
-  max-width: 10rem;
+  /* Never wider than its own table (set inline), so badges on joined tables cannot overlap. */
+  max-width: min(10rem, var(--w));
   padding: 1px 9px;
   border-radius: 9999px;
   background: #d4af37;
