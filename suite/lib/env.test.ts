@@ -122,3 +122,9 @@ test("a mail client needs its secret and MAIL_TOKEN_KEY", () => {
   const key = Buffer.alloc(32, 1).toString("base64");
   expect(parseEnv({ GOOGLE_MAIL_CLIENT_ID: "id", GOOGLE_MAIL_CLIENT_SECRET: "s", MAIL_TOKEN_KEY: key }).MAIL_TOKEN_KEY).toBe(key);
 });
+
+test("a countdown sender is both a key and a from address, or neither", () => {
+  expect(() => parseEnv({ RESEND_API_KEY: "re_x" })).toThrow(/COUNTDOWN_FROM/);
+  expect(() => parseEnv({ COUNTDOWN_FROM: "Knotwork <hi@mail.example.com>" })).toThrow(/RESEND_API_KEY/);
+  expect(() => parseEnv({ RESEND_API_KEY: "re_x", COUNTDOWN_FROM: "Knotwork <hi@mail.example.com>" })).not.toThrow();
+});
