@@ -5,13 +5,20 @@ import { memoryStore } from "@/lib/accounts/store";
 const store = memoryStore();
 let currentUserResult: { id: string; email: string } | null = { id: "user-1", email: "a@example.com" };
 
+// No SUPABASE_SERVICE_ROLE_KEY unless a test sets one, so the route stops with
+// a 500 before it removes anything — fine for a rate-limit test, which only
+// needs a non-401/429 shape past the throttle.
+let serviceKey: string | undefined;
+const removed: string[] = [];
+let deletedUsers: string[] = [];
+
 vi.mock("@/lib/env", () => ({
   accountsConfigured: () => true,
-  // No SUPABASE_SERVICE_ROLE_KEY here, so the route stops after the store
-  // cleanup with a 500 before it would ever reach the admin-client delete —
-  // fine for a rate-limit test, which only needs a non-401/429 shape past
-  // the throttle.
-  env: () => ({ SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }),
+  env: () => ({ SUPABASE_URL: serviceKey ? "https://x.supabase.co" : undefined, SUPABASE_SERVICE_ROLE_KEY: serviceKey }),
+}));
+vi.mock("@/lib/documents/weddingFiles", () => ({ removeWeddingFiles: async (_admin: unknown, id: string) => void removed.push(id) }));
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => ({ auth: { admin: { deleteUser: async (id: string) => (deletedUsers.push(id), { error: null }) } } }),
 }));
 vi.mock("@/lib/accounts/serverClient", () => ({
   currentUser: async () => currentUserResult,
@@ -24,6 +31,9 @@ const request = () => new Request("http://localhost/api/accounts/delete", { meth
 
 beforeEach(() => {
   currentUserResult = { id: `user-${Math.random()}`, email: "a@example.com" };
+  serviceKey = undefined;
+  removed.length = 0;
+  deletedUsers = [];
 });
 
 test("account deletion past the limit is throttled, per account", async () => {
@@ -36,4 +46,29 @@ test("account deletion past the limit is throttled, per account", async () => {
   }
   const sixth = await POST(request());
   expect(sixth.status).toBe(429);
+});
+
+test("a wedding going with its last member has its files removed; one a partner still shares keeps them", async () => {
+  serviceKey = "service";
+  const me = currentUserResult!.id;
+  const alone = await store.createWedding(me, "planner");
+  const shared = await store.createWedding(me, "planner");
+  await store.createWedding("someone-else", "partner");
+  // A second member on `shared`, so it outlives this account.
+  const invite = await store.createInvite(shared.id, me, null, "partner");
+  await store.acceptInvite(invite.token, "partner-2");
+
+  const response = await POST(request());
+
+  expect(response.status).toBe(200);
+  expect(removed).toEqual([alone.id]);
+  expect(deletedUsers).toEqual([me]);
+});
+
+test("with no service-role key nothing is removed, the wedding included", async () => {
+  const me = currentUserResult!.id;
+  const wedding = await store.createWedding(me, "partner");
+  expect((await POST(request())).status).toBe(500);
+  expect(removed).toEqual([]);
+  expect((await store.membershipsOf(me)).map((m) => m.weddingId)).toEqual([wedding.id]);
 });

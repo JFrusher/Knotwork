@@ -139,8 +139,18 @@ function exportFilename(document: unknown): string {
 export async function sweepAbandonedDocuments(
   store: DocumentStore,
   now: Date = new Date(),
-): Promise<{ deleted: string[] }> {
+): Promise<{ deleted: string[]; failures: unknown[] }> {
   const stale = await store.staleWeddings(retentionCutoff(now));
-  for (const id of stale) await store.deleteWedding(id);
-  return { deleted: stale };
+  const deleted: string[] = [];
+  const failures: unknown[] = [];
+  // One wedding that will not delete must not hold back the rest.
+  for (const id of stale) {
+    try {
+      await store.deleteWedding(id);
+      deleted.push(id);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  return { deleted, failures };
 }
