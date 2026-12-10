@@ -18,7 +18,8 @@ export function GuestLinkKeeper() {
   const load = useGuestLink((s) => s.load);
 
   useEffect(() => {
-    if (weddingId) void load(weddingId);
+    // Once on opening, too: a link published by older code is brought up to date without waiting for an edit.
+    if (weddingId) void load(weddingId).then(() => useGuestLink.getState().keepCurrent());
   }, [weddingId, load]);
 
   useEffect(() => {
