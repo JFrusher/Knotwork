@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FindMySeat } from "@/components/share/FindMySeat";
+import { PlanYourOwn } from "@/components/shell/PlanYourOwn";
 import { Footer } from "@/components/shell/Footer";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default async function SeatPage({ params }: { params: Promise<{ token: st
   return (
     <>
       <FindMySeat token={token} />
+      <PlanYourOwn source="guest" />
       {/* A guest looking at their own name is entitled to find the policy that
           says what was published about them. */}
       <Footer />

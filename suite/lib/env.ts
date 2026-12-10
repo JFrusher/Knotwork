@@ -109,6 +109,15 @@ const schema = z
       z.string().refine((v) => Buffer.from(v, "base64").length === 32, "MAIL_TOKEN_KEY must be 32 bytes, base64: openssl rand -base64 32"),
     ),
 
+    /**
+     * Opt-in countdown emails, sent through Resend from a domain verified there.
+     * COUNTDOWN_FROM is the sender, e.g. `Knotwork <hello@mail.example.com>`.
+     * Both or neither: with neither, the setting does not appear and the cron
+     * answers 501.
+     */
+    RESEND_API_KEY: absent(z.string().min(1)),
+    COUNTDOWN_FROM: absent(z.string().min(3)),
+
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   })
   .superRefine((env, ctx) => {
@@ -122,6 +131,13 @@ const schema = z
           "Supabase is half-configured. Set both SUPABASE_URL and " +
           "SUPABASE_SERVICE_ROLE_KEY, or neither — with neither, the app runs " +
           "local-only, which is a supported deployment.",
+      });
+    }
+    if (Boolean(env.RESEND_API_KEY) !== Boolean(env.COUNTDOWN_FROM)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [env.RESEND_API_KEY ? "COUNTDOWN_FROM" : "RESEND_API_KEY"],
+        message: "Set both RESEND_API_KEY and COUNTDOWN_FROM, or neither.",
       });
     }
     for (const [id, secret] of [
@@ -177,6 +193,11 @@ export function onVercel(): boolean {
 export function accountsConfigured(): boolean {
   const { SUPABASE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } = env();
   return Boolean(SUPABASE_URL && NEXT_PUBLIC_SUPABASE_URL && NEXT_PUBLIC_SUPABASE_ANON_KEY);
+}
+
+/** Whether this deployment can send countdown emails: a sender, and accounts to opt in from. */
+export function countdownConfigured(): boolean {
+  return Boolean(env().RESEND_API_KEY) && accountsConfigured();
 }
 
 /** Whether this deployment has Charis, the assistant: a model key, and accounts to limit it by. */

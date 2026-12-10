@@ -4,7 +4,7 @@ import { seedExampleWedding, storedDocument } from "./wedding";
 
 type StoredBox = { id: string; items: Array<{ id: string; label: string; packed: boolean }> };
 const stored = async (page: Parameters<typeof storedDocument>[0], boxId: string) =>
-  ((await storedDocument(page)).boxes?.boxes as StoredBox[]).find((box) => box.id === boxId)!;
+  ((await storedDocument(page)).boxes!.boxes as StoredBox[]).find((box) => box.id === boxId)!;
 
 /*
  * Boxes keeps no copy: a tick is in the wedding when it is made, and the

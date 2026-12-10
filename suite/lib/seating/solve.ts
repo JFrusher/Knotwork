@@ -44,7 +44,7 @@ export function solve(input: SolveInput): SolveResult {
   let bestTotal = score(plan, best).total;
   // shortcut: re-scores two tables and the spread per step, fine to ~200 guests; go incremental beyond that.
   const budget = Math.min(4000, 30 * movable.length);
-  for (let r = 0; r < RESTARTS && movable.length > 1 && plan.tables.length > 1; r++) {
+  for (let r = 0; r < RESTARTS && movable.length > 0 && plan.tables.length > 1; r++) {
     const { at, total } = improve(plan, start.at, movable, apart, input.seed + r * 7919, budget);
     if (total > bestTotal + 1e-9) [best, bestTotal] = [at, total];
   }
@@ -60,7 +60,7 @@ export function solve(input: SolveInput): SolveResult {
   for (const id of [...plan.guests.keys()].sort()) if (!(id in assignment) && !unplaced.some((u) => u.guestId === id)) unplaced.push({ guestId: id, reason: "no table has a free seat" });
   const final = score(plan, best);
   const why: Record<string, string> = {};
-  for (const [tableId, ids] of best) for (const id of ids) why[id] = whyAt(plan, id, ids.filter((o) => o !== id), input.groupNames ?? {});
+  for (const ids of best.values()) for (const id of ids) why[id] = whyAt(plan, id, ids.filter((o) => o !== id), input.groupNames ?? {});
   return { assignment, unplaced, score: final.total, byTable: final.byTable, why };
 }
 

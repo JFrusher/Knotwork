@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import StatsPanel from './StatsPanel'
-import { useStore } from '../../store/useStore'
 import { openPlan } from '../../test/openPlan'
 import type { Guest, Table } from '../../store/types'
 

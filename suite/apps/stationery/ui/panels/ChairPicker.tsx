@@ -98,7 +98,7 @@ function ChairPicker({
   // In the room, one table up close: a whole room's chairs are small to hit.
   const [near, setNear] = useState("");
   const nearTable = room.tables.find((t) => t.label === near) ?? null;
-  const showing = mode === "table" ? [own!] : nearTable ? [nearTable] : room.tables;
+  const showing = useMemo(() => (mode === "table" ? [own!] : nearTable ? [nearTable] : room.tables), [mode, own, nearTable, room.tables]);
 
   // Every chair this text names, by where it is.
   const used = useMemo(() => {

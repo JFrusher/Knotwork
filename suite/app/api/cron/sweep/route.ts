@@ -1,3 +1,5 @@
+import { timingSafeEqual } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { sweepAbandonedDocuments } from "@/lib/documents/handlers";
@@ -25,19 +27,39 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "No sweep is configured." }, { status: 501 });
   }
 
-  const presented = request.headers.get("authorization");
-  if (presented !== `Bearer ${CRON_SECRET}`) {
+  const presented = Buffer.from(request.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${CRON_SECRET}`);
+  if (presented.length !== expected.length || !timingSafeEqual(presented, expected)) {
     return NextResponse.json({ error: "No." }, { status: 401 });
   }
 
   const adminClient = adminDocumentsClient();
   if (!adminClient) return NextResponse.json({ error: "No backend." }, { status: 501 });
 
+  // A Sentry cron monitor, so a sweep that stops running is noticed. The
+  // schedule must match vercel.json; Sentry creates the monitor on first check-in.
+  const monitorSlug = "retention-sweep";
+  const checkInId = Sentry.captureCheckIn(
+    { monitorSlug, status: "in_progress" },
+    { schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" },
+  );
+  const response = await sweep(request, adminClient);
+  Sentry.captureCheckIn({ checkInId, monitorSlug, status: response.ok ? "ok" : "error" });
+  // Vercel freezes the function once it answers; without this the check-in is lost.
+  await Sentry.flush(2000);
+  return response;
+}
+
+async function sweep(request: Request, adminClient: NonNullable<ReturnType<typeof adminDocumentsClient>>) {
   try {
-    const { deleted } = await sweepAbandonedDocuments(documentStore(adminClient));
+    const { deleted, failures } = await sweepAbandonedDocuments(documentStore(adminClient));
     const helperLinks = await sweepHelperLinks(adminClient);
     // Counts only: ids identify rows, and a log is no place for them.
-    requestLog(request).info({ deleted: deleted.length, helperLinks }, "[Knotwork] retention sweep");
+    requestLog(request).info({ deleted: deleted.length, failed: failures.length, helperLinks }, "[Knotwork] retention sweep");
+    if (failures.length > 0) {
+      for (const err of failures) requestLog(request).error({ err }, "[Knotwork] retention sweep: a wedding was not deleted");
+      return NextResponse.json({ error: "Some weddings were not deleted.", deleted: deleted.length, failed: failures.length, helperLinks }, { status: 503 });
+    }
     return NextResponse.json({ deleted: deleted.length, helperLinks });
   } catch (cause) {
     // A failed sweep must be loud: it deletes, it runs unattended, and silence

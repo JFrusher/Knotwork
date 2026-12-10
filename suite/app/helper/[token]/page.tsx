@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HelperPage } from "@/components/helpers/HelperPage";
+import { PlanYourOwn } from "@/components/shell/PlanYourOwn";
 import { Footer } from "@/components/shell/Footer";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default async function HelperRoute({ params }: { params: Promise<{ token:
   return (
     <>
       <HelperPage token={token} />
+      <PlanYourOwn source="helper" />
       {/* What a helper's link holds, and what it keeps back, is in the policy. */}
       <Footer />
     </>

@@ -10,7 +10,7 @@ import { documentStore } from "./supabaseStore";
  */
 function tableResult(result: { data: unknown; error: null }) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "lt", "order", "limit", "eq"]) {
+  for (const method of ["select", "lt", "order", "limit", "range", "eq"]) {
     builder[method] = vi.fn(() => builder);
   }
   builder.then = (resolve: (value: typeof result) => void) => resolve(result);
@@ -23,7 +23,7 @@ function tableResult(result: { data: unknown; error: null }) {
  * document saved, which is exactly the case this method has to catch (see
  * store.ts's staleWeddings doc comment). PostgREST also can't express the
  * needed "coalesce across a left join" as a single filtered query, so the
- * real implementation runs two queries and merges them in TypeScript — this
+ * real implementation runs queries and merges them in TypeScript — this
  * test verifies that merge directly, against fake per-table responses, since
  * there is no PGlite-backed PostgREST wire protocol available to run the
  * real queries against in this suite (PGlite's migrations tests only ever
@@ -105,4 +105,50 @@ test("staleWeddings merges both cases, deduped, oldest first", async () => {
 
   const ids = await documentStore(client).staleWeddings("2024-01-01T00:00:00.000Z");
   expect(ids).toEqual(["oldest", "middle"]);
+});
+
+test("staleWeddings reads past a first page of old weddings that all have documents", async () => {
+  // The oldest hundred are active weddings; the never-opened one is on page two.
+  const active = Array.from({ length: 100 }, (_, i) => ({
+    id: `active-${i}`,
+    created_at: "2019-01-01T00:00:00.000Z",
+    wedding_documents: { wedding_id: `active-${i}` },
+  }));
+  const pages = [
+    { data: active, error: null },
+    { data: [{ id: "never-opened", created_at: "2020-01-01T00:00:00.000Z", wedding_documents: null }], error: null },
+  ];
+  const weddings = tableResult({ data: [], error: null });
+  weddings.range = vi.fn(() => ({ then: (resolve: (value: unknown) => void) => resolve(pages.shift()) }));
+  const client = fakeClient({ wedding_documents: tableResult({ data: [], error: null }), account_weddings: weddings });
+
+  expect(await documentStore(client).staleWeddings("2024-01-01T00:00:00.000Z")).toEqual(["never-opened"]);
+  expect(weddings.range).toHaveBeenNthCalledWith(2, 100, 199);
+});
+
+test("deleteWedding removes the wedding's files before its row", async () => {
+  const calls: string[] = [];
+  const bucket = {
+    list: vi.fn(async () => ({ data: calls.includes("remove") ? [] : [{ name: "font-1" }], error: null })),
+    remove: vi.fn(async (paths: string[]) => (calls.push("remove"), { error: null, paths })),
+  };
+  const client = {
+    storage: { from: () => bucket },
+    from: () => ({ delete: () => ({ eq: async () => (calls.push("row"), { error: null }) }) }),
+  } as unknown as SupabaseClient;
+
+  await documentStore(client).deleteWedding("w1");
+  expect(bucket.remove).toHaveBeenCalledWith(["w1/font-1"]);
+  expect(calls).toEqual(["remove", "row"]);
+});
+
+test("a wedding whose files will not go keeps its row, to be tried again", async () => {
+  const row = vi.fn();
+  const client = {
+    storage: { from: () => ({ list: async () => ({ data: null, error: { message: "storage down" } }) }) },
+    from: row,
+  } as unknown as SupabaseClient;
+
+  await expect(documentStore(client).deleteWedding("w1")).rejects.toThrow("storage down");
+  expect(row).not.toHaveBeenCalled();
 });

@@ -1,5 +1,5 @@
 import type { Constraint, Guest, Table, Zone } from "@/lib/model/types";
-import type { SeatingBrief } from "./brief";
+import type { Rule, SeatingBrief } from "./brief";
 
 /**
  * What a good seating plan is, as one number.
@@ -25,6 +25,8 @@ export const WEIGHTS = {
   topOn: 20,
   balance: 5,
   zone: 6,
+  /** A wish of weight 1 to 10 is worth this per point, per guest or per pair: 10 is as strong as a pair the couple want together. */
+  wish: 4,
 } as const;
 
 /** Everything a plan is judged on. Guests are those coming; `couple` is the table ids that are the couple's own. */
@@ -62,6 +64,17 @@ export function pairAffinity(a: Guest, b: Guest, wanted: boolean, brief: Seating
   return value;
 }
 
+/** A weighted wish, ready to score: `weight` already times the unit. */
+interface Wish {
+  kind: Extract<Rule, { weight: number }>["kind"];
+  guests: Set<string>;
+  guestList: string[];
+  tables: Set<string>;
+  others: string[];
+  max: number;
+  weight: number;
+}
+
 interface Prepared {
   wanted: Set<string>;
   apart: Array<[string, string]>;
@@ -75,6 +88,7 @@ interface Prepared {
   kidsMode: "with-parents" | "kids-table" | "either" | null;
   near: Map<string, Set<string>>;
   away: Map<string, Set<string>>;
+  wishes: Wish[];
 }
 
 const prepared = new WeakMap<Plan, Prepared>();
@@ -119,9 +133,51 @@ function prepare(plan: Plan): Prepared {
     kidsMode: kids?.kind === "kids" ? kids.mode : null,
     near: set("nearZone"),
     away: set("awayFromZone"),
+    wishes: rule.flatMap((r): Wish[] =>
+      "weight" in r
+        ? [{ kind: r.kind, guests: new Set(r.guestIds), guestList: r.guestIds, tables: new Set("tableIds" in r ? r.tableIds : []), others: "otherIds" in r ? r.otherIds : [], max: "max" in r ? r.max : 0, weight: WEIGHTS.wish * r.weight }]
+        : [],
+    ),
   };
   prepared.set(plan, result);
   return result;
+}
+
+/** How near a table is to the nearest of some others, 0 (the same table) to 1. */
+const nearest = (p: Prepared, table: string, others: Iterable<string>): number => Math.min(1, ...[...others].map((o) => p.dist.get(`${table}|${o}`) ?? 1));
+
+/** What a wish about where one guest sits is worth with them at this table. */
+function guestWish(p: Prepared, w: Wish, table: string): number {
+  switch (w.kind) {
+    case "onTables": return w.tables.has(table) ? w.weight : -w.weight;
+    case "notOnTables": return w.tables.has(table) ? -w.weight : 0;
+    case "nearTables": return w.weight * (1 - nearest(p, table, w.tables));
+    case "nearTopTable": return p.top.size > 0 ? w.weight * (1 - nearest(p, table, p.top)) : 0;
+    case "awayFromTopTable": return p.top.size > 0 ? w.weight * nearest(p, table, p.top) : 0;
+    default: return 0;
+  }
+}
+
+/** What a wish about guests among themselves is worth, valued like the pair terms: per pair, or per guest over a limit. */
+function setWish(p: Prepared, w: Wish, tableOf: ReadonlyMap<string, string>): number {
+  const seated = w.guestList.filter((id) => tableOf.has(id));
+  let total = 0;
+  if (w.kind === "sameTable" || w.kind === "spreadOut" || w.kind === "nearEachOther") {
+    for (let i = 0; i < seated.length; i++) {
+      for (let j = i + 1; j < seated.length; j++) {
+        const a = tableOf.get(seated[i]!)!;
+        const b = tableOf.get(seated[j]!)!;
+        total += w.kind === "sameTable" ? (a === b ? w.weight : 0) : w.kind === "spreadOut" ? (a === b ? -w.weight : 0) : w.weight * (1 - (p.dist.get(`${a}|${b}`) ?? 1));
+      }
+    }
+  } else if (w.kind === "farApart") {
+    for (const a of seated) for (const b of w.others) if (tableOf.has(b) && tableOf.get(a) !== tableOf.get(b)) total += w.weight * (p.dist.get(`${tableOf.get(a)}|${tableOf.get(b)}`) ?? 0);
+  } else if (w.kind === "maxPerTable") {
+    const counts = new Map<string, number>();
+    for (const id of seated) counts.set(tableOf.get(id)!, (counts.get(tableOf.get(id)!) ?? 0) + 1);
+    for (const n of counts.values()) total -= w.weight * Math.max(0, n - w.max);
+  }
+  return total;
 }
 
 /** One table's share of the score: who is with whom, and the brief's rules for the guests at it. */
@@ -140,6 +196,7 @@ export function tableScore(plan: Plan, table: Table, ids: readonly string[]): nu
       else if (p.kidsMode === "kids-table") value += WEIGHTS.kidsOn;
     }
     if (isTop) value += p.topGuests.has(guest.id) ? WEIGHTS.topOn : -WEIGHTS.topOff;
+    for (const w of p.wishes) if (w.guests.has(guest.id)) value += guestWish(p, w, table.id);
     for (const [zone, zoneIds] of p.near) if (zoneIds.has(guest.id)) value += WEIGHTS.zone * (1 - (p.zoneAt.get(`${zone}|${table.id}`) ?? 1));
     for (const [zone, zoneIds] of p.away) if (zoneIds.has(guest.id)) value += WEIGHTS.zone * (p.zoneAt.get(`${zone}|${table.id}`) ?? 0);
   }
@@ -161,6 +218,7 @@ export function spread(plan: Plan, at: ReadonlyMap<string, string[]>): number {
     const hosts = [...counts];
     for (let i = 0; i < hosts.length; i++) for (let j = i + 1; j < hosts.length; j++) total += WEIGHTS.near * (1 - (p.dist.get(`${hosts[i]![0]}|${hosts[j]![0]}`) ?? 1)) * Math.min(hosts[i]![1], hosts[j]![1]);
   }
+  for (const w of p.wishes) total += setWish(p, w, tableOf);
   const ratios = plan.tables.filter((tb) => tb.capacity > 0).map((tb) => (at.get(tb.id)?.length ?? 0) / tb.capacity);
   if (ratios.length > 0) {
     const mean = ratios.reduce((s, r) => s + r, 0) / ratios.length;

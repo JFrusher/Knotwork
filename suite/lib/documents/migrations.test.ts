@@ -57,7 +57,7 @@ async function asSuperuser(): Promise<void> {
   await db.exec("reset role;");
 }
 
-async function weddingFor(userId: string): Promise<string> {
+async function weddingFor(_userId: string): Promise<string> {
   const { rows } = await db.query<{ create_wedding: string }>("select create_wedding()");
   return rows[0]!.create_wedding;
 }

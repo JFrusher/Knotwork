@@ -70,13 +70,9 @@ export async function PUT(request: Request) {
     const weddingId = await requestedWedding(request, client, user.id);
     if (!weddingId) return noWedding();
 
-    let body: PutBody;
-    try {
-      body = (await request.json()) as PutBody;
-    } catch {
-      return NextResponse.json({ error: "Malformed request body." }, { status: 400 });
-    }
-    if (typeof body.expectedVersion !== "number" || body.document === undefined) {
+    // `null` is valid JSON too, so a parse that succeeds can still be no body at all.
+    const body = (await request.json().catch(() => null)) as PutBody | null;
+    if (!body || typeof body.expectedVersion !== "number" || body.document === undefined) {
       return NextResponse.json({ error: "A document and its expected version are required." }, { status: 400 });
     }
 

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { CONTROLLER } from "@/lib/legal";
 import { Footer } from "./Footer";
 
@@ -13,4 +13,17 @@ test("offers an email for saying what is missing, carrying nothing from the wedd
   expect(href.searchParams.get("subject")).toBe("Something missing from Knotwork");
   // Only a subject: nothing from the plan goes unless the couple writes it.
   expect([...href.searchParams.keys()]).toEqual(["subject"]);
+});
+
+test("names the build, so a bug report can quote it", async () => {
+  // `build` reads the environment when first imported.
+  vi.stubEnv("APP_VERSION", "0.1.0");
+  vi.stubEnv("GIT_COMMIT_SHA", "abc1234");
+  vi.resetModules();
+  const { Footer: Fresh } = await import("./Footer");
+  render(<Fresh />);
+  expect(screen.getByText("v0.1.0", { exact: false })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "abc1234" }).getAttribute("href")).toBe(
+    "https://github.com/JFrusher/Knotwork/commit/abc1234",
+  );
 });

@@ -14,7 +14,6 @@ import { wordsOf, type Words } from "@/lib/words/words";
 import { useGuestImport, type ImportTarget } from "@/components/shell/guestImportPanel";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
 import { EYEBROW } from "@/components/ui/eyebrow";
-import { useWideScreen } from "@/components/shell/LandscapeGate";
 
 const STEPS = [
   { id: "you", title: "The two of you" },

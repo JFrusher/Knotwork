@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { env, accountsConfigured } from "@/lib/env";
 import { deleteAccountHandler } from "@/lib/accounts/handlers";
 import { accountsStore } from "@/lib/accounts/supabaseStore";
+import { removeWeddingFiles } from "@/lib/documents/weddingFiles";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
 import { allow, CREATE_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
@@ -36,22 +37,29 @@ async function deleteAccount() {
     return NextResponse.json({ error: "Accounts are not set up on this deployment." }, { status: 501 });
   }
 
-  // Membership/wedding cleanup first, as the user's own session — then the
-  // actual auth.users row, which needs the service-role key (deleting a user
-  // is an admin operation; no RLS policy could ever grant it to a user acting
-  // on themselves). If this second step fails, the account keeps existing
-  // with no wedding attached — a degraded state, not data loss.
-  const reply = await deleteAccountHandler(accountsStore(client), user.id);
-  if (reply.status !== 200) return NextResponse.json(reply.body, { status: reply.status });
-
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = env();
+  // Checked before anything is removed: deleting the account itself needs the
+  // service-role key (an admin operation; no RLS policy could grant it to a
+  // user acting on themselves), and so does clearing the wedding's files.
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json(
-      { error: "Your wedding data was removed, but the account itself could not be deleted on this deployment." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Accounts cannot be deleted on this deployment." }, { status: 500 });
   }
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+  // A wedding goes with its last member, but its uploaded files are in Storage,
+  // which no cascade reaches: so they go first, while the wedding can still be
+  // found if this fails and is tried again.
+  const accounts = accountsStore(client);
+  for (const { weddingId } of await accounts.membershipsOf(user.id)) {
+    if ((await accounts.membersOf(weddingId)).length === 1) await removeWeddingFiles(admin, weddingId);
+  }
+
+  // Membership/wedding cleanup, as the user's own session — then the actual
+  // auth.users row. If this second step fails, the account keeps existing with
+  // no wedding attached — a degraded state, not data loss.
+  const reply = await deleteAccountHandler(accounts, user.id);
+  if (reply.status !== 200) return NextResponse.json(reply.body, { status: reply.status });
+
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
     return NextResponse.json(

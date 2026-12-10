@@ -91,6 +91,13 @@ export default async function BlogPost({ params }: Props) {
         <Link href="/blog" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-charcoal">
           More guides and stories
         </Link>
+        <a
+          href={`https://www.pinterest.com/pin/create/button/?${new URLSearchParams({ url: `${siteUrl()}/blog/${post.slug}`, media: `${siteUrl()}/blog/${post.slug}/pin`, description: post.title })}`}
+          rel="noopener"
+          className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-charcoal"
+        >
+          Save to Pinterest
+        </a>
         <Link href="/blog/share" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-charcoal">
           Share your story
         </Link>

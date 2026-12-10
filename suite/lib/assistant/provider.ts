@@ -101,6 +101,8 @@ async function call(key: Exclude<Key, { kind: "anthropic" }>, messages: Message[
   const response = await fetch(key.kind === "groq" ? ENDPOINT : `${key.base}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${key.key}`, "content-type": "application/json" },
+    // `ownKey` vetted only the first address: a redirect would reach one it never saw.
+    redirect: "error",
     body: JSON.stringify({
       model: modelFor(key, ask),
       messages,

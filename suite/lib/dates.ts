@@ -1,5 +1,7 @@
 /** Dates as the suite keeps them: ISO days, `2028-06-01`, in the user's own calendar. */
 
+import { localeOf, type Words } from "@/lib/words/words";
+
 /** Days from `today` to an ISO date: negative once it has passed. */
 export function daysUntil(iso: string, today: string): number {
   return Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
@@ -16,13 +18,26 @@ export function todayIso(): string {
   return localDay(new Date());
 }
 
-/** "18 May 2028". */
-export function longDate(iso: string): string {
+/**
+ * "18 May 2028", or "May 18, 2028" for a US wedding.
+ * shortcut: `words` defaults to UK so the many callers that write text for a
+ * message or a sheet stay as they were; pass the wedding's words wherever a
+ * component can read them.
+ */
+export function longDate(iso: string, words: Words = "uk"): string {
   const when = new Date(`${iso}T12:00:00`);
   return Number.isNaN(when.getTime())
     ? iso
-    : when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    : when.toLocaleDateString(localeOf(words), { day: "numeric", month: "long", year: "numeric" });
 }
+
+/** "14:05", or "2:05 PM" for a US wedding. */
+export const clockTime = (iso: string, words: Words): string =>
+  new Date(iso).toLocaleTimeString(localeOf(words), { hour: "numeric", minute: "2-digit" });
+
+/** "18 May, 14:05", or "May 18, 2:05 PM" for a US wedding. */
+export const savedStamp = (iso: string, words: Words): string =>
+  new Date(iso).toLocaleString(localeOf(words), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /** Minutes from midnight as a clock reads them: 14:05. */
 export function hhmm(minutes: number): string {

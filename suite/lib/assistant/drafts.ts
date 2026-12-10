@@ -24,6 +24,8 @@ export interface Facts {
   day: Array<{ time: string; what: string }>;
   /** The labels of the zones on the floor plan. */
   zones: string[];
+  /** The labels of the tables on the floor plan. */
+  tables: string[];
 }
 
 const CODE = /\b[GPCS]\d+\b/g;
@@ -245,13 +247,26 @@ export function realDate(iso: string): boolean {
 
 // ── What they want from the seating, in their own words ─────────────────────
 
-export const BRIEF_KINDS = ["kids", "sides", "topTable", "nearZone", "awayFromZone"] as const;
+/** The weighted kinds, and what each needs besides guests and a weight: tables by label, other guests, a limit, a smallest number of guests. */
+const WEIGHTED: Record<string, { tables?: true; others?: true; max?: true; least?: number }> = {
+  onTables: { tables: true },
+  notOnTables: { tables: true },
+  nearTables: { tables: true },
+  sameTable: { least: 2 },
+  spreadOut: { least: 2 },
+  nearEachOther: { least: 2 },
+  nearTopTable: {},
+  awayFromTopTable: {},
+  farApart: { others: true },
+  maxPerTable: { max: true, least: 2 },
+};
+export const BRIEF_KINDS = ["kids", "sides", "topTable", "nearZone", "awayFromZone", ...Object.keys(WEIGHTED)] as const;
 const MODES: Record<string, readonly string[]> = { kids: ["with-parents", "kids-table", "either"], sides: ["mix", "keep"] };
 
 export interface BriefDraft {
   say: string;
-  /** `mode` for kids and sides, `zone` for the zone rules ("" otherwise), `guests` as codes for the rest. */
-  rules: Array<{ kind: string; mode: string; zone: string; guests: string[] }>;
+  /** `mode` for kids and sides, `zone` for the zone rules, `tables` (labels), `others` (codes), `max` and `weight` (1 to 10) for the weighted kinds; "", empty or 0 otherwise. `guests` as codes. */
+  rules: Array<{ kind: string; mode: string; zone: string; guests: string[]; tables: string[]; others: string[]; max: number; weight: number }>;
 }
 
 export const BRIEF: Schema = {
@@ -267,12 +282,16 @@ export const BRIEF: Schema = {
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["kind", "mode", "zone", "guests"],
+          required: ["kind", "mode", "zone", "guests", "tables", "others", "max", "weight"],
           properties: {
             kind: { type: "string", enum: [...BRIEF_KINDS] },
             mode: { type: "string" },
             zone: { type: "string" },
             guests: { type: "array", items: { type: "string" } },
+            tables: { type: "array", items: { type: "string" } },
+            others: { type: "array", items: { type: "string" } },
+            max: { type: "number" },
+            weight: { type: "number" },
           },
         },
       },
@@ -286,28 +305,38 @@ const MAX_RULES = 8;
 export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, string> {
   const problems = new Map<number, string>();
   const zoneKeys = facts.zones.map((z) => fold(safe(z)));
+  const tableKeys = facts.tables.map((t) => fold(safe(t)));
+  const unknownCode = (codes: string[]) => codes.find((code) => !GUEST_CODE.test(code) || !facts.codes.has(code));
+  /** What is wrong with a label that must be exactly one of `keys`. */
+  const labelProblem = (label: string, keys: string[], what: string) => {
+    const matches = keys.filter((key) => key === fold(safe(label))).length;
+    return matches === 0 ? `"${label}" is not a ${what} on the floor plan.` : matches > 1 ? `more than one ${what} is called "${label}" once punctuation is ignored, so I cannot tell which.` : null;
+  };
   if (draft.rules.length > MAX_RULES) problems.set(-1, `There are ${draft.rules.length} rules: give at most ${MAX_RULES}.`);
   draft.rules.forEach((rule, i) => {
+    const at = `Rule ${i + 1}: `;
     const modes = MODES[rule.kind];
-    if (!(BRIEF_KINDS as readonly string[]).includes(rule.kind)) problems.set(i, `Rule ${i + 1}: "${rule.kind}" is not a kind of rule.`);
-    else if (modes) {
-      if (!modes.includes(rule.mode)) problems.set(i, `Rule ${i + 1}: ${rule.kind} mode must be one of ${modes.join(", ")}.`);
-    } else {
-      const unknown = rule.guests.find((code) => !GUEST_CODE.test(code) || !facts.codes.has(code));
-      if (rule.guests.length === 0) problems.set(i, `Rule ${i + 1} names no guests.`);
-      else if (unknown) problems.set(i, `Rule ${i + 1}: ${unknown} is nobody in this wedding.`);
-      else if (rule.kind !== "topTable") {
-        const matches = zoneKeys.filter((key) => key === fold(safe(rule.zone))).length;
-        if (matches === 0) problems.set(i, `Rule ${i + 1}: "${rule.zone}" is not a zone on the floor plan.`);
-        else if (matches > 1) problems.set(i, `Rule ${i + 1}: more than one zone is called "${rule.zone}" once punctuation is ignored, so I cannot tell which.`);
-      }
-    }
+    const spec = WEIGHTED[rule.kind];
+    const unknown = unknownCode([...rule.guests, ...(spec?.others ? rule.others : [])]);
+    const why =
+      !(BRIEF_KINDS as readonly string[]).includes(rule.kind) ? `"${rule.kind}" is not a kind of rule.`
+      : modes ? (modes.includes(rule.mode) ? null : `${rule.kind} mode must be one of ${modes.join(", ")}.`)
+      : rule.guests.length === 0 ? "it names no guests."
+      : unknown ? `${unknown} is nobody in this wedding.`
+      : spec && !(rule.weight >= 1 && rule.weight <= 10) ? "weight must be from 1 to 10."
+      : spec?.least && rule.guests.length < spec.least ? `${rule.kind} needs at least ${spec.least} guests.`
+      : spec?.others && rule.others.length === 0 ? `${rule.kind} names nobody to keep away from.`
+      : spec?.max && !(Number.isInteger(rule.max) && rule.max >= 1) ? `${rule.kind} needs a whole number limit of at least 1.`
+      : spec?.tables ? (rule.tables.length === 0 ? `${rule.kind} names no tables.` : rule.tables.map((t) => labelProblem(t, tableKeys, "table")).find(Boolean) ?? null)
+      : rule.kind === "nearZone" || rule.kind === "awayFromZone" ? labelProblem(rule.zone, zoneKeys, "zone")
+      : null;
+    if (why) problems.set(i, at + why);
   });
   return problems;
 }
 
 /** A zone label as it travels in the tag: without the characters the tag is made of. Both ends compare labels this way. */
-const safe = (text: string) => text.replace(/[[\]|>:,]/g, " ").replace(/\s+/g, " ").trim();
+const safe = (text: string) => text.replace(/[[\]|>:,;]/g, " ").replace(/\s+/g, " ").trim();
 
 /** Her words, then the rules that check out as a card to confirm. Each rule is `kind>value`, guests as codes. */
 export function briefReply(draft: BriefDraft, facts: Facts): string {
@@ -316,30 +345,49 @@ export function briefReply(draft: BriefDraft, facts: Facts): string {
   if (good.length === 0 && draft.rules.length > 0) return "I could not get those wishes right. Tell me again how you would like the seating?";
   if (good.length === 0) return untagged(draft.say) || "Tell me how you would like the seating, in your own words?";
   const value = (r: BriefDraft["rules"][number]) =>
-    MODES[r.kind] ? r.mode : r.kind === "topTable" ? r.guests.join(",") : `${safe(r.zone)}:${r.guests.join(",")}`;
+    MODES[r.kind] ? r.mode
+    : r.kind === "topTable" ? r.guests.join(",")
+    : WEIGHTED[r.kind] ? `${r.guests.join(",")}:${r.tables.map(safe).join(";")}:${r.others.join(",")}:${r.max}:${r.weight}`
+    : `${safe(r.zone)}:${r.guests.join(",")}`;
   return `${untagged(draft.say)}\n[[action:save-brief${good.map((r) => `|${r.kind}>${value(r)}`).join("")}]]`;
 }
 
-/** The inverse of `briefReply`'s tag: rules with guest codes and zone labels back as ids. What matches nobody is dropped. */
+/** The inverse of `briefReply`'s tag: rules with guest codes and zone or table labels back as ids. What matches nobody is dropped. */
 export function briefRulesFrom(
   pins: Array<[kind: string, value: string]>,
   ids: Record<string, string>,
   zones: Array<{ id: string; label: string }>,
-  /** A zone label as the model saw it has guest names swapped for codes: this puts the names back. */
-  restore: (text: string) => string,
+  tables: Array<{ id: string; label: string }>,
+  /** The model saw labels with guest names swapped for codes: this swaps the real labels the same way. */
+  clean: (text: string) => string,
 ): NewRule[] {
+  const guestsOf = (codes: string | undefined) => [...new Set((codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id)))];
+  /** The one thing with this label, or nothing: two that read the same once punctuation is gone are ambiguous, and neither is chosen. */
+  const named = (things: Array<{ id: string; label: string }>, label: string | undefined) => {
+    const wanted = fold(safe(label ?? ""));
+    const found = things.filter((t) => fold(safe(clean(t.label))) === wanted);
+    return found.length === 1 ? found[0] : undefined;
+  };
+  const weightOf = (text: string | undefined) => Math.min(10, Math.max(1, Math.round(Number(text) || 5)));
   return pins.flatMap(([kind, value]): NewRule[] => {
     const modes = MODES[kind];
     if (kind === "kids" && modes?.includes(value)) return [{ kind, mode: value as "with-parents" | "kids-table" | "either" }];
     if (kind === "sides" && modes?.includes(value)) return [{ kind, mode: value as "mix" | "keep" }];
+    const spec = WEIGHTED[kind];
+    if (spec) {
+      const [codes, labels, others, max, weight] = value.split(":");
+      const guestIds = guestsOf(codes);
+      const tableIds = (labels ?? "").split(";").map((label) => named(tables, label)?.id).filter((id): id is string => Boolean(id));
+      const otherIds = guestsOf(others);
+      const limit = Math.max(1, Math.round(Number(max) || 1));
+      const ok = guestIds.length >= (spec.least ?? 1) && (!spec.tables || tableIds.length > 0) && (!spec.others || otherIds.length > 0);
+      return ok ? [{ kind, guestIds, ...(spec.tables ? { tableIds } : {}), ...(spec.others ? { otherIds } : {}), ...(spec.max ? { max: limit } : {}), weight: weightOf(weight) } as NewRule] : [];
+    }
     const [zoneLabel, codes] = kind === "topTable" ? ["", value] : value.split(":");
-    const guestIds = (codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id));
+    const guestIds = guestsOf(codes);
     if (guestIds.length === 0) return [];
     if (kind === "topTable") return [{ kind, guestIds }];
-    const wanted = fold(safe(restore(zoneLabel ?? "")));
-    const named = zones.filter((z) => fold(safe(z.label)) === wanted);
-    // Two zones that read the same once punctuation is gone are ambiguous: neither is chosen.
-    const zone = named.length === 1 ? named[0] : undefined;
+    const zone = named(zones, zoneLabel);
     return zone && (kind === "nearZone" || kind === "awayFromZone") ? [{ kind, zoneId: zone.id, guestIds }] : [];
   });
 }

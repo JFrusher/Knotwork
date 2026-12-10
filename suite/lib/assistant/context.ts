@@ -46,7 +46,7 @@ export interface AssistantContext {
     /** Worked out here, exactly: the model reads totals rather than counting rows, which it gets wrong. */
     counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number>; dietaryYes: Record<string, number>; tables: number; seats: number };
     /** One row per guest, in `GUEST_COLUMNS` order: a table, not repeated keys, as it is the biggest thing sent. */
-    guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null]> };
+    guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null, string | null, string | null]> };
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
     constraints: Array<{ kind: string; guests: string[] }>;
     /** Guests coming who know nobody at their table. */
@@ -180,6 +180,8 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
           tableLabel(guest.assignedTableId),
           groupName(guest.groupId),
           guest.plusOneOf ? (codeOf.get(guest.plusOneOf) ?? null) : null,
+          guest.subgroupId && seating.subgroups[guest.subgroupId] ? clean(seating.subgroups[guest.subgroupId]!.name) : null,
+          guest.familyId && seating.families[guest.familyId] ? clean(seating.families[guest.familyId]!.name) : null,
         ]),
       },
       tables: Object.values(seating.tables).map((table) => ({
@@ -231,7 +233,25 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   };
 }
 
-export const GUEST_COLUMNS = ["code", "rsvp", "dietary", "side", "table", "group", "plusOneOf"] as const;
+/**
+ * The people finder with the codes an answer was asked with. A guest added or
+ * removed since renumbers `assistantContext`, so labels in an old answer are
+ * matched with the turn's own codes, and each guest still here by their id.
+ */
+export function peopleAsAsked(doc: Knotwork, names: Record<string, string>, ids: Record<string, string>): Matcher {
+  const guests = readGuests(doc);
+  return matcher(
+    Object.entries(names).map(([code, full]): Named => {
+      if (code.startsWith("S")) return { code, full };
+      const guest = guests[ids[code] ?? ""];
+      if (guest) return { code, full, first: guest.firstName, last: guest.lastName, knownAs: guest.knownAs };
+      const [first, ...rest] = full.trim().split(/\s+/);
+      return { code, full, first, last: rest.join(" ") };
+    }),
+  );
+}
+
+export const GUEST_COLUMNS = ["code", "rsvp", "dietary", "side", "table", "group", "plusOneOf", "subgroup", "family"] as const;
 
 /** How many of a list are sent: enough to plan with, not the whole history. */
 const LISTED = 15;

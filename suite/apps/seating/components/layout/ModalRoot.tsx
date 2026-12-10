@@ -8,6 +8,7 @@ import SettingsModal from './SettingsModal'
 import CalibrationModal from './CalibrationModal'
 import CustomTableModal from './CustomTableModal'
 import PrintModal from './PrintModal'
+import ShareModal from './ShareModal'
 
 /**
  * Renders the single store-driven modal. New modal types are added to the
@@ -36,6 +37,8 @@ export default function ModalRoot() {
       return <CustomTableModal />
     case 'print':
       return <PrintModal />
+    case 'share':
+      return <ShareModal />
     case 'confirm': {
       // TODO(ux-audit): onConfirm is called without awaiting it, and the
       // dialog closes at once. The example that made this bite was

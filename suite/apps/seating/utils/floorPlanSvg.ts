@@ -189,3 +189,20 @@ export function layoutFloorPlan(doc: FloorPlanSource, { ppu, padPx }: FloorPlanO
   }
 }
 
+/** A table's outline about its own centre, and the box that path fills. */
+export function tableOutline(g: TableGeometry): { pathD: string; view: { x: number; y: number; w: number; h: number } } {
+  const r = g.radius
+  if (g.shape === 'circle') {
+    return {
+      pathD: `M ${-r} 0 A ${r} ${r} 0 1 0 ${r} 0 A ${r} ${r} 0 1 0 ${-r} 0 Z`,
+      view: { x: -r, y: -r, w: r * 2, h: r * 2 },
+    }
+  }
+  if (g.shape === 'half-circle') {
+    const cy = g.cy ?? r / 2
+    return { pathD: `M ${-r} ${cy} A ${r} ${r} 0 0 1 ${r} ${cy} Z`, view: { x: -r, y: cy - r, w: r * 2, h: r } }
+  }
+  const w = g.width / 2
+  const h = g.height / 2
+  return { pathD: `M ${-w} ${-h} H ${w} V ${h} H ${-w} Z`, view: { x: -w, y: -h, w: g.width, h: g.height } }
+}

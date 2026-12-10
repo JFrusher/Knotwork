@@ -4,6 +4,7 @@ import { Countdown } from "@/components/shell/Countdown";
 import { WeddingPack } from "@/components/shell/WeddingPack";
 import { ExampleBanner } from "@/components/shell/ExampleBanner";
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
+import { PartnerNudge } from "@/components/shell/PartnerNudge";
 import { FrontPage } from "@/components/shell/FrontPage";
 import { FortnightCard } from "@/components/shell/FortnightCard";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -37,7 +38,7 @@ const app = {
   applicationCategory: "LifestyleApplication",
   operatingSystem: "Any (web browser)",
   isAccessibleForFree: true,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   license: "https://www.gnu.org/licenses/agpl-3.0.html",
   sameAs: "https://github.com/JFrusher/Knotwork",
 };
@@ -51,6 +52,7 @@ export default function Home() {
         <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
           <ExampleBanner />
           <KeepItSafe />
+          <PartnerNudge />
           <Countdown />
           <FortnightCard />
 

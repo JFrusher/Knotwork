@@ -17,7 +17,7 @@ describe("the Bar's hours, read from the Timeline", () => {
     const doc = withBar(raw, picked());
     expect(hoursFromTheDay(doc).reception).toEqual({ hours: 1.25, lost: false, outOfOrder: false });
     const listed = barSum(migrate(raw)).heads.listed;
-    expect(barSum(doc).each).toEqual(sumBar({ ...readBar(doc), figures: { ...readBar(doc).figures, receptionHours: 1.25 } }, listed).each);
+    expect(barSum(doc).each).toEqual(sumBar({ ...readBar(doc), figures: { ...readBar(doc).figures, receptionHours: 1.25 } }, listed, "uk").each);
   });
 
   it("run from the first block's start to the last one's end", () => {
@@ -37,7 +37,7 @@ describe("the Bar's hours, read from the Timeline", () => {
     const gone = { ...raw, timeline: { ...raw.timeline, blocks } };
     const doc = withBar(gone, picked());
     expect(hoursFromTheDay(doc).reception).toEqual({ hours: null, lost: true, outOfOrder: false });
-    expect(barSum(doc).each.reception).toBe(sumBar(readBar(doc), barSum(doc).heads.listed).each.reception);
+    expect(barSum(doc).each.reception).toBe(sumBar(readBar(doc), barSum(doc).heads.listed, "uk").each.reception);
   });
 
   it("are the typed hours while the Timeline is hidden", () => {
@@ -55,6 +55,6 @@ describe("a span whose blocks have changed order", () => {
     const bar = setSpan(readBar(migrate(moved)), "evening", { from: "blk-firstdance", to: "blk-lastdance" });
     const doc = withBar(moved, bar);
     expect(hoursFromTheDay(doc).evening).toEqual({ hours: null, lost: false, outOfOrder: true });
-    expect(barSum(doc).each.evening).toBe(sumBar(readBar(doc), barSum(doc).heads.listed).each.evening);
+    expect(barSum(doc).each.evening).toBe(sumBar(readBar(doc), barSum(doc).heads.listed, "uk").each.evening);
   });
 });
