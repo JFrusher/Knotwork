@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { sweepAbandonedDocuments } from "@/lib/documents/handlers";
@@ -35,6 +36,21 @@ export async function GET(request: Request) {
   const adminClient = adminDocumentsClient();
   if (!adminClient) return NextResponse.json({ error: "No backend." }, { status: 501 });
 
+  // A Sentry cron monitor, so a sweep that stops running is noticed. The
+  // schedule must match vercel.json; Sentry creates the monitor on first check-in.
+  const monitorSlug = "retention-sweep";
+  const checkInId = Sentry.captureCheckIn(
+    { monitorSlug, status: "in_progress" },
+    { schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" },
+  );
+  const response = await sweep(request, adminClient);
+  Sentry.captureCheckIn({ checkInId, monitorSlug, status: response.ok ? "ok" : "error" });
+  // Vercel freezes the function once it answers; without this the check-in is lost.
+  await Sentry.flush(2000);
+  return response;
+}
+
+async function sweep(request: Request, adminClient: NonNullable<ReturnType<typeof adminDocumentsClient>>) {
   try {
     const { deleted, failures } = await sweepAbandonedDocuments(documentStore(adminClient));
     const helperLinks = await sweepHelperLinks(adminClient);
