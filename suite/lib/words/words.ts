@@ -32,6 +32,9 @@ export function wordsOf(event: Pick<Event, "words">): Words {
   return american ? "us" : "uk";
 }
 
+/** The locale a couple's dates and clocks follow. */
+export const localeOf = (words: Words): string => (words === "us" ? "en-US" : "en-GB");
+
 /** UK text as this couple reads it. The suite is written in UK English, so "uk" is the text as written. */
 export function say(text: string, words: Words): string {
   return words === "uk" ? text : US.reduce((out, [uk, us]) => out.replace(uk, us), text);
