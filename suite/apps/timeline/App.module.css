@@ -60,6 +60,7 @@
 }
 
 .canvas {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -81,4 +82,15 @@
 .foot > :first-child {
   flex: 1;
   min-width: 0;
+}
+
+/* Over the day's top-right corner: the zoom and how much of the day is left. */
+.corner {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-3);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
 }

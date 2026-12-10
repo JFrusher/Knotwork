@@ -60,6 +60,7 @@ test("the day downloads as a calendar, whole or one supplier's part of it", asyn
   await page.goto("/timeline");
   const summaries = (text: string) => text.split("\r\n").filter((line) => line.startsWith("SUMMARY:"));
 
+  await page.getByRole("button", { name: "Export" }).click();
   const [whole] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download calendar" }).click()]);
   expect(whole.suggestedFilename()).toBe("alex-and-sam-the-day.ics");
   const day = readFileSync(await whole.path(), "utf8");
@@ -113,4 +114,48 @@ test("picking a block on the canvas opens its editor, and the list finds blocks 
   await page.getByRole("searchbox", { name: "Search blocks" }).fill("florist");
   await expect(page.getByRole("button", { name: /Florist install/ })).toHaveCount(2); // canvas and list
   await expect(page.getByRole("button", { name: /Getting ready/ })).toHaveCount(1); // canvas only
+});
+
+/*
+ * Editing on the day itself: a name typed over the block, a bottom edge pulled
+ * to change the length, an empty spot in a lane double-clicked to start one.
+ */
+const blockOf = async (page: Parameters<typeof storedDocument>[0], id: string) =>
+  ((await storedDocument(page)).timeline.blocks as Array<{ id: string; label: string; durationMin: number }>).find(
+    (block) => block.id === id,
+  );
+
+test("a block is renamed by double-click and lengthened by its bottom edge", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+  await page.getByRole("button", { name: /^Ceremony \d/ }).dblclick();
+  await page.getByRole("textbox", { name: "Block name" }).fill("Vows");
+  await page.getByRole("textbox", { name: "Block name" }).press("Enter");
+  await expect.poll(async () => (await blockOf(page, "blk-ceremony"))?.label).toBe("Vows");
+
+  const edge = page.getByRole("button", { name: /^Vows \d/ }).locator("xpath=following-sibling::*[@title='Drag to change how long it runs']");
+  const box = (await edge.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 2 + 26, { steps: 4 });
+  await page.mouse.up();
+  // 26px at the default zoom is 20 minutes: 45 becomes 65.
+  await expect.poll(async () => (await blockOf(page, "blk-ceremony"))?.durationMin).toBe(65);
+  await page.getByRole("button", { name: "Undo a block's length" }).click();
+  await expect.poll(async () => (await blockOf(page, "blk-ceremony"))?.durationMin).toBe(45);
+});
+
+test("double-clicking an empty spot in a lane starts a named block there", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+  const before = ((await storedDocument(page)).timeline.blocks as unknown[]).length;
+  const lane = page.locator("[data-timeline] [class*=lane]").filter({ hasNot: page.locator("[class*=laneName]") }).nth(1);
+  const box = (await lane.boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + 60);
+  await page.getByRole("textbox", { name: "Block name" }).fill("Cake tasting");
+  await page.getByRole("textbox", { name: "Block name" }).press("Enter");
+  await expect
+    .poll(async () => ((await storedDocument(page)).timeline.blocks as Array<{ label: string }>).map((b) => b.label))
+    .toContain("Cake tasting");
+  expect(((await storedDocument(page)).timeline.blocks as unknown[]).length).toBe(before + 1);
 });

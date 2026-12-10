@@ -6,7 +6,7 @@ import { BlockView } from "./BlockView";
 import { blockDetail, LABEL_PX, placeLabels, type LabelBox } from "./labelPlacement";
 import { GUTTER_PX, Ruler } from "./Ruler";
 import { spanOf } from "./ticks";
-import { useDragBlock } from "./useDragBlock";
+import { SNAP_MIN, useDragBlock } from "./useDragBlock";
 import styles from "./Timeline.module.css";
 
 interface Props {
@@ -23,7 +23,8 @@ export function Timeline({ readOnly = false }: Props) {
   const pxPerMin = useStore((state) => state.ui.pxPerMin);
   const zoomBy = useStore((state) => state.zoomBy);
   const addBlock = useStore((state) => state.addBlock);
-  const { drag, start } = useDragBlock(pxPerMin);
+  const setRenaming = useStore((state) => state.setRenaming);
+  const { drag, start, startResize } = useDragBlock(pxPerMin);
   const scroller = useRef<HTMLDivElement>(null);
 
   const blocks = useMemo(() => blocksById(doc), [doc]);
@@ -147,7 +148,17 @@ export function Timeline({ readOnly = false }: Props) {
           {lanes.map((lane) => {
             const layout = laneLayout.get(lane);
             return (
-              <div key={lane} className={styles.lane}>
+              <div
+                key={lane}
+                className={styles.lane}
+                // An empty spot in a lane: a block starts there, named at once.
+                onDoubleClick={(event) => {
+                  if (readOnly || event.target !== event.currentTarget) return;
+                  const y = event.clientY - event.currentTarget.getBoundingClientRect().top;
+                  const at = Math.round((fromMin + y / pxPerMin) / SNAP_MIN) * SNAP_MIN;
+                  setRenaming(addBlock(lane, { anchorMin: at }));
+                }}
+              >
                 {schedule.resolved
                   .filter((entry) => entry.lane === lane)
                   .map((entry) => {
@@ -166,7 +177,7 @@ export function Timeline({ readOnly = false }: Props) {
                         gapBeforeMin={layout?.gaps.get(entry.id) ?? 0}
                         selected={!readOnly && selectedId === entry.id}
                         conflicts={schedule.byBlock.get(entry.id) ?? []}
-                        {...(readOnly ? {} : { onSelect: select, onDragStart: start })}
+                        {...(readOnly ? {} : { onSelect: select, onDragStart: start, onResizeStart: startResize })}
                       />
                     );
                   })}

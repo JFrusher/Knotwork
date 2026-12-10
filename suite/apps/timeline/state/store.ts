@@ -87,6 +87,8 @@ interface UiState {
  */
 interface StoreState {
   selectedId: string | null;
+  /** The block whose name is being typed over on the canvas. */
+  renamingId: string | null;
   /** The live drag preview. Never committed until the drag ends. */
   preview: WhatIf | null;
   ui: UiState;
@@ -111,13 +113,14 @@ interface StoreState {
   deleteLane: (name: string) => void;
 
   select: (id: string | null) => void;
+  setRenaming: (id: string | null) => void;
   setUi: (patch: Partial<UiState>) => void;
   setNotice: (notice: string | null) => void;
   zoomBy: (factor: number) => void;
   fitDay: (viewportPx: number, spanMin: number) => void;
 
   previewChange: (change: Change) => void;
-  commitPreview: () => void;
+  commitPreview: (label?: string) => void;
   cancelPreview: () => void;
 }
 
@@ -155,6 +158,7 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     selectedId: null,
+    renamingId: null,
     preview: null,
     ui: { pxPerMin: 1.3, presentation: false, sheetOutput: "run-sheet" },
     notice: null,
@@ -326,6 +330,7 @@ export const useStore = create<StoreState>((set, get) => {
     },
 
     select: (id) => set({ selectedId: id }),
+    setRenaming: (id) => set({ renamingId: id }),
     setUi: (patch) => set((state) => ({ ui: { ...state.ui, ...patch } })),
     setNotice: (notice) => set({ notice }),
 
@@ -352,11 +357,11 @@ export const useStore = create<StoreState>((set, get) => {
       });
     },
 
-    commitPreview: () => {
+    commitPreview: (label = "moving a block") => {
       const preview = get().preview;
       if (!preview) return;
       set({ preview: null });
-      writeSlice(preview.doc, { label: "moving a block" });
+      writeSlice(preview.doc, { label });
     },
 
     cancelPreview: () => set({ preview: null }),

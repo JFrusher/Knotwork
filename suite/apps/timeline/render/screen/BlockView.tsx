@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import { useStore } from "../../state/store";
 import type { Conflict } from "../../core/schedule/conflicts";
 import type { ResolvedBlock } from "../../core/schedule/resolve";
 import { isMoment, type Block } from "../../core/model/types";
@@ -8,6 +9,9 @@ import styles from "./BlockView.module.css";
 
 /** A gap shorter than this is not worth drawing a leader for. */
 const GAP_FLOOR_MIN = 10;
+
+/** A block shorter than this has no room for its toolbar. */
+const TOOLBAR_MIN_PX = 44;
 
 interface Props {
   block: Block;
@@ -26,6 +30,58 @@ interface Props {
   ghost?: boolean;
   onSelect?: (id: string) => void;
   onDragStart?: (id: string, clientY: number) => void;
+  onResizeStart?: (id: string, clientY: number) => void;
+}
+
+/** The name, typed over the block where it is. Enter keeps it, Escape or an empty name leaves it be. */
+function RenameInput({ block }: { block: Block }) {
+  const setRenaming = useStore((state) => state.setRenaming);
+  const updateBlock = useStore((state) => state.updateBlock);
+  const finish = (keep: boolean, value: string) => {
+    setRenaming(null);
+    const label = value.trim();
+    if (keep && label && label !== block.label) updateBlock(block.id, { label });
+  };
+  return (
+    <input
+      className={styles.rename}
+      aria-label="Block name"
+      defaultValue={block.label}
+      ref={(input) => input?.select()}
+      // Dragging starts on the block's own button: typing here must not.
+      onPointerDown={(event) => event.stopPropagation()}
+      onBlur={(event) => finish(true, event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") finish(true, event.currentTarget.value);
+        if (event.key === "Escape") finish(false, "");
+      }}
+    />
+  );
+}
+
+/** What can be done to the picked block, on the block. Short blocks leave it to the sidebar. */
+function Toolbar({ block }: { block: Block }) {
+  const setRenaming = useStore((state) => state.setRenaming);
+  const toggleAnchor = useStore((state) => state.toggleAnchor);
+  const deleteBlock = useStore((state) => state.deleteBlock);
+  return (
+    <span className={styles.toolbar}>
+      <button type="button" title="Rename (or double-click)" onClick={() => setRenaming(block.id)}>
+        Rename
+      </button>
+      <button
+        type="button"
+        aria-pressed={block.anchorMin !== null}
+        title={block.anchorMin === null ? "Pin to the clock" : "Let it float after the block before"}
+        onClick={() => toggleAnchor(block.id)}
+      >
+        {block.anchorMin === null ? "Pin" : "Unpin"}
+      </button>
+      <button type="button" title="Delete" aria-label={`Delete ${block.label}`} onClick={() => deleteBlock(block.id)}>
+        ×
+      </button>
+    </span>
+  );
 }
 
 export function BlockView({
@@ -41,7 +97,10 @@ export function BlockView({
   ghost = false,
   onSelect,
   onDragStart,
+  onResizeStart,
 }: Props) {
+  const renaming = useStore((state) => state.renamingId === block.id);
+  const setRenaming = useStore((state) => state.setRenaming);
   const top = (entry.startMin - fromMin) * pxPerMin;
   const contentHeight = Math.max(2, (entry.contentEndMin - entry.startMin) * pxPerMin);
   const bufferHeight = Math.max(0, (entry.endMin - entry.contentEndMin) * pxPerMin);
@@ -84,6 +143,7 @@ export function BlockView({
           tabIndex={ghost ? -1 : 0}
           onClick={() => onSelect?.(block.id)}
           onPointerDown={press}
+          onDoubleClick={() => !ghost && onSelect && setRenaming(block.id)}
         >
           <span className={styles.diamond} />
           {block.label}
@@ -94,6 +154,8 @@ export function BlockView({
             </span>
           )}
         </button>
+        {renaming && <RenameInput block={block} />}
+        {selected && !renaming && <Toolbar block={block} />}
       </div>
     );
   }
@@ -121,6 +183,7 @@ export function BlockView({
           tabIndex={ghost ? -1 : 0}
           onClick={() => onSelect?.(block.id)}
           onPointerDown={press}
+          onDoubleClick={() => !ghost && onSelect && setRenaming(block.id)}
         >
           {detail !== "outside" && (
             <span className={styles.label}>
@@ -150,6 +213,21 @@ export function BlockView({
           )}
           {entry.anchored && <span className={styles.assistive}> Anchored to the clock</span>}
         </button>
+        {renaming && <RenameInput block={block} />}
+        {selected && !renaming && contentHeight >= TOOLBAR_MIN_PX && <Toolbar block={block} />}
+        {!ghost && onResizeStart && (
+          <span
+            className={styles.resize}
+            style={{ top: contentHeight - 6 }}
+            title="Drag to change how long it runs"
+            onPointerDown={(event) => {
+              if (event.button !== 0) return;
+              event.stopPropagation();
+              onSelect?.(block.id);
+              onResizeStart(block.id, event.clientY);
+            }}
+          />
+        )}
         {bufferHeight > 0 && (
           <div className={styles.buffer} style={{ height: bufferHeight }} title="Contingency" />
         )}
