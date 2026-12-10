@@ -266,3 +266,13 @@ test("a family can be renamed by double-clicking its name", async ({ page }) => 
     .poll(async () => Object.values((await storedDocument(page)).seating.families as Record<string, { name: string }>).map((family) => family.name))
     .toContain("Smith-Jones");
 });
+
+test("Share my plan leaves guests' names off until they are chosen", async ({ page }) => {
+  await page.getByRole("button", { name: "Share my plan" }).click();
+  const picture = page.getByRole("img", { name: "Preview of the seating plan picture" });
+  const svg = async () => decodeURIComponent((await picture.getAttribute("src"))!.split(",")[1]!);
+
+  expect(await svg()).not.toContain(UNSEATED);
+  await page.getByRole("radio", { name: /Full names/ }).check();
+  expect(await svg()).toMatch(/[A-Z][a-z]+ [A-Z][a-z]+/);
+});

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { KO_FI_URL } from "@/lib/support";
+import { siteUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Knotwork for wedding planners",
@@ -68,6 +69,21 @@ export default function PlannersPage() {
           Each supplier gets a link to their own call sheet: their jobs and the parts of the day tagged for them,
           and nobody else&rsquo;s. Each helper gets theirs, with the running order, their jobs and the group
           photos, and can tick a job done on the day for everyone to see. The binder prints the lot.
+        </p>
+      </Section>
+
+      <Section title="Send couples your own link">
+        <p>
+          Give your couples a link that starts them on Knotwork and tells us you sent them. Add your business
+          name at the end, in lower case with dashes, and it is counted as yours:
+        </p>
+        <p>
+          <code className="break-all rounded bg-charcoal/5 px-1.5 py-0.5 text-sm text-charcoal">
+            {siteUrl()}/?utm_source=planner&amp;utm_medium=referral&amp;utm_campaign=your-business-name
+          </code>
+        </p>
+        <p>
+          Only the name in the link is counted, as a visit. Nothing about the couple is sent to anyone.
         </p>
       </Section>
 
