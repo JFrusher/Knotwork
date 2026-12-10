@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import { Presentation } from "./render/screen/Presentation";
 import { Timeline } from "./render/screen/Timeline";
@@ -31,12 +31,16 @@ export function App() {
   const fitDay = useStore((state) => state.fitDay);
   useKeyboard();
 
+  const [manualText, setManualText] = useState<string | null>(null);
   const copy = async () => {
+    const text = timelineText(doc.day.coupleNames, doc.blocks, schedule.resolved);
     try {
-      await navigator.clipboard.writeText(timelineText(doc.day.coupleNames, doc.blocks, schedule.resolved));
+      await navigator.clipboard.writeText(text);
+      setManualText(null);
       setNotice("Copied — paste the day into a group chat.");
     } catch {
-      setNotice("This browser would not copy. Select and copy the timeline instead.");
+      setManualText(text);
+      setNotice("This browser would not copy. Select and copy the timeline below.");
     }
   };
 
@@ -113,6 +117,7 @@ export function App() {
           </button>
         </p>
       )}
+      {manualText && <textarea readOnly aria-label="Timeline as text" rows={8} value={manualText} onFocus={(e) => e.currentTarget.select()} />}
 
       <div className={styles.body}>
         <Sidebar />

@@ -30,6 +30,7 @@ export function GroupShotsBoard() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("shot");
   const [notice, setNotice] = useState<string | null>(null);
+  const [manualText, setManualText] = useState<string | null>(null);
   const inspector = useRevealOnPhone<HTMLDivElement>(selectedId);
 
   if (status !== "ready") return null;
@@ -53,11 +54,14 @@ export function GroupShotsBoard() {
   const selectedShot = shots.sections.flatMap((section) => section.shots).find((shot) => shot.id === selectedId);
 
   const copy = async () => {
+    const text = shotListText(shots, guests, seating, cast, event);
     try {
-      await navigator.clipboard.writeText(shotListText(shots, guests, seating, cast, event));
+      await navigator.clipboard.writeText(text);
+      setManualText(null);
       setNotice("Copied — paste the list into a group chat.");
     } catch {
-      setNotice("This browser would not copy. Select and copy the list instead.");
+      setManualText(text);
+      setNotice("This browser would not copy. Select and copy the list below.");
     }
   };
 
@@ -80,6 +84,16 @@ export function GroupShotsBoard() {
           <p role="status" className="border-b border-charcoal/10 px-3 py-2 text-xs text-slate">
             {notice}
           </p>
+        )}
+        {manualText && (
+          <textarea
+            readOnly
+            aria-label="Shot list as text"
+            rows={8}
+            value={manualText}
+            onFocus={(e) => e.currentTarget.select()}
+            className="border-b border-charcoal/10 p-3 text-xs"
+          />
         )}
         <ShotList
           shots={shots}
