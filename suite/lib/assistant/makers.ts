@@ -238,6 +238,20 @@ export function readQuote(doc: Knotwork, quote: Record<string, string>, leave: S
 const KIDS = { "with-parents": "Children sit with their parents", "kids-table": "Children sit at a kids' table", either: "Children sit wherever works best" } as const;
 const SIDES = { mix: "Mix the two sides", keep: "Keep each side together" } as const;
 
+/** What each weighted rule says, after the guests it is about. */
+const WISH_WORDS: Record<string, (what: { tables: string; others: string; max: number }) => string> = {
+  onTables: ({ tables }) => `on ${tables}`,
+  notOnTables: ({ tables }) => `not on ${tables}`,
+  nearTables: ({ tables }) => `near ${tables}`,
+  sameTable: () => "together",
+  spreadOut: () => "spread across different tables",
+  nearEachOther: () => "on neighbouring tables",
+  nearTopTable: () => "near the top table",
+  awayFromTopTable: () => "away from the top table",
+  farApart: ({ others }) => `far from ${others}`,
+  maxPerTable: ({ max }) => `no more than ${max} to a table`,
+};
+
 /** How much a wish matters, in words. */
 const mattering = (weight: number) => (weight >= 9 ? "very strongly" : weight >= 6 ? "strongly" : weight >= 3 ? "fairly" : "a little");
 
@@ -249,9 +263,7 @@ export function describeRule(doc: Knotwork, rule: NewRule): { name: string; to: 
   return rule.kind === "kids" ? { name: KIDS[rule.mode], to: null }
     : rule.kind === "sides" ? { name: SIDES[rule.mode], to: null }
     : rule.kind === "topTable" ? { name: names(rule.guestIds), to: "the top table" }
-    : rule.kind === "onTables" ? { name: names(rule.guestIds), to: `${rule.tableIds.map((id) => tables[id]?.label ?? "a table").join(", ")} (${mattering(rule.weight)})` }
-    : rule.kind === "sameTable" ? { name: names(rule.guestIds), to: `together (${mattering(rule.weight)})` }
-    : rule.kind === "farApart" ? { name: names(rule.guestIds), to: `far from ${names(rule.otherIds)} (${mattering(rule.weight)})` }
+    : "weight" in rule ? { name: names(rule.guestIds), to: `${WISH_WORDS[rule.kind]({ tables: "tableIds" in rule ? rule.tableIds.map((id) => tables[id]?.label ?? "a table").join(", ") : "", others: "otherIds" in rule ? names(rule.otherIds) : "", max: "max" in rule ? rule.max : 0 })} (${mattering(rule.weight)})` }
     : { name: names(rule.guestIds), to: `${rule.kind === "nearZone" ? "near" : "away from"} ${zones[rule.zoneId]?.label ?? "a zone"}` };
 }
 

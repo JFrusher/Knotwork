@@ -18,15 +18,19 @@ const ids = z.array(z.string());
 const by = z.string();
 /** How much a wish matters, 1 to 10: 10 is close to a must. */
 const weight = z.number().min(1).max(10);
+/** Weighted wishes about where guests sit among tables, and about guests among themselves; the rest of a weighted rule's shape is in `ruleSchema`. */
+export const TABLE_WISHES = ["onTables", "notOnTables", "nearTables"] as const;
+export const GUEST_WISHES = ["sameTable", "spreadOut", "nearEachOther", "nearTopTable", "awayFromTopTable"] as const;
 const ruleSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("topTable"), guestIds: ids, by }),
   z.object({ kind: z.literal("kids"), mode: z.enum(["with-parents", "kids-table", "either"]), by }),
   z.object({ kind: z.literal("sides"), mode: z.enum(["mix", "keep"]), by }),
   z.object({ kind: z.literal("nearZone"), zoneId: z.string(), guestIds: ids, by }),
   z.object({ kind: z.literal("awayFromZone"), zoneId: z.string(), guestIds: ids, by }),
-  z.object({ kind: z.literal("onTables"), guestIds: ids, tableIds: ids, weight, by }),
-  z.object({ kind: z.literal("sameTable"), guestIds: ids, weight, by }),
+  ...TABLE_WISHES.map((kind) => z.object({ kind: z.literal(kind), guestIds: ids, tableIds: ids, weight, by })),
+  ...GUEST_WISHES.map((kind) => z.object({ kind: z.literal(kind), guestIds: ids, weight, by })),
   z.object({ kind: z.literal("farApart"), guestIds: ids, otherIds: ids, weight, by }),
+  z.object({ kind: z.literal("maxPerTable"), guestIds: ids, max: z.number().int().min(1), weight, by }),
 ]);
 
 /** One thing the couple wants, and the question it came from. */

@@ -31,7 +31,7 @@ it("sends a moment already on the day back to be left out, saying when it is", (
 
 describe("seating wishes", () => {
   const facts = { ...FACTS, zones: ["Door", "Band"] };
-  const rule = (over: Partial<BriefDraft["rules"][number]>) => ({ kind: "topTable", mode: "", zone: "", guests: ["G1"], tables: [] as string[], others: [] as string[], weight: 5, ...over });
+  const rule = (over: Partial<BriefDraft["rules"][number]>) => ({ kind: "topTable", mode: "", zone: "", guests: ["G1"], tables: [] as string[], others: [] as string[], max: 0, weight: 5, ...over });
   const say = "Noted.";
 
   it("drops a rule naming a guest code that does not exist, an unknown zone or kind, and a bad mode, each with a problem", () => {
@@ -88,6 +88,37 @@ describe("seating wishes", () => {
       { kind: "sameTable", guestIds: ["g1", "g2"], weight: 6 },
       { kind: "farApart", guestIds: ["g1"], otherIds: ["g3"], weight: 9 },
     ]);
+  });
+
+  it("every weighted kind comes back as ids with its weight, tables and limit", () => {
+    const withMore = { ...facts, codes: new Set(["G1", "G2", "G3"]) };
+    const tables = [{ id: "t1", label: "Table 1" }, { id: "t2", label: "Table 2" }];
+    const ids = { G1: "g1", G2: "g2", G3: "g3" };
+    const two = ["G1", "G2"];
+    const drafted = [
+      rule({ kind: "notOnTables", tables: ["Table 2"], guests: two, weight: 7 }),
+      rule({ kind: "nearTables", tables: ["Table 1"], guests: ["G3"], weight: 4 }),
+      rule({ kind: "spreadOut", guests: two, weight: 3 }),
+      rule({ kind: "nearEachOther", guests: two, weight: 6 }),
+      rule({ kind: "nearTopTable", guests: ["G3"], weight: 8 }),
+      rule({ kind: "awayFromTopTable", guests: ["G3"], weight: 2 }),
+      rule({ kind: "maxPerTable", guests: ["G1", "G2", "G3"], max: 2, weight: 9 }),
+    ];
+    expect([...briefProblems({ say, rules: drafted }, withMore).keys()]).toEqual([]);
+    const reply = briefReply({ say, rules: drafted }, withMore);
+    expect(briefRulesFrom(offerIn(reply)!.pins, ids, [], tables, (t) => t)).toEqual([
+      { kind: "notOnTables", guestIds: ["g1", "g2"], tableIds: ["t2"], weight: 7 },
+      { kind: "nearTables", guestIds: ["g3"], tableIds: ["t1"], weight: 4 },
+      { kind: "spreadOut", guestIds: ["g1", "g2"], weight: 3 },
+      { kind: "nearEachOther", guestIds: ["g1", "g2"], weight: 6 },
+      { kind: "nearTopTable", guestIds: ["g3"], weight: 8 },
+      { kind: "awayFromTopTable", guestIds: ["g3"], weight: 2 },
+      { kind: "maxPerTable", guestIds: ["g1", "g2", "g3"], max: 2, weight: 9 },
+    ]);
+  });
+
+  it("refuses a limit that is not a whole number of at least 1", () => {
+    expect([...briefProblems({ say, rules: [rule({ kind: "maxPerTable", guests: ["G1"], max: 0 }), rule({ kind: "spreadOut", guests: ["G1"] })] }, facts).keys()]).toEqual([0, 1]);
   });
 
   it("checks the weight, the tables and the other side of a farApart", () => {
