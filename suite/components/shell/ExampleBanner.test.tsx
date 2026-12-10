@@ -20,3 +20,12 @@ test("when the example cannot be kept, it says so and the example stays", async 
   expect(screen.getByRole("alert").textContent).toContain("The disk is full.");
   expect(useKnotworkStore.getState().raw).toBe(example);
 });
+
+test("'This is my wedding' takes the example mark off and keeps everything else", () => {
+  useKnotworkStore.setState({ status: "ready", raw: { exampleWedding: true, event: { coupleNames: "Jacob and Charis" } } });
+
+  render(<ExampleBanner />);
+  fireEvent.click(screen.getByRole("button", { name: "This is my wedding" }));
+
+  expect(useKnotworkStore.getState().raw).toEqual({ event: { coupleNames: "Jacob and Charis" } });
+});

@@ -200,3 +200,30 @@ test("two people writing two different readings both keep what they wrote, and t
     order: [moment("first", "Sonnet 116"), moment("second", "The Owl and the Pussycat")],
   });
 });
+
+test("an example mark the server no longer has is not put back by a device that still holds it", () => {
+  const marked = doc({ exampleWedding: true });
+  const server = doc();
+
+  const result = merge(marked, server, fingerprintParts(marked));
+
+  expect(result.raw).not.toHaveProperty("exampleWedding");
+  expect(result.agreed).not.toHaveProperty("exampleWedding");
+  expect(result.adopted).toBe(true);
+});
+
+test("an example mark set only here is kept", () => {
+  const base = doc();
+
+  const result = merge(doc({ exampleWedding: true }), base, fingerprintParts(base));
+
+  expect(result.raw.exampleWedding).toBe(true);
+});
+
+test("an example mark taken off only here stays off", () => {
+  const marked = doc({ exampleWedding: true });
+
+  const result = merge(doc(), marked, fingerprintParts(marked));
+
+  expect(result.raw).not.toHaveProperty("exampleWedding");
+});
