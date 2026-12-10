@@ -38,8 +38,10 @@ export function GuestRoom({ snapshot, highlight }: { snapshot: ShareSnapshot; hi
   const found = highlight?.table
     ? boxes.find(({ table }) => (highlight.tableId ? table.id === highlight.tableId : table.label === highlight.table))
     : undefined;
-  // An older link has no choices, which reads as the defaults.
-  const markSeat = snapshot.room?.markSeat ?? true;
+  // A link published before the room was carried has no chair layout: guessing one
+  // draws seats the couple never made, so it gets tables only, and no seat pin.
+  const chairs = Boolean(snapshot.room);
+  const markSeat = snapshot.room?.markSeat === true;
   const animate = snapshot.room?.animate ?? true;
   const seatAt = found && markSeat && highlight?.seat ? found.geometry.seats[highlight.seat - 1] : undefined;
 
@@ -113,6 +115,7 @@ export function GuestRoom({ snapshot, highlight }: { snapshot: ShareSnapshot; hi
               table={table}
               geometry={geometry}
               state={!found ? "plain" : table.id === found.table.id ? "found" : "dim"}
+              chairs={chairs}
               seat={table.id === found?.table.id ? (highlight?.seat ?? null) : null}
               seatAt={table.id === found?.table.id ? seatAt : undefined}
             />
@@ -143,12 +146,14 @@ function TableShape({
   table,
   geometry,
   state,
+  chairs,
   seat,
   seatAt,
 }: {
   table: SharedTable;
   geometry: ReturnType<typeof getTableGeometry>;
   state: "plain" | "dim" | "found";
+  chairs: boolean;
   seat: number | null;
   seatAt: { x: number; y: number } | undefined;
 }) {
@@ -172,7 +177,7 @@ function TableShape({
       transform={`translate(${table.x} ${table.y}) rotate(${table.rotation})`}
       className={`${styles.table} ${state === "dim" ? styles.dim : ""} ${isFound ? styles.found : ""}`}
     >
-      {geometry.seats.map((s, i) => (
+      {chairs && geometry.seats.map((s, i) => (
         <circle key={i} cx={s.x} cy={s.y} r={SEAT_RADIUS * 0.7} fill="var(--color-charcoal)" fillOpacity={isFound ? 0.2 : 0.12} />
       ))}
       {shape(outline)}
