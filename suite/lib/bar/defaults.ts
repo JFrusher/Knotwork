@@ -1,3 +1,4 @@
+import type { Words } from "@/lib/words/words";
 import type { BarKind, BarLine, Crowd, Figure, MixedPart, Mix, Shop } from "@/lib/model/types";
 
 /**
@@ -72,7 +73,7 @@ export const CROWD_NAMES: Record<Crowd, string> = {
   heavier: "Heavier than most",
 };
 
-interface LineInfo {
+export interface LineInfo {
   name: string;
   /** What one of the line's units is: "bottle", "litre". */
   unit: string;
@@ -100,6 +101,25 @@ export const LINES: Record<BarLine, LineInfo> = {
   soft: { name: "Soft drinks", unit: "litre", units: "litres", caseOf: 1, pricedPer: 1, priceWords: "a litre", per: "/litre", shop: "supermarket", alcoholFree: null },
   ice: { name: "Ice", unit: "kilo", units: "kilos", caseOf: 1, pricedPer: 1, priceWords: "a kilo", per: "/kilo", shop: "supermarket", alcoholFree: null },
 };
+
+/**
+ * What a US bar buys differently: wine by the case of 12, spirits in 750ml
+ * bottles, mixers and soft drinks in liters. Beer is a case of 24 in both.
+ * Glass and measure figures stay as they are; a couple can type their own.
+ */
+const US_LINES: Record<BarLine, LineInfo> = {
+  ...LINES,
+  fizz: { ...LINES.fizz, caseOf: 12 },
+  white: { ...LINES.white, caseOf: 12 },
+  red: { ...LINES.red, caseOf: 12 },
+  spirits: { ...LINES.spirits, unit: "750ml bottle", units: "750ml bottles" },
+  mixers: { ...LINES.mixers, unit: "liter", units: "liters", priceWords: "a liter", per: "/liter" },
+  soft: { ...LINES.soft, unit: "liter", units: "liters", priceWords: "a liter", per: "/liter" },
+};
+
+export const linesFor = (words: Words): Record<BarLine, LineInfo> => (words === "us" ? US_LINES : LINES);
+
+export const spiritBottleMl = (words: Words): number => (words === "us" ? 750 : SPIRIT_BOTTLE_ML);
 
 export const SHOP_NAMES: Record<Shop, string> = {
   "wine-merchant": "Wine merchant",
