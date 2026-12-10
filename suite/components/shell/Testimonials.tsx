@@ -9,8 +9,8 @@ export function Testimonials({ quotes }: { quotes: readonly Testimonial[] }) {
         From couples using it
       </h2>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {quotes.map((q) => (
-          <li key={q.name} className="rounded-lg border border-charcoal/10 bg-parchment p-4">
+        {quotes.map((q, i) => (
+          <li key={i} className="rounded-lg border border-charcoal/10 bg-parchment p-4">
             <blockquote className="text-slate">&ldquo;{q.quote}&rdquo;</blockquote>
             <p className="mt-2 text-sm text-charcoal">{q.name}</p>
           </li>
