@@ -11,6 +11,7 @@
 
 /* At zoom 1 the card fits the pane; above it, the viewport scrolls. */
 .stage {
+  position: relative;
   display: grid;
   place-items: center;
   margin: auto;

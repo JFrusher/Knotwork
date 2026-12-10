@@ -203,7 +203,7 @@ function ReprintFew({
 /** What a text element can say: each column as a token to type. */
 function Columns({ headers }: { headers: string[] }) {
   return (
-    <SubGroup title={`Columns (${headers.length})`}>
+    <SubGroup title={`Fields you can use in text (${headers.length})`} open={false}>
       <div className={styles.tokens}>
         {headers.map((h) => (
           <code key={h} className={styles.token} title="Use this in any text element">

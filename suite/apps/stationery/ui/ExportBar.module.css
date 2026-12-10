@@ -31,16 +31,18 @@
 /* Never buried in an options dialog: the point of a test print is that reaching
    for it is cheaper than reaching for a fresh sheet of card. */
 .secondary {
-  padding: var(--sp-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  align-self: center;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--grey-6);
   font-size: var(--text-xs);
+  text-decoration: underline;
   cursor: pointer;
 }
 
 .secondary:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 .secondary:disabled {

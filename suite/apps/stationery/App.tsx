@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useShallow } from "zustand/react/shallow";
 import styles from "./App.module.css";
@@ -407,6 +408,19 @@ export function App() {
               <div className={styles.paneBody}>
                 {currentSheet ? (
                   <SheetPreview sheet={currentSheet} fonts={fonts} className={styles.sheet} />
+                ) : artefacts.length === 0 && !booklet ? (
+                  <div className={styles.emptyState}>
+                    <h3>No guests yet</h3>
+                    <p>Place cards are made from your guest list, and the sheet fills in as soon as it has names.</p>
+                    <div className={styles.emptyActions}>
+                      <Link href="/guests" className={styles.emptyPrimary}>
+                        Add guests
+                      </Link>
+                      <Link href="/seating" className={styles.emptyLink}>
+                        Open Seating
+                      </Link>
+                    </div>
+                  </div>
                 ) : (
                   <p className={styles.empty}>Nothing to impose yet.</p>
                 )}

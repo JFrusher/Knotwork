@@ -66,6 +66,7 @@ test("a table renamed in Seating is on the cards with nothing pressed", async ({
   // Alex Morgan sits at the top table, and is the first card.
   const card = page.getByRole("region", { name: "Card" });
   await expect(card.getByText("Head table")).toBeVisible();
+  await page.getByRole("tab", { name: "Guest list" }).click();
   await expect(page.getByText(/Printing from the room, as it stands: 100 guests/)).toBeVisible();
   await page.screenshot({ path: process.env.SHOT ?? "test-results/live.png" });
 });
@@ -77,8 +78,10 @@ test("a seating board goes to a print shop at full size, or onto A4 at home in t
   await pieces.getByRole("button", { name: "+ New piece" }).click();
   await pieces.getByRole("textbox", { name: "Name of this piece" }).press("Enter");
 
+  await page.getByRole("tab", { name: "Format" }).click();
   await page.getByLabel("What are you making?").selectOption({ label: "Seating board — A1, 594 × 841mm" });
   await page.getByLabel("Paper").selectOption({ label: "The card's own size" });
+  await page.getByRole("tab", { name: "Guest list" }).click();
   await page.getByLabel("Print one artefact per").selectOption({ label: "The whole list — a board, a seating list" });
 
   const pdfPages = async (button: string, choose?: string) => {
@@ -175,6 +178,7 @@ test("the table card starter shows its own table, and who sits where at it", asy
   await restyle(page, "Table card — who sits here, A5");
   // A card for each of the thirteen tables with people at them; the three still to seat have none.
   await expect(page.getByText(/^13 cards · \d+ sheets?$/)).toBeVisible();
+  await page.getByRole("tab", { name: "Guest list" }).click();
   await expect(page.getByText(/3 rows have no Table, so are on none\./)).toBeVisible();
   await page.screenshot({ path: process.env.SHOT2 ?? "test-results/table-card.png" });
 });

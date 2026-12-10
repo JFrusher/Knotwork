@@ -156,18 +156,18 @@ export const NAV: NavSection[] = [
     ),
     items: [
       {
-        id: "elements",
-        title: "Elements",
-        Component: ElementsPanel,
-        open: true,
-        badge: (c) => (c.elements > 0 ? c.elements : null),
-      },
-      {
         id: "inspector",
         title: "Selected element",
         Component: InspectorPanel,
         open: true,
         active: (c) => c.selectedKind !== null,
+      },
+      {
+        id: "elements",
+        title: "Elements",
+        Component: ElementsPanel,
+        open: true,
+        badge: (c) => (c.elements > 0 ? c.elements : null),
       },
       {
         id: "icons",

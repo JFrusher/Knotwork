@@ -1,4 +1,5 @@
 .drawer {
+  position: relative;
   border-top: 1px solid var(--border);
   background: var(--surface);
   font-size: var(--text-xs);
@@ -26,6 +27,13 @@
   flex: 1 1 auto;
   min-width: 1px;
   border-radius: 1px;
+  cursor: pointer;
+}
+
+.cell:hover,
+.cellActive {
+  outline: 2px solid var(--text);
+  outline-offset: 0;
 }
 
 .counts {
@@ -37,16 +45,85 @@
   color: var(--danger);
 }
 
+.heading {
+  white-space: nowrap;
+}
+
+.toggle {
+  margin-left: var(--sp-1);
+  color: var(--accent);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+/* Floats above the summary, over the sheet side: the card being checked stays whole. */
+.panel {
+  position: absolute;
+  right: var(--sp-4);
+  bottom: 100%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 48%);
+  max-height: min(60vh, 520px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 0.14);
+}
+
+.tools {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.search {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.chip {
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipOn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
 .actions {
   display: flex;
   gap: var(--sp-2);
-  padding: 0 var(--sp-4) var(--sp-2);
+  padding: var(--sp-2) var(--sp-3) 0;
 }
 
 .list {
-  max-height: 220px;
+  flex: 1;
+  min-height: 0;
   margin: 0;
-  padding: 0 var(--sp-4) var(--sp-2);
+  padding: var(--sp-1) var(--sp-3) var(--sp-2);
   overflow-y: auto;
   list-style: none;
 }
@@ -79,6 +156,39 @@
   cursor: pointer;
 }
 
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tagWarn,
+.tagBad {
+  padding: 0 4px;
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.tagBad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.none {
+  padding: var(--sp-3) 0;
+  color: var(--text-muted);
+}
+
 .dot {
   width: 8px;
   height: 8px;
@@ -105,6 +215,6 @@
 
 .note {
   margin: 0;
-  padding: 0 var(--sp-4) var(--sp-2);
+  padding: 0 var(--sp-3) var(--sp-2);
   color: var(--text-muted);
 }
