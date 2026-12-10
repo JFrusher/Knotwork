@@ -76,6 +76,31 @@ describe("opening a collected wedding", () => {
       expect(filled).not.toContain("2 guests");
     });
 
+    it("drops the stale sources.tableaux copy once the slices hold the wedding", () => {
+      const { raw } = promoteSources({
+        ...collected,
+        guests: { real: { id: "real" } },
+        seating: { tables: { t9: { id: "t9" } } },
+        sources: { ...collected.sources, cadence: { kept: true } },
+      });
+      expect(raw["sources"]).toEqual({ cadence: { kept: true } });
+    });
+
+    it("still rebuilds the day when it drops the stale copy", () => {
+      const { raw, filled } = promoteSources({
+        ...collected,
+        guests: { real: { id: "real" } },
+        seating: { tables: { t9: { id: "t9" } } },
+      });
+      expect(raw["timeline"]).toBeDefined();
+      expect(filled).toEqual(["2 parts of the day"]);
+    });
+
+    it("keeps sources.tableaux while it is the only copy", () => {
+      const { raw } = promoteSources({ ...collected, guests: { real: { id: "real" } } });
+      expect(raw["sources"]).toHaveProperty("tableaux");
+    });
+
     it("leaves an existing timeline alone", () => {
       const { raw } = promoteSources({
         ...collected,

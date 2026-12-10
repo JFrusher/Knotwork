@@ -55,20 +55,28 @@ export function promoteSources(input: unknown): Promotion {
   const tableaux = isRecord(sources["tableaux"]) ? sources["tableaux"] : null;
 
   if (tableaux) {
-    if (empty(raw["guests"]) && isRecord(tableaux["guests"])) {
-      raw["guests"] = tableaux["guests"];
-      filled.push(`${Object.keys(tableaux["guests"]).length} guests`);
-    }
-
-    if (empty(raw["seating"])) {
-      const seating: Record<string, unknown> = {};
-      for (const key of SEATING_KEYS) {
-        if (tableaux[key] !== undefined) seating[key] = tableaux[key];
+    if (!empty(raw["guests"]) && !empty(raw["seating"])) {
+      // Both slices already held the wedding, so nothing is promoted: this is a
+      // stale second copy that rides along in every saved version and history
+      // entry. Drop it rather than keep paying for it.
+      const { tableaux: _stale, ...rest } = sources;
+      raw["sources"] = rest;
+    } else {
+      if (empty(raw["guests"]) && isRecord(tableaux["guests"])) {
+        raw["guests"] = tableaux["guests"];
+        filled.push(`${Object.keys(tableaux["guests"]).length} guests`);
       }
-      if (Object.keys(seating).length > 0) {
-        raw["seating"] = seating;
-        const tables = isRecord(seating["tables"]) ? Object.keys(seating["tables"]).length : 0;
-        filled.push(`${tables} tables`);
+
+      if (empty(raw["seating"])) {
+        const seating: Record<string, unknown> = {};
+        for (const key of SEATING_KEYS) {
+          if (tableaux[key] !== undefined) seating[key] = tableaux[key];
+        }
+        if (Object.keys(seating).length > 0) {
+          raw["seating"] = seating;
+          const tables = isRecord(seating["tables"]) ? Object.keys(seating["tables"]).length : 0;
+          filled.push(`${tables} tables`);
+        }
       }
     }
   }
