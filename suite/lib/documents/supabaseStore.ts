@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
 import type { DocumentRecord, DocumentStore, SaveResult } from "./store";
+import { removeWeddingFiles } from "./weddingFiles";
 
 /**
  * How many abandoned weddings one sweep will remove.
@@ -94,30 +95,37 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       // document at all (found by embedding wedding_documents and keeping
       // only the rows where it came back null — a genuine left join, since
       // this query applies no filter to the embedded side).
-      const [documentsResult, weddingsResult] = await Promise.all([
-        client
-          .from("wedding_documents")
-          .select("wedding_id, updated_at")
-          .lt("updated_at", before)
-          .order("updated_at", { ascending: true })
-          .limit(SWEEP_BATCH),
-        client
-          .from("account_weddings")
-          .select("id, created_at, wedding_documents(wedding_id)")
-          .lt("created_at", before)
-          .order("created_at", { ascending: true })
-          .limit(SWEEP_BATCH),
-      ]);
+      const documentsResult = await client
+        .from("wedding_documents")
+        .select("wedding_id, updated_at")
+        .lt("updated_at", before)
+        .order("updated_at", { ascending: true })
+        .limit(SWEEP_BATCH);
       if (documentsResult.error) throw new Error(documentsResult.error.message);
-      if (weddingsResult.error) throw new Error(weddingsResult.error.message);
 
       const byDocument = (documentsResult.data ?? []).map((row) => ({
         id: row.wedding_id as string,
         cutoff: row.updated_at as string,
       }));
-      const documentless = (weddingsResult.data ?? [])
-        .filter((row) => row.wedding_documents === null)
-        .map((row) => ({ id: row.id as string, cutoff: row.created_at as string }));
+
+      // The oldest weddings are mostly ones with documents, so a page is read
+      // at a time until a batch of document-less ones is found: limiting first
+      // and filtering after would never get past a hundred active old weddings.
+      const documentless: { id: string; cutoff: string }[] = [];
+      for (let from = 0; documentless.length < SWEEP_BATCH; from += SWEEP_BATCH) {
+        const { data, error } = await client
+          .from("account_weddings")
+          .select("id, created_at, wedding_documents(wedding_id)")
+          .lt("created_at", before)
+          .order("created_at", { ascending: true })
+          .range(from, from + SWEEP_BATCH - 1);
+        if (error) throw new Error(error.message);
+        const page = data ?? [];
+        for (const row of page) {
+          if (row.wedding_documents === null) documentless.push({ id: row.id as string, cutoff: row.created_at as string });
+        }
+        if (page.length < SWEEP_BATCH) break;
+      }
 
       const seen = new Set<string>();
       const merged: { id: string; cutoff: string }[] = [];
@@ -140,6 +148,9 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       // delete cascade`, supabase/migrations/20260903000001_wedding_documents.sql),
       // and wedding_members does too (20260902000001_accounts.sql) — this is
       // what actually retires the whole wedding, not just its document.
+      // Files first: if this fails the wedding is still there for tomorrow's
+      // sweep, whereas a wedding deleted first would leave its files unreachable.
+      await removeWeddingFiles(client, weddingId);
       const { error } = await client.from("account_weddings").delete().eq("id", weddingId);
       if (error) throw new Error(error.message);
     },

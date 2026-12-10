@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { sweepAbandonedDocuments } from "@/lib/documents/handlers";
@@ -25,8 +26,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "No sweep is configured." }, { status: 501 });
   }
 
-  const presented = request.headers.get("authorization");
-  if (presented !== `Bearer ${CRON_SECRET}`) {
+  const presented = Buffer.from(request.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${CRON_SECRET}`);
+  if (presented.length !== expected.length || !timingSafeEqual(presented, expected)) {
     return NextResponse.json({ error: "No." }, { status: 401 });
   }
 
@@ -34,10 +36,14 @@ export async function GET(request: Request) {
   if (!adminClient) return NextResponse.json({ error: "No backend." }, { status: 501 });
 
   try {
-    const { deleted } = await sweepAbandonedDocuments(documentStore(adminClient));
+    const { deleted, failures } = await sweepAbandonedDocuments(documentStore(adminClient));
     const helperLinks = await sweepHelperLinks(adminClient);
     // Counts only: ids identify rows, and a log is no place for them.
-    requestLog(request).info({ deleted: deleted.length, helperLinks }, "[Knotwork] retention sweep");
+    requestLog(request).info({ deleted: deleted.length, failed: failures.length, helperLinks }, "[Knotwork] retention sweep");
+    if (failures.length > 0) {
+      for (const err of failures) requestLog(request).error({ err }, "[Knotwork] retention sweep: a wedding was not deleted");
+      return NextResponse.json({ error: "Some weddings were not deleted.", deleted: deleted.length, failed: failures.length, helperLinks }, { status: 503 });
+    }
     return NextResponse.json({ deleted: deleted.length, helperLinks });
   } catch (cause) {
     // A failed sweep must be loud: it deletes, it runs unattended, and silence

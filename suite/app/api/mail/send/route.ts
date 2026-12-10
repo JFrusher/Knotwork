@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     if (!allow(`mail:send:${user.id}`, MAIL_LIMIT)) {
       return NextResponse.json({ error: "That's a lot of email for one day. Try again tomorrow." }, { status: 429 });
     }
-    const body = check(letter, await request.json());
+    const body = check(letter, await request.json().catch(() => null));
     if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 });
 
     const { data, error } = await admin.from("mail_accounts").select("provider, email, token").eq("user_id", user.id).maybeSingle();

@@ -138,6 +138,23 @@ describe("sweepAbandonedDocuments", () => {
   });
 });
 
+describe("sweeping past a failure", () => {
+  test("one wedding that will not delete does not hold back the others", async () => {
+    const store = memoryStore();
+    await store.saveDocument("stuck", { a: 1 }, 0);
+    await store.saveDocument("old", { a: 1 }, 0);
+    const failing = { ...store, deleteWedding: async (id: string) => (id === "stuck" ? Promise.reject(new Error("no")) : store.deleteWedding(id)) };
+
+    const later = new Date();
+    later.setMonth(later.getMonth() + RETENTION_MONTHS + 1);
+    const result = await sweepAbandonedDocuments(failing, later);
+
+    expect(result.deleted).toEqual(["old"]);
+    expect(result.failures).toHaveLength(1);
+    expect(await store.getDocument("stuck")).not.toBeNull();
+  });
+});
+
 describe("the history", () => {
   it("lists the versions newest first, naming who saved each from the wedding's people now", async () => {
     const store = memoryStore();

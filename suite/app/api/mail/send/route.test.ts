@@ -89,3 +89,9 @@ test("a refusal frees the claim, so it can be pressed again", async () => {
   sending = async () => "refresh";
   expect((await press()).status).toBe(200);
 });
+
+test("a body that is not JSON is a bad request, not a failed send", async () => {
+  const response = await POST(new Request("http://localhost/api/mail/send", { method: "POST", body: "{" }));
+  expect(response.status).toBe(400);
+  expect(claims).toHaveLength(0);
+});
