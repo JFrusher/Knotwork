@@ -22,6 +22,7 @@ export default function WeddingsPage() {
   const open = useKnotworkStore((s) => s.weddingId);
   const [weddings, setWeddings] = useState<WeddingListing[] | "signed-out" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
     if (!client) return;
@@ -39,6 +40,7 @@ export default function WeddingsPage() {
   }, [client]);
 
   async function startClientWedding() {
+    setStarting(true);
     const response = await fetch("/api/accounts/weddings", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -47,6 +49,7 @@ export default function WeddingsPage() {
     const body = (await response.json().catch(() => null)) as { weddingId?: string; error?: string } | null;
     if (!response.ok || !body?.weddingId) {
       setProblem(body?.error ?? "The wedding could not be started.");
+      setStarting(false);
       return;
     }
     window.location.assign(`/open/${body.weddingId}`);
@@ -83,7 +86,7 @@ export default function WeddingsPage() {
             <WeddingList weddings={weddings} open={open} />
           )}
           <div className="flex flex-wrap items-center gap-4">
-            <Button tone="primary" icon={Plus} onClick={() => void startClientWedding()}>
+            <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void startClientWedding()}>
               Start a client’s wedding
             </Button>
             <Link href="/library" className="text-sm text-charcoal underline">
