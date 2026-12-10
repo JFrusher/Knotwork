@@ -89,6 +89,8 @@ export type WarningKind =
   | "missing-font"
   | "unknown-element"
   | "empty-text"
+  /** A QR code with nothing to say: drawn as nothing, so it has to be said. */
+  | "empty-qr"
   /** Rows a grid has no block for — guests with no table on a seating board. */
   | "left-out";
 
@@ -315,9 +317,9 @@ export function resolveCard(
         if (!text.trim()) {
           warnings.push({
             elementId: el.id,
-            kind: "empty-text",
+            kind: "empty-qr",
             detail: el.data.includes("Guest Link")
-              ? "There is no guest link to point at yet. Publish one from the Data menu, and the code fills itself in."
+              ? "There is no guest link to point at yet. Publish one from the Data menu (it needs an account), or type a web address into the code's \"Points at\" box."
               : "This code has nothing to say.",
           });
           break;
