@@ -6,6 +6,7 @@ import { fitImage, MAX_ZOOM } from "../../core/template/imageFit";
 import { snapTargetsFor } from "../../core/template/snap";
 import type { LoadedFont } from "../../core/text/measure";
 import type { CardSpec, ElementId, Point, Rect, Template } from "../../core/types";
+import { CardEditorOverlay } from "./CardEditorOverlay";
 import { ElementView } from "./ElementView";
 import { SelectionHandles } from "./SelectionHandles";
 import { MOVE_THRESHOLD_MM, useDragElement } from "./useDragElement";
@@ -68,6 +69,10 @@ export function CardCanvas({
   onRequestCrop,
 }: CardCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // The words on the card are being retyped.
+  const [editing, setEditing] = useState(false);
+  useEffect(() => setEditing(false), [selectedId]);
   const [mmPerPx, setMmPerPx] = useState(0.2);
 
   useLayoutEffect(() => {
@@ -316,6 +321,7 @@ export function CardCanvas({
           // A grid's blocks are pieces of one element: grabbing any moves the grid.
           onPointerDown={(e) => beginMove(e, el.sourceId ?? el.id)}
           onDoubleClick={() => {
+            if (el.kind === "text") setEditing(true);
             // Only a cropped image has anything to drag inside its box.
             if (el.kind === "image" && el.fit === "cover") onRequestCrop?.(el.id);
           }}
@@ -417,6 +423,7 @@ export function CardCanvas({
       onPointerCancel={endPan}
     >
       <div
+        ref={stageRef}
         className={styles.stage}
         style={{
           width: `${zoom * 100}%`,
@@ -424,6 +431,17 @@ export function CardCanvas({
         }}
       >
         {canvas}
+        {selected && selectionBox && !crop && !(drag && drag.id === selectedId) && (
+          <CardEditorOverlay
+            element={selected}
+            box={selectionBox}
+            svgRef={svgRef}
+            stageRef={stageRef}
+            layoutKey={`${mmPerPx}-${zoom}`}
+            editing={editing}
+            onEditing={setEditing}
+          />
+        )}
       </div>
     </div>
   );

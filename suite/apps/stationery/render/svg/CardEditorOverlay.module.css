@@ -1,0 +1,117 @@
+.bar,
+.editor {
+  position: absolute;
+  z-index: 3;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 var(--sp-1);
+  white-space: nowrap;
+}
+
+.bar button {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.bar button:hover {
+  background: var(--grey-2);
+}
+
+.bar button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bar input[type="color"] {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0 var(--sp-1);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.size {
+  min-width: 3rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.sep {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--sp-2) var(--sp-1);
+  background: var(--border);
+}
+
+.editor {
+  display: grid;
+  gap: var(--sp-2);
+  width: min(320px, 90%);
+  padding: var(--sp-2);
+}
+
+.editor textarea {
+  width: 100%;
+  padding: var(--sp-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-sm);
+  resize: vertical;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.fields button {
+  padding: 1px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fields button:hover {
+  border-color: var(--accent);
+}
+
+.done {
+  justify-self: end;
+  padding: 2px var(--sp-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
