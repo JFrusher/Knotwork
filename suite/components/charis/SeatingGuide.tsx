@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowLeft, Armchair, HelpCircle } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { isComing, readGuests } from "@/lib/model/slices";
 import { briefWrite, readSeatingBrief, resetAnswers } from "@/lib/seating/brief";
 import { QUESTIONS, nextQuestion } from "@/lib/seating/questions";
 import { SeatingInterview } from "./SeatingInterview";
+import type { Turn } from "./useCharis";
+import { WishesBox } from "./WishesBox";
 
 const HOW: Array<[title: string, text: string]> = [
   ["Check your groups", "I use groups, families and plus-ones to keep people together. I will point out anyone left out. I never change them myself."],
@@ -19,7 +21,7 @@ const HOW: Array<[title: string, text: string]> = [
  * The seating process as a place of its own, not a prompt in the chat: what
  * will happen first, then the steps with where you are in them.
  */
-export function SeatingGuide({ onClose }: { onClose: () => void }) {
+export function SeatingGuide({ onClose, reply }: { onClose: () => void; reply: (turn: Turn, live: boolean) => ReactNode }) {
   const doc = useKnotworkStore((s) => s.doc);
   const brief = readSeatingBrief(doc);
   const answered = Object.keys(brief.answers).length;
@@ -90,6 +92,7 @@ export function SeatingGuide({ onClose }: { onClose: () => void }) {
             {planning ? "Nothing moves until you press the button below." : "Each answer is saved as you go, and shapes the plan."}
           </p>
           <SeatingInterview />
+          <WishesBox reply={reply} />
         </div>
       )}
     </div>

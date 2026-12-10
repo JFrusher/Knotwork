@@ -357,7 +357,7 @@ function CharisPanel() {
               />
 
               {guiding ? (
-                <SeatingGuide onClose={() => useCharis.getState().endSeating()} />
+                <SeatingGuide onClose={() => useCharis.getState().endSeating()} reply={(turn, live) => <AssistantTurn turn={turn} live={live} onGo={() => undefined} onRehearse={() => undefined} onNext={() => undefined} />} />
               ) : rehearsing !== null ? (
                 <Rehearse
                   script={rehearsing}

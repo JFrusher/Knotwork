@@ -81,7 +81,7 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     guests: {
       ...wedding.guests,
       // Table and group are seating's, the rest of a row the guest list's.
-      rows: reads.guests ? (reads.seating ? wedding.guests.rows : wedding.guests.rows.map(([code, rsvp, dietary, side, , , plusOneOf]) => [code, rsvp, dietary, side, null, null, plusOneOf])) : [],
+      rows: reads.guests ? (reads.seating ? wedding.guests.rows : wedding.guests.rows.map(([code, rsvp, dietary, side, , , plusOneOf]) => [code, rsvp, dietary, side, null, null, plusOneOf, null, null])) : [],
     },
     alone: reads.guests && reads.seating ? wedding.alone : [],
     tables: reads.seating ? wedding.tables : [],

@@ -29,7 +29,7 @@ test("starting opens her, docked to the side, with the guide on", () => {
 
 test("opens on what will happen, and Start leads to the first question", async () => {
   wedding();
-  render(<SeatingGuide onClose={() => {}} />);
+  render(<SeatingGuide onClose={() => {}} reply={() => null} />);
   expect(screen.getByText(/your 2 guests in four steps/)).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start" })));
   expect(screen.getByText("Where should the children sit?")).toBeTruthy();
@@ -39,7 +39,7 @@ test("opens on what will happen, and Start leads to the first question", async (
 test("How it works brings the introduction back, and Back to chat closes", async () => {
   wedding();
   let closed = false;
-  render(<SeatingGuide onClose={() => (closed = true)} />);
+  render(<SeatingGuide onClose={() => (closed = true)} reply={() => null} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start" })));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /How it works/ })));
   expect(screen.getByText(/in four steps/)).toBeTruthy();
@@ -52,7 +52,7 @@ test("Start again clears the answers and asks the first question", async () => {
   const raw = useKnotworkStore.getState().raw;
   const withAnswers = { ...raw, seatingBrief: { answers: { kids: "with-parents" }, rules: [], emphasis: "families-tight", pins: [], skipped: false } };
   useKnotworkStore.setState({ raw: withAnswers, doc: migrate(withAnswers) });
-  render(<SeatingGuide onClose={() => {}} />);
+  render(<SeatingGuide onClose={() => {}} reply={() => null} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start again" })));
   expect(screen.getByText(/Questions 0 of/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
