@@ -80,3 +80,19 @@ test("an edit starts its local write at once, not on a timer", async () => {
   const stored = db.get(STORAGE_KEY) as Record<string, unknown> | undefined;
   expect(stored?.["event"]).toEqual({ coupleNames: "Charis & Jacob" });
 });
+
+test("a stored wedding sheds the stale sources.tableaux copy on its next save", async () => {
+  db.set(STORAGE_KEY, {
+    ...emptyKnotwork(),
+    guests: { g1: { id: "g1", name: "Charis" } },
+    seating: { tables: { t1: { id: "t1" } } },
+    sources: { tableaux: { tables: { old: {} } } },
+  });
+  await useKnotworkStore.getState().hydrate();
+
+  useKnotworkStore.getState().setSlice("guests", { g1: { id: "g1", name: "Charis" }, g2: { id: "g2", name: "Alex" } });
+  await flushPersist();
+
+  const stored = db.get(STORAGE_KEY) as Record<string, unknown>;
+  expect(stored["sources"]).toEqual({});
+});
