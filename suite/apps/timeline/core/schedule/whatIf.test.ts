@@ -16,6 +16,13 @@ describe("whatIf", () => {
     expect(result.movedIds).not.toContain("blk-firstdance");
   });
 
+  it("counts a block that only got longer as changed, so the drag can draw it", () => {
+    const doc = sampleDoc();
+    const ceremony = doc.blocks.find((block) => block.id === "blk-ceremony")!;
+    const result = whatIf(doc, { type: "setDuration", blockId: "blk-ceremony", durationMin: ceremony.durationMin + 20 });
+    expect(result.movedIds).toContain("blk-ceremony");
+  });
+
   it("does not mutate the input document", () => {
     const doc = sampleDoc();
     const before = JSON.stringify(doc);
@@ -32,10 +39,13 @@ describe("whatIf", () => {
     expect(anchored.blocks.find((b) => b.id === "blk-ceremony")?.anchorMin).toBe(825);
   });
 
-  it("never drives a gap negative", () => {
+  it("pins a floating block dragged up past the one before it, at the time it was dragged to", () => {
     const doc = sampleDoc();
-    const next = applyChange(doc, { type: "shift", blockId: "blk-confetti", deltaMin: -500 });
-    expect(next.blocks.find((b) => b.id === "blk-confetti")?.gapMin).toBe(0);
+    // Confetti follows the ceremony and starts at 14:15 (855).
+    const next = applyChange(doc, { type: "shift", blockId: "blk-confetti", deltaMin: -30 });
+    const block = next.blocks.find((b) => b.id === "blk-confetti");
+    expect(block?.anchorMin).toBe(825);
+    expect(block?.gapMin).toBe(0);
   });
 
   it("reports only the conflicts the change introduces", () => {

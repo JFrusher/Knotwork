@@ -87,6 +87,8 @@ interface UiState {
  */
 interface StoreState {
   selectedId: string | null;
+  /** Counts every pick, so picking the picked block again is still heard. */
+  picks: number;
   /** The block whose name is being typed over on the canvas. */
   renamingId: string | null;
   /** The live drag preview. Never committed until the drag ends. */
@@ -158,6 +160,7 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     selectedId: null,
+    picks: 0,
     renamingId: null,
     preview: null,
     ui: { pxPerMin: 1.3, presentation: false, sheetOutput: "run-sheet" },
@@ -342,7 +345,7 @@ export const useStore = create<StoreState>((set, get) => {
       edit("removing a lane", (current) => ({ ...current, lanes: current.lanes.filter((lane) => lane !== name) }));
     },
 
-    select: (id) => set({ selectedId: id }),
+    select: (id) => set((state) => ({ selectedId: id, picks: state.picks + 1 })),
     setRenaming: (id) => set({ renamingId: id }),
     setUi: (patch) => set((state) => ({ ui: { ...state.ui, ...patch } })),
     setNotice: (notice) => set({ notice }),

@@ -18,12 +18,12 @@ const TABS = [
 
 export function Sidebar() {
   const [tab, setTab] = useState<string>("blocks");
-  const selectedId = useStore((state) => state.selectedId);
+  const picks = useStore((state) => state.picks);
 
   // Picking a block on the canvas means "edit this": the Blocks tab is where it is.
   useEffect(() => {
-    if (selectedId) setTab("blocks");
-  }, [selectedId]);
+    if (useStore.getState().selectedId) setTab("blocks");
+  }, [picks]);
 
   return (
     <aside className={styles.sidebar} aria-label="Controls">
@@ -42,9 +42,11 @@ export function Sidebar() {
         ))}
       </div>
       <div className={styles.scroll} role="tabpanel">
-        {/* Only the open tab is mounted: none of these panels keeps state worth keeping. */}
-        {TABS.filter(({ id }) => id === tab).map(({ id, Body }) => (
-          <Body key={id} />
+        {/* Kept mounted, only hidden, so a search typed in Blocks survives a visit to Day. */}
+        {TABS.map(({ id, Body }) => (
+          <div key={id} hidden={id !== tab}>
+            <Body />
+          </div>
         ))}
       </div>
     </aside>

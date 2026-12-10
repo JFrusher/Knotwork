@@ -28,6 +28,11 @@ export function Timeline({ readOnly = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
 
   const blocks = useMemo(() => blocksById(doc), [doc]);
+  // A floating block the drag has turned into an anchored one.
+  const pinning =
+    drag !== null &&
+    blocks.get(drag.blockId)?.anchorMin === null &&
+    preview?.doc.blocks.find((block) => block.id === drag.blockId)?.anchorMin != null;
   const { fromMin, toMin } = useMemo(
     () => spanOf(schedule.resolved, doc.day.curfewMin),
     [schedule.resolved, doc.day.curfewMin],
@@ -216,7 +221,7 @@ export function Timeline({ readOnly = false }: Props) {
 
       {drag && (
         <p className={styles.hint} role="status">
-          Release to keep this. Escape puts it back.
+          {pinning ? "It will be pinned to the clock here. Release to keep this. Escape puts it back." : "Release to keep this. Escape puts it back."}
         </p>
       )}
     </div>

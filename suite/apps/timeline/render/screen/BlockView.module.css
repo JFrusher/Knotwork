@@ -257,5 +257,7 @@
   right: 0;
   height: 6px;
   cursor: ns-resize;
+  /* The pull is the resize: the browser must not take it for a scroll. */
+  touch-action: none;
   z-index: 3;
 }

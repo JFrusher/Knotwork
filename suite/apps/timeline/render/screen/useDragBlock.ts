@@ -45,7 +45,11 @@ export function useDragBlock(pxPerMin: number) {
     };
 
     const onUp = () => {
-      commitPreview(drag.mode === "move" ? "moving a block" : "a block's length");
+      // Nothing to keep when it ends where it began: no history step, no redo lost.
+      const lengthKept =
+        drag.mode === "resize" && Math.max(SNAP_MIN, drag.startDurationMin + drag.deltaMin) === drag.startDurationMin;
+      if (drag.deltaMin === 0 || lengthKept) cancelPreview();
+      else commitPreview(drag.mode === "move" ? "moving a block" : "a block's length");
       setDrag(null);
     };
 

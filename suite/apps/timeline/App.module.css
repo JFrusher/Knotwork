@@ -60,7 +60,6 @@
 }
 
 .canvas {
-  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -84,13 +83,14 @@
   min-width: 0;
 }
 
-/* Over the day's top-right corner: the zoom and how much of the day is left. */
+/* Its own row above the day, so the zoom never sits over a lane's name. */
 .corner {
-  position: absolute;
-  top: var(--sp-1);
-  right: var(--sp-3);
-  z-index: 5;
   display: flex;
+  flex: none;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2);
+  padding: 2px var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }

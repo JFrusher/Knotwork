@@ -52,6 +52,8 @@ function RenameInput({ block }: { block: Block }) {
       onPointerDown={(event) => event.stopPropagation()}
       onBlur={(event) => finish(true, event.target.value)}
       onKeyDown={(event) => {
+        // Enter that ends an IME composition is not a commit.
+        if (event.nativeEvent.isComposing) return;
         if (event.key === "Enter") finish(true, event.currentTarget.value);
         if (event.key === "Escape") finish(false, "");
       }}

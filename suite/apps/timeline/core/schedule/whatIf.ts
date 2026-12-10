@@ -14,10 +14,14 @@ export function applyChange(doc: TimelineDoc, change: Change): TimelineDoc {
     blocks: doc.blocks.map((block) => {
       if (block.id !== change.blockId) return block;
       switch (change.type) {
-        case "shift":
-          return block.anchorMin === null
-            ? { ...block, gapMin: Math.max(0, block.gapMin + change.deltaMin) }
-            : { ...block, anchorMin: block.anchorMin + change.deltaMin };
+        case "shift": {
+          if (block.anchorMin !== null) return { ...block, anchorMin: block.anchorMin + change.deltaMin };
+          if (block.gapMin + change.deltaMin >= 0) return { ...block, gapMin: block.gapMin + change.deltaMin };
+          // Pulled up past the end of the block before it: a floating block cannot
+          // go there, so it is pinned to the clock at the time it was dragged to.
+          const start = resolve(doc).find((entry) => entry.id === block.id)?.startMin ?? 0;
+          return { ...block, anchorMin: Math.max(0, start + change.deltaMin) };
+        }
         case "setAnchor":
           return { ...block, anchorMin: change.anchorMin };
         case "setDuration":
@@ -32,7 +36,7 @@ export interface WhatIf {
   after: ResolvedBlock[];
   /** The document the change would produce, ready to commit. */
   doc: TimelineDoc;
-  /** Blocks whose start time would move. */
+  /** Blocks whose start or length would change. */
   movedIds: string[];
   /** Conflicts the change would introduce, not ones already present. */
   newConflicts: Conflict[];
@@ -51,9 +55,10 @@ export function whatIf(
   const before = resolve(doc);
   const after = resolve(next);
 
-  const startBefore = new Map(before.map((entry) => [entry.id, entry.startMin]));
+  // Moved or lengthened: either way the block is drawn somewhere new.
+  const extentBefore = new Map(before.map((entry) => [entry.id, `${entry.startMin}-${entry.endMin}`]));
   const movedIds = after
-    .filter((entry) => startBefore.get(entry.id) !== entry.startMin)
+    .filter((entry) => extentBefore.get(entry.id) !== `${entry.startMin}-${entry.endMin}`)
     .map((entry) => entry.id);
 
   const existing = new Set(conflicts(before, doc, options).map(signature));

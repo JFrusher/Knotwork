@@ -159,3 +159,21 @@ test("double-clicking an empty spot in a lane starts a named block there", async
     .toContain("Cake tasting");
   expect(((await storedDocument(page)).timeline.blocks as unknown[]).length).toBe(before + 1);
 });
+
+test("a floating block dragged up past the one before it is pinned where it is dropped", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+  const before = await blockOf(page, "blk-confetti");
+  expect((before as { anchorMin?: number | null }).anchorMin ?? null).toBeNull();
+
+  const box = (await page.getByRole("button", { name: /^Confetti/ }).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 3 - 52, { steps: 6 });
+  await page.mouse.up();
+  // 52px at the default zoom is 40 minutes: it starts at 13:35, pinned, and the overlap is reported.
+  await expect
+    .poll(async () => (((await storedDocument(page)).timeline.blocks as Array<{ id: string; anchorMin: number | null }>).find((b) => b.id === "blk-confetti")?.anchorMin))
+    .toBe(13 * 60 + 35);
+  await expect(page.locator('[data-tour="timeline.problems"]')).toContainText("Confetti");
+});
