@@ -1,6 +1,7 @@
 "use client";
 
 import type { Confirm } from "@/components/ui/Confirm";
+import { EXAMPLE_MARK } from "@/lib/documents/mergeCloudDocument";
 import { describe, hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "@/lib/store/copies";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -14,8 +15,6 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
  * device, to put back from Data.
  */
 
-/** The top-level key that marks a document as the example. */
-const EXAMPLE_MARK = "exampleWedding";
 
 /** Nothing worth losing — by the same measure signing in uses. */
 export function isWeddingEmpty(): boolean {
@@ -72,4 +71,11 @@ export async function startYourOwnWedding(): Promise<void> {
   const { raw, replaceDocument } = useKnotworkStore.getState();
   await useCopies.getState().keep(raw, "The example wedding, kept when you started your own.");
   replaceDocument({}, { label: "starting your own wedding" });
+}
+
+/** Take the example mark off: what was started as the example is now the couple's own. */
+export function keepAsMyWedding(): void {
+  const { raw, replaceDocument } = useKnotworkStore.getState();
+  const { [EXAMPLE_MARK]: _mark, ...own } = raw;
+  replaceDocument(own, { label: "keeping this as your wedding" });
 }
