@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Compass } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { isExampleWedding, startYourOwnWedding } from "@/lib/tour/exampleWedding";
+import { isExampleWedding, keepAsMyWedding, startYourOwnWedding } from "@/lib/tour/exampleWedding";
 
 /**
  * While the example is open: say so, and offer the way out.
@@ -51,6 +51,13 @@ export function ExampleBanner() {
         className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25 disabled:opacity-50"
       >
         Start your own wedding <ArrowRight size={15} aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={keepAsMyWedding}
+        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded border border-charcoal/15 px-4 py-2 text-sm text-slate transition hover:border-gold hover:text-charcoal"
+      >
+        This is my wedding
       </button>
       {problem && (
         <p role="alert" className="rounded border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-charcoal sm:basis-full">

@@ -52,9 +52,17 @@ const ABSENT = "absent";
 
 const fp = (parts: ReadonlyMap<string, unknown>, key: string) => (parts.has(key) ? fingerprint(parts.get(key)) : ABSENT);
 
+/**
+ * The top-level key that marks a document as the example wedding. It is no
+ * slice, so it is not a part: it is merged on its own below, and agreed under
+ * its own name.
+ */
+export const EXAMPLE_MARK = "exampleWedding";
+
 export function fingerprintParts(raw: Record<string, unknown>): Agreed {
   const agreed: Agreed = {};
   for (const [key, value] of partsOf(raw)) agreed[key] = fingerprint(value);
+  if (raw[EXAMPLE_MARK] === true) agreed[EXAMPLE_MARK] = fingerprint(true);
   return agreed;
 }
 
@@ -104,7 +112,7 @@ export function mergeCloudDocument(
   // A top-level key this build has never heard of — a slice a newer version
   // of the suite added — is the server's, and taking it is adopting it.
   let adopted = Object.keys(serverRaw).some(
-    (key) => !(key in localRaw) && !(SLICE_NAMES as readonly string[]).includes(key),
+    (key) => key !== EXAMPLE_MARK && !(key in localRaw) && !(SLICE_NAMES as readonly string[]).includes(key),
   );
 
   // This side's order first, so an unchanged document assembles as it was.
@@ -170,6 +178,22 @@ export function mergeCloudDocument(
   else if (inputs === dayInputs(theirs)) raw[DERIVED] = serverRaw[DERIVED];
   else raw[DERIVED] = publishDay(raw);
   if (raw[DERIVED] === undefined) delete raw[DERIVED];
+
+  // The example mark follows whichever side changed it since they last
+  // agreed. Left to the key overlay above it could never be taken off: a
+  // device that still held the mark from before the couple made the wedding
+  // their own would put it back on every merge.
+  const markHere = localRaw[EXAMPLE_MARK] === true;
+  const markThere = serverRaw[EXAMPLE_MARK] === true;
+  const markBefore = EXAMPLE_MARK in agreedBefore;
+  const marked = markHere === markBefore ? markThere : markHere;
+  if (marked) raw[EXAMPLE_MARK] = true;
+  else delete raw[EXAMPLE_MARK];
+  if (marked === markThere) {
+    if (marked) agreed[EXAMPLE_MARK] = fingerprint(true);
+    else delete agreed[EXAMPLE_MARK];
+    if (marked !== markHere) adopted = true;
+  }
 
   return { raw, conflicts, agreed, adopted };
 }
