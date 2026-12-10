@@ -212,7 +212,9 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       return;
     }
 
-    const raw = asRecord(stored);
+    // Through the same door as a restore, so a wedding saved before the stale
+    // `sources.tableaux` copy was dropped sheds it on its next save.
+    const raw = promoteSources(asRecord(stored)).raw;
     try {
       // A load is where history begins; there is nothing before it to undo to.
       set({ status: "ready", error: null, raw, doc: migrate(raw), past: [], future: [] });
