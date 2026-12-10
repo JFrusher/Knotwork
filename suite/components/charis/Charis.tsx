@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Crosshair, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
-import { assistantContext, reveal } from "@/lib/assistant/context";
+import { assistantContext, peopleAsAsked, reveal } from "@/lib/assistant/context";
+import { redact } from "@/lib/assistant/mentions";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
@@ -837,6 +838,7 @@ function AssistantTurn({
   const text = answerText(turn, live);
   const steer = useMemo<Steer>(() => {
     const pins = offerIn(turn.text)?.pins ?? [];
+    const people = peopleAsAsked(doc, turn.names ?? {}, turn.ids ?? {});
     return {
       pins: pinsFor(doc, turn.ids ?? {}, pins),
       draft: text,
@@ -845,7 +847,7 @@ function AssistantTurn({
       // Moments for the Timeline: the time, then what happens, names back in.
       moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
       // Seating wishes: guest codes and zone labels back as ids.
-      rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), Object.values(readSeating(doc).tables), (text) => reveal(text, turn.names ?? {})),
+      rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), Object.values(readSeating(doc).tables), (text) => redact(text, people)),
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };

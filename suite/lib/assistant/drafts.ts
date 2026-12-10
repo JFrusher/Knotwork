@@ -358,14 +358,14 @@ export function briefRulesFrom(
   ids: Record<string, string>,
   zones: Array<{ id: string; label: string }>,
   tables: Array<{ id: string; label: string }>,
-  /** A label as the model saw it has guest names swapped for codes: this puts the names back. */
-  restore: (text: string) => string,
+  /** The model saw labels with guest names swapped for codes: this swaps the real labels the same way. */
+  clean: (text: string) => string,
 ): NewRule[] {
   const guestsOf = (codes: string | undefined) => [...new Set((codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id)))];
   /** The one thing with this label, or nothing: two that read the same once punctuation is gone are ambiguous, and neither is chosen. */
   const named = (things: Array<{ id: string; label: string }>, label: string | undefined) => {
-    const wanted = fold(safe(restore(label ?? "")));
-    const found = things.filter((t) => fold(safe(t.label)) === wanted);
+    const wanted = fold(safe(label ?? ""));
+    const found = things.filter((t) => fold(safe(clean(t.label))) === wanted);
     return found.length === 1 ? found[0] : undefined;
   };
   const weightOf = (text: string | undefined) => Math.min(10, Math.max(1, Math.round(Number(text) || 5)));
