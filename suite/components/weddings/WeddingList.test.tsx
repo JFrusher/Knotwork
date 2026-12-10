@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { WeddingList } from "./WeddingList";
 import type { WeddingListing } from "@/lib/accounts/handlers";
 
@@ -38,5 +38,13 @@ describe("a planner's list of clients", () => {
     expect(rows[0]!.textContent).toContain("Open here");
     expect(rows[1]!.textContent).toContain("Nothing left that spans the tools.");
     expect(within(rows[1]!).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/open/a");
+  });
+
+  it("offers to leave a client's wedding, but not the one open here", () => {
+    const onLeave = vi.fn();
+    render(<WeddingList open="b" onLeave={onLeave} weddings={[wedding({ weddingId: "a", names: "A & B" }), wedding({ weddingId: "b", names: "C & D" })]} />);
+    expect(screen.getAllByRole("button", { name: "Leave" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(onLeave).toHaveBeenCalledWith(expect.objectContaining({ weddingId: "a" }));
   });
 });

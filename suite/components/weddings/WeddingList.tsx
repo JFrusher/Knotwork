@@ -20,7 +20,15 @@ function daysToGo(iso: string): string {
  * A planner's clients, soonest first, each with how it stands: the next thing
  * to do, what is still to pay, and when it was last saved.
  */
-export function WeddingList({ weddings, open }: { weddings: WeddingListing[]; open: string | null }) {
+export function WeddingList({
+  weddings,
+  open,
+  onLeave,
+}: {
+  weddings: WeddingListing[];
+  open: string | null;
+  onLeave?: (wedding: WeddingListing) => void;
+}) {
   const words = useWords();
   return (
     <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10">
@@ -56,13 +64,24 @@ export function WeddingList({ weddings, open }: { weddings: WeddingListing[]; op
           {wedding.weddingId === open ? (
             <span className="text-sm text-slate">Open here</span>
           ) : (
-            // A full load, never a client-side one — see `/open`.
-            <a
-              href={`/open/${wedding.weddingId}`}
-              className="rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold"
-            >
-              Open
-            </a>
+            <span className="flex items-center gap-2">
+              {/* A full load, never a client-side one — see `/open`. */}
+              <a
+                href={`/open/${wedding.weddingId}`}
+                className="rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold"
+              >
+                Open
+              </a>
+              {onLeave ? (
+                <button
+                  type="button"
+                  onClick={() => onLeave(wedding)}
+                  className="rounded border border-charcoal/15 px-3 py-1.5 text-sm text-slate transition hover:border-danger hover:text-danger"
+                >
+                  Leave
+                </button>
+              ) : null}
+            </span>
           )}
         </li>
       ))}

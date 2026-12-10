@@ -1,5 +1,7 @@
+import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { accountsConfigured } from "@/lib/env";
+import { accountsConfigured, env } from "@/lib/env";
+import { removeWeddingFiles } from "@/lib/documents/weddingFiles";
 import { peopleHandler, removeMemberHandler } from "@/lib/accounts/handlers";
 import { accountsStore } from "@/lib/accounts/supabaseStore";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
@@ -48,7 +50,18 @@ export async function DELETE(request: Request) {
     const client = await serverClient();
     if (!client) return unconfigured();
 
-    const reply = await removeMemberHandler(accountsStore(client), input.value.weddingId, user.id, input.value.userId);
+    const accounts = accountsStore(client);
+    const { weddingId, userId } = input.value;
+    // The last one out takes the wedding with them, and its uploaded files,
+    // which no cascade reaches, go first (as in `../delete`).
+    if (userId === user.id && (await accounts.membersOf(weddingId)).length === 1) {
+      const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = env();
+      if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+        return NextResponse.json({ error: "A wedding cannot be deleted on this deployment." }, { status: 500 });
+      }
+      await removeWeddingFiles(createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY), weddingId);
+    }
+    const reply = await removeMemberHandler(accounts, weddingId, user.id, userId);
     return NextResponse.json(reply.body, { status: reply.status });
   } catch (error) {
     return failed(request, "DELETE /api/accounts/members", error);

@@ -61,3 +61,8 @@ export async function closeWedding(): Promise<void> {
   await forgetLink();
   await idbDel(OPEN_KEY);
 }
+
+/** A client wedding left from the list: if it was put aside on this device, that copy goes too. */
+export async function forgetAside(weddingId: string): Promise<void> {
+  await idbDel(stashKey(weddingId));
+}

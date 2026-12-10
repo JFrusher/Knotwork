@@ -378,6 +378,17 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const local = get().raw;
     const account = asRecord(result.document);
     // Nothing is replaced silently when both sides have work in them.
+    // A client's wedding is someone else's plans: this device's own work is
+    // never pushed into it unasked, even while it is still empty.
+    const someoneElses = listed.weddings.find((w) => w.weddingId === result.weddingId)?.role !== "partner";
+    const unlinked = link?.weddingId !== result.weddingId;
+    if (someoneElses && unlinked && hasContent(summarise(local)) && !hasContent(summarise(account))) {
+      set({
+        cloudStatus: "choosing",
+        cloudChoice: { weddingId: result.weddingId, version: result.version, document: account },
+      });
+      return;
+    }
     if (!hasContent(summarise(account))) {
       set({ weddingId: result.weddingId });
       if (hasContent(summarise(local))) {

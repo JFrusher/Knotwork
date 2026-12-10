@@ -327,3 +327,13 @@ test("a wedding on this device that no account holds is asked about, not put asi
   expect(useKnotworkStore.getState().cloudStatus).toBe("choosing");
   expect(names()).toBe("Jo & Lee");
 });
+
+test("a new, empty client wedding does not silently take the planner's own unlinked work", async () => {
+  server.weddings = [{ weddingId: "c1", role: "planner" }];
+  server.weddingId = "c1";
+  idb.set(STORAGE_KEY, wedding("Jo & Lee", { j1: { id: "j1", firstName: "Jo" } }));
+  await openWedding("c1");
+  await reload();
+  expect(useKnotworkStore.getState().cloudStatus).toBe("choosing");
+  expect(server.document).toBeNull();
+});
