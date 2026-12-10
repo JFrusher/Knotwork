@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { emptyBar } from "@/lib/model/slices";
 import { sumBar } from "@/lib/bar/sum";
 import { GUESTS, TOOLS } from "@/lib/tools";
+import { tablesFor } from "@/lib/calculators/tables";
 import { POSTS, postBySlug } from "./posts";
 
 test("every post has its own address, and none is taken by a page of the blog's own", () => {
@@ -36,4 +37,14 @@ test("the drinks guide quotes what the Bar works out for 100, so the two cannot 
   expect(text).toContain(`${buy.mixers} litres of mixers`);
   expect(text).toContain(`${buy.soft} litres of soft drinks`);
   expect(text).toContain(`${buy.ice} kilos of ice`);
+});
+
+test("the tables guide quotes what the table calculator works out, so the two cannot drift", () => {
+  const text = postBySlug("how-many-tables-for-a-wedding")!.sections.flatMap((section) => section.paragraphs).join(" ");
+  const tens = tablesFor({ guests: 120, seats: 10, top: 8 });
+  const eights = tablesFor({ guests: 120, seats: 8, top: 8 });
+  expect(text).toContain(`${tens.tables} tables, with ${tens.spare} seats spare`);
+  expect(text).toContain(`${eights.tables} tables, with no seats spare`);
+  expect(eights.spare).toBe(0);
+  expect(text).toContain(`80 guests at tables of 10 is ${tablesFor({ guests: 80, seats: 10, top: 0 }).tables} tables`);
 });

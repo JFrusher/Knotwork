@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { siteUrl } from "@/lib/env";
 import { POSTS, postBySlug } from "@/lib/blog/posts";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { StartPlanning } from "../StartPlanning";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -43,7 +45,7 @@ export default async function BlogPost({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-12 sm:py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, "\\u003c") }} />
+      <JsonLd data={article} />
       <p className={`text-slate ${EYEBROW}`}>
         <Link href="/blog" className="underline-offset-2 hover:underline">
           Guides and stories
@@ -54,6 +56,7 @@ export default async function BlogPost({ params }: Props) {
         <p className="mt-2 text-sm text-slate">
           {post.author} · <time dateTime={post.published}>{dated(post.published)}</time>
         </p>
+        <StartPlanning className="mt-6" />
 
         {post.sections.map((section, index) => (
           <section key={index} className="mt-8">
@@ -66,14 +69,7 @@ export default async function BlogPost({ params }: Props) {
           </section>
         ))}
 
-        {post.tool && (
-          <p className="mt-10 rounded-lg border border-gold/40 bg-gold/10 p-5">
-            <Link href={post.tool.href} className="inline-flex min-h-11 items-center font-medium underline underline-offset-2">
-              {post.tool.invitation} in {post.tool.name}
-            </Link>
-            <span className="block text-sm text-slate">Free, open source, and nothing leaves your browser unless you make an account.</span>
-          </p>
-        )}
+        <StartPlanning tool={post.tool} className="mt-10" />
 
         {post.sources.length > 0 && (
           <section className="mt-10 text-sm">

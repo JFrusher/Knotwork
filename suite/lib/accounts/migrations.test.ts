@@ -598,12 +598,14 @@ test("deleting the last partner's account takes the wedding and its assistants t
 test("a token issued to a connected app gets a role that can do nothing in the database", async () => {
   await db.exec("create role authenticator; create role supabase_auth_admin;");
   await db.exec(readFileSync(join(process.cwd(), "..", "supabase", "migrations", "20261204000003_connected_apps.sql"), "utf8"));
+  await db.exec(readFileSync(join(process.cwd(), "..", "supabase", "migrations", "20261208000001_connected_app_hook_claims.sql"), "utf8"));
 
   const hook = async (event: object) =>
     (await db.query<{ out: { claims: { role: string } } }>("select public.custom_access_token_hook($1::jsonb) as out", [JSON.stringify(event)])).rows[0]!.out
       .claims.role;
   expect(await hook({ user_id: "u", claims: { role: "authenticated" } })).toBe("authenticated");
-  expect(await hook({ user_id: "u", client_id: "claude", claims: { role: "authenticated" } })).toBe("connected_app");
+  // As Supabase sends it: the OAuth client's id is one of the claims.
+  expect(await hook({ user_id: "u", authentication_method: "oauth", claims: { role: "authenticated", client_id: "claude" } })).toBe("connected_app");
 
   // What a signed-in person may call, an app's token may not.
   const can = await db.query<{ app: boolean; person: boolean }>(

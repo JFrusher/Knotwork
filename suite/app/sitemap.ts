@@ -21,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/terms`, lastModified: TERMS.updated, changeFrequency: "yearly" },
     { url: `${base}/support`, changeFrequency: "yearly" },
     { url: `${base}/charis`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/connect`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/planners`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/calculators`, changeFrequency: "yearly", priority: 0.8 },
     { url: `${base}/calculators/drinks`, changeFrequency: "yearly", priority: 0.8 },

@@ -6,12 +6,15 @@ import { ExampleBanner } from "@/components/shell/ExampleBanner";
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { FrontPage } from "@/components/shell/FrontPage";
 import { FortnightCard } from "@/components/shell/FortnightCard";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
   // `absolute` so the root template does not append the suffix to the name it
   // is a suffix of.
-  title: { absolute: "Knotwork" },
-  description: "Seating, stationery, timeline and crew for one wedding.",
+  title: { absolute: "Knotwork: a free, open-source wedding planner" },
+  description:
+    "Plan the whole wedding in one place: guest list, seating chart, place cards and the day's timeline, all agreeing with each other. Free, no sign-up.",
 };
 
 /**
@@ -23,8 +26,26 @@ export const metadata: Metadata = {
  * nothing in it yet has a different question — what is this, and how do I try
  * it? — and gets `Welcome` until anything is in the wedding (see `FrontPage`).
  */
+// What Knotwork is, in the terms AI answers and rich results quote.
+const app = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Knotwork",
+  url: siteUrl(),
+  description:
+    "A free, open-source wedding planner: guest list, seating chart, place cards, the day's timeline, budget and helpers' jobs, all kept in agreement. No account needed.",
+  applicationCategory: "LifestyleApplication",
+  operatingSystem: "Any (web browser)",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
+  license: "https://www.gnu.org/licenses/agpl-3.0.html",
+  sameAs: "https://github.com/JFrusher/Knotwork",
+};
+
 export default function Home() {
   return (
+    <>
+    <JsonLd data={app} />
     <FrontPage
       dashboard={
         <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
@@ -41,5 +62,6 @@ export default function Home() {
         </div>
       }
     />
+    </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { madeWith } from "@/lib/madeWith";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { FileSpreadsheet, ListChecks, RotateCcw } from "lucide-react";
 import { Button, Check, Panel, Segmented, SelectField } from "@/components/ui/controls";

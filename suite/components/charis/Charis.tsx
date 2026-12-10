@@ -10,6 +10,9 @@ import { assistantContext, reveal } from "@/lib/assistant/context";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
+import { SeatingGuide } from "./SeatingGuide";
+import { wantsInterview } from "@/lib/seating/questions";
+import { briefWrite, readSeatingBrief } from "@/lib/seating/brief";
 import { Remembered } from "./Remembered";
 import { useAllow } from "@/lib/assistant/useAllow";
 import { mayDo } from "@/lib/assistant/allow";
@@ -19,8 +22,9 @@ import { Shows } from "./Show";
 import { showsIn } from "@/lib/assistant/show";
 import { NowNext } from "./NowNext";
 import { Rehearse } from "./Rehearse";
+import { nextIn } from "@/lib/assistant/next";
 import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
-import { pageName, suggestionsFor } from "./suggestions";
+import { nextMessage, pageName, suggestionsFor, walk } from "./suggestions";
 import { unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
@@ -32,12 +36,13 @@ import { SKILLS, type SkillId } from "@/lib/assistant/skills";
 import { todayIso } from "@/lib/dates";
 import { broken, cannotKeep, readNotes, ruleIn, toRemember, withNote, withRule, type Note } from "@/lib/assistant/notes";
 import { readSeating } from "@/lib/model/slices";
+import { briefRulesFrom } from "@/lib/assistant/drafts";
 import { newId } from "@/lib/model/ids";
-import { aboutOf, pointedAt, QUESTIONS, type About, type Pointed } from "@/lib/assistant/point";
 import type { SliceName } from "@jfrusher/knotwork";
 import styles from "./charis.module.css";
 import { NudgeCard } from "./NudgeCard";
-import { DOCK_WIDTH, fitBox, fitDock, setFrame, track, usePanelFrame, type Box } from "./usePanelFrame";
+import { PointLayer } from "./PointLayer";
+import { DOCK_WIDTH, fitBox, fitDock, setFrame, SPRING, track, usePanelFrame, type Box } from "./usePanelFrame";
 
 /**
  * Charis, the assistant: a mark in the corner of every page that opens into a
@@ -47,8 +52,6 @@ import { DOCK_WIDTH, fitBox, fitDock, setFrame, track, usePanelFrame, type Box }
  * Summoned by the mark (tap to type, press and hold to talk), ⌘/Ctrl J, holding
  * Space anywhere that is not a text field, or "Ask Charis" in ⌘K.
  */
-const SPRING = { type: "spring", stiffness: 380, damping: 34, mass: 0.9 } as const;
-
 /** At Off, as this person chose in Settings, there is no Charis at all: nothing to open, nothing sent. */
 export function Charis() {
   return useAllow().level === "off" ? null : <CharisPanel />;
@@ -72,6 +75,8 @@ function CharisPanel() {
   // Asked aloud: answered aloud.
   const spoken = useRef(false);
   const allowed = useAllow();
+  // The guided seating flow, where she may change seating.
+  const guiding = useCharis((s) => s.guide) && mayDo(allowed, "seat-unseated");
   const frame = usePanelFrame();
   const panel = useRef<HTMLElement>(null);
   // Moved and sized only as a floating box on a screen wider than a phone; a phone keeps the sheet.
@@ -351,7 +356,9 @@ function CharisPanel() {
                 onHome={() => setFrame({ float: null })}
               />
 
-              {rehearsing !== null ? (
+              {guiding ? (
+                <SeatingGuide onClose={() => useCharis.getState().endSeating()} />
+              ) : rehearsing !== null ? (
                 <Rehearse
                   script={rehearsing}
                   onClose={() => setRehearsing(null)}
@@ -372,7 +379,7 @@ function CharisPanel() {
                 />
               )}
 
-              {rehearsing !== null ? null : (
+              {rehearsing !== null || guiding ? null : (
                 <Composer
                   ref={input}
                   draft={draft}
@@ -384,6 +391,9 @@ function CharisPanel() {
                   mark={mark}
                   busy={busy}
                   voice={voice}
+                  sent={turns.filter((turn) => turn.role === "user").map((turn) => turn.text)}
+                  follow={status === "idle" && last?.role === "assistant" && !last.error ? reveal(nextIn(last.text) ?? "", last.names ?? {}) || null : null}
+                  pathname={pathname}
                   onSend={() => send(draft, { picks, skill: skill ?? undefined })}
                   onStop={stop}
                 />
@@ -416,7 +426,7 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
       type="button"
       transition={SPRING}
       style={{ borderRadius: 18 }}
-      aria-label="Ask Charis (⌘J). Press and hold to talk."
+      aria-label={`Ask Charis (⌘J). Press and hold to talk.${noticed > 0 ? ` Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}.` : ""}`}
       title="Ask Charis · ⌘J · hold Space to talk"
       onPointerDown={() => {
         if (!voice.supported) return;
@@ -446,7 +456,7 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
         <motion.span
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          aria-label={`Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}`}
+          aria-hidden="true"
           className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-gold text-[0.6rem] font-semibold text-charcoal shadow-[0_0_10px_rgb(212_175_55/0.9)]"
         >
           {noticed}
@@ -562,6 +572,12 @@ function Conversation({
   const content = useRef<HTMLDivElement>(null);
   const noticed = useNoticed();
   const [opened, setOpened] = useState<ActionId | null>(null);
+  const allow = useAllow();
+  const mayInterview = mayDo(allow, "seat-unseated");
+  const skipInterview = () => {
+    const { raw, doc: now, setSlices } = useKnotworkStore.getState();
+    setSlices([briefWrite(raw, { ...readSeatingBrief(now), skipped: true })], { label: "Charis: skipped the seating questions" });
+  };
   const doc = useKnotworkStore((s) => s.doc);
   const today = useMemo(() => brief(doc, todayIso()), [doc]);
   const last = turns.at(-1);
@@ -609,6 +625,22 @@ function Conversation({
               </motion.li>
             ))}
           </ul>
+        ) : null}
+        {mayInterview && wantsInterview(doc) ? (
+          <div className="mt-1.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => useCharis.getState().startSeating()}
+              className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-gold/25 bg-white/50 px-3.5 py-2.5 text-left text-sm text-charcoal transition hover:border-gold/60 hover:bg-white"
+            >
+              <CharisMark state="idle" size={24} />
+              <span className="min-w-0 flex-1">Seat my guests: I will walk you through it</span>
+              <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Start →</span>
+            </button>
+            <button type="button" onClick={skipInterview} className="shrink-0 text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+              Not now
+            </button>
+          </div>
         ) : null}
         {noticed.length > 0 ? (
           <ul className="mt-1.5 space-y-1.5">
@@ -775,160 +807,6 @@ export function newEdit(was: { at: number } | undefined, last: { at: number } | 
   return last !== undefined && last !== was && (was === undefined || last.at >= was.at);
 }
 
-/**
- * Point and ask: while pointing, a tap on a guest, table, task or job opens a
- * bubble beside it with questions about it, and "this" is what was tapped. The
- * page holds still meanwhile: a tap anywhere else, or Esc, stops pointing.
- */
-function PointLayer({ onAsk }: { onAsk: (text: string, about: Pointed) => void }) {
-  const pointing = useCharis((s) => s.pointing);
-  const doc = useKnotworkStore((s) => s.doc);
-  const raw = useKnotworkStore((s) => s.raw);
-  const [picked, setPicked] = useState<{ pointed: Pointed; rect: DOMRect } | null>(null);
-  const [draft, setDraft] = useState("");
-  const own = useRef<HTMLDivElement>(null);
-  const about = useMemo(() => (picked ? aboutOf(doc, assistantContext(doc, raw), picked.pointed) : null), [picked, doc, raw]);
-
-  useEffect(() => {
-    if (!pointing) return;
-    const stop = () => useCharis.getState().point(false);
-    // Capturing, so a tap picks rather than drags a guest or opens a row.
-    const take = (event: Event) => {
-      const target = event.target as Element;
-      if (own.current?.contains(target)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.type !== "click") return;
-      const marked = target.closest("[data-charis]");
-      const pointed = pointedAt(marked?.getAttribute("data-charis"));
-      if (marked && pointed) setPicked({ pointed, rect: marked.getBoundingClientRect() });
-      else stop();
-    };
-    const key = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      stop();
-    };
-    document.documentElement.classList.add("charis-pointing");
-    for (const type of ["pointerdown", "mousedown", "click"]) window.addEventListener(type, take, true);
-    window.addEventListener("keydown", key, true);
-    return () => {
-      document.documentElement.classList.remove("charis-pointing");
-      for (const type of ["pointerdown", "mousedown", "click"]) window.removeEventListener(type, take, true);
-      window.removeEventListener("keydown", key, true);
-      setPicked(null);
-      setDraft("");
-    };
-  }, [pointing]);
-
-  // While she is answering, the question waits in the bubble: sent then, it would be lost.
-  const busy = useCharis((s) => s.status === "thinking" || s.status === "streaming");
-  const ask = (text: string) => {
-    if (!picked || !text.trim() || busy) return;
-    onAsk(text, picked.pointed);
-    useCharis.getState().point(false);
-  };
-
-  return (
-    <div ref={own}>
-      <AnimatePresence>
-        {pointing && !about ? (
-          <motion.div
-            key="hint"
-            role="status"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={SPRING}
-            className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-full border border-gold/50 bg-charcoal py-2 pr-2 pl-4 text-sm text-parchment shadow-lg"
-          >
-            <Crosshair size={15} className="text-gold" aria-hidden />
-            Point at a guest, table, task or job
-            <button
-              type="button"
-              onClick={() => useCharis.getState().point(false)}
-              className="rounded-full bg-parchment/10 px-3 py-1 text-xs transition hover:bg-parchment/20"
-            >
-              Cancel · Esc
-            </button>
-          </motion.div>
-        ) : null}
-        {pointing && picked && about ? (
-          <motion.div
-            key={`${picked.pointed.kind}:${picked.pointed.id}`}
-            role="dialog"
-            aria-label={`Ask Charis about ${about.shown}`}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={SPRING}
-            style={bubbleAt(picked.rect)}
-            className="fixed z-[60] w-80 rounded-[1.35rem] border border-gold/50 bg-parchment/95 p-3.5 shadow-[0_16px_40px_-12px_rgb(212_175_55/0.6)] backdrop-blur-xl"
-          >
-            <div className="flex items-center gap-2.5">
-              <CharisMark state="idle" size={22} />
-              <div className="min-w-0 flex-1 truncate font-display text-[1.05rem] text-charcoal">{about.shown}</div>
-              <span className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">{KIND_WORDS[about.kind]}</span>
-            </div>
-            <div className="mt-2.5 flex flex-col items-start gap-1.5">
-              {QUESTIONS[about.kind].map((question) => (
-                <button
-                  key={question}
-                  type="button"
-                  disabled={busy}
-                  title={busy ? "Charis is still answering" : undefined}
-                  onClick={() => ask(question)}
-                  className="rounded-full border border-charcoal/10 bg-white/70 px-3 py-1 text-left text-sm text-charcoal transition hover:border-gold disabled:opacity-40"
-                >
-                  {question}
-                </button>
-              ))}
-            </div>
-            <form
-              className="mt-2.5 flex items-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                ask(draft);
-              }}
-            >
-              <input
-                autoFocus
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Or ask about this…"
-                aria-label={`Ask about ${about.shown}`}
-                className="min-w-0 flex-1 rounded-full border border-charcoal/10 bg-white/80 px-3 py-1.5 text-sm text-charcoal outline-none focus:border-gold"
-              />
-              <button
-                type="submit"
-                aria-label="Ask"
-                disabled={busy}
-                title={busy ? "Charis is still answering" : undefined}
-                className="grid size-8 place-items-center rounded-full bg-charcoal text-parchment disabled:opacity-40"
-              >
-                <ArrowUp size={15} />
-              </button>
-            </form>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-const KIND_WORDS: Record<About["kind"], string> = { guest: "Guest", table: "Table", task: "Task", job: "On the day", block: "On the day" };
-
-const BUBBLE_H = 280;
-
-/** Beside what was tapped: below it if there is room, else above if there is, else over it; never off the screen. */
-export function bubbleAt(rect: Pick<DOMRect, "left" | "top" | "bottom">, screen = { width: window.innerWidth, height: window.innerHeight }): CSSProperties {
-  const left = Math.max(8, Math.min(rect.left, screen.width - 328));
-  if (rect.bottom + 8 + BUBBLE_H <= screen.height - 8) return { left, top: rect.bottom + 8 };
-  if (rect.top - 8 - BUBBLE_H >= 8) return { left, bottom: screen.height - rect.top + 8 };
-  // Something tall on a short screen: from the top, scrolling inside if it must.
-  return { left, top: 8, maxHeight: screen.height - 16, overflowY: "auto" };
-}
-
 /** An answer as the person reads it: names back, the tags for cards taken out. */
 function answerText(turn: Turn, live = false): string {
   return reveal(unechoed(turn.text).replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
@@ -966,6 +844,8 @@ function AssistantTurn({
       tasks: pins.map(([label, due]): [string, string] => [reveal(label, turn.names ?? {}), due]),
       // Moments for the Timeline: the time, then what happens, names back in.
       moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
+      // Seating wishes: guest codes and zone labels back as ids.
+      rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), (text) => reveal(text, turn.names ?? {})),
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };
@@ -1057,6 +937,9 @@ function Composer({
   mark,
   busy,
   voice,
+  sent,
+  follow,
+  pathname,
   onSend,
   onStop,
 }: {
@@ -1070,11 +953,48 @@ function Composer({
   mark: MarkState;
   busy: boolean;
   voice: Voice;
+  /** What was sent in this conversation, oldest first. */
+  sent: string[];
+  /** What she suggested after her last answer, names back in. */
+  follow: string | null;
+  pathname: string;
   onSend: () => void;
   onStop: () => void;
 }) {
   const slash = slashMatches(draft);
   const ready = draft.trim().length > 0 && slash.length === 0;
+  // How far back through `sent` the box is showing (0: what is being typed), and what was being typed.
+  const [back, setBack] = useState(0);
+  const [typing, setTyping] = useState("");
+  if (sent.length === 0 && (back !== 0 || typing !== "")) {
+    setBack(0);
+    setTyping("");
+  }
+  // The greyed-out next message; → takes it. Not while walking back, or while a skill is being chosen.
+  const ghost = back === 0 && !skill && slash.length === 0 && !draft.includes("\n") ? nextMessage(draft, sent, pathname, follow) : null;
+  const submit = () => {
+    setBack(0);
+    onSend();
+  };
+  const show = (text: string) => {
+    setDraft(text);
+    // The box grows with the message put into it.
+    requestAnimationFrame(() => {
+      const box = document.querySelector<HTMLTextAreaElement>("textarea[aria-label='Ask Charis']");
+      if (box) {
+        box.style.height = "auto";
+        box.style.height = `${Math.min(box.scrollHeight, 140)}px`;
+        box.setSelectionRange(text.length, text.length);
+      }
+    });
+  };
+  const recall = (next: number) => {
+    if (next < 0 || next > sent.length) return;
+    const text = next === 0 ? typing : sent[sent.length - next];
+    if (text === undefined) return;
+    setBack(next);
+    show(text);
+  };
   const pick = (id: SkillId) => {
     setSkill(id);
     setDraft("");
@@ -1093,13 +1013,21 @@ function Composer({
             {voice.transcript || <span className="text-slate/60">Listening… let go to send</span>}
           </p>
         ) : (
+          <div className="relative min-h-[2.25rem] flex-1">
+          {ghost ? (
+            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words py-2 text-[0.95rem]">
+              <span className="invisible">{draft}</span>
+              <span className="text-slate/45">{ghost.slice(draft.length)}</span>
+            </div>
+          ) : null}
           <textarea
             ref={ref}
             rows={1}
             value={draft}
-            placeholder={skill ? SKILLS[skill].placeholder : "Ask about your wedding… or / for a skill"}
+            placeholder={ghost ? "" : skill ? SKILLS[skill].placeholder : "Ask about your wedding… or / for a skill"}
             aria-label="Ask Charis"
             onChange={(event) => {
+              setBack(0);
               setDraft(event.target.value);
               event.target.style.height = "auto";
               event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`;
@@ -1110,13 +1038,25 @@ function Composer({
                 pick(slash[0]!);
               } else if (event.key === "Backspace" && draft === "" && skill) {
                 setSkill(null);
+              } else if (event.key === "ArrowRight" && ghost && event.currentTarget.selectionStart === draft.length && event.currentTarget.selectionEnd === draft.length) {
+                event.preventDefault();
+                show(ghost);
+              } else if (event.key === "ArrowUp" && !event.shiftKey && back >= 0 && back < sent.length && event.currentTarget.selectionEnd === 0) {
+                // Only from the very start of the box, so a long message can still be walked through with the arrows.
+                event.preventDefault();
+                if (back === 0) setTyping(draft);
+                recall(walk(sent, back, "up"));
+              } else if (event.key === "ArrowDown" && !event.shiftKey && back > 0 && back <= sent.length && event.currentTarget.selectionStart === draft.length) {
+                event.preventDefault();
+                recall(walk(sent, back, "down"));
               } else if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                if (ready && !busy) onSend();
+                if (ready && !busy) submit();
               }
             }}
-            className="max-h-36 min-h-[2.25rem] flex-1 resize-none bg-transparent py-2 text-[0.95rem] text-charcoal outline-none placeholder:text-slate/55 focus-visible:outline-none!"
+            className="relative max-h-36 min-h-[2.25rem] w-full resize-none bg-transparent py-2 text-[0.95rem] text-charcoal outline-none placeholder:text-slate/55 focus-visible:outline-none!"
           />
+          </div>
         )}
         {voice.supported ? (
           <button
@@ -1138,7 +1078,7 @@ function Composer({
         ) : (
           <motion.button
             type="button"
-            onClick={onSend}
+            onClick={submit}
             disabled={!ready}
             aria-label="Send"
             animate={{ scale: ready ? 1 : 0.9, opacity: ready ? 1 : 0.4 }}

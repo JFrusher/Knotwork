@@ -1,4 +1,4 @@
-import { useState, useRef, memo, type PointerEvent as ReactPointerEvent, type SVGAttributes } from 'react'
+import { useState, useRef, memo, type PointerEvent as ReactPointerEvent, type SVGAttributes, type CSSProperties } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import clsx from 'clsx'
 import type { Table } from '../../store/types'
@@ -25,6 +25,7 @@ import TableHandles from './TableHandles'
 import ContextMenu, { useContextMenu, type MenuItem } from '../ui/ContextMenu'
 import Icon from '../ui/Icon'
 import { useTableWarnings } from '../../store/warningsContext'
+import { tableTitle } from '@/lib/seating/summary'
 import styles from './TableNode.module.css'
 import { useShallow } from 'zustand/react/shallow'
 import { useCharis } from '@/components/charis/useCharis'
@@ -86,6 +87,11 @@ function TableNodeBase({
 
   // Who Charis is offering to seat here, while her plan is on show.
   const incoming = useCharis(useShallow((s) => Object.values(s.preview).flatMap((lit) => lit?.[tableId] ?? [])))
+  // Where this table comes in the plan, so the lit tables arrive one after another.
+  const order = useCharis((s) => Object.values(s.preview).flatMap((lit) => Object.keys(lit ?? {})).indexOf(tableId))
+  const people = useStore((s) => s.guests)
+  const families = useStore((s) => s.families)
+  const groups = useStore((s) => s.groups)
   const warnings = useTableWarnings(tableId)
   const { menu, openAt, close } = useContextMenu()
   const [editing, setEditing] = useState(false)
@@ -318,25 +324,6 @@ function TableNodeBase({
         transform: `translate(-50%, -50%) rotate(${rot}deg)`,
       }}
       data-canvas-item
-      // Reachable from the keyboard: Enter or Space selects the table and
-      // opens its panel; the arrow keys move it one grid step.
-      tabIndex={0}
-      role="button"
-      aria-label={`${table.label}, ${seated} of ${capacity} seats taken`}
-      aria-pressed={isSelected}
-      onKeyDown={(e) => {
-        if (e.target !== e.currentTarget) return
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          select('table', tableId)
-          return
-        }
-        const steps: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
-        const step = steps[e.key]
-        if (!step) return
-        e.preventDefault()
-        moveTable(tableId, table.x + step[0] * gridSize, table.y + step[1] * gridSize)
-      }}
       onPointerDown={handlePointerDown}
       onDoubleClick={(e) => {
         e.stopPropagation()
@@ -368,17 +355,53 @@ function TableNodeBase({
           <Shape geom={geom} inflate={RING_PAD} fill="none" stroke={ringColour} strokeWidth={2} />
         )}
         {incoming.length > 0 && (
-          <Shape geom={geom} inflate={RING_PAD + 3} fill="none" stroke="#D4AF37" strokeWidth={3} className={styles.charisRing} />
+          <>
+            <Shape geom={geom} inflate={RING_PAD} fill="rgb(212 175 55 / 0.14)" stroke="none" className={styles.charisWash} style={{ '--i': order } as CSSProperties} />
+            <Shape geom={geom} inflate={RING_PAD + 3} fill="none" stroke="#D4AF37" strokeWidth={3} pathLength={1} className={styles.charisRing} style={{ '--i': order } as CSSProperties} />
+          </>
         )}
       </svg>
+
+      {/* The table's control, beside the guests rather than around them: a button's
+          name must hold the text inside it, and the names seated here are not its name.
+          Reachable from the keyboard: Enter or Space selects the table and opens its
+          panel; the arrow keys move it one grid step. */}
+      <button
+        type="button"
+        className={styles.hit}
+        aria-label={`${table.label}, ${seated} of ${capacity} seats taken`}
+        aria-pressed={isSelected}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            select('table', tableId)
+            return
+          }
+          const steps: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+          const step = steps[e.key]
+          if (!step) return
+          e.preventDefault()
+          moveTable(tableId, table.x + step[0] * gridSize, table.y + step[1] * gridSize)
+        }}
+      />
 
       {incoming.length > 0 && (
         <span
           className={styles.charisBadge}
-          style={{ transform: `translate(50%, -50%) rotate(${-rot}deg)` }}
-          title={`Charis would seat ${incoming.join(', ')} here`}
+          style={{ transform: `translate(50%, -50%) rotate(${-rot}deg)`, '--i': order } as CSSProperties}
+          tabIndex={0}
+          aria-label={`Charis would seat ${incoming.length} here: ${tableTitle(incoming, { guests: people, families, groups })}`}
         >
-          +{incoming.length}
+          <span className={styles.charisBadgeInner}>{tableTitle(incoming, { guests: people, families, groups })}</span>
+          <span className={styles.charisCard} role="tooltip">
+            <strong>{tableTitle(incoming, { guests: people, families, groups })}</strong>
+            <ul>
+              {incoming.slice(0, 12).map((id) => (
+                <li key={id}>{people[id]?.fullName || 'A guest'}</li>
+              ))}
+            </ul>
+            {incoming.length > 12 && <span>+{incoming.length - 12} more</span>}
+          </span>
         </span>
       )}
 

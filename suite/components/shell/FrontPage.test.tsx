@@ -28,9 +28,9 @@ test("anything in the wedding brings the dashboard back", () => {
   expect(screen.getByText("dashboard")).toBeTruthy();
 });
 
-test("nothing is decided before the stored wedding has been read", () => {
+test("before the stored wedding is read, the welcome stands in: it is what the server sends a crawler", () => {
   show("loading", empty());
-  expect(screen.queryByText("welcome")).toBeNull();
+  expect(screen.getByText("welcome")).toBeTruthy();
   expect(screen.queryByText("dashboard")).toBeNull();
 });
 

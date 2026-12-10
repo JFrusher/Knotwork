@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { hhmm } from "@/lib/dates";
 import { newId } from "@/lib/model/ids";
-import { dayPlaces, isComing, publishDay, readBar, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import { dayPlaces, guestName, isComing, publishDay, readBar, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
 import type { Place } from "@/lib/model/slices";
 import type { BlockSpan, Box } from "@/lib/model/types";
 import { DEFAULT_BLOCK_OUTPUTS } from "@/apps/timeline/core/model/defaults";
@@ -9,6 +9,7 @@ import { addBox, addItem } from "@/lib/boxes/actions";
 import { longDate } from "@/lib/dates";
 import { changeTeam, type TeamMoney } from "@/lib/money/edit";
 import type { ActionPlan, Step } from "./actions";
+import { briefWrite, readSeatingBrief, type NewRule, type Rule, WISHES } from "@/lib/seating/brief";
 import { fold } from "./mentions";
 
 /**
@@ -229,5 +230,56 @@ export function readQuote(doc: Knotwork, quote: Record<string, string>, leave: S
     done: `Put ${team.name}'s quote into Money`,
     steps,
     slices: (raw) => [["crew", changeTeam((raw["crew"] ?? {}) as Record<string, unknown>, team.id, change)]],
+  };
+}
+
+// ── Seating wishes ───────────────────────────────────────────────────────────
+
+const KIDS = { "with-parents": "Children sit with their parents", "kids-table": "Children sit at a kids' table", either: "Children sit wherever works best" } as const;
+const SIDES = { mix: "Mix the two sides", keep: "Keep each side together" } as const;
+
+/** A seating rule in words: who or what, and where to. Shown, never sent. */
+export function describeRule(doc: Knotwork, rule: NewRule): { name: string; to: string | null } {
+  const guests = readGuests(doc);
+  const zones = readSeating(doc).zones;
+  const names = (ids: string[]) => ids.map((id) => (guests[id] ? guestName(guests[id]!) : "A guest")).join(", ");
+  return rule.kind === "kids" ? { name: KIDS[rule.mode], to: null }
+    : rule.kind === "sides" ? { name: SIDES[rule.mode], to: null }
+    : rule.kind === "topTable" ? { name: names(rule.guestIds), to: "the top table" }
+    : { name: names(rule.guestIds), to: `${rule.kind === "nearZone" ? "near" : "away from"} ${zones[rule.zoneId]?.label ?? "a zone"}` };
+}
+
+/** Wishes Charis drafted in the couple's words, added to what the seating plan is told. Ones already there are left out. */
+export function saveBrief(doc: Knotwork, drafted: NewRule[], leave: Set<string>): ActionPlan | null {
+  const brief = readSeatingBrief(doc);
+  const seen = new Set(brief.rules.map((r) => JSON.stringify({ ...r, by: WISHES })));
+  // The latest kids or sides rule is the one in force, so only it counts as already there.
+  const inForce = new Map<string, string>();
+  for (const r of brief.rules) if (r.kind === "kids" || r.kind === "sides") inForce.set(r.kind, r.mode);
+  const fresh: Array<{ key: string; rule: Rule }> = [];
+  drafted.forEach((rule, i) => {
+    const made = { ...rule, by: WISHES } as Rule;
+    if (leave.has(String(i))) return;
+    if (made.kind === "kids" || made.kind === "sides") {
+      if (inForce.get(made.kind) === made.mode) return;
+      inForce.set(made.kind, made.mode);
+    } else {
+      const same = JSON.stringify(made);
+      if (seen.has(same)) return;
+      seen.add(same);
+    }
+    fresh.push({ key: String(i), rule: made });
+  });
+  if (fresh.length === 0) return null;
+
+  const next = { ...brief, rules: [...brief.rules, ...fresh.map((f) => f.rule)] };
+  return {
+    id: "save-brief",
+    kind: "write",
+    title: `Tell the seating plan ${plural(fresh.length, "wish", "wishes")}`,
+    verb: fresh.length === 1 ? "Save it" : `Save all ${fresh.length}`,
+    done: `Saved ${plural(fresh.length, "seating wish", "seating wishes")}`,
+    steps: fresh.map(({ key, rule }) => ({ key, ...describeRule(doc, rule), why: "kept in your seating answers" })),
+    slices: (raw) => [briefWrite(raw, next)],
   };
 }

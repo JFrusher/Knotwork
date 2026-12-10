@@ -9,6 +9,17 @@
   cursor: grabbing;
 }
 
+.hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: inherit;
+}
+
 .selected {
   z-index: 5;
 }
@@ -149,15 +160,42 @@
   background: var(--accent-light);
 }
 
-/* Where Charis is offering to seat people: a breathing gold ring and a count. */
-.charisRing {
-  filter: drop-shadow(0 0 6px rgb(212 175 55 / 0.8));
-  animation: charisBreathe 1.6s ease-in-out infinite;
+/*
+ * Where Charis is offering to seat people. Tables light one after another, in
+ * the order of the plan: a gold wash fills in, the ring draws itself round,
+ * then a slow shimmer, and the badge names who is coming.
+ */
+.charisWash {
+  opacity: 0;
+  animation: charisWash 0.5s ease-out forwards;
+  animation-delay: calc(var(--i, 0) * 140ms);
 }
 
-@keyframes charisBreathe {
+.charisRing {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 4px rgb(212 175 55 / 0.7));
+  animation:
+    charisDraw 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    charisShimmer 2.4s ease-in-out 0.9s infinite;
+  animation-delay: calc(var(--i, 0) * 140ms), calc(0.9s + var(--i, 0) * 140ms);
+}
+
+@keyframes charisWash {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes charisDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes charisShimmer {
   50% {
-    opacity: 0.45;
+    filter: drop-shadow(0 0 10px rgb(212 175 55 / 1));
   }
 }
 
@@ -165,19 +203,82 @@
   position: absolute;
   top: 0;
   right: 0;
-  z-index: 2;
-  padding: 1px 7px;
+  z-index: 3;
+  outline: none;
+}
+
+.charisBadgeInner {
+  display: block;
+  max-width: 10rem;
+  padding: 1px 9px;
   border-radius: 9999px;
   background: #d4af37;
   color: #1c1917;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-shadow: 0 2px 8px rgb(212 175 55 / 0.5);
+  cursor: default;
+  opacity: 0;
+  animation: charisWash 0.35s ease-out forwards;
+  animation-delay: calc(0.3s + var(--i, 0) * 140ms);
+}
+
+/* The people, in a box that opens on hover or focus. */
+.charisCard {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  /* As wide as its longest name: a badge is narrow, so shrink-to-fit would wrap every name. */
+  width: max-content;
+  min-width: 9rem;
+  max-width: 14rem;
+  padding: 8px 10px;
+  border: 1px solid rgb(212 175 55 / 0.6);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-md);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s;
   pointer-events: none;
+}
+.charisCard ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.charisCard li {
+  padding: 1px 0;
+}
+.charisBadge:hover .charisCard,
+.charisBadge:focus-visible .charisCard {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.charisBadge:focus-visible .charisBadgeInner {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .charisWash,
+  .charisBadgeInner {
+    animation: none;
+    opacity: 1;
+  }
   .charisRing {
     animation: none;
+    stroke-dashoffset: 0;
   }
 }

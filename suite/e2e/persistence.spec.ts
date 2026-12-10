@@ -10,7 +10,7 @@ test("a Seating edit survives an immediate reload", async ({ page }) => {
   await seedExampleWedding(page);
   await openSeating(page);
 
-  await page.getByRole("button", { name: /^Table 1, / }).click();
+  await page.getByRole("button", { name: /^Table 1, / }).click({ position: { x: 4, y: 4 } });
   await page.getByLabel("Table name").fill("Head table");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: /^Head table, / })).toBeVisible();
@@ -52,7 +52,7 @@ test("a guest import and a rename in the Data panel survive editing in Seating",
   await expect(guests).toHaveText("109 guests · 6 unassigned");
 
   // Seating shows what the panel wrote, and its own edits land on top of it.
-  await page.getByRole("button", { name: /^Table 1, / }).click();
+  await page.getByRole("button", { name: /^Table 1, / }).click({ position: { x: 4, y: 4 } });
   await page.getByLabel("Table name").fill("Head table");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: /^Head table, / })).toBeVisible();

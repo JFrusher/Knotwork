@@ -11,6 +11,9 @@ import ContextMenu, { type MenuItem } from '../ui/ContextMenu'
 import { useGuestImport } from '@/components/shell/guestImportPanel'
 import { matchesSearch, matchesFilters } from '../../utils/guestFilters'
 import { isComing } from '@/lib/model/slices'
+import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { readSeatingBrief } from '@/lib/seating/brief'
+import { pinGuest, unpinGuest } from '../../utils/pinning'
 import type { ShownFamily, ShownGroup, ShownSubgroup } from './tree'
 import type { Guest } from '../../store/types'
 import styles from './GuestPanel.module.css'
@@ -45,12 +48,14 @@ export default function GuestPanel() {
   const removeFromGroup = useStore((s) => s.removeFromGroup)
   const removeFromFamily = useStore((s) => s.removeFromFamily)
   const unassignGuest = useStore((s) => s.unassignGuest)
+  const addToast = useStore((s) => s.addToast)
   const removeGuest = useStore((s) => s.removeGuest)
   const removeGuests = useStore((s) => s.removeGuests)
   const openModal = useStore((s) => s.openModal)
   const addGuest = useStore((s) => s.addGuest)
   const togglePanel = useStore((s) => s.togglePanel)
 
+  const pins = useKnotworkStore((s) => readSeatingBrief(s.doc).pins)
   const [cardMenu, setCardMenu] = useState<{ x: number; y: number; guestId: string } | null>(null)
 
   // Create a blank guest and open it in the inspector for editing.
@@ -229,6 +234,16 @@ export default function GuestPanel() {
         icon: 'x',
         onClick: () => removeFromGroup(g.id),
       },
+      pins[g.id]
+        ? { label: 'Unpin', icon: 'pin', onClick: () => unpinGuest(g.id) }
+        : g.assignedTableId && {
+            label: 'Pin to this table',
+            icon: 'pin',
+            onClick: () => {
+              const why = pinGuest(g.id, g.assignedTableId!)
+              if (why) addToast({ type: 'error', message: why })
+            },
+          },
       g.assignedTableId && {
         label: 'Unassign from table',
         icon: 'x',
@@ -281,6 +296,8 @@ export default function GuestPanel() {
     removeFromGroup,
     removeFromFamily,
     unassignGuest,
+    pins,
+    addToast,
     removeGuest,
     removeGuests,
     openModal,

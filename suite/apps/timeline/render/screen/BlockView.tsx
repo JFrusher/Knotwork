@@ -116,7 +116,8 @@ export function BlockView({
           className={styles.body}
           style={{ height: contentHeight }}
           aria-pressed={selected}
-          aria-label={`${block.label}, ${formatClock(entry.startMin)}`}
+          // Named by its own text, so what is read out is what is shown; only a block too short for text needs a label.
+          aria-label={detail === "outside" ? `${block.label}, ${formatClock(entry.startMin)}` : undefined}
           tabIndex={ghost ? -1 : 0}
           onClick={() => onSelect?.(block.id)}
           onPointerDown={press}
@@ -125,12 +126,13 @@ export function BlockView({
             <span className={styles.label}>
               {block.label}
               {detail === "compact" && (
-                <span className={styles.times}>{formatClock(entry.startMin)}</span>
+                <span className={styles.times}> {formatClock(entry.startMin)}</span>
               )}
             </span>
           )}
           {detail === "full" && (
             <span className={styles.times}>
+              {" "}
               {formatClock(entry.startMin)} ·{" "}
               {formatDuration(entry.contentEndMin - entry.startMin)}
               {entry.squeezedMin > 0 && (
@@ -143,10 +145,10 @@ export function BlockView({
           )}
           {severity && (
             <span className={styles.assistive}>
-              {severity === "conflict" ? "Has a clash" : "Has an advisory"}
+              {severity === "conflict" ? " Has a clash" : " Has an advisory"}
             </span>
           )}
-          {entry.anchored && <span className={styles.assistive}>Anchored to the clock</span>}
+          {entry.anchored && <span className={styles.assistive}> Anchored to the clock</span>}
         </button>
         {bufferHeight > 0 && (
           <div className={styles.buffer} style={{ height: bufferHeight }} title="Contingency" />

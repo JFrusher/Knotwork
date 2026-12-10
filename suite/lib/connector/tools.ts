@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { migrate, SLICE_NAMES } from "@jfrusher/knotwork";
+import { mergeSlice, migrate, SLICE_NAMES, type Knotwork } from "@jfrusher/knotwork";
+import { planAction, type ActionId, type Steer } from "@/lib/assistant/actions";
+import { readSeating } from "@/lib/model/slices";
 import type { AccountsStore } from "@/lib/accounts/store";
 import type { DocumentStore } from "@/lib/documents/store";
 import { listWeddingsHandler } from "@/lib/accounts/handlers";
@@ -27,6 +29,36 @@ const EDITABLE = SLICE_NAMES.filter((slice) => slice !== "day" && slice !== "out
 
 const wedding = z.string().uuid().describe("A wedding id from list_weddings.");
 
+/**
+ * Charis's changes, for Claude too: the same planners decide what moves, so a
+ * change made from Claude is the one Charis would have offered. Only the ones
+ * that change the wedding; her lists to copy carry contact details.
+ */
+const CHANGES = {
+  "seat-unseated": "Seat guests who have no table yet, by who they know. Use seat to put named guests at named tables.",
+  "separate-clashes": "Move guests apart who are marked as not to sit together.",
+  "keep-company": "Move guests to a table with someone they know, if they sit among strangers.",
+  "reseat-all": "Seat everyone again from scratch, by who they know.",
+  "clear-seating": "Take every guest off their table, keeping a snapshot to restore. Tables and rules stay.",
+  "crew-jobs": "Give unassigned jobs on the day to the helpers best placed to do them.",
+  "add-tasks": "Add tasks to the checklist. Give them in tasks, each with a label and, if known, a due date.",
+  "tick-tasks": "Tick off checklist tasks that are done. Name them in tasks by label.",
+  "add-moments": "Add moments to the day's timeline. Give them in moments, each with a time and a label.",
+  "fill-bar": "Fill in the drinks to buy, from the guest list and the day.",
+  "seed-boxes": "Make packing boxes for the day from the timeline and the venue's rooms.",
+  "read-quote": "Record a supplier's quote: give quote with supplier, cost, deposit and due.",
+} as const satisfies Partial<Record<ActionId, string>>;
+type Change = keyof typeof CHANGES;
+const CHANGE_IDS = Object.keys(CHANGES) as [Change, ...Change[]];
+
+const steer = {
+  change: z.enum(CHANGE_IDS).describe(Object.entries(CHANGES).map(([id, does]) => `${id}: ${does}`).join("\n")),
+  seat: z.array(z.object({ guest_id: z.string().min(1), table: z.string().min(1).describe("The table's label, e.g. Table 4.") })).max(50).optional().describe("For seat-unseated: guests to put at particular tables."),
+  tasks: z.array(z.object({ label: z.string().min(1).max(120), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).max(30).optional(),
+  moments: z.array(z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), label: z.string().min(1).max(120) })).max(40).optional(),
+  quote: z.object({ supplier: z.string(), cost: z.string(), deposit: z.string().optional(), due: z.string().optional() }).optional(),
+};
+
 const schemas = {
   list_weddings: z.object({}),
   read_wedding: z.object({
@@ -48,6 +80,13 @@ const schemas = {
     subject: z.string().max(200),
     body: z.string().min(1).max(5000),
   }),
+  plan_change: z.object({ wedding_id: wedding, ...steer }),
+  make_change: z.object({
+    wedding_id: wedding,
+    ...steer,
+    version: z.number().int().min(0).describe("The version plan_change gave. If the wedding changed since, plan again."),
+    leave: z.array(z.string()).max(200).optional().describe("Keys of steps from plan_change to leave out."),
+  }),
 };
 
 type Name = keyof typeof schemas;
@@ -60,13 +99,17 @@ const DESCRIPTIONS: Record<Name, string> = {
     "Replace one part of a wedding with a changed copy of what read_wedding showed. Hidden contact details are kept as they are; new ones cannot be added here, the couple adds them in Knotwork.",
   draft_message:
     "Put a message in the couple's To send tray, for a guest, supplier or helper by their id. It is not sent: one of the couple reads it and presses Send in Knotwork.",
+  plan_change:
+    "See what one of Knotwork's changes would do to a wedding, step by step, without changing anything. Show the couple the steps, then make_change with the same inputs.",
+  make_change:
+    "Make one of Knotwork's changes, as plan_change showed it, leaving out any steps the couple did not want. Prefer this to edit_wedding: it changes only what it must.",
 };
 
 export const TOOLS = (Object.keys(schemas) as Name[]).map((name) => ({
   name,
   description: DESCRIPTIONS[name],
   inputSchema: z.toJSONSchema(schemas[name]),
-  annotations: { readOnlyHint: name === "list_weddings" || name === "read_wedding", destructiveHint: name === "edit_wedding", openWorldHint: false },
+  annotations: { readOnlyHint: name === "list_weddings" || name === "read_wedding" || name === "plan_change", destructiveHint: name === "edit_wedding", openWorldHint: false },
 }));
 
 /** A tool's answer, or what went wrong, in words for Claude to act on. */
@@ -118,9 +161,43 @@ export async function callTool(ctx: Context, name: string, args: unknown): Promi
     return save(ctx, a.wedding_id, next, version);
   }
 
+  if (name === "plan_change" || name === "make_change") {
+    const input_ = input.value as z.infer<typeof schemas.make_change>;
+    const doc = migrate(current.document);
+    const steered = steerFrom(doc, input_);
+    if (typeof steered === "string") return no(steered);
+    if (name === "make_change" && input_.version !== current.version) {
+      return no(`The wedding changed since (now version ${current.version}). Run plan_change again and show the couple.`);
+    }
+    const plan = planAction(input_.change, doc, { ...steered, leave: input_.leave });
+    if (!plan || plan.kind !== "write" || plan.steps.length === 0) return no("Nothing to do: the wedding already has this, or has nothing it applies to.");
+    const steps = plan.steps.map(({ key, name, to, why }) => ({ key, name, to, why }));
+    if (name === "plan_change") return ok({ version: current.version, title: plan.title, steps });
+    const next = plan.slices(current.document).reduce((sofar, [slice, value]) => mergeSlice(sofar, slice, value), current.document);
+    const saved = await save(ctx, a.wedding_id, next, current.version);
+    return saved.isError ? saved : ok({ ...JSON.parse(saved.text), done: plan.done, steps });
+  }
+
   const { to, subject, body } = input.value as z.infer<typeof schemas.draft_message>;
   if (!recipient(migrate(current.document), to)) return no(`There is no ${to.kind} with id ${to.id} in this wedding.`);
   const outbox = withDrafts(current.document["outbox"], [{ to, subject, body, from: "claude" }], ctx.now);
   const reply = await save(ctx, a.wedding_id, { ...current.document, outbox }, current.version);
   return reply.isError ? reply : ok({ inToSend: true, note: "Not sent. One of the couple will read it and press Send in Knotwork." });
+}
+
+/** What Claude asked for, in the terms Charis's planners take. A table named that does not exist is an error, not a guess. */
+function steerFrom(doc: Knotwork, input: z.infer<typeof schemas.plan_change>): Steer | string {
+  const tables = Object.values(readSeating(doc).tables);
+  const pins: Record<string, string> = {};
+  for (const { guest_id, table } of input.seat ?? []) {
+    const found = tables.find((t) => t.label.trim().toLowerCase() === table.trim().toLowerCase());
+    if (!found) return `There is no table called ${table}. The tables are: ${tables.map((t) => t.label).join(", ") || "none yet"}.`;
+    pins[guest_id] = found.id;
+  }
+  return {
+    pins,
+    tasks: input.tasks?.map(({ label, due }) => [label, due ?? ""] as [string, string]),
+    moments: input.moments?.map(({ time, label }) => [time, label] as [string, string]),
+    quote: input.quote ? Object.fromEntries(Object.entries(input.quote).filter(([, v]) => v !== undefined)) as Record<string, string> : undefined,
+  };
 }

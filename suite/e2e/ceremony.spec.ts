@@ -103,7 +103,7 @@ test("a new wedding's civil ceremony starts from the registrar's order, with the
 test("the Timeline shows the ceremony's order and music inside its block, and the way to Ceremony", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/timeline");
-  await page.getByRole("button", { name: /^Ceremony, / }).click();
+  await page.getByRole("button", { name: /^Ceremony \d/ }).click();
   await expect(page.getByRole("list", { name: "The music cues" })).toContainText("Clair de Lune");
   await expect(page.getByRole("list", { name: "The music cues" })).toContainText("cue: The music changes as the couple enter");
   await expect(page.getByRole("list", { name: "The order of service" })).toContainText("13:30 The processional");

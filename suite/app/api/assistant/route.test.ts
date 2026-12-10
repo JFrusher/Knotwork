@@ -31,6 +31,7 @@ const WEDDING = {
   money: { budget: null, committed: 0, left: null, drinksEstimate: null },
   actions: [],
   day: [],
+  plan: { zones: [] },
   checklist: { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
 };
 const question = (content: string) => ({ wedding: WEDDING, page: "Seating", messages: [{ role: "user", content }] });

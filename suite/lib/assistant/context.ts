@@ -6,6 +6,7 @@ import { checklist } from "@/lib/checklist/checklist";
 import { wordsOf } from "@/lib/words/words";
 import { money } from "@/lib/money/money";
 import { drinksEstimate } from "@/lib/money/drinks";
+import { seatingFacts, type SeatingFacts } from "@/lib/seating/facts";
 import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
 import { matcher, redact, type Matcher, type Named } from "./mentions";
 import { readNotes } from "./notes";
@@ -50,6 +51,8 @@ export interface AssistantContext {
     constraints: Array<{ kind: string; guests: string[] }>;
     /** Guests coming who know nobody at their table. */
     alone: string[];
+    /** How the seating stands, in words' worth of facts: guests as codes. */
+    plan: SeatingFacts;
     /** Agreed costs and payments, in the couple's own currency. Suppliers as codes (S2). */
     money: {
       budget: number | null;
@@ -191,6 +194,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         // No note: it is the couple's own words about two people, and can say why.
       })),
       alone: aloneAtTables(doc).map((guest) => codeOf.get(guest.id)!),
+      plan: seatingFacts(doc, codeOf, clean),
       money: {
         budget: accounts.budget,
         committed: accounts.committed,

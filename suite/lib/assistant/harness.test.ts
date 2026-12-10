@@ -9,7 +9,7 @@ vi.mock("./provider", async (original) => ({
   complete: (...args: unknown[]) => complete(...args),
   stream: (...args: unknown[]) => stream(...args),
 }));
-const { answer, offerGuard, route } = await import("./harness");
+const { answer, offerGuard } = await import("./harness");
 
 const WEDDING = {
   date: "2027-06-12",
@@ -20,6 +20,7 @@ const WEDDING = {
   actions: [{ id: "seat-unseated", does: "Seat 1 guest" }, { id: "tick-tasks", does: "Tick off checklist tasks they say are done" }],
   money: { budget: 9000, committed: 5000, left: 4000, drinksEstimate: 600, toPay: [{ supplier: "S1", amount: 400 }] },
   day: [],
+  plan: { zones: ["Door"] },
   checklist: { overdue: [], comingUp: [{ task: "Book the florist", due: "2027-02-01" }], later: [], undated: ["Choose a colour palette"] },
 };
 
@@ -139,6 +140,17 @@ describe("the offer guard", () => {
   it("keeps a task to tick off only if it is on their checklist", async () => {
     expect(await guarded("Lovely. [[action:tick-tasks|book the florist|Hire a yacht]]")).toBe("Lovely. [[action:tick-tasks|book the florist]]");
     expect(await guarded("Lovely. [[action:tick-tasks|Hire a yacht]]")).toBe("Lovely. ");
+  });
+
+  it("keeps a suggested next message, split across chunks, only if it names guests that exist", async () => {
+    expect(await guarded("Done. [[ne", "xt:Move G1 to Table 4?]]")).toBe("Done. [[next:Move G1 to Table 4?]]");
+    expect(await guarded("Done. [[next:Move G7 to Table 4?]]")).toBe("Done. ");
+    expect(await guarded(`Done. [[next:${"x".repeat(81)}]]`)).toBe("Done. ");
+  });
+
+  it("drops a suggested next message containing marker delimiters", async () => {
+    expect(await guarded("Done. [[next:Ask about [Table 4]]")).toBe("Done. ");
+    expect(await guarded("Done. [[next:Ask about G1 | Table 4]]")).toBe("Done. ");
   });
 
   it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {

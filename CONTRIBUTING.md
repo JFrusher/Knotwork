@@ -151,6 +151,11 @@ real error. Next generates that type into `.next/types` during a build. Run
 
 ---
 
+## Before you write code
+
+- **Comment on the issue first.** Do not open unrequested PRs for open issues. Leave a short comment explaining which files/slices you plan to touch and how you will verify the fix, and wait for a maintainer to assign the issue to you. Unassigned drive-by PRs may be closed without review.
+- **No unverified AI dumps.** You are welcome to use AI tools as an editor, but you must personally read, run, and verify every line of your diff against the five architectural rules below.
+
 ## Pull requests
 
 1. **One change per PR.** A bug fix, or a feature, not both.

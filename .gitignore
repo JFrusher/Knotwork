@@ -12,3 +12,6 @@ dist/
 
 # Isolated git worktrees for in-progress plan implementation.
 .claude/worktrees/
+
+# Sentry Config File
+.env.sentry-build-plugin

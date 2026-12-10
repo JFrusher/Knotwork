@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd, calculator } from "@/components/seo/JsonLd";
 import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
 import { GroupShotsClient } from "@/app/(app)/group-shots/GroupShotsClient";
 import { charisAvailable } from "@/lib/env";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 export default function FamilyPhotosCalculatorPage() {
   return (
     <>
+      <JsonLd data={calculator("Wedding family photo list", "A family photo shot list for your wedding, in the order that lets relatives leave once they are done. Free, no sign-up.", "/calculators/family-photos")} />
       <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
         <h1 className="text-3xl">Wedding family photo list</h1>
         <p className="mt-3 max-w-2xl text-slate">

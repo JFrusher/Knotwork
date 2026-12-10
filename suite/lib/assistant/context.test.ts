@@ -60,6 +60,13 @@ describe("what the assistant is told", () => {
     expect(context.wedding.constraints[0]).toEqual({ kind: "apart", guests: ["G1", "G2"] });
   });
 
+  it("describes the seating plan with codes, and a group named for a guest is redacted", () => {
+    const doc = { ...full, seating: { ...full.seating, groups: { gr: { id: "gr", name: "Tobias Okafor's cousins" } } }, guests: { ...full.guests, g2: { ...full.guests.g2, groupId: "gr" } } };
+    const plan = assistantContext(migrate(doc), doc, "2027-01-01").wedding.plan;
+    expect(plan.unplaced).toEqual(["G1"]);
+    expect(JSON.stringify(plan)).not.toMatch(/Tobias|Okafor/);
+  });
+
   it("keeps what planning needs", () => {
     expect(context.wedding.guests.rows[1]).toEqual(["G2", "pending", "vegan", "", "Table 1", null, "G1"]);
     expect(context.wedding.guests.rows[0]![2]).toBe("gluten-free");

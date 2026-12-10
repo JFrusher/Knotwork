@@ -1,5 +1,55 @@
-import { expect, it } from "vitest";
-import { bubbleAt, newEdit } from "./Charis";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createElement } from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { Charis, newEdit } from "./Charis";
+import { bubbleAt } from "./PointLayer";
+import { useCharis } from "./useCharis";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  useCharis.setState(useCharis.getInitialState());
+});
+
+it("restores the draft when leaving history and stops navigating after a new conversation", () => {
+  vi.stubGlobal("ResizeObserver", class {
+    observe() {}
+    disconnect() {}
+  });
+  useCharis.setState({
+    open: true,
+    docked: true,
+    turns: [{ id: 1, role: "user", text: "Earlier question" }],
+  });
+  render(createElement(Charis));
+  const box = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Ask Charis" });
+  const up = () => {
+    box.setSelectionRange(0, 0);
+    fireEvent.keyDown(box, { key: "ArrowUp" });
+    expect(box.value).toBe("Earlier question");
+  };
+  const down = () => {
+    box.setSelectionRange(box.value.length, box.value.length);
+    return fireEvent.keyDown(box, { key: "ArrowDown" });
+  };
+
+  fireEvent.change(box, { target: { value: "Unsent draft" } });
+  up();
+  down();
+  expect(box.value).toBe("Unsent draft");
+
+  up();
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  expect(down()).toBe(true); // The textarea gets its usual arrow key behavior.
+  expect(box.value).toBe("Earlier question");
+
+  act(() => useCharis.setState({ turns: [{ id: 2, role: "user", text: "New question" }] }));
+  box.setSelectionRange(0, 0);
+  fireEvent.keyDown(box, { key: "ArrowUp" });
+  expect(box.value).toBe("New question");
+});
 
 it("tells a new edit from an undo, with the undo history full and quick repeats folded", () => {
   const older = { at: 1 };

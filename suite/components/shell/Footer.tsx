@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { CONTROLLER, PRIVACY } from "@/lib/legal";
 
@@ -58,6 +59,12 @@ export function Footer() {
             Charis
           </Link>
           <Link
+            href="/connect"
+            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
+          >
+            Use with your AI
+          </Link>
+          <Link
             href="/planners"
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
           >
@@ -80,6 +87,10 @@ export function Footer() {
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
           >
             Star it on GitHub
+          </a>
+          <a href="https://www.opensourcealternatives.to" className="inline-flex min-h-11 items-center px-2">
+            {/* Served from here: the site's CSP takes images from its own origin only. */}
+            <Image src="/badge-osa.svg" alt="As seen on Open Source Alternatives" width={189} height={14} unoptimized />
           </a>
         </nav>
         <span className="ms-auto">

@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CALCULATORS } from "@/lib/calculators/list";
 
 export const metadata: Metadata = {
   title: "Free wedding calculators",
   description: "Free wedding planning calculators: budget, drinks, tables, a day timeline and a family photo list. No sign-up.",
   alternates: { canonical: "/calculators" },
 };
-
-const CALCULATORS = [
-  ["/calculators/budget", "Budget calculator", "Split your total across venue, photos, flowers and the rest."],
-  ["/calculators/drinks", "Drinks calculator", "Bottles, cases and ice for the number coming."],
-  ["/calculators/tables", "Table calculator", "How many tables your guest count needs."],
-  ["/calculators/timeline", "Day timeline template", "A whole day, timed from your ceremony."],
-  ["/calculators/family-photos", "Family photo list", "The group shots, in an order that lets relatives leave."],
-] as const;
 
 export default function CalculatorsPage() {
   return (

@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
 import bundleAnalyzer from "@next/bundle-analyzer";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { env } from "./lib/env";
 import { version } from "./package.json";
 
@@ -76,6 +77,15 @@ export function supabaseOrigin(url: string | undefined): string | null {
 }
 
 /**
+ * Supabase's realtime WebSocket origin. A CSP `https://` source does not cover
+ * `wss://`, so without this the browser blocks live sync on every page load.
+ */
+export function supabaseSocketOrigin(url: string | undefined): string | null {
+  const origin = supabaseOrigin(url);
+  return origin && origin.replace(/^https:/, "wss:");
+}
+
+/**
  * Content Security Policy, without a nonce, and deliberately.
  *
  * The strict form — a per-request nonce from middleware plus `strict-dynamic` —
@@ -122,6 +132,7 @@ const contentSecurityPolicy = [
     "connect-src 'self'",
     sentryOrigin(env().NEXT_PUBLIC_SENTRY_DSN),
     supabaseOrigin(env().NEXT_PUBLIC_SUPABASE_URL),
+    supabaseSocketOrigin(env().NEXT_PUBLIC_SUPABASE_URL),
   ]
     .filter(Boolean)
     .join(" "),
@@ -183,5 +194,14 @@ const nextConfig: NextConfig = {
 
 const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === "true" });
 
-export default withBundleAnalyzer(nextConfig);
+// Uploads source maps at build time, only where SENTRY_AUTH_TOKEN is set (Vercel); without it the build is unchanged.
+// No tunnelRoute: reports go straight to the DSN origin the CSP already allows.
+export default withSentryConfig(withBundleAnalyzer(nextConfig), {
+  org: "knotwork",
+  project: "sentry-bronze-ridge",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  // Must equal `sentryBuild.release` (lib/sentry/build.ts), or Sentry cannot match a report to its source maps.
+  release: { name: `knotwork-suite@${info.APP_VERSION}+${info.GIT_COMMIT_SHA}` },
+});
 export { buildHeaders, contentSecurityPolicy, securityHeaders };
