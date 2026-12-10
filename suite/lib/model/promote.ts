@@ -54,6 +54,15 @@ export function promoteSources(input: unknown): Promotion {
   // ── The room and the guest list ────────────────────────────────────────
   const tableaux = isRecord(sources["tableaux"]) ? sources["tableaux"] : null;
 
+  // Both slices already held the wedding, so nothing is promoted from
+  // `sources.tableaux`: it is a stale second copy, and it rides along in every
+  // saved version and every history entry. Drop it rather than keep paying for it.
+  if (tableaux && !empty(raw["guests"]) && !empty(raw["seating"])) {
+    const { tableaux: _stale, ...rest } = sources;
+    raw["sources"] = rest;
+    return { raw, filled };
+  }
+
   if (tableaux) {
     if (empty(raw["guests"]) && isRecord(tableaux["guests"])) {
       raw["guests"] = tableaux["guests"];
