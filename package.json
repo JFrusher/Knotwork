@@ -28,6 +28,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "oxlint suite src",
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "npm run build && tsc -p verify/tsconfig.json && node -e \"import('./dist/index.js')\"",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.97.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

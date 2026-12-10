@@ -8,7 +8,7 @@ function box(height: number) {
   const size = { scrollHeight: height, scrollTop: 0 };
   Object.defineProperty(element, "clientHeight", { get: () => 500 });
   Object.defineProperty(element, "scrollHeight", { get: () => size.scrollHeight });
-  Object.defineProperty(element, "scrollTop", { get: () => size.scrollTop, set: (value: number) => (size.scrollTop = Math.max(0, Math.min(value, size.scrollHeight - 500))) });
+  Object.defineProperty(element, "scrollTop", { get: () => size.scrollTop, set: (value: number) => { size.scrollTop = Math.max(0, Math.min(value, size.scrollHeight - 500)); } });
   return { element, size };
 }
 
