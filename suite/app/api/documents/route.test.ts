@@ -103,3 +103,17 @@ test("the wedding travels with its document", async () => {
   const response = await route.GET(new Request(`http://localhost/api/documents?wedding=${membership!.weddingId}`));
   expect(await response.json()).toMatchObject({ weddingId: membership!.weddingId, version: 1 });
 });
+
+test("a body of null is a bad request, not a crash", async () => {
+  const response = await route.PUT(
+    new Request(`http://localhost/api/documents?wedding=${membership!.weddingId}`, { method: "PUT", body: "null" }),
+  );
+  expect(response.status).toBe(400);
+});
+
+test("a body that is not JSON is a bad request", async () => {
+  const response = await route.PUT(
+    new Request(`http://localhost/api/documents?wedding=${membership!.weddingId}`, { method: "PUT", body: "{" }),
+  );
+  expect(response.status).toBe(400);
+});

@@ -64,3 +64,11 @@ it("waits out the provider's short pause once, and gives up on a long one", asyn
   fetch.mockRestore();
   vi.useRealTimers();
 });
+
+it("does not follow a redirect from the address someone brought", async () => {
+  const ask = { model: "small", effort: "low", max: 512, meter: () => {}, pause: () => {} } as const;
+  const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+  await expect(complete({ kind: "openai", key: "k", base: "https://ai.example.com/v1", model: "m" }, [], ask, { name: "route", schema: {} })).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledWith("https://ai.example.com/v1/chat/completions", expect.objectContaining({ redirect: "error" }));
+  fetch.mockRestore();
+});
