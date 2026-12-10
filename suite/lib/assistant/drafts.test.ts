@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { offerIn } from "./actions";
+import { assistantContext } from "./context";
+import { redact } from "./mentions";
 import { briefProblems, briefReply, briefRulesFrom, momentProblems, momentsReply, nudgeProblems, nudgeReply, tasksReply, type BriefDraft } from "./drafts";
 
 const FACTS = { today: "2026-12-03", date: "2027-06-12", codes: new Set(["G1"]), day: [{ time: "20:30–21:00", what: "First dance" }], zones: ["Door"], tables: ["Table 1", "Table 2"] };
@@ -65,9 +68,19 @@ describe("seating wishes", () => {
     expect(problems.get(0)).toMatch(/more than one zone/);
   });
 
-  it("finds a zone named after a guest, whose name the model saw as a code", () => {
-    const rules = briefRulesFrom([["nearZone", "G2 corner:G1"]], { G1: "g1" }, [{ id: "z1", label: "Tobias corner" }], [], (t) => t.replace("G2", "Tobias"));
-    expect(rules).toEqual([{ kind: "nearZone", zoneId: "z1", guestIds: ["g1"] }]);
+  it("finds a zone and a table named after a guest's first name, using the real context", () => {
+    const raw = {
+      ...emptyKnotwork(),
+      guests: { g1: { id: "g1", firstName: "Tobias", lastName: "Okafor", rsvpStatus: "confirmed", assignedTableId: null } },
+      seating: { tables: { t1: { id: "t1", label: "Tobias table", capacity: 4 } }, zones: { z1: { id: "z1", label: "Tobias corner" } } },
+    };
+    const { wedding, people } = assistantContext(migrate(raw), raw, "2027-01-01");
+    expect([wedding.plan.zones, wedding.plan.tables.map((t) => t.label)]).toEqual([["G1 corner"], ["G1 table"]]);
+    const clean = (t: string) => redact(t, people);
+    const zones = [{ id: "z1", label: "Tobias corner" }];
+    const tables = [{ id: "t1", label: "Tobias table" }];
+    expect(briefRulesFrom([["nearZone", "G1 corner:G1"]], { G1: "g1" }, zones, tables, clean)).toEqual([{ kind: "nearZone", zoneId: "z1", guestIds: ["g1"] }]);
+    expect(briefRulesFrom([["onTables", "G1:G1 table::0:8"]], { G1: "g1" }, zones, tables, clean)).toEqual([{ kind: "onTables", guestIds: ["g1"], tableIds: ["t1"], weight: 8 }]);
   });
 
   it("refuses a rule naming a helper or supplier code, which is not a guest", () => {
