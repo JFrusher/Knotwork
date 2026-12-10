@@ -87,6 +87,10 @@ interface UiState {
  */
 interface StoreState {
   selectedId: string | null;
+  /** Counts every pick, so picking the picked block again is still heard. */
+  picks: number;
+  /** The block whose name is being typed over on the canvas. */
+  renamingId: string | null;
   /** The live drag preview. Never committed until the drag ends. */
   preview: WhatIf | null;
   ui: UiState;
@@ -111,13 +115,14 @@ interface StoreState {
   deleteLane: (name: string) => void;
 
   select: (id: string | null) => void;
+  setRenaming: (id: string | null) => void;
   setUi: (patch: Partial<UiState>) => void;
   setNotice: (notice: string | null) => void;
   zoomBy: (factor: number) => void;
   fitDay: (viewportPx: number, spanMin: number) => void;
 
   previewChange: (change: Change) => void;
-  commitPreview: () => void;
+  commitPreview: (label?: string) => void;
   cancelPreview: () => void;
 }
 
@@ -155,6 +160,8 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     selectedId: null,
+    picks: 0,
+    renamingId: null,
     preview: null,
     ui: { pxPerMin: 1.3, presentation: false, sheetOutput: "run-sheet" },
     notice: null,
@@ -183,7 +190,20 @@ export const useStore = create<StoreState>((set, get) => {
         outputs: [...DEFAULT_BLOCK_OUTPUTS],
         ...seed,
       };
-      const at = lastInLane === -1 ? doc.blocks.length : lastInLane + 1;
+      // A block started at a clock time goes in before the next anchored block
+      // after it, so the lane's list reads in time order. Never before a
+      // floating one: that would make it follow the new block and slide.
+      const positions = scheduleFor(doc).positions;
+      const nextAnchored =
+        seed.anchorMin == null
+          ? -1
+          : doc.blocks.findIndex(
+              (entry) =>
+                entry.lane === lane &&
+                entry.anchorMin !== null &&
+                (positions.get(entry.id)?.startMin ?? 0) > seed.anchorMin!,
+            );
+      const at = nextAnchored !== -1 ? nextAnchored : lastInLane === -1 ? doc.blocks.length : lastInLane + 1;
       edit("a new block", (current) =>
         withBlocks(current, [
           ...current.blocks.slice(0, at),
@@ -325,7 +345,8 @@ export const useStore = create<StoreState>((set, get) => {
       edit("removing a lane", (current) => ({ ...current, lanes: current.lanes.filter((lane) => lane !== name) }));
     },
 
-    select: (id) => set({ selectedId: id }),
+    select: (id) => set((state) => ({ selectedId: id, picks: state.picks + 1 })),
+    setRenaming: (id) => set({ renamingId: id }),
     setUi: (patch) => set((state) => ({ ui: { ...state.ui, ...patch } })),
     setNotice: (notice) => set({ notice }),
 
@@ -352,11 +373,11 @@ export const useStore = create<StoreState>((set, get) => {
       });
     },
 
-    commitPreview: () => {
+    commitPreview: (label = "moving a block") => {
       const preview = get().preview;
       if (!preview) return;
       set({ preview: null });
-      writeSlice(preview.doc, { label: "moving a block" });
+      writeSlice(preview.doc, { label });
     },
 
     cancelPreview: () => set({ preview: null }),

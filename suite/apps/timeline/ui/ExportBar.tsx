@@ -24,6 +24,7 @@ export function ExportBar() {
   const setUi = useStore((state) => state.setUi);
   const setNotice = useStore((state) => state.setNotice);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   // "" is the whole day; otherwise one tag's part of it.
   const [calendarTag, setCalendarTag] = useState("");
   // The wedding's own date. The timeline's has a placeholder until one is set,
@@ -104,6 +105,11 @@ export function ExportBar() {
 
   return (
     <div data-tour="timeline.export" className={styles.bar}>
+      <Button onClick={() => setOpen(!open)} aria-expanded={open}>
+        Export
+      </Button>
+      {open && (
+        <>
       <div className={styles.group}>
         <select
           className={styles.select}
@@ -160,6 +166,8 @@ export function ExportBar() {
       </div>
 
       {(reason ?? calendarReason) && <span className={styles.reason}>{reason ?? calendarReason}</span>}
+        </>
+      )}
     </div>
   );
 }

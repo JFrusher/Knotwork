@@ -6,7 +6,7 @@ import { BlockView } from "./BlockView";
 import { blockDetail, LABEL_PX, placeLabels, type LabelBox } from "./labelPlacement";
 import { GUTTER_PX, Ruler } from "./Ruler";
 import { spanOf } from "./ticks";
-import { useDragBlock } from "./useDragBlock";
+import { SNAP_MIN, useDragBlock } from "./useDragBlock";
 import styles from "./Timeline.module.css";
 
 interface Props {
@@ -22,10 +22,17 @@ export function Timeline({ readOnly = false }: Props) {
   const select = useStore((state) => state.select);
   const pxPerMin = useStore((state) => state.ui.pxPerMin);
   const zoomBy = useStore((state) => state.zoomBy);
-  const { drag, start } = useDragBlock(pxPerMin);
+  const addBlock = useStore((state) => state.addBlock);
+  const setRenaming = useStore((state) => state.setRenaming);
+  const { drag, start, startResize } = useDragBlock(pxPerMin);
   const scroller = useRef<HTMLDivElement>(null);
 
   const blocks = useMemo(() => blocksById(doc), [doc]);
+  // A floating block the drag has turned into an anchored one.
+  const pinning =
+    drag !== null &&
+    blocks.get(drag.blockId)?.anchorMin === null &&
+    preview?.doc.blocks.find((block) => block.id === drag.blockId)?.anchorMin != null;
   const { fromMin, toMin } = useMemo(
     () => spanOf(schedule.resolved, doc.day.curfewMin),
     [schedule.resolved, doc.day.curfewMin],
@@ -123,6 +130,15 @@ export function Timeline({ readOnly = false }: Props) {
         ))}
       </div>
 
+      {!readOnly && doc.blocks.length === 0 && (
+        <div className={styles.empty}>
+          <p>Nothing in the day yet.</p>
+          <button type="button" className={styles.emptyAdd} onClick={() => addBlock(doc.lanes[0] ?? "Main day")}>
+            Add the first block
+          </button>
+        </div>
+      )}
+
       <div className={styles.body} style={{ height }}>
         <Ruler
           fromMin={fromMin}
@@ -137,7 +153,17 @@ export function Timeline({ readOnly = false }: Props) {
           {lanes.map((lane) => {
             const layout = laneLayout.get(lane);
             return (
-              <div key={lane} className={styles.lane}>
+              <div
+                key={lane}
+                className={styles.lane}
+                // An empty spot in a lane: a block starts there, named at once.
+                onDoubleClick={(event) => {
+                  if (readOnly || event.target !== event.currentTarget) return;
+                  const y = event.clientY - event.currentTarget.getBoundingClientRect().top;
+                  const at = Math.round((fromMin + y / pxPerMin) / SNAP_MIN) * SNAP_MIN;
+                  setRenaming(addBlock(lane, { anchorMin: at }));
+                }}
+              >
                 {schedule.resolved
                   .filter((entry) => entry.lane === lane)
                   .map((entry) => {
@@ -156,7 +182,7 @@ export function Timeline({ readOnly = false }: Props) {
                         gapBeforeMin={layout?.gaps.get(entry.id) ?? 0}
                         selected={!readOnly && selectedId === entry.id}
                         conflicts={schedule.byBlock.get(entry.id) ?? []}
-                        {...(readOnly ? {} : { onSelect: select, onDragStart: start })}
+                        {...(readOnly ? {} : { onSelect: select, onDragStart: start, onResizeStart: startResize })}
                       />
                     );
                   })}
@@ -195,7 +221,7 @@ export function Timeline({ readOnly = false }: Props) {
 
       {drag && (
         <p className={styles.hint} role="status">
-          Release to keep this. Escape puts it back.
+          {pinning ? "It will be pinned to the clock here. Release to keep this. Escape puts it back." : "Release to keep this. Escape puts it back."}
         </p>
       )}
     </div>

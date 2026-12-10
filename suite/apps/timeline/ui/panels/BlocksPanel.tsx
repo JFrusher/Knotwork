@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { isMoment } from "../../core/model/types";
 import { formatClock } from "@/lib/minutes";
 import { currentDoc, useSchedule, useStore, useTimelineDoc } from "../../state/store";
@@ -46,6 +47,15 @@ export function BlocksPanel() {
   const addLane = useStore((state) => state.addLane);
   const deleteLane = useStore((state) => state.deleteLane);
 
+  const [query, setQuery] = useState("");
+  // null: all. Otherwise only the blocks with something to look at.
+  const [only, setOnly] = useState<"clashes" | "anchored" | null>(null);
+  const filtering = query.trim() !== "" || only !== null;
+  const shows = (block: (typeof doc.blocks)[number]) =>
+    block.label.toLowerCase().includes(query.trim().toLowerCase()) &&
+    (only === null ||
+      (only === "anchored" ? block.anchorMin !== null : (schedule.byBlock.get(block.id)?.length ?? 0) > 0));
+
   /** "Lane 4", "Lane 5" — a name to rename, rather than a prompt to fill in. */
   const nextLaneName = () => {
     let n = doc.lanes.length + 1;
@@ -55,8 +65,30 @@ export function BlocksPanel() {
 
   return (
     <Panel title="Blocks" data-tour="timeline.lanes">
+      <input
+        type="search"
+        className={styles.search}
+        placeholder={`Search ${doc.blocks.length} blocks`}
+        aria-label="Search blocks"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      <div className={styles.chips}>
+        {([null, "clashes", "anchored"] as const).map((value) => (
+          <button
+            key={value ?? "all"}
+            type="button"
+            aria-pressed={only === value}
+            className={only === value ? `${styles.chip} ${styles.chipOn}` : styles.chip}
+            onClick={() => setOnly(value)}
+          >
+            {value === null ? "All" : value === "clashes" ? "Clashes" : "Anchored"}
+          </button>
+        ))}
+      </div>
       {doc.lanes.map((lane) => {
-        const blocks = doc.blocks.filter((block) => block.lane === lane);
+        const blocks = doc.blocks.filter((block) => block.lane === lane && shows(block));
+        if (filtering && blocks.length === 0) return null;
         return (
           <div key={lane} className={styles.lane}>
             <div className={styles.laneHead}>

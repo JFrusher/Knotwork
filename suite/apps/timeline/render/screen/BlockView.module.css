@@ -81,6 +81,8 @@
 /* Air between two blocks, with its length on it. */
 .gap {
   position: absolute;
+  /* Drawn, not touched: a double-click here is a double-click on the lane. */
+  pointer-events: none;
   left: 50%;
   width: 0;
   border-left: 1px dashed var(--grey-4);
@@ -200,4 +202,62 @@
 
 .advisory .diamond {
   background: var(--warn);
+}
+
+/* The picked block is always the one that can be reached. */
+.selected {
+  z-index: 3;
+}
+
+.rename {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  padding: 2px var(--sp-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  z-index: 4;
+}
+
+.toolbar {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  gap: 2px;
+  z-index: 4;
+}
+
+.toolbar button {
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.toolbar button:hover,
+.toolbar button[aria-pressed="true"] {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* The bottom edge: pull it to change how long the block runs. */
+.resize {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  /* The pull is the resize: the browser must not take it for a scroll. */
+  touch-action: none;
+  z-index: 3;
 }

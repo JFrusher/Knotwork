@@ -9,6 +9,7 @@ import { openSeating, seedExampleWedding } from "./wedding";
 test("Timeline shows the wedding's facts and sends you to Data to change them", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/timeline");
+  await page.getByRole("tab", { name: "Day" }).click();
   // The tool's own panel; the header carries the names too, as a menu.
   const tool = page.getByRole("main");
 
@@ -20,6 +21,7 @@ test("Timeline shows the wedding's facts and sends you to Data to change them", 
   await page.getByLabel("One of you").fill("Robin");
   await page.getByLabel("The other").fill("Kit");
   await page.goBack();
+  await page.getByRole("tab", { name: "Day" }).click();
 
   await expect(tool.getByText("Robin & Kit", { exact: true })).toBeVisible();
 });
