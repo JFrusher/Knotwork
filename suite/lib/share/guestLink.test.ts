@@ -70,7 +70,7 @@ test("a published link republishes itself when a guest moves — same link, new 
   open(wedding("t1"));
   await useGuestLink.getState().publish(false);
   const first = useGuestLink.getState().link!;
-  expect((await whatGuestsSee()).guests).toEqual([{ name: "Ann Lee", table: "Table 1", seat: null }]);
+  expect((await whatGuestsSee()).guests).toEqual([{ name: "Ann Lee", table: "Table 1", tableId: "t1", seat: null }]);
 
   open(wedding("t2"));
   await useGuestLink.getState().keepCurrent();

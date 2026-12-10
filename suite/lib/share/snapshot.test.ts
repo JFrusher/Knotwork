@@ -57,7 +57,7 @@ test("a share carries names and tables and nothing else about a guest", () => {
     expect(published, `"${secret}" must not be published`).not.toContain(secret);
   }
 
-  expect(snapshot.guests).toContainEqual({ name: "Charis Smith", table: "Table 1", seat: 2 });
+  expect(snapshot.guests).toContainEqual({ name: "Charis Smith", table: "Table 1", tableId: "t1", seat: 2 });
 });
 
 test("somebody who declined is not published at all", () => {
@@ -76,7 +76,7 @@ test("the room is published only when the couple asks for it", () => {
 
 test("an unseated guest is published without a table rather than left out", () => {
   const snapshot = shareSnapshot(guests, seating, event, { showPlan: false, ceremony: null });
-  expect(snapshot.guests).toContainEqual({ name: "Éleanor Vane", table: null, seat: null });
+  expect(snapshot.guests).toContainEqual({ name: "Éleanor Vane", table: null, tableId: null, seat: null });
 });
 
 test("a search ignores accents and case", () => {

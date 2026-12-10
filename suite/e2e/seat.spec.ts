@@ -65,3 +65,14 @@ test("a link that has been taken down says so", async ({ page }) => {
   await page.goto("/seat/0123456789abcdef0123456789abcdef#k=anything");
   await expect(page.getByText("This link is not live. Ask the couple for a new one.")).toBeVisible();
 });
+
+// A real room repeats labels down its rows; only the guest's own table, and seat, may light up.
+test("a guest sees their own table and seat on the plan when tables share a label", async ({ page }) => {
+  const tables = [0, 1, 2].map((i) => ({ id: `t${i}`, label: "Table 1", x: 200 * i, y: 0, type: "rect", capacity: 10, rotation: 0 }));
+  const guests = [{ name: "Ann Lee", table: "Table 1", tableId: "t1", seat: 3 }];
+  await page.goto(await serve(page, { ...SNAPSHOT, guests, tables, room: { pixelsPerUnit: 0.7, spaces: [], zones: [] } }));
+  await page.getByRole("textbox", { name: "Your name" }).fill("ann");
+  await expect(page.getByRole("img", { name: "The room. Table 1, seat 3 is highlighted." })).toBeVisible();
+  await expect(page.getByText("Table 1, seat 3", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show the whole room" })).toBeVisible();
+});
