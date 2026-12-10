@@ -180,4 +180,7 @@ interface WeddingPage {
   icon: LucideIcon;
 }
 
+/** Where tools are added and removed; Ctrl/⌘ Shift . goes there from anywhere. */
+export const TOOLBOX_HREF = "/settings?tab=tools";
+
 export const WEDDING_PAGES: readonly WeddingPage[] = [{ href: "/", name: "Overview", icon: LayoutDashboard }];

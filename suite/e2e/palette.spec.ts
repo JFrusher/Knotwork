@@ -53,5 +53,17 @@ test("the header's search button opens it too", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Find anything" }).click();
   await expect(page.getByRole("dialog", { name: "Find anything" })).toBeVisible();
-  await expect(page.getByRole("option")).toHaveCount(13);
+  await expect(page.getByRole("option")).toHaveCount(14);
+});
+
+test("Ctrl/⌘ Shift . opens the toolbox, and the palette lists it", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Next" })).toBeVisible();
+
+  await page.keyboard.press("Control+Shift+Period");
+  await expect(page).toHaveURL(/\/settings\?tab=tools$/);
+
+  await find(page, "add or remove");
+  await expect(page).toHaveURL(/\/settings\?tab=tools$/);
 });
