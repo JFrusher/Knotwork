@@ -60,7 +60,7 @@ export function solve(input: SolveInput): SolveResult {
   for (const id of [...plan.guests.keys()].sort()) if (!(id in assignment) && !unplaced.some((u) => u.guestId === id)) unplaced.push({ guestId: id, reason: "no table has a free seat" });
   const final = score(plan, best);
   const why: Record<string, string> = {};
-  for (const [tableId, ids] of best) for (const id of ids) why[id] = whyAt(plan, id, ids.filter((o) => o !== id), input.groupNames ?? {});
+  for (const ids of best.values()) for (const id of ids) why[id] = whyAt(plan, id, ids.filter((o) => o !== id), input.groupNames ?? {});
   return { assignment, unplaced, score: final.total, byTable: final.byTable, why };
 }
 

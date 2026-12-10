@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { bubbleAt, Charis, newEdit } from "./Charis";
+import { Charis, newEdit } from "./Charis";
+import { bubbleAt } from "./PointLayer";
 import { useCharis } from "./useCharis";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));

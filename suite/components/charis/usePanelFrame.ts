@@ -92,3 +92,6 @@ export function track(event: React.PointerEvent<HTMLElement>, move: (dx: number,
   target.addEventListener("pointerup", onEnd);
   target.addEventListener("pointercancel", onEnd);
 }
+
+/** The spring every Charis surface opens and moves with. */
+export const SPRING = { type: "spring", stiffness: 380, damping: 34, mass: 0.9 } as const;
