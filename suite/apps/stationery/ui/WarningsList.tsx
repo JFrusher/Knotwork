@@ -27,6 +27,8 @@ export function WarningsList({ issues, warnings, artefacts }: WarningsListProps)
   const missingGlyphs = [
     ...new Set(warnings.filter((w) => w.kind === "missing-glyph").map((w) => w.detail)),
   ];
+  // The same sentence for every guest, so it is said once.
+  const emptyCodes = [...new Set(warnings.filter((w) => w.kind === "empty-qr").map((w) => w.detail))];
   const unknown = [...new Set(warnings.filter((w) => w.kind === "unknown-element").map((w) => w.detail))];
 
   if (
@@ -35,6 +37,7 @@ export function WarningsList({ issues, warnings, artefacts }: WarningsListProps)
     missingFields.length === 0 &&
     missingIcons.length === 0 &&
     missingGlyphs.length === 0 &&
+    emptyCodes.length === 0 &&
     unknown.length === 0
   ) {
     return null;
@@ -55,6 +58,12 @@ export function WarningsList({ issues, warnings, artefacts }: WarningsListProps)
       ))}
 
       {missingIcons.map((detail) => (
+        <li key={detail} className={styles.warning}>
+          {detail}
+        </li>
+      ))}
+
+      {emptyCodes.map((detail) => (
         <li key={detail} className={styles.warning}>
           {detail}
         </li>
