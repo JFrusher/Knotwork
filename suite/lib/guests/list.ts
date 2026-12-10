@@ -1,4 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import { toCsv } from "@/lib/data/csv";
 import { dietaryText, type DietaryKey } from "@/lib/model/dietary";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
@@ -35,6 +36,14 @@ export function guestRows(doc: Knotwork): GuestRow[] {
       plusOne: host ? `Guest of ${guestName(host)}` : guestsOf ? `Brings ${guestsOf.join(", ")}` : "",
     };
   });
+}
+
+/** Every guest, one to a row, for a caterer or a spreadsheet. */
+export function guestsCsv(rows: GuestRow[]): string {
+  return toCsv(
+    ["Name", "Reply", "Table", "Diet", "Plus-one", "Tags"],
+    rows.map((row) => [row.name, row.guest.rsvpStatus, row.table, row.dietary, row.plusOne, row.guest.tags.join("; ")]),
+  );
 }
 
 export interface ListFilter {

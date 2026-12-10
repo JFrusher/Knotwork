@@ -2,7 +2,7 @@
 
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, FileUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DIETARY_KEYS, dietaryLabel, type DietaryKey } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
@@ -10,7 +10,8 @@ import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import type { RsvpStatus, Side } from "@/lib/model/types";
 import { changeGuests, dropGuests, seatGuests, type GuestChange, type GuestSlices } from "@/lib/guests/edit";
-import { guestRows, NO_FILTER, shownRows, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
+import { download } from "@/lib/data/file";
+import { guestRows, guestsCsv, NO_FILTER, shownRows, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
 import { Button, Empty } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { ToolUndo } from "@/components/shell/ToolUndo";
@@ -126,9 +127,14 @@ export function GuestsPage() {
             {filtering ? ` · showing ${shown.length}` : ""}
           </p>
         </div>
-        <Button icon={FileUp} onClick={showImport}>
-          Import guests
-        </Button>
+        <div className="flex gap-2">
+          <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows), "text/csv")}>
+            Download CSV
+          </Button>
+          <Button icon={FileUp} onClick={showImport}>
+            Import guests
+          </Button>
+        </div>
       </div>
 
       {rows.length === 0 ? (
