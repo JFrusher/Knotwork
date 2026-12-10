@@ -14,6 +14,11 @@ export function dueMilestone(days: number, last: number | null): number | null {
   return last === null || step < last ? step : null;
 }
 
+/** What progress is kept for: this wedding on this date. A new date or wedding starts the steps again. */
+export function countdownScope(weddingId: string, document: unknown): string {
+  return `${weddingId}:${migrate((document ?? {}) as Record<string, unknown>).event.date}`;
+}
+
 export interface CountdownEmail {
   milestone: number;
   subject: string;

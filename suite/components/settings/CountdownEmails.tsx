@@ -3,23 +3,31 @@
 import { useEffect, useState } from "react";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
-/** Opt-in countdown emails. Not shown at all when this deployment cannot send them. */
+/** Opt-in countdown emails. Not shown at all when this deployment cannot send them (501). */
 export function CountdownEmails({ onNotice }: { onNotice: (text: string, tone: "ok" | "error") => void }) {
   const [on, setOn] = useState<boolean | null>(null);
 
   useEffect(() => {
     fetch("/api/accounts/countdown")
-      .then(async (response) => (response.ok ? setOn(((await response.json()) as { on: boolean }).on) : undefined))
-      .catch(() => undefined);
-  }, []);
+      .then(async (response) => {
+        if (response.status === 501) return;
+        if (!response.ok) return onNotice("Could not load your countdown email setting. Reload to try again.", "error");
+        setOn(((await response.json()) as { on: boolean }).on);
+      })
+      .catch(() => onNotice("Could not load your countdown email setting. Reload to try again.", "error"));
+  }, [onNotice]);
 
   if (on === null) return null;
 
   async function toggle(next: boolean) {
-    const response = await fetch("/api/accounts/countdown", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: next }) });
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    if (response.ok) setOn(next);
-    else onNotice(body?.error ?? "Could not change that.", "error");
+    try {
+      const response = await fetch("/api/accounts/countdown", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: next }) });
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (response.ok) setOn(next);
+      else onNotice(body?.error ?? "Could not change that.", "error");
+    } catch {
+      onNotice("Could not change that. Check your connection and try again.", "error");
+    }
   }
 
   return (

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { countdownEmail, dueMilestone } from "./email";
+import { countdownEmail, countdownScope, dueMilestone } from "./email";
 
 const example = JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8"));
 const date = example.event.date as string;
@@ -41,4 +41,9 @@ test("nothing goes out with no date, outside the steps, or when already sent", (
   expect(countdownEmail({}, "2026-09-28", null, "https://k.example", "u")).toBeNull();
   expect(email(120)).toBeNull();
   expect(email(30, 30)).toBeNull();
+});
+
+test("progress is kept per wedding and date, so a moved date starts the steps again", () => {
+  expect(countdownScope("w1", example)).toBe(`w1:${date}`);
+  expect(countdownScope("w1", { ...example, event: { ...example.event, date: "2029-01-01" } })).toBe("w1:2029-01-01");
 });

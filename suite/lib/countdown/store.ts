@@ -26,17 +26,18 @@ export interface Subscriber {
   userId: string;
   token: string;
   lastMilestone: number | null;
+  lastScope: string | null;
 }
 
 // shortcut: one page of 1000 subscribers, then the cron must page; upgrade when opt-ins near that.
 export async function subscribers(admin: SupabaseClient): Promise<Subscriber[]> {
-  const { data, error } = await admin.from("countdown_emails").select("user_id, token, last_milestone").limit(1000);
+  const { data, error } = await admin.from("countdown_emails").select("user_id, token, last_milestone, last_scope").limit(1000);
   if (error) throw new Error(error.message);
-  return data.map((r) => ({ userId: r.user_id as string, token: r.token as string, lastMilestone: (r.last_milestone as number | null) ?? null }));
+  return data.map((r) => ({ userId: r.user_id as string, token: r.token as string, lastMilestone: (r.last_milestone as number | null) ?? null, lastScope: (r.last_scope as string | null) ?? null }));
 }
 
-export async function markSent(admin: SupabaseClient, userId: string, milestone: number): Promise<void> {
-  const { error } = await admin.from("countdown_emails").update({ last_milestone: milestone }).eq("user_id", userId);
+export async function markSent(admin: SupabaseClient, userId: string, milestone: number, scope: string): Promise<void> {
+  const { error } = await admin.from("countdown_emails").update({ last_milestone: milestone, last_scope: scope }).eq("user_id", userId);
   if (error) throw new Error(error.message);
 }
 
@@ -45,4 +46,11 @@ export async function weddingOf(admin: SupabaseClient, userId: string): Promise<
   const { data, error } = await admin.from("wedding_members").select("wedding_id").eq("user_id", userId).eq("role", "partner").maybeSingle();
   if (error) throw new Error(error.message);
   return (data?.wedding_id as string | undefined) ?? null;
+}
+
+/** Whether this consent (same token) still stands: an unsubscribe since the list was read must stop the send. */
+export async function stillOn(admin: SupabaseClient, token: string): Promise<boolean> {
+  const { data, error } = await admin.from("countdown_emails").select("user_id").eq("token", token).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data !== null;
 }

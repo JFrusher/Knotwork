@@ -6,7 +6,7 @@ let configured = true;
 
 vi.mock("@/lib/env", () => ({ env: () => ({ CRON_SECRET: secret }), countdownConfigured: () => configured, siteUrl: () => "https://k.example" }));
 vi.mock("@/lib/documents/supabaseStore", () => ({ adminDocumentsClient: () => ({}), documentStore: () => ({}) }));
-vi.mock("@/lib/countdown/store", () => ({ subscribers: async () => [], weddingOf: async () => null, markSent: async () => undefined }));
+vi.mock("@/lib/countdown/store", () => ({ subscribers: async () => [], weddingOf: async () => null, markSent: async () => undefined, stillOn: async () => true }));
 
 const { GET } = await import("./route");
 const call = (authorization?: string) => GET(new Request("http://localhost/api/cron/countdown", { headers: authorization ? { authorization } : {} }));
