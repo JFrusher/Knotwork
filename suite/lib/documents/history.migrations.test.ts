@@ -194,3 +194,17 @@ test("the server can save as a member, and as nobody else; a signed-in user cann
   await saveAs(alex);
   expect(await entries(wedding)).toEqual([{ names: "x", saved_by: alex }]);
 });
+
+test("history entries leave out the plan's snapshots; the live document keeps them", async () => {
+  const alex = await userExists(db, "alex@example.com");
+  const wedding = await weddingOf(alex);
+  const document = { seating: { tables: { t1: {} }, snapshots: [{ id: "s1" }] } };
+  await db.query("select * from public.save_wedding_document($1, $2::jsonb, 0)", [wedding, JSON.stringify(document)]);
+  await db.exec("reset role;");
+  const kept = await db.query<{ live: unknown; entry: unknown }>(
+    "select (select document->'seating' from public.wedding_documents where wedding_id = $1) as live, (select document->'seating' from public.wedding_document_history where wedding_id = $1) as entry",
+    [wedding],
+  );
+  expect(kept.rows[0]!.live).toEqual({ tables: { t1: {} }, snapshots: [{ id: "s1" }] });
+  expect(kept.rows[0]!.entry).toEqual({ tables: { t1: {} } });
+});
