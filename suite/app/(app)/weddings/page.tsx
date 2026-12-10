@@ -9,6 +9,8 @@ import type { WeddingListing } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
 import { todayIso } from "@/lib/dates";
 import { WeddingList } from "@/components/weddings/WeddingList";
+import { useConfirm } from "@/components/ui/Confirm";
+import { forgetAside } from "@/lib/store/openWedding";
 
 
 /**
@@ -23,6 +25,8 @@ export default function WeddingsPage() {
   const [weddings, setWeddings] = useState<WeddingListing[] | "signed-out" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [me, setMe] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (!client) return;
@@ -31,6 +35,7 @@ export default function WeddingsPage() {
         setWeddings("signed-out");
         return;
       }
+      setMe(data.user.id);
       // Our own date, for what has fallen due.
       const response = await fetch(`/api/accounts/weddings?today=${todayIso()}`);
       const body = (await response.json().catch(() => null)) as { weddings?: WeddingListing[]; error?: string } | null;
@@ -52,7 +57,31 @@ export default function WeddingsPage() {
       setStarting(false);
       return;
     }
-    window.location.assign(`/open/${body.weddingId}`);
+    // Through the welcome, which asks the couple's names and date.
+    window.location.assign(`/open/${body.weddingId}?next=${encodeURIComponent("/welcome?new=1")}`);
+  }
+
+  async function leave(wedding: WeddingListing) {
+    const yes = await confirm({
+      title: `Leave ${wedding.names || "this wedding"}?`,
+      body: "You lose access to it. Anyone else on it keeps it; if you are the last one on it, it is deleted.",
+      action: "Leave",
+      tone: "danger",
+    });
+    if (!yes || !me) return;
+    const response = await fetch("/api/accounts/members", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ weddingId: wedding.weddingId, userId: me }),
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      setProblem(body?.error ?? "That could not be done.");
+      return;
+    }
+    await forgetAside(wedding.weddingId);
+    setProblem(null);
+    setWeddings((list) => (Array.isArray(list) ? list.filter((w) => w.weddingId !== wedding.weddingId) : list));
   }
 
   return (
@@ -83,7 +112,7 @@ export default function WeddingsPage() {
           {weddings.length === 0 ? (
             <p className="text-slate">None yet. Start one for a client, and invite the couple to it.</p>
           ) : (
-            <WeddingList weddings={weddings} open={open} />
+            <WeddingList weddings={weddings} open={open} onLeave={(w) => void leave(w)} />
           )}
           <div className="flex flex-wrap items-center gap-4">
             <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void startClientWedding()}>
