@@ -8,7 +8,7 @@ import { summarise } from "@/lib/model/content";
 import { readSeating } from "@/lib/model/slices";
 import { isExampleWedding } from "@/lib/tour/exampleWedding";
 
-const DISMISSED = "knotwork.partnerNudge.dismissed";
+const dismissedKey = (weddingId: string) => `knotwork.partnerNudge.dismissed.${weddingId}`;
 const GUESTS_WORTH_SHARING = 10;
 
 /**
@@ -27,8 +27,8 @@ export function PartnerNudge() {
   const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
-    setDismissed(localStorage.getItem(DISMISSED) !== null);
     if (!weddingId) return;
+    setDismissed(localStorage.getItem(dismissedKey(weddingId)) !== null);
     let cancelled = false;
     fetch(`/api/accounts/members?wedding=${encodeURIComponent(weddingId)}`)
       .then((r) => r.json() as Promise<{ people?: PersonRecord[] }>)
@@ -45,7 +45,7 @@ export function PartnerNudge() {
   if (!seated && summarise(raw).guests < GUESTS_WORTH_SHARING) return null;
 
   const notNow = () => {
-    localStorage.setItem(DISMISSED, new Date().toISOString());
+    localStorage.setItem(dismissedKey(weddingId), new Date().toISOString());
     setDismissed(true);
   };
 
