@@ -7,7 +7,7 @@ import { storedDocument } from "./wedding";
  */
 test("a first visit can explore the example, then start its own wedding", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Plan the whole wedding in one place.", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A seating plan you can see, not an Excel sheet.", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Set up your wedding" })).toBeVisible();
 
   await page.getByRole("button", { name: "Explore the example wedding" }).click();
@@ -19,7 +19,7 @@ test("a first visit can explore the example, then start its own wedding", async 
   await expect(banner).toBeVisible();
 
   await banner.getByRole("button", { name: "Start your own wedding" }).click();
-  await expect(page.getByRole("heading", { name: "Plan the whole wedding in one place.", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A seating plan you can see, not an Excel sheet.", level: 1 })).toBeVisible();
   await expect.poll(async () => (await storedDocument(page)).exampleWedding).toBeUndefined();
 
   // Changed their mind: one undo, from any tool, brings the example back.

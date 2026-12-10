@@ -38,7 +38,7 @@ const app = {
   applicationCategory: "LifestyleApplication",
   operatingSystem: "Any (web browser)",
   isAccessibleForFree: true,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   license: "https://www.gnu.org/licenses/agpl-3.0.html",
   sameAs: "https://github.com/JFrusher/Knotwork",
 };
