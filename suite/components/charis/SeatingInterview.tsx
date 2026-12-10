@@ -7,6 +7,7 @@ import { MessageCircleQuestion } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { answerQuestion, briefWrite, readSeatingBrief } from "@/lib/seating/brief";
+import { GuestPicker } from "./GuestPicker";
 import { groupingReport, type Finding } from "@/lib/seating/grouping";
 import { nextQuestion, rulesFor } from "@/lib/seating/questions";
 import { pairGuests } from "@/lib/guests/edit";
@@ -236,16 +237,7 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
           {!needsZone || chosen ? (
             <div>
               <p className="text-xs text-slate">{needsZone ? `Who should sit ${near} ${chosen!.label}?` : "Who must sit there?"}</p>
-              <ul aria-label="Which guests" className="mt-1 max-h-32 space-y-0.5 overflow-y-auto">
-                {coming.map((g) => (
-                  <li key={g.id}>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" checked={guestIds.includes(g.id)} onChange={(e) => setGuestIds(e.target.checked ? [...guestIds, g.id] : guestIds.filter((id) => id !== g.id))} />
-                      {guestName(g)}
-                    </label>
-                  </li>
-                ))}
-              </ul>
+              <GuestPicker guests={coming.map((g) => ({ id: g.id, name: guestName(g) }))} picked={guestIds} onChange={setGuestIds} />
               <button type="button" onClick={() => answer("yes")} className="mt-2 rounded-full bg-charcoal px-4 py-1.5 text-xs text-parchment transition hover:bg-slate">
                 Save
               </button>

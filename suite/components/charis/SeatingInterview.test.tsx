@@ -110,7 +110,8 @@ test("a zone question asks for the area first, then who, and saves the rule", as
   expect(screen.queryByLabelText("Which guests")).toBeNull();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Dance floor" })));
   expect(screen.getByText("Who should sit near Dance floor?")).toBeTruthy();
-  await act(async () => fireEvent.click(screen.getByLabelText("Ann")));
+  await act(async () => fireEvent.change(screen.getByLabelText("Search guests"), { target: { value: "ann" } }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Ann" })));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
   expect(stored().rules).toContainEqual({ kind: "nearZone", zoneId: "z1", guestIds: ["a"], by: "access" });
 });
@@ -159,4 +160,15 @@ test("many big groups and old subgroups are each said once, as suggestions", () 
   render(<SeatingInterview />);
   expect(screen.getByText("Suggestion: Uni (5) and Crook (4) are bigger than your largest table (2 seats), so I'll spread them across neighbouring tables.")).toBeTruthy();
   expect(screen.getByText("Suggestion: 2 old subgroups belong to groups that have been deleted. I'll ignore them.")).toBeTruthy();
+});
+
+test("the top table is picked by searching, shown as chips, and saved", async () => {
+  wedding({ answers: { kids: "either", sides: "mix", emphasis: "even-tables" } });
+  render(<SeatingInterview />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Yes, let me pick" })));
+  await act(async () => fireEvent.change(screen.getByLabelText("Search guests"), { target: { value: "ann" } }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Ann" })));
+  expect(screen.getByRole("button", { name: "Remove Ann" })).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  expect(stored().rules).toEqual([{ kind: "topTable", guestIds: ["a"], by: "topTable" }]);
 });
