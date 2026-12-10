@@ -57,3 +57,25 @@
   color: var(--text-muted);
   background: var(--surface);
 }
+
+.empty {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  transform: translateX(-50%);
+  color: var(--text-muted);
+}
+
+.emptyAdd {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}

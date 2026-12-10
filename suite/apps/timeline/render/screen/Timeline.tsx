@@ -22,6 +22,7 @@ export function Timeline({ readOnly = false }: Props) {
   const select = useStore((state) => state.select);
   const pxPerMin = useStore((state) => state.ui.pxPerMin);
   const zoomBy = useStore((state) => state.zoomBy);
+  const addBlock = useStore((state) => state.addBlock);
   const { drag, start } = useDragBlock(pxPerMin);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -122,6 +123,15 @@ export function Timeline({ readOnly = false }: Props) {
           </div>
         ))}
       </div>
+
+      {!readOnly && doc.blocks.length === 0 && (
+        <div className={styles.empty}>
+          <p>Nothing in the day yet.</p>
+          <button type="button" className={styles.emptyAdd} onClick={() => addBlock(doc.lanes[0] ?? "Main day")}>
+            Add the first block
+          </button>
+        </div>
+      )}
 
       <div className={styles.body} style={{ height }}>
         <Ruler

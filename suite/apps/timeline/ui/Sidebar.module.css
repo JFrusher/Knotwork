@@ -1,7 +1,43 @@
 .sidebar {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   flex: none;
   width: var(--sidebar-w);
+  min-height: 0;
   border-right: 1px solid var(--border);
   background: var(--surface);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  padding: var(--sp-2) var(--sp-1);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--grey-6);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--grey-2);
+  color: var(--text);
+}
+
+.tabOn {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.scroll {
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }

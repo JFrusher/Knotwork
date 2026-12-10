@@ -40,6 +40,7 @@ test("a journey's time is checked once typed, and taken back by undo", async ({ 
     "Eleanor Vane Photography finishes Ceremony at 14:15 at Orangery, and is due at Confetti at 14:15 at Front steps, 5 minutes away: 5 minutes short.";
   await expect(problems).not.toContainText("minutes short");
 
+  await page.getByRole("tab", { name: "Travel & tags" }).click();
   const minutes = page.getByRole("spinbutton", { name: "Minutes between Orangery and Front steps" });
   await minutes.fill("5");
   await minutes.press("Enter");
@@ -80,6 +81,7 @@ test("the day downloads as a calendar, whole or one supplier's part of it", asyn
  */
 test("clocks nobody has set say so, and choosing British Summer Time sets it", async ({ page }) => {
   await page.goto("/timeline");
+  await page.getByRole("tab", { name: "Day" }).click();
   const clocks = page.getByRole("combobox", { name: "Clocks" });
   await expect(clocks.locator("option:checked")).toHaveText("Not set");
   await expect(page.getByText("Enter the venue's latitude and longitude to see sunset and golden hour.")).toBeVisible();
@@ -99,4 +101,16 @@ test("clocks nobody has set say so, and choosing British Summer Time sets it", a
   await page.getByRole("spinbutton", { name: "Latitude" }).press("Tab");
   await expect(page.getByRole("spinbutton", { name: "Latitude" })).toHaveValue("");
   await expect(page.getByText("Enter the venue's latitude and longitude to see sunset and golden hour.")).toBeVisible();
+});
+
+test("picking a block on the canvas opens its editor, and the list finds blocks by name", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+  await page.getByRole("tab", { name: "Day" }).click();
+  await page.getByRole("button", { name: /^Ceremony \d/ }).click();
+  await expect(page.getByRole("textbox", { name: "Label" })).toHaveValue("Ceremony");
+
+  await page.getByRole("searchbox", { name: "Search blocks" }).fill("florist");
+  await expect(page.getByRole("button", { name: /Florist install/ })).toHaveCount(2); // canvas and list
+  await expect(page.getByRole("button", { name: /Getting ready/ })).toHaveCount(1); // canvas only
 });
