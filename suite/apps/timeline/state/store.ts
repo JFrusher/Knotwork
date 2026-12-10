@@ -187,7 +187,20 @@ export const useStore = create<StoreState>((set, get) => {
         outputs: [...DEFAULT_BLOCK_OUTPUTS],
         ...seed,
       };
-      const at = lastInLane === -1 ? doc.blocks.length : lastInLane + 1;
+      // A block started at a clock time goes in before the next anchored block
+      // after it, so the lane's list reads in time order. Never before a
+      // floating one: that would make it follow the new block and slide.
+      const positions = scheduleFor(doc).positions;
+      const nextAnchored =
+        seed.anchorMin == null
+          ? -1
+          : doc.blocks.findIndex(
+              (entry) =>
+                entry.lane === lane &&
+                entry.anchorMin !== null &&
+                (positions.get(entry.id)?.startMin ?? 0) > seed.anchorMin!,
+            );
+      const at = nextAnchored !== -1 ? nextAnchored : lastInLane === -1 ? doc.blocks.length : lastInLane + 1;
       edit("a new block", (current) =>
         withBlocks(current, [
           ...current.blocks.slice(0, at),

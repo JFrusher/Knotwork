@@ -81,6 +81,8 @@
 /* Air between two blocks, with its length on it. */
 .gap {
   position: absolute;
+  /* Drawn, not touched: a double-click here is a double-click on the lane. */
+  pointer-events: none;
   left: 50%;
   width: 0;
   border-left: 1px dashed var(--grey-4);

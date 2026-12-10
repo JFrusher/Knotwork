@@ -45,6 +45,8 @@
   min-width: 160px;
   border-left: 1px solid var(--border);
   overflow: hidden;
+  /* A double-click here starts a block; it should not select the gap labels. */
+  user-select: none;
 }
 
 .hint {

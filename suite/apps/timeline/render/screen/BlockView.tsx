@@ -242,6 +242,7 @@ export function BlockView({
           tabIndex={-1}
           onClick={() => onSelect?.(block.id)}
           onPointerDown={press}
+          onDoubleClick={() => !ghost && onSelect && setRenaming(block.id)}
         >
           {block.label}
           <span className={styles.times}>{formatClock(entry.startMin)}</span>
