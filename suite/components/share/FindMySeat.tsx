@@ -7,8 +7,7 @@ import { Search } from "lucide-react";
 import { importShareKey, unseal } from "@/lib/share/crypto";
 import { isEveryone } from "@/lib/ceremony/guestCopy";
 import { findSeat, type ShareSnapshot, type SharedGuest, type SharedPart } from "@/lib/share/snapshot";
-import { getTableGeometry } from "@/apps/seating/utils/seatPositions";
-import { newTable } from "@/lib/model/factories";
+import { GuestRoom } from "./GuestRoom";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
 /**
@@ -118,7 +117,7 @@ export function FindMySeat({ token }: { token: string }) {
         )}
       </div>
 
-      {snapshot.tables ? <RoomPlan snapshot={snapshot} highlight={matches[0] ?? null} /> : null}
+      {snapshot.tables ? <GuestRoom snapshot={snapshot} highlight={matches[0] ?? null} /> : null}
 
       {/* Absent from a link published before it could carry one. */}
       {snapshot.ceremony ? <OrderOfService parts={snapshot.ceremony} /> : null}
@@ -148,80 +147,6 @@ function Match({ guest }: { guest: SharedGuest }) {
         </span>
       )}
     </li>
-  );
-}
-
-/**
- * The room, when the couple chose to publish it.
- *
- * Tables and their labels; never who is at them. A guest who wants to know
- * where somebody else sits can search for them by name like anybody else.
- */
-function RoomPlan({
-  snapshot,
-  highlight,
-}: {
-  snapshot: ShareSnapshot;
-  highlight: SharedGuest | null;
-}) {
-  const tables = snapshot.tables ?? [];
-  if (tables.length === 0) return null;
-
-  const boxes = tables.map((table) => {
-    const geometry = getTableGeometry(newTable({ ...table }), 0.7);
-    return { table, geometry };
-  });
-
-  const pad = 60;
-  const minX = Math.min(...boxes.map((b) => b.table.x - b.geometry.width / 2)) - pad;
-  const minY = Math.min(...boxes.map((b) => b.table.y - b.geometry.height / 2)) - pad;
-  const maxX = Math.max(...boxes.map((b) => b.table.x + b.geometry.width / 2)) + pad;
-  const maxY = Math.max(...boxes.map((b) => b.table.y + b.geometry.height / 2)) + pad;
-
-  return (
-    <section className="mt-12">
-      <h2 className={`mb-3 text-center text-slate ${EYEBROW}`}>The room</h2>
-      <svg
-        viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`}
-        className="h-auto w-full"
-        role="img"
-        aria-label="The room, with the tables labelled"
-      >
-        {boxes.map(({ table, geometry }) => {
-          const found = highlight?.table === table.label;
-          return (
-            <g key={table.id} transform={`translate(${table.x} ${table.y}) rotate(${table.rotation})`}>
-              {geometry.shape === "circle" ? (
-                <circle
-                  r={geometry.radius}
-                  fill={found ? "var(--color-gold)" : "var(--color-parchment)"}
-                  fillOpacity={found ? 0.25 : 1}
-                  stroke="var(--color-charcoal)"
-                  strokeOpacity={found ? 1 : 0.35}
-                  strokeWidth={found ? 2.5 : 1.25}
-                />
-              ) : (
-                <rect
-                  x={-geometry.width / 2}
-                  y={-geometry.height / 2}
-                  width={geometry.width}
-                  height={geometry.height}
-                  rx={3}
-                  fill={found ? "var(--color-gold)" : "var(--color-parchment)"}
-                  fillOpacity={found ? 0.25 : 1}
-                  stroke="var(--color-charcoal)"
-                  strokeOpacity={found ? 1 : 0.35}
-                  strokeWidth={found ? 2.5 : 1.25}
-                />
-              )}
-              <text textAnchor="middle" y={4} fontSize={13} fill="var(--color-charcoal)">
-                {table.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-    </section>
   );
 }
 

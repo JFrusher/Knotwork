@@ -1,0 +1,83 @@
+/* Everything here moves only when the guest has not asked the device for less motion. */
+.table {
+  transition: opacity 0.6s ease;
+}
+.dim {
+  opacity: 0.4;
+}
+.found {
+  animation: settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.halo,
+.ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: none;
+  stroke: var(--color-gold);
+  pointer-events: none;
+}
+.halo {
+  stroke-width: 3;
+  animation: breathe 2.4s ease-in-out 1s infinite;
+}
+.ripple {
+  stroke-width: 2.5;
+  opacity: 0;
+  animation: ripple 2.2s ease-out 1s infinite;
+}
+.ripple + .ripple {
+  animation-delay: 1.7s;
+}
+.pin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.9s both;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.4;
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.06);
+    opacity: 0.45;
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table {
+    transition: none;
+  }
+  .found,
+  .halo,
+  .pin {
+    animation: none;
+  }
+  /* Still there as a ring around the seat, just not moving. */
+  .ripple {
+    animation: none;
+    opacity: 0.6;
+    transform: scale(1.9);
+  }
+  .ripple + .ripple {
+    display: none;
+  }
+}

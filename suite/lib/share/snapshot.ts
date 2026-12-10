@@ -1,7 +1,7 @@
 import type { GuestBlock } from "@/lib/ceremony/guestCopy";
 import { guestName, isComing } from "@/lib/model/slices";
 import { seatsOf } from "@/lib/model/seats";
-import type { Guest, Seating } from "@/lib/model/types";
+import type { Guest, Seating, Space, Table } from "@/lib/model/types";
 
 /**
  * What a guest is allowed to see.
@@ -20,6 +20,8 @@ export interface SharedGuest {
   /** As printed on the place card. Nothing else about them. */
   name: string;
   table: string | null;
+  /** Labels repeat ("Table 1" on every row), so the plan finds the table by this. Absent from an older link. */
+  tableId?: string | null;
   seat: number | null;
 }
 
@@ -31,6 +33,17 @@ export interface SharedTable {
   type: string;
   capacity: number;
   rotation: number;
+  /** The table's real footprint and chair layout, so the plan draws what the couple drew. Absent from an older link. */
+  sizeUnits?: Table["sizeUnits"];
+  perSideSeats?: Table["perSideSeats"];
+  seatArcRange?: Table["seatArcRange"];
+}
+
+/** The floor the tables stand on: its outline and labelled areas, nothing a guest is named in. */
+export interface SharedRoom {
+  pixelsPerUnit: number;
+  spaces: Space[];
+  zones: Array<{ label: string; x: number; y: number; width: number; height: number }>;
 }
 
 /** One part of the order of service, as the guests' booklet prints it. */
@@ -51,6 +64,8 @@ export interface ShareSnapshot {
   guests: SharedGuest[];
   /** Only when the couple asks for the plan to be shown, not just searched. */
   tables: SharedTable[] | null;
+  /** With `tables`; absent from an older link, which draws the tables alone. */
+  room?: SharedRoom | null;
   /**
    * The order of service, only when the couple chose to put it here: the same
    * parts their printed booklet has. Absent from a link published before it
@@ -92,7 +107,7 @@ export function shareSnapshot(
     const at = seatOf.get(guest.id);
     const name = guestName(guest);
     if (!name) continue;
-    shared.push({ name, table: at?.table ?? null, seat: at?.seat ?? null });
+    shared.push({ name, table: at?.table ?? null, tableId: at?.tableId ?? null, seat: at?.seat ?? null });
   }
 
   shared.sort((a, b) => a.name.localeCompare(b.name));
@@ -112,9 +127,13 @@ export function shareSnapshot(
             type: t.type,
             capacity: t.capacity,
             rotation: t.rotation,
+            sizeUnits: t.sizeUnits,
+            perSideSeats: t.perSideSeats,
+            seatArcRange: t.seatArcRange,
           }))
           .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
       : null,
+    room: options.showPlan ? sharedRoom(seating) : null,
     // Field by field: a part learning something new is not published by it.
     ceremony:
       options.ceremony?.map((part) => ({
@@ -127,6 +146,19 @@ export function shareSnapshot(
         passages: part.passages.map((passage) => ({ text: passage.text, layout: passage.layout })),
       })) ?? null,
     publishedAt: new Date().toISOString(),
+  };
+}
+
+/** Field by field, so a space learning a new field is not published by it. */
+function sharedRoom(seating: Seating): SharedRoom {
+  return {
+    pixelsPerUnit: seating.settings.pixelsPerUnit,
+    spaces: seating.room.spaces.map((sp) =>
+      sp.shape === "rect"
+        ? { id: sp.id, label: sp.label, shape: "rect", x: sp.x, y: sp.y, width: sp.width, height: sp.height, backgroundColour: sp.backgroundColour }
+        : { id: sp.id, label: sp.label, shape: "polygon", x: sp.x, y: sp.y, vertices: sp.vertices.map((v) => ({ x: v.x, y: v.y })), backgroundColour: sp.backgroundColour },
+    ),
+    zones: Object.values(seating.zones).map((z) => ({ label: z.label, x: z.x, y: z.y, width: z.width, height: z.height })),
   };
 }
 
