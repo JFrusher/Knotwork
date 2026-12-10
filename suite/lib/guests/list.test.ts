@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
-import { guestRows, NO_FILTER, shownRows } from "./list";
+import { guestRows, guestsCsv, NO_FILTER, shownRows } from "./list";
 
 const doc = migrate({
   guests: {
@@ -48,5 +48,15 @@ describe("the guest list", () => {
     expect(names(shownRows(rows, { ...NO_FILTER, dietary: "any" }, sort))).toEqual(["Ada Byron"]);
     expect(names(shownRows(rows, { ...NO_FILTER, text: "uni" }, sort))).toEqual(["Ada Byron"]);
     expect(names(shownRows(rows, { ...NO_FILTER, text: "table 2" }, sort))).toEqual(["Edsger Dijkstra", "Grace Hopper"]);
+  });
+});
+
+describe("the guest list as a CSV", () => {
+  it("has every guest with their table and food, and quotes what needs it", () => {
+    const lines = guestsCsv(rows).trim().split("\r\n");
+    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Tags");
+    expect(lines).toHaveLength(5);
+    expect(lines).toContain("Ada Byron,confirmed,Table 10,Vegan,Brings Alan Turing,uni");
+    expect(lines).toContain("Alan Turing,pending,,,Guest of Ada Byron,");
   });
 });

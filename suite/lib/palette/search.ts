@@ -2,7 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
 import { guestName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import { longDate } from "@/lib/dates";
-import { GUESTS, WEDDING_PAGES } from "@/lib/tools";
+import { GUESTS, TOOLBOX_HREF, WEDDING_PAGES } from "@/lib/tools";
 import { shownTools } from "@/lib/model/toolbox";
 
 /**
@@ -32,6 +32,7 @@ export function entries(doc: Knotwork): Entry[] {
 
   return [
     ...[...WEDDING_PAGES, GUESTS, ...shownTools(doc)].map((page) => ({ kind: "Page" as const, name: page.name, detail: "", href: page.href })),
+    { kind: "Page" as const, name: "Add or remove tools", detail: "Ctrl/⌘ Shift .", href: TOOLBOX_HREF },
     ...Object.values(guests).map((guest) => {
       const name = guestName(guest);
       const table = guest.assignedTableId ? tables[guest.assignedTableId]?.label : "";

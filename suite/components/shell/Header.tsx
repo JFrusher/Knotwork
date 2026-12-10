@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { shownTools } from "@/lib/model/toolbox";
-import { GUESTS } from "@/lib/tools";
+import { GUESTS, TOOLBOX_HREF } from "@/lib/tools";
 import { AccountStatus } from "./AccountStatus";
 import { WeddingMenu } from "./WeddingMenu";
 import { HowThisWorks } from "./TourButtons";
@@ -78,6 +78,17 @@ export function Header() {
   useEffect(() => {
     if (choosing) router.push("/settings?tab=account");
   }, [choosing, router]);
+  // Ctrl/⌘ Shift . opens the toolbox. Not Alt-letter or Ctrl-Shift-letter: browsers keep those.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.code === "Period") {
+        event.preventDefault();
+        router.push(TOOLBOX_HREF);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
   const pathname = usePathname();
 
   return (
@@ -116,7 +127,7 @@ export function Header() {
               );
             })}
             <Link
-              href="/settings?tab=tools"
+              href={TOOLBOX_HREF}
               aria-label="Add or remove tools"
               title="Add or remove tools"
               className="flex shrink-0 items-center rounded px-2 py-1.5 text-slate transition hover:bg-stone/60 hover:text-charcoal"
