@@ -46,3 +46,14 @@ test("How it works brings the introduction back, and Back to chat closes", async
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /Back to chat/ })));
   expect(closed).toBe(true);
 });
+
+test("Start again clears the answers and asks the first question", async () => {
+  wedding();
+  const raw = useKnotworkStore.getState().raw;
+  const withAnswers = { ...raw, seatingBrief: { answers: { kids: "with-parents" }, rules: [], emphasis: "families-tight", pins: [], skipped: false } };
+  useKnotworkStore.setState({ raw: withAnswers, doc: migrate(withAnswers) });
+  render(<SeatingGuide onClose={() => {}} />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start again" })));
+  expect(screen.getByText(/Questions 0 of/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+});
