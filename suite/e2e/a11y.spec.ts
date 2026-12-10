@@ -121,7 +121,7 @@ test("the front page of a new wedding, with setup leading, has no accessibility 
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Set up your wedding" })).toBeVisible();
   // Disabled, at half opacity, until the stored wedding has loaded: axe must not catch it turning on.
-  await expect(page.getByRole("button", { name: "Explore the example wedding" })).toHaveCSS("opacity", "1");
+  for (const name of ["Try the seating plan", "Explore the example wedding"]) await expect(page.getByRole("button", { name })).toHaveCSS("opacity", "1");
   await noViolations(page);
 });
 
