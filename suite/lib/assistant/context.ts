@@ -233,6 +233,24 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   };
 }
 
+/**
+ * The people finder with the codes an answer was asked with. A guest added or
+ * removed since renumbers `assistantContext`, so labels in an old answer are
+ * matched with the turn's own codes, and each guest still here by their id.
+ */
+export function peopleAsAsked(doc: Knotwork, names: Record<string, string>, ids: Record<string, string>): Matcher {
+  const guests = readGuests(doc);
+  return matcher(
+    Object.entries(names).map(([code, full]): Named => {
+      if (code.startsWith("S")) return { code, full };
+      const guest = guests[ids[code] ?? ""];
+      if (guest) return { code, full, first: guest.firstName, last: guest.lastName, knownAs: guest.knownAs };
+      const [first, ...rest] = full.trim().split(/\s+/);
+      return { code, full, first, last: rest.join(" ") };
+    }),
+  );
+}
+
 export const GUEST_COLUMNS = ["code", "rsvp", "dietary", "side", "table", "group", "plusOneOf", "subgroup", "family"] as const;
 
 /** How many of a list are sent: enough to plan with, not the whole history. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { offerIn } from "./actions";
-import { assistantContext } from "./context";
+import { assistantContext, peopleAsAsked } from "./context";
 import { redact } from "./mentions";
 import { briefProblems, briefReply, briefRulesFrom, momentProblems, momentsReply, nudgeProblems, nudgeReply, tasksReply, type BriefDraft } from "./drafts";
 
@@ -81,6 +81,22 @@ describe("seating wishes", () => {
     const tables = [{ id: "t1", label: "Tobias table" }];
     expect(briefRulesFrom([["nearZone", "G1 corner:G1"]], { G1: "g1" }, zones, tables, clean)).toEqual([{ kind: "nearZone", zoneId: "z1", guestIds: ["g1"] }]);
     expect(briefRulesFrom([["onTables", "G1:G1 table::0:8"]], { G1: "g1" }, zones, tables, clean)).toEqual([{ kind: "onTables", guestIds: ["g1"], tableIds: ["t1"], weight: 8 }]);
+  });
+
+  it("matches labels with the codes the answer was asked with, even after an earlier guest is deleted", () => {
+    const guest = (id: string, firstName: string) => ({ id, firstName, lastName: "Okafor", rsvpStatus: "confirmed", assignedTableId: null });
+    const zone = (id: string, label: string) => ({ id, label });
+    const raw = {
+      ...emptyKnotwork(),
+      guests: { a: guest("a", "Ann"), t: guest("t", "Tobias"), c: guest("c", "Cal") },
+      seating: { tables: {}, zones: { z1: zone("z1", "Tobias corner"), z2: zone("z2", "Cal corner") } },
+    };
+    const asked = assistantContext(migrate(raw), raw, "2027-01-01"); // Ann G1, Tobias G2, Cal G3
+    const { a: _gone, ...rest } = raw.guests;
+    const later = migrate({ ...raw, guests: rest }); // now Tobias G1, Cal G2
+    const zones = Object.values(raw.seating.zones);
+    const clean = (t: string) => redact(t, peopleAsAsked(later, asked.names, asked.ids));
+    expect(briefRulesFrom([["nearZone", "G2 corner:G3"]], asked.ids, zones, [], clean)).toEqual([{ kind: "nearZone", zoneId: "z1", guestIds: ["c"] }]);
   });
 
   it("refuses a rule naming a helper or supplier code, which is not a guest", () => {

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Crosshair, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
-import { assistantContext, reveal } from "@/lib/assistant/context";
+import { assistantContext, peopleAsAsked, reveal } from "@/lib/assistant/context";
 import { redact } from "@/lib/assistant/mentions";
 import { CharisMark, type MarkState } from "./CharisMark";
 import { AnswerCards, AnswerText } from "./Answer";
@@ -827,7 +827,6 @@ function AssistantTurn({
   onNext: (task: string) => void;
 }) {
   const doc = useKnotworkStore((s) => s.doc);
-  const raw = useKnotworkStore((s) => s.raw);
   const allow = useAllow();
   // `[[action:…]]` is Charis offering to do something: a card, never words.
   // A card only for what this person lets her change: an older answer, or a stray tag, offers nothing more.
@@ -839,7 +838,7 @@ function AssistantTurn({
   const text = answerText(turn, live);
   const steer = useMemo<Steer>(() => {
     const pins = offerIn(turn.text)?.pins ?? [];
-    const { people } = assistantContext(doc, raw);
+    const people = peopleAsAsked(doc, turn.names ?? {}, turn.ids ?? {});
     return {
       pins: pinsFor(doc, turn.ids ?? {}, pins),
       draft: text,
@@ -852,7 +851,7 @@ function AssistantTurn({
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };
-  }, [doc, raw, turn.ids, turn.names, turn.text, text]);
+  }, [doc, turn.ids, turn.names, turn.text, text]);
 
   if (turn.error) {
     return (
