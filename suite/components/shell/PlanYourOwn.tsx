@@ -7,11 +7,13 @@ import Link from "next/link";
  */
 export function PlanYourOwn({ source }: { source: "guest" | "helper" }) {
   return (
-    <p className="mx-auto mt-10 max-w-5xl px-4 text-center text-sm text-slate print:hidden">
-      Planning your own wedding?{" "}
-      <Link href={`/?utm_source=${source}`} className="underline underline-offset-2 hover:text-charcoal">
-        Knotwork is free, no account.
-      </Link>
-    </p>
+    <aside aria-label="Plan your own wedding" className="mx-auto mt-10 max-w-5xl px-4 text-center text-sm text-slate print:hidden">
+      <p>
+        Planning your own wedding?{" "}
+        <Link href={`/?utm_source=${source}`} className="underline underline-offset-2 hover:text-charcoal">
+          Knotwork is free, no account.
+        </Link>
+      </p>
+    </aside>
   );
 }
