@@ -52,7 +52,7 @@ test("a pick question with nobody picked says so and saves nothing", async () =>
 test("grouping findings appear as heads-up lines above the questions", () => {
   wedding();
   render(<SeatingInterview />);
-  expect(screen.getByText(/Heads up: 1 guest is in no group yet/)).toBeTruthy();
+  expect(screen.getByText(/Suggestion: Bea isn.t in a group yet/)).toBeTruthy();
 });
 
 test("an answered brief goes straight to the seat card", () => {
@@ -142,4 +142,21 @@ test("going Back from drawing an area hands the floor plan its pointer back", as
   expect(seatingStore.getState().activeTool).toBe("zone");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Back" })));
   expect(seatingStore.getState().activeTool).toBe("select");
+});
+
+test("many big groups and old subgroups are each said once, as suggestions", () => {
+  const guests = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`g${i}`, { id: `g${i}`, firstName: `G${i}`, rsvpStatus: "confirmed", groupId: i < 5 ? "uni" : "crook" }]));
+  const raw = {
+    ...emptyKnotwork(),
+    guests,
+    seating: {
+      groups: { uni: { id: "uni", name: "Uni" }, crook: { id: "crook", name: "Crook" } },
+      subgroups: { s1: { id: "s1", name: "Old", parentGroupId: "gone1" }, s2: { id: "s2", name: "Older", parentGroupId: "gone2" } },
+      tables: { t1: { id: "t1", label: "Table 1", capacity: 2 } },
+    },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  render(<SeatingInterview />);
+  expect(screen.getByText("Suggestion: Uni (5) and Crook (4) are bigger than your largest table (2 seats), so I'll spread them across neighbouring tables.")).toBeTruthy();
+  expect(screen.getByText("Suggestion: 2 old subgroups belong to groups that have been deleted. I'll ignore them.")).toBeTruthy();
 });
