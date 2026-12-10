@@ -187,6 +187,7 @@ function Versions({ onRestored }: { onRestored: () => void }) {
       body: (
         <>
           <p>The wedding goes back to how it was at {when(entry.savedAt)}, for everyone on it.</p>
+          <p>Your saved plan snapshots stay as they are.</p>
           <p>As it is now, it is kept on this device first, and can be put back from Data.</p>
         </>
       ),
