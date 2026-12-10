@@ -17,9 +17,9 @@ const FIELD =
   // indicator, and this border change is the decorative one on top of it.
   "w-full rounded border border-charcoal/15 bg-parchment px-2 py-1.5 text-sm text-charcoal focus:border-gold";
 
-export function Panel({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+export function Panel({ title, children, right, id }: { title: string; children: ReactNode; right?: ReactNode; id?: string }) {
   return (
-    <section className="border-t border-charcoal/10 py-4 first:border-t-0 first:pt-0">
+    <section id={id} className="border-t border-charcoal/10 py-4 first:border-t-0 first:pt-0">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className={`text-slate ${EYEBROW}`}>{title}</h3>
         {right}

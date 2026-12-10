@@ -46,6 +46,8 @@ const seating = (extra: Partial<Seating> = {}): Seating => ({
     showDietaryBadges: true,
     showGroupColours: true,
     unitSystem: "metric",
+    guestRoomAnimate: true,
+    guestRoomMarkSeat: true,
     customTablePresets: [],
   },
   ...extra,

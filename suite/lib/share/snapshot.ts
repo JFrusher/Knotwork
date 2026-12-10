@@ -42,6 +42,9 @@ export interface SharedTable {
 /** The floor the tables stand on: its outline and labelled areas, nothing a guest is named in. */
 export interface SharedRoom {
   pixelsPerUnit: number;
+  /** The couple's choices for how the guest's own table is shown. */
+  animate: boolean;
+  markSeat: boolean;
   spaces: Space[];
   zones: Array<{ label: string; x: number; y: number; width: number; height: number }>;
 }
@@ -153,6 +156,8 @@ export function shareSnapshot(
 function sharedRoom(seating: Seating): SharedRoom {
   return {
     pixelsPerUnit: seating.settings.pixelsPerUnit,
+    animate: seating.settings.guestRoomAnimate,
+    markSeat: seating.settings.guestRoomMarkSeat,
     spaces: seating.room.spaces.map((sp) =>
       sp.shape === "rect"
         ? { id: sp.id, label: sp.label, shape: "rect", x: sp.x, y: sp.y, width: sp.width, height: sp.height, backgroundColour: sp.backgroundColour }

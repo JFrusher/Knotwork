@@ -227,6 +227,8 @@ function emptySeatingSettings(): SeatingSettings {
     showDietaryBadges: true,
     showGroupColours: true,
     unitSystem: "metric",
+    guestRoomAnimate: true,
+    guestRoomMarkSeat: true,
     customTablePresets: [],
   };
 }
@@ -341,6 +343,8 @@ export function readSeating(doc: Knotwork): Seating {
         showDietaryBadges: bool(settings["showDietaryBadges"], true),
         showGroupColours: bool(settings["showGroupColours"], true),
         unitSystem: settings["unitSystem"] === "imperial" ? "imperial" : "metric",
+        guestRoomAnimate: bool(settings["guestRoomAnimate"], true),
+        guestRoomMarkSeat: bool(settings["guestRoomMarkSeat"], true),
         customTablePresets: list(settings["customTablePresets"], (p) => {
           if (!isRecord(p) || typeof p["id"] !== "string") return null;
           return {
