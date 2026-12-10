@@ -196,7 +196,9 @@ function Versions({ onRestored }: { onRestored: () => void }) {
     const document = await version(entry.id);
     const { raw, replaceDocument } = useKnotworkStore.getState();
     await useCopies.getState().keep(raw, `Before putting back the version from ${when(entry.savedAt)}`);
-    replaceDocument(document, { label: "putting back a saved version" });
+    // Saved versions do not hold the plan's snapshots: they stay as they are now.
+    const seating = { ...(document["seating"] as object), snapshots: (raw["seating"] as { snapshots?: unknown } | undefined)?.snapshots ?? [] };
+    replaceDocument({ ...document, seating }, { label: "putting back a saved version" });
     onRestored();
   };
 
