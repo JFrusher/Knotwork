@@ -238,14 +238,20 @@ export function readQuote(doc: Knotwork, quote: Record<string, string>, leave: S
 const KIDS = { "with-parents": "Children sit with their parents", "kids-table": "Children sit at a kids' table", either: "Children sit wherever works best" } as const;
 const SIDES = { mix: "Mix the two sides", keep: "Keep each side together" } as const;
 
+/** How much a wish matters, in words. */
+const mattering = (weight: number) => (weight >= 9 ? "very strongly" : weight >= 6 ? "strongly" : weight >= 3 ? "fairly" : "a little");
+
 /** A seating rule in words: who or what, and where to. Shown, never sent. */
 export function describeRule(doc: Knotwork, rule: NewRule): { name: string; to: string | null } {
   const guests = readGuests(doc);
-  const zones = readSeating(doc).zones;
+  const { zones, tables } = readSeating(doc);
   const names = (ids: string[]) => ids.map((id) => (guests[id] ? guestName(guests[id]!) : "A guest")).join(", ");
   return rule.kind === "kids" ? { name: KIDS[rule.mode], to: null }
     : rule.kind === "sides" ? { name: SIDES[rule.mode], to: null }
     : rule.kind === "topTable" ? { name: names(rule.guestIds), to: "the top table" }
+    : rule.kind === "onTables" ? { name: names(rule.guestIds), to: `${rule.tableIds.map((id) => tables[id]?.label ?? "a table").join(", ")} (${mattering(rule.weight)})` }
+    : rule.kind === "sameTable" ? { name: names(rule.guestIds), to: `together (${mattering(rule.weight)})` }
+    : rule.kind === "farApart" ? { name: names(rule.guestIds), to: `far from ${names(rule.otherIds)} (${mattering(rule.weight)})` }
     : { name: names(rule.guestIds), to: `${rule.kind === "nearZone" ? "near" : "away from"} ${zones[rule.zoneId]?.label ?? "a zone"}` };
 }
 

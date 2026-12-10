@@ -16,12 +16,17 @@ export type Emphasis = (typeof EMPHASES)[number];
 
 const ids = z.array(z.string());
 const by = z.string();
+/** How much a wish matters, 1 to 10: 10 is close to a must. */
+const weight = z.number().min(1).max(10);
 const ruleSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("topTable"), guestIds: ids, by }),
   z.object({ kind: z.literal("kids"), mode: z.enum(["with-parents", "kids-table", "either"]), by }),
   z.object({ kind: z.literal("sides"), mode: z.enum(["mix", "keep"]), by }),
   z.object({ kind: z.literal("nearZone"), zoneId: z.string(), guestIds: ids, by }),
   z.object({ kind: z.literal("awayFromZone"), zoneId: z.string(), guestIds: ids, by }),
+  z.object({ kind: z.literal("onTables"), guestIds: ids, tableIds: ids, weight, by }),
+  z.object({ kind: z.literal("sameTable"), guestIds: ids, weight, by }),
+  z.object({ kind: z.literal("farApart"), guestIds: ids, otherIds: ids, weight, by }),
 ]);
 
 /** One thing the couple wants, and the question it came from. */

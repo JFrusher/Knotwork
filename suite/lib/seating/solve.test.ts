@@ -148,3 +148,31 @@ describe("solve", () => {
     });
   });
 });
+
+describe("wishes from the couple's own words", () => {
+  const withRules = (plan: Plan, rules: Plan["brief"]["rules"]) => ({ ...plan, brief: { ...emptySeatingBrief(), rules } });
+  const fam = (f: number) => [0, 1, 2, 3].map((m) => `f${f}m${m}`);
+  const tablesOf = (assignment: Record<string, string>, ids: string[]) => new Set(ids.map((id) => assignment[id]));
+
+  it("onTables puts a family on the table asked for", () => {
+    const plan = withRules(smallFamilies(), [{ kind: "onTables", guestIds: fam(0), tableIds: ["t3"], weight: 10, by: "wishes" }]);
+    expect([...tablesOf(solve(input(plan)).assignment, fam(0))]).toEqual(["t3"]);
+  });
+
+  it("farApart keeps two families off the same table, and at opposite ends when it matters most", () => {
+    const plan = withRules(smallFamilies(), [{ kind: "farApart", guestIds: fam(0), otherIds: fam(1), weight: 10, by: "wishes" }]);
+    const { assignment } = solve(input(plan));
+    const a = tablesOf(assignment, fam(0));
+    const b = tablesOf(assignment, fam(1));
+    expect([...a].some((t) => b.has(t))).toBe(false);
+    expect(new Set([...a, ...b])).toEqual(new Set(["t1", "t3"]));
+  });
+
+  it("sameTable gathers friends who belong to no group", () => {
+    const people = Array.from({ length: 12 }, (_, i) => newGuest({ id: `p${i}`, rsvpStatus: "confirmed" }));
+    const tables = [0, 1, 2].map((i) => newTable({ id: `t${i}`, label: `t${i}`, x: i * 200, y: 0, capacity: 4 }));
+    const friends = ["p0", "p5", "p7", "p9"];
+    const plan = withRules(planOf(people, tables), [{ kind: "sameTable", guestIds: friends, weight: 5, by: "wishes" }]);
+    expect(tablesOf(solve(input(plan)).assignment, friends).size).toBe(1);
+  });
+});

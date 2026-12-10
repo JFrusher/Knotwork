@@ -25,6 +25,8 @@ export const WEIGHTS = {
   topOn: 20,
   balance: 5,
   zone: 6,
+  /** A wish of weight 1 to 10 is worth this per point, per guest or per pair: 10 is as strong as a pair the couple want together. */
+  wish: 4,
 } as const;
 
 /** Everything a plan is judged on. Guests are those coming; `couple` is the table ids that are the couple's own. */
@@ -75,6 +77,9 @@ interface Prepared {
   kidsMode: "with-parents" | "kids-table" | "either" | null;
   near: Map<string, Set<string>>;
   away: Map<string, Set<string>>;
+  onTables: Array<{ guests: Set<string>; tables: Set<string>; weight: number }>;
+  sameTable: Array<{ guests: string[]; weight: number }>;
+  farApart: Array<{ guests: string[]; others: string[]; weight: number }>;
 }
 
 const prepared = new WeakMap<Plan, Prepared>();
@@ -119,6 +124,9 @@ function prepare(plan: Plan): Prepared {
     kidsMode: kids?.kind === "kids" ? kids.mode : null,
     near: set("nearZone"),
     away: set("awayFromZone"),
+    onTables: rule.flatMap((r) => (r.kind === "onTables" ? [{ guests: new Set(r.guestIds), tables: new Set(r.tableIds), weight: r.weight }] : [])),
+    sameTable: rule.flatMap((r) => (r.kind === "sameTable" ? [{ guests: r.guestIds, weight: r.weight }] : [])),
+    farApart: rule.flatMap((r) => (r.kind === "farApart" ? [{ guests: r.guestIds, others: r.otherIds, weight: r.weight }] : [])),
   };
   prepared.set(plan, result);
   return result;
@@ -140,6 +148,7 @@ export function tableScore(plan: Plan, table: Table, ids: readonly string[]): nu
       else if (p.kidsMode === "kids-table") value += WEIGHTS.kidsOn;
     }
     if (isTop) value += p.topGuests.has(guest.id) ? WEIGHTS.topOn : -WEIGHTS.topOff;
+    for (const w of p.onTables) if (w.guests.has(guest.id)) value += WEIGHTS.wish * w.weight * (w.tables.has(table.id) ? 1 : -1);
     for (const [zone, zoneIds] of p.near) if (zoneIds.has(guest.id)) value += WEIGHTS.zone * (1 - (p.zoneAt.get(`${zone}|${table.id}`) ?? 1));
     for (const [zone, zoneIds] of p.away) if (zoneIds.has(guest.id)) value += WEIGHTS.zone * (p.zoneAt.get(`${zone}|${table.id}`) ?? 0);
   }
@@ -160,6 +169,17 @@ export function spread(plan: Plan, at: ReadonlyMap<string, string[]>): number {
     }
     const hosts = [...counts];
     for (let i = 0; i < hosts.length; i++) for (let j = i + 1; j < hosts.length; j++) total += WEIGHTS.near * (1 - (p.dist.get(`${hosts[i]![0]}|${hosts[j]![0]}`) ?? 1)) * Math.min(hosts[i]![1], hosts[j]![1]);
+  }
+  // Wishes about sets of guests, valued like the pair terms: per pair at one table, or per pair by how far apart.
+  for (const w of p.sameTable) {
+    const seated = w.guests.filter((id) => tableOf.has(id));
+    for (let i = 0; i < seated.length; i++) for (let j = i + 1; j < seated.length; j++) if (tableOf.get(seated[i]!) === tableOf.get(seated[j]!)) total += WEIGHTS.wish * w.weight;
+  }
+  for (const w of p.farApart) {
+    for (const a of w.guests) for (const b of w.others) {
+      if (!tableOf.has(a) || !tableOf.has(b)) continue;
+      if (tableOf.get(a) !== tableOf.get(b)) total += WEIGHTS.wish * w.weight * (p.dist.get(`${tableOf.get(a)}|${tableOf.get(b)}`) ?? 0);
+    }
   }
   const ratios = plan.tables.filter((tb) => tb.capacity > 0).map((tb) => (at.get(tb.id)?.length ?? 0) / tb.capacity);
   if (ratios.length > 0) {

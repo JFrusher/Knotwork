@@ -133,6 +133,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     date: turn.wedding.date,
     day: turn.wedding.day,
     zones: turn.wedding.plan.zones,
+    tables: turn.wedding.tables.map((t) => t.label),
     codes: new Set(turn.wedding.guests.rows.map((row) => row[0]!).concat(codesIn(JSON.stringify(turn.wedding)))),
   };
 
