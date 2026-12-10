@@ -3,7 +3,8 @@ import { hoursFromTheDay } from "./fromTheDay";
 import { cached, isComing, readBar, readGuests } from "@/lib/model/slices";
 import type { Bar, BarLine, Figure, Mix, MixedPart, Pour, Shop } from "@/lib/model/types";
 import { BAR_LINES, POURS } from "@/lib/model/types";
-import { BOTTLE_ML, CROWD_FACTORS, FIGURE_DEFAULTS, LINES, MIXES, SPIRIT_BOTTLE_ML } from "./defaults";
+import { wordsOf, type Words } from "@/lib/words/words";
+import { BOTTLE_ML, CROWD_FACTORS, FIGURE_DEFAULTS, linesFor, MIXES, spiritBottleMl, type LineInfo } from "./defaults";
 
 /**
  * How much to buy, worked out every time from who is coming and the figures —
@@ -20,8 +21,7 @@ export const figure = (bar: Bar, id: Figure): number => bar.figures[id] ?? FIGUR
 export const mixOf = (bar: Bar, part: MixedPart): Mix => bar.mix[part] ?? MIXES[bar.kind][part];
 
 /** A line's name, alcohol-free at a no and low bar. */
-const lineName = (bar: Bar, line: BarLine): string =>
-  bar.kind === "no-and-low" ? (LINES[line].alcoholFree ?? LINES[line].name) : LINES[line].name;
+const lineName = (bar: Bar, info: LineInfo): string => (bar.kind === "no-and-low" ? (info.alcoholFree ?? info.name) : info.name);
 
 export type Part = "reception" | "toast" | "meal" | "evening";
 
@@ -41,6 +41,8 @@ export interface Heads {
 export interface LineSum {
   line: BarLine;
   name: string;
+  /** The line's units and cases, as this wedding's words have them. */
+  info: LineInfo;
   /** Exactly what the figures come to, in the line's units. */
   needed: number;
   have: number;
@@ -71,7 +73,8 @@ function shares(mix: Mix): Mix {
   return out;
 }
 
-export function sumBar(bar: Bar, listed: number): BarSum {
+export function sumBar(bar: Bar, listed: number, words: Words): BarSum {
+  const lines = linesFor(words);
   const f = (id: Figure) => figure(bar, id);
   const people = bar.people ?? listed;
   const evening = f("eveningGuests");
@@ -114,14 +117,14 @@ export function sumBar(bar: Bar, listed: number): BarSum {
     white: wineBottles * (1 - red),
     red: wineBottles * red,
     beer: poured.beer,
-    spirits: (poured.spirit * f("spiritMl")) / SPIRIT_BOTTLE_ML,
+    spirits: (poured.spirit * f("spiritMl")) / spiritBottleMl(words),
     mixers: (poured.spirit * f("mixerMl")) / 1000,
     soft: (soft * f("softMl")) / 1000,
     ice: everyone * f("iceKg"),
   };
 
-  const lines = BAR_LINES.map((line): LineSum => {
-    const info = LINES[line];
+  const lineSums = BAR_LINES.map((line): LineSum => {
+    const info = lines[line];
     const choice = bar.lines[line] ?? {};
     const have = choice.have ?? 0;
     // A hair under a whole unit is that unit: 42.0000001 bottles is 42.
@@ -130,7 +133,8 @@ export function sumBar(bar: Bar, listed: number): BarSum {
     const price = choice.price ?? null;
     return {
       line,
-      name: lineName(bar, line),
+      name: lineName(bar, info),
+      info,
       needed: needed[line],
       have,
       buy,
@@ -150,9 +154,9 @@ export function sumBar(bar: Bar, listed: number): BarSum {
       notDrinking: Math.round(everyone * notShare),
     },
     each,
-    lines,
-    spend: lines.reduce((sum, line) => sum + (line.cost ?? 0), 0),
-    unpriced: lines.filter((line) => line.buy > 0 && line.price === null).length,
+    lines: lineSums,
+    spend: lineSums.reduce((sum, line) => sum + (line.cost ?? 0), 0),
+    unpriced: lineSums.filter((line) => line.buy > 0 && line.price === null).length,
   };
 }
 
@@ -169,6 +173,6 @@ export function barSum(doc: Knotwork): BarSum {
     const figures = { ...bar.figures };
     if (day.reception.hours !== null) figures.receptionHours = day.reception.hours;
     if (day.evening.hours !== null) figures.eveningHours = day.evening.hours;
-    return sumBar({ ...bar, figures }, listed);
+    return sumBar({ ...bar, figures }, listed, wordsOf(doc.event));
   });
 }

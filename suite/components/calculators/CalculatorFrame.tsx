@@ -11,7 +11,7 @@ import { useAllow } from "@/lib/assistant/useAllow";
 import { Button } from "@/components/ui/controls";
 import { TOOLS } from "@/lib/tools";
 import { hiddenToolIds, withTool } from "@/lib/model/toolbox";
-import { CALCULATOR_TOOL, startBudget, startPhotos, startTables, startTimeline, wantsStarter, type Calculator } from "@/lib/calculators/starters";
+import { CALCULATOR_TOOL, startBudget, startPhotos, startTables, startTimeline, wantsStarter, type Calculator, type TableShape } from "@/lib/calculators/starters";
 import { photoList, type Family } from "@/lib/calculators/photos";
 import { tablesFor } from "@/lib/calculators/tables";
 import { dayTemplate } from "@/lib/calculators/timeline";
@@ -127,6 +127,7 @@ function TablesStarter() {
   const [guests, setGuests] = useState(100);
   const [seats, setSeats] = useState(10);
   const [top, setTop] = useState(8);
+  const [shape, setShape] = useState<TableShape>("round");
   const plan = seats > 0 ? tablesFor({ guests, seats, top }) : null;
   return (
     <>
@@ -135,6 +136,13 @@ function TablesStarter() {
         <NumberField label="Seats per table" value={seats} set={setSeats} />
         <NumberField label="Seats at the top table" value={top} set={setTop} />
       </div>
+      <label className="mt-4 block text-sm text-charcoal">
+        Shape of the guest tables
+        <select className={FIELD} value={shape} onChange={(event) => setShape(event.target.value as TableShape)}>
+          <option value="round">Round</option>
+          <option value="long">Long (banquet)</option>
+        </select>
+      </label>
       <p className="mt-4 text-charcoal" aria-live="polite">
         {plan
           ? `${plan.tables} guest ${plan.tables === 1 ? "table" : "tables"} of ${seats}${top > 0 ? ", plus the top table" : ""}. ${plan.spare} ${plan.spare === 1 ? "seat" : "seats"} spare.`
@@ -146,7 +154,7 @@ function TablesStarter() {
         disabled={!plan || plan.tables < 1}
         onClick={() => {
           const { doc, raw } = useKnotworkStore.getState();
-          write(startTables(doc, raw, plan!.tables, seats), "the tables");
+          write(startTables(doc, raw, plan!.tables, seats, shape), "the tables");
         }}
       >
         Lay them out
