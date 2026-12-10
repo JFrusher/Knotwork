@@ -398,7 +398,7 @@ function MixFields({ bar, part, onChange }: { bar: Bar; part: MixedPart; onChang
 }
 
 function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (next: Bar, label: string) => void }) {
-  const info = LINES[line.line];
+  const { info } = line;
   const { amount, cases } = buyWords(bar, line);
   return (
     <tr className="border-b border-charcoal/5 align-middle">

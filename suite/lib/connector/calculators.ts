@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { sumBar } from "@/lib/bar/sum";
-import { LINES } from "@/lib/bar/defaults";
 import { tablesFor } from "@/lib/calculators/tables";
 import { dayTemplate } from "@/lib/calculators/timeline";
 import { photoList } from "@/lib/calculators/photos";
@@ -58,7 +57,7 @@ function answer(name: Name, args: never): unknown {
       return tablesFor(args);
     case "wedding_drinks": {
       const { guests } = args as z.infer<typeof schemas.wedding_drinks>;
-      return { buy: sumBar(emptyBar(), guests).lines.map((l) => ({ what: l.name, buy: l.buy, units: LINES[l.line].units })) };
+      return { buy: sumBar(emptyBar(), guests, "uk").lines.map((l) => ({ what: l.name, buy: l.buy, units: l.info.units })) };
     }
     case "wedding_budget": {
       const { total } = args as z.infer<typeof schemas.wedding_budget>;
