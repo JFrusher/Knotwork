@@ -2,8 +2,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 let secret: string | undefined = "s3cret";
+const checkIns: { status: string }[] = [];
 let sweep: () => Promise<{ deleted: string[]; failures: unknown[] }>;
 
+vi.mock("@sentry/nextjs", () => ({
+  captureCheckIn: (checkIn: { status: string }) => (checkIns.push(checkIn), "id"),
+  flush: async () => true,
+}));
 vi.mock("@/lib/env", () => ({ env: () => ({ CRON_SECRET: secret }) }));
 vi.mock("@/lib/documents/supabaseStore", () => ({ adminDocumentsClient: () => ({}), documentStore: () => ({}) }));
 vi.mock("@/lib/documents/handlers", () => ({ sweepAbandonedDocuments: () => sweep() }));
@@ -13,6 +18,7 @@ const { GET } = await import("./route");
 const call = (authorization?: string) => GET(new Request("http://localhost/api/cron/sweep", { headers: authorization ? { authorization } : {} }));
 
 beforeEach(() => {
+  checkIns.length = 0;
   secret = "s3cret";
   sweep = async () => ({ deleted: ["a"], failures: [] });
 });
@@ -29,6 +35,7 @@ test("the right secret sweeps, and reports counts only", async () => {
   const response = await call("Bearer s3cret");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ deleted: 1, helperLinks: 2 });
+  expect(checkIns.map((c) => c.status)).toEqual(["in_progress", "ok"]);
 });
 
 test("a wedding that would not delete makes the run fail loudly, after the helper links are done", async () => {
@@ -36,4 +43,5 @@ test("a wedding that would not delete makes the run fail loudly, after the helpe
   const response = await call("Bearer s3cret");
   expect(response.status).toBe(503);
   expect(await response.json()).toMatchObject({ deleted: 1, failed: 1, helperLinks: 2 });
+  expect(checkIns.map((c) => c.status)).toEqual(["in_progress", "error"]);
 });

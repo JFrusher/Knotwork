@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { build } from "@/lib/build";
 import { CONTROLLER, PRIVACY } from "@/lib/legal";
 
 /**
@@ -93,7 +94,17 @@ export function Footer() {
             <Image src="/badge-osa.svg" alt="As seen on Open Source Alternatives" width={189} height={14} unoptimized />
           </a>
         </nav>
-        <span className="ms-auto">
+        {/* What to quote in a bug report. The commit links to the exact code. */}
+        <span className="ms-auto" title={`Built ${build.builtAt} · ${build.environment}`}>
+          v{build.version} ·{" "}
+          <a
+            href={`https://github.com/JFrusher/Knotwork/commit/${build.commit}`}
+            className="underline underline-offset-2 hover:text-charcoal"
+          >
+            {build.commit}
+          </a>
+        </span>
+        <span>
           Updated{" "}
           <time dateTime={PRIVACY.updated}>
             {new Date(PRIVACY.updated).toLocaleDateString("en-GB", {
