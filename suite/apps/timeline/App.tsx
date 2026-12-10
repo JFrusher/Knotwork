@@ -53,37 +53,10 @@ export function App() {
         * second wordmark and the couple's names the shell already knows. There
         * is one header now; what was in it that does something goes into it.
         *
-        * The curfew reading travels with them. It is the one number in this bar
-        * that is not a control — how much of the day is left — and it belongs
-        * beside the day rather than buried in a panel.
+        * The curfew reading and the zoom used to ride here and crowded the
+        * suite's tabs off the bar. They sit on the day's own corner now.
         */}
       <ChromeFill name="tool-actions" tokens="timeline-tokens">
-        {doc.blocks.length > 0 && (
-          <span className={curfew < 0 ? styles.over : styles.slack}>
-            {curfew < 0
-              ? `${formatDuration(-curfew)} past curfew`
-              : `${formatDuration(curfew)} before curfew`}
-          </span>
-        )}
-        <span className={styles.zoom}>
-          <Button variant="quiet" onClick={() => zoomBy(1 / ZOOM_STEP)} title="Zoom out">
-            −
-          </Button>
-          <Button variant="quiet" onClick={() => zoomBy(ZOOM_STEP)} title="Zoom in">
-            +
-          </Button>
-          <Button
-            variant="quiet"
-            title="Fit the whole day in view"
-            onClick={() => {
-              const span = spanOf(schedule.resolved, doc.day.curfewMin);
-              const viewport = document.querySelector("[data-timeline]")?.clientHeight ?? 0;
-              fitDay(viewport - 40, span.toMin - span.fromMin);
-            }}
-          >
-            Fit day
-          </Button>
-        </span>
         <Button onClick={() => setUi({ presentation: true })}>Present</Button>
       </ChromeFill>
       <ToolUndo />
@@ -100,6 +73,34 @@ export function App() {
       <div className={styles.body}>
         <Sidebar />
         <div className={styles.canvas}>
+          <div className={styles.corner}>
+            {doc.blocks.length > 0 && (
+              <span className={curfew < 0 ? styles.over : styles.slack}>
+                {curfew < 0
+                  ? `${formatDuration(-curfew)} past curfew`
+                  : `${formatDuration(curfew)} before curfew`}
+              </span>
+            )}
+            <span className={styles.zoom}>
+              <Button variant="quiet" onClick={() => zoomBy(1 / ZOOM_STEP)} title="Zoom out">
+                −
+              </Button>
+              <Button variant="quiet" onClick={() => zoomBy(ZOOM_STEP)} title="Zoom in">
+                +
+              </Button>
+              <Button
+                variant="quiet"
+                title="Fit the whole day in view"
+                onClick={() => {
+                  const span = spanOf(schedule.resolved, doc.day.curfewMin);
+                  const viewport = document.querySelector("[data-timeline]")?.clientHeight ?? 0;
+                  fitDay(viewport - 40, span.toMin - span.fromMin);
+                }}
+              >
+                Fit day
+              </Button>
+            </span>
+          </div>
           <Timeline />
           <div className={styles.foot}>
             <WarningsList />

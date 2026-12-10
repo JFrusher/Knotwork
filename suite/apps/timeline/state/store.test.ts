@@ -19,6 +19,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("a block added at a clock time", () => {
+  it("lands in time order in its lane, and moves nothing else", () => {
+    const before = new Map(schedule().resolved.map((entry) => [entry.id, entry.startMin]));
+    const id = state().addBlock("Suppliers", { anchorMin: 12 * 60 + 55 });
+    const lane = doc().blocks.filter((block) => block.lane === "Suppliers");
+    const starts = lane.map((block) => schedule().positions.get(block.id)!.startMin);
+    // Anchored blocks read in time order; the floating ones keep their own place.
+    const anchored = lane.filter((block) => block.anchorMin !== null).map((block) => schedule().positions.get(block.id)!.startMin);
+    expect(anchored).toEqual([...anchored].sort((a, b) => a - b));
+    expect(starts[lane.findIndex((block) => block.id === id)]).toBe(12 * 60 + 55);
+    for (const [other, start] of before) expect(schedule().positions.get(other)?.startMin).toBe(start);
+  });
+});
+
 describe("schedule selector", () => {
   it("computes once for repeated reads of the same document", () => {
     const before = scheduleComputeCount();
