@@ -66,6 +66,7 @@ export default function Toolbar() {
           />
           <IconButton icon="camera" label="Snapshots" onClick={() => openModal('snapshots')} />
           <IconButton icon="printer" label="Print &amp; PDF" onClick={() => openModal('print')} />
+          <IconButton icon="share" label="Share my plan" onClick={() => openModal('share')} />
           <IconButton icon="download" label="Export" onClick={() => openModal('export')} />
           <IconButton icon="settings" label="Settings" onClick={() => openModal('settings')} />
         </div>

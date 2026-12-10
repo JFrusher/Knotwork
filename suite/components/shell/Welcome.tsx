@@ -14,6 +14,8 @@ import { loadExampleWedding } from "@/lib/tour/exampleWedding";
 import { useConfirm } from "@/components/ui/Confirm";
 import { PRIMARY_ACTION, QUIET_ACTION } from "@/components/ui/actions";
 import { SignInFailed } from "./SignInFailed";
+import { Testimonials } from "./Testimonials";
+import { TESTIMONIALS } from "@/lib/testimonials";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 /**
@@ -87,6 +89,8 @@ export function Welcome() {
           ))}
         </ul>
       </section>
+
+      <Testimonials quotes={TESTIMONIALS} />
     </div>
   );
 }
