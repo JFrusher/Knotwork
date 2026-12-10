@@ -5,8 +5,8 @@ import { PRIVACY, TERMS } from "@/lib/legal";
 
 /**
  * The pages worth indexing, which is not the same as the pages that exist:
- * the front page, the policies, the blog and the calculators, which are there
- * to be found.
+ * the front page, the policies, the blog, the calculators and the seating chart
+ * maker, which are there to be found.
  *
  * The four tools are deliberately absent. They are an application rather than
  * a document — a crawler reaching /seating finds an empty editor, because the
@@ -23,6 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/charis`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/connect`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/planners`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/seating-chart-maker`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${base}/calculators`, changeFrequency: "yearly", priority: 0.8 },
     { url: `${base}/calculators/drinks`, changeFrequency: "yearly", priority: 0.8 },
     { url: `${base}/calculators/budget`, changeFrequency: "yearly", priority: 0.8 },

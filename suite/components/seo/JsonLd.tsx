@@ -16,7 +16,7 @@ export function calculator(name: string, description: string, path: string): Rec
     applicationCategory: "LifestyleApplication",
     operatingSystem: "Any (web browser)",
     isAccessibleForFree: true,
-    offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     isPartOf: { "@type": "WebSite", name: "Knotwork", url: siteUrl() },
   };
 }

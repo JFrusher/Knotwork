@@ -4,10 +4,12 @@ import { useSay } from "@/lib/words/useWords";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Compass, HandHeart, HardDrive, UserRound, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Armchair, Compass, HandHeart, HardDrive, UserRound, Users } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { TOOLS } from "@/lib/tools";
 import { useTour } from "@/lib/tour/useTour";
+import { hasSeatingPlan, keepSeating, SAMPLE_GUESTS } from "@/lib/calculators/seatingDemo";
 import { loadExampleWedding } from "@/lib/tour/exampleWedding";
 import { useConfirm } from "@/components/ui/Confirm";
 import { PRIMARY_ACTION, QUIET_ACTION } from "@/components/ui/actions";
@@ -37,20 +39,22 @@ export function Welcome() {
       <section aria-labelledby="welcome-heading" className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
         <div>
           <h1 id="welcome-heading" className="font-display text-4xl leading-[1.1] text-charcoal sm:text-6xl">
-            Plan the whole wedding in one place.
+            A seating plan you can see, not an Excel sheet.
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-slate sm:text-xl">
-            Seat your guests and every place card already knows its table. Move the ceremony and the
-            rest of the day moves with it. Free, and no account needed.
+            In a spreadsheet you cannot picture the room. Put your guests on tables you can move, and
+            every place card already knows its table. Free for US and UK weddings, no account needed.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <TrySeating />
             <ExploreTheExample />
-            <Link href="/setup" className={QUIET_ACTION}>
-              Set up your wedding <ArrowRight size={15} aria-hidden />
-            </Link>
           </div>
           <p className="mt-5 text-sm text-slate">
-            Have a list already?{" "}
+            Or{" "}
+            <Link href="/setup" className={TEXT_LINK}>
+              set up your wedding
+            </Link>{" "}
+            first. Have a list already?{" "}
             <Link href="/guests" className={TEXT_LINK}>
               Import a guest list
             </Link>{" "}
@@ -121,6 +125,23 @@ function Preview() {
   );
 }
 
+/** Sample guests on tables, so the first minute shows a seating plan rather than an empty room. */
+function TrySeating() {
+  const router = useRouter();
+  const ready = useKnotworkStore((s) => s.status === "ready");
+  function seat() {
+    const { doc, raw, setSlices } = useKnotworkStore.getState();
+    // Something already seated is theirs: open it rather than add sample guests to it.
+    if (!hasSeatingPlan(doc)) setSlices(keepSeating(doc, raw, SAMPLE_GUESTS, 8), { label: "sample guests" });
+    router.push("/seating");
+  }
+  return (
+    <button type="button" onClick={seat} disabled={!ready} className={PRIMARY_ACTION}>
+      <Armchair size={17} aria-hidden /> Try the seating plan
+    </button>
+  );
+}
+
 function ExploreTheExample() {
   // Only the overview's few steps: "1 of 29" put people off before the first. "Take a tour" still walks every tool.
   const { start } = useTour();
@@ -144,7 +165,7 @@ function ExploreTheExample() {
 
   return (
     <div className="flex flex-col">
-      <button type="button" onClick={() => void explore()} disabled={busy || !ready} className={PRIMARY_ACTION}>
+      <button type="button" onClick={() => void explore()} disabled={busy || !ready} className={QUIET_ACTION}>
         <Compass size={17} aria-hidden /> {busy ? "Opening the example..." : "Explore the example wedding"}
       </button>
       {error && (

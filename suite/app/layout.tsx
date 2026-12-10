@@ -23,7 +23,7 @@ const lato = Lato({
 });
 
 const description =
-  "Free wedding planning tools that agree with each other: guests, seating, place cards, the day's timeline and more. Open source, no account needed.";
+  "Free wedding planning tools that agree with each other: guests, seating chart, place cards, the day's timeline and more. Open source, no account needed.";
 
 export const metadata: Metadata = {
   // Absolute URLs for canonical links and OpenGraph tags are built from this.
@@ -43,7 +43,8 @@ export const metadata: Metadata = {
     siteName: "Knotwork",
     title: "Knotwork",
     description,
-    locale: "en_GB",
+    locale: "en_US",
+    alternateLocale: ["en_GB"],
   },
   twitter: { card: "summary_large_image", title: "Knotwork", description },
 };
