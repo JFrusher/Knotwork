@@ -24,7 +24,7 @@ import { hoursFromTheDay } from "@/lib/bar/fromTheDay";
 import { dayPlaces } from "@/lib/model/slices";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { formatClock } from "@/lib/minutes";
-import { CROWD_NAMES, FIGURE_DEFAULTS, KIND_NAMES, LINES, MIXES, SHOP_NAMES } from "@/lib/bar/defaults";
+import { CROWD_NAMES, FIGURE_DEFAULTS, KIND_NAMES, MIXES, SHOP_NAMES } from "@/lib/bar/defaults";
 import { buyWords, forWords, shoppingCsv, shoppingList, spendWords } from "@/lib/bar/rows";
 import { barSum, figure, mixOf, type BarSum, type LineSum } from "@/lib/bar/sum";
 import { download } from "@/lib/data/file";
