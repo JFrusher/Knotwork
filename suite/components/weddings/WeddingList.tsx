@@ -1,5 +1,6 @@
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { daysUntil, longDate, todayIso } from "@/lib/dates";
+import { daysUntil, longDate, savedStamp, todayIso } from "@/lib/dates";
+import { useWords } from "@/lib/words/useWords";
 
 /** Soonest wedding first — the order a planner works through them — and undated last. */
 const soonestFirst = (weddings: WeddingListing[]) =>
@@ -20,6 +21,7 @@ function daysToGo(iso: string): string {
  * to do, what is still to pay, and when it was last saved.
  */
 export function WeddingList({ weddings, open }: { weddings: WeddingListing[]; open: string | null }) {
+  const words = useWords();
   return (
     <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10">
       {soonestFirst(weddings).map((wedding) => (
@@ -28,7 +30,7 @@ export function WeddingList({ weddings, open }: { weddings: WeddingListing[]; op
             <p className="text-charcoal">{wedding.names || "A wedding with no names yet"}</p>
             <p className="text-sm text-slate">
               {[
-                longDate(wedding.date),
+                longDate(wedding.date, words),
                 daysToGo(wedding.date),
                 wedding.role !== "partner" ? "Client" : "Yours",
               ]
@@ -44,7 +46,7 @@ export function WeddingList({ weddings, open }: { weddings: WeddingListing[]; op
               {[
                 wedding.state.owed > 0 ? `${wedding.state.owed.toLocaleString()} still to pay` : "",
                 wedding.savedAt
-                  ? `Last saved ${new Date(wedding.savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                  ? `Last saved ${savedStamp(wedding.savedAt, words)}`
                   : "Nothing saved yet",
               ]
                 .filter(Boolean)

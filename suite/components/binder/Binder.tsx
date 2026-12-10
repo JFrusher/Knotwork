@@ -8,7 +8,8 @@ import { contacts, dayClock, findBoxes, findGuests, nowAndNext, walkingOrder, ru
 import { resolveMembers } from "@/lib/cast/resolve";
 import { readCast, readGuests, readSeating, readShots } from "@/lib/model/slices";
 import { formatClock } from "@/lib/minutes";
-import { longDate } from "@/lib/dates";
+import { clockTime, longDate } from "@/lib/dates";
+import { useWords } from "@/lib/words/useWords";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import { keepForOffline } from "@/lib/offline";
 
@@ -36,6 +37,7 @@ const at = (minute: number) => formatClock(minute);
 export function Binder() {
   const status = useKnotworkStore((s) => s.status);
   const doc = useKnotworkStore((s) => s.doc);
+  const words = useWords();
   const savedAt = useKnotworkStore((s) => s.savedAt);
   const [part, setPart] = useState<Part>("now");
   const [now, setNow] = useState(() => Date.now());
@@ -74,11 +76,11 @@ export function Binder() {
           </Link>
         </div>
         <p className="text-sm text-slate">
-          {[doc.event.venueName, doc.event.date ? longDate(doc.event.date) : ""].filter(Boolean).join(" · ")}
+          {[doc.event.venueName, doc.event.date ? longDate(doc.event.date, words) : ""].filter(Boolean).join(" · ")}
         </p>
         <p role="status" className="mt-1 text-xs text-slate">
           {online ? "Kept up to date while there is signal." : "No signal — this is the copy on this phone."}
-          {savedAt ? ` Saved at ${new Date(savedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.` : ""}
+          {savedAt ? ` Saved at ${clockTime(savedAt, words)}.` : ""}
         </p>
       </header>
 

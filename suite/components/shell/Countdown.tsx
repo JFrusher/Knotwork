@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { KO_FI_URL } from "@/lib/support";
+import { longDate } from "@/lib/dates";
+import { useWords } from "@/lib/words/useWords";
 
 /**
  * The wedding, and how long there is.
@@ -20,6 +22,7 @@ export function Countdown() {
   const venue = useKnotworkStore((s) => s.doc.event.venueName);
   const date = useKnotworkStore((s) => s.doc.event.date);
   const status = useKnotworkStore((s) => s.status);
+  const words = useWords();
 
   if (status !== "ready") {
     return <div className="h-20 animate-pulse rounded-lg bg-stone" />;
@@ -33,7 +36,7 @@ export function Countdown() {
       <p className="mt-3 text-lg text-slate">
         {venue && <span>{venue}</span>}
         {venue && date && <span className="px-2 text-charcoal/25">·</span>}
-        {date && <span>{longDate(date)}</span>}
+        {date && <span>{longDate(date, words)}</span>}
         {!venue && !date && (
           <Link
             href="/settings?tab=wedding"
@@ -59,12 +62,6 @@ export function Countdown() {
       )}
     </header>
   );
-}
-
-function longDate(iso: string): string {
-  const when = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(when.getTime())) return iso;
-  return when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
 /** Whether the day has been and gone: from the morning after, not the day itself. */

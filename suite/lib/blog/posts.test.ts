@@ -28,7 +28,7 @@ test("a guide's way into a tool is a tool that exists", () => {
 });
 
 test("the drinks guide quotes what the Bar works out for 100, so the two cannot drift", () => {
-  const buy = Object.fromEntries(sumBar(emptyBar(), 100).lines.map((line) => [line.line, line.buy]));
+  const buy = Object.fromEntries(sumBar(emptyBar(), 100, "uk").lines.map((line) => [line.line, line.buy]));
   const text = postBySlug("how-much-drink-for-a-uk-wedding")!.sections.flatMap((section) => section.paragraphs).join(" ");
   expect(text).toContain(`${buy.fizz} bottles of fizz`);
   expect(text).toContain(`${buy.white} of white wine and ${buy.red} of red`);

@@ -1,12 +1,12 @@
 import { toCsv } from "@/lib/data/csv";
 import type { Bar, Shop } from "@/lib/model/types";
 import { SHOPS } from "@/lib/model/types";
-import { LINES, SHOP_NAMES } from "./defaults";
+import { SHOP_NAMES } from "./defaults";
 import type { BarSum, LineSum } from "./sum";
 
 /** "42 bottles", and "7 cases of 6" when buying whole cases. The page, the list and the CSV all say it this way. */
 export function buyWords(bar: Bar, line: LineSum): { amount: string; cases: string } {
-  const info = LINES[line.line];
+  const { info } = line;
   if (line.buy === 0) return { amount: "", cases: "" };
   const cases = bar.wholeCases && info.caseOf > 1 ? line.buy / info.caseOf : null;
   return {
