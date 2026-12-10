@@ -361,7 +361,7 @@ export function briefRulesFrom(
   /** A label as the model saw it has guest names swapped for codes: this puts the names back. */
   restore: (text: string) => string,
 ): NewRule[] {
-  const guestsOf = (codes: string | undefined) => (codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id));
+  const guestsOf = (codes: string | undefined) => [...new Set((codes ?? "").split(",").map((code) => ids[code.trim()]).filter((id): id is string => Boolean(id)))];
   /** The one thing with this label, or nothing: two that read the same once punctuation is gone are ambiguous, and neither is chosen. */
   const named = (things: Array<{ id: string; label: string }>, label: string | undefined) => {
     const wanted = fold(safe(restore(label ?? "")));

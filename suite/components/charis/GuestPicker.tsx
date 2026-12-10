@@ -9,8 +9,9 @@ const SHOWN = 6;
 export function GuestPicker({ guests, picked, onChange }: { guests: Array<{ id: string; name: string }>; picked: string[]; onChange: (ids: string[]) => void }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const matches = q ? guests.filter((g) => !picked.includes(g.id) && g.name.toLowerCase().includes(q)) : [];
-  const nameOf = (id: string) => guests.find((g) => g.id === id)?.name ?? "A guest";
+  const label = (name: string) => name || "Unnamed guest";
+  const matches = q ? guests.filter((g) => !picked.includes(g.id) && label(g.name).toLowerCase().includes(q)) : [];
+  const nameOf = (id: string) => guests.find((g) => g.id === id)?.name || "Unnamed guest";
 
   return (
     <div aria-label="Which guests" role="group">
@@ -40,7 +41,7 @@ export function GuestPicker({ guests, picked, onChange }: { guests: Array<{ id: 
             {matches.slice(0, SHOWN).map((g) => (
               <li key={g.id}>
                 <button type="button" onClick={() => { onChange([...picked, g.id]); setQuery(""); }} className="w-full rounded px-2 py-0.5 text-left text-sm hover:bg-gold/10">
-                  {g.name}
+                  {label(g.name)}
                 </button>
               </li>
             ))}

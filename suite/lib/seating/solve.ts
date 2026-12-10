@@ -44,7 +44,7 @@ export function solve(input: SolveInput): SolveResult {
   let bestTotal = score(plan, best).total;
   // shortcut: re-scores two tables and the spread per step, fine to ~200 guests; go incremental beyond that.
   const budget = Math.min(4000, 30 * movable.length);
-  for (let r = 0; r < RESTARTS && movable.length > 1 && plan.tables.length > 1; r++) {
+  for (let r = 0; r < RESTARTS && movable.length > 0 && plan.tables.length > 1; r++) {
     const { at, total } = improve(plan, start.at, movable, apart, input.seed + r * 7919, budget);
     if (total > bestTotal + 1e-9) [best, bestTotal] = [at, total];
   }

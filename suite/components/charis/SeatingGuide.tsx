@@ -26,12 +26,15 @@ export function SeatingGuide({ onClose, reply }: { onClose: () => void; reply: (
   const brief = readSeatingBrief(doc);
   const answered = Object.keys(brief.answers).length;
   const [intro, setIntro] = useState(answered === 0);
+  // Bumped by Start again so the interview remounts with none of its old local state.
+  const [run, setRun] = useState(0);
   const coming = Object.values(readGuests(doc)).filter(isComing).length;
   const planning = nextQuestion(brief) === null;
   const startAgain = () => {
     const { raw, setSlices } = useKnotworkStore.getState();
     setSlices([briefWrite(raw, resetAnswers(brief))], { label: "Charis: cleared your seating answers" });
     setIntro(false);
+    setRun((n) => n + 1);
   };
 
   return (
@@ -91,7 +94,7 @@ export function SeatingGuide({ onClose, reply }: { onClose: () => void; reply: (
           <p className="mt-1 text-xs text-slate">
             {planning ? "Nothing moves until you press the button below." : "Each answer is saved as you go, and shapes the plan."}
           </p>
-          <SeatingInterview />
+          <SeatingInterview key={run} />
           <WishesBox reply={reply} />
         </div>
       )}

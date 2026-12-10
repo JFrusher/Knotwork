@@ -159,7 +159,7 @@ test("many big groups and old subgroups are each said once, as suggestions", () 
   useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
   render(<SeatingInterview />);
   expect(screen.getByText("Suggestion: Uni (5) and Crook (4) are bigger than your largest table (2 seats), so I'll spread them across neighbouring tables.")).toBeTruthy();
-  expect(screen.getByText("Suggestion: 2 old subgroups belong to groups that have been deleted. I'll ignore them.")).toBeTruthy();
+  expect(screen.getByText("Suggestion: 2 old subgroups belong to groups that have been deleted. You can tidy them up in Groups.")).toBeTruthy();
 });
 
 test("the top table is picked by searching, shown as chips, and saved", async () => {

@@ -75,7 +75,7 @@ function suggestions(findings: Finding[], groupName: (id: string) => string, gue
     lines.push(`${list(oversize.map((f) => `${groupName(f.groupId)} (${f.size})`), 6)} ${many ? "are" : "is"} bigger than your largest table (${seats} seats), so I'll spread ${many ? "them" : "it"} across neighbouring tables.`);
   }
   const orphans = findings.filter((f) => f.kind === "orphan-subgroup").length;
-  if (orphans > 0) lines.push(`${orphans} old ${orphans === 1 ? "subgroup belongs" : "subgroups belong"} to groups that have been deleted. I'll ignore ${orphans === 1 ? "it" : "them"}.`);
+  if (orphans > 0) lines.push(`${orphans} old ${orphans === 1 ? "subgroup belongs" : "subgroups belong"} to groups that have been deleted. You can tidy ${orphans === 1 ? "it" : "them"} up in Groups.`);
   const single = findings.filter((f): f is Extract<Finding, { kind: "singleton" }> => f.kind === "singleton");
   if (single.length > 0) lines.push(`${list(single.map((f) => groupName(f.groupId)))} ${single.length === 1 ? "has" : "each have"} only one guest. Add more, or leave it.`);
   return lines;
