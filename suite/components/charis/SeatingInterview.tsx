@@ -7,6 +7,7 @@ import { MessageCircleQuestion } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { answerQuestion, briefWrite, readSeatingBrief } from "@/lib/seating/brief";
+import { GuestPicker } from "./GuestPicker";
 import { groupingReport, type Finding } from "@/lib/seating/grouping";
 import { nextQuestion, rulesFor } from "@/lib/seating/questions";
 import { pairGuests } from "@/lib/guests/edit";
@@ -51,15 +52,33 @@ function Feud({ guests }: { guests: Array<{ id: string; name: string }> }) {
   );
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const list = (items: string[], max = 3) => {
+  const shown = items.slice(0, max);
+  const rest = items.length - shown.length;
+  const all = rest > 0 ? [...shown, `${rest} more`] : shown;
+  return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]!;
+};
 
-function headsUp(finding: Finding, groupName: (id: string) => string): string {
-  switch (finding.kind) {
-    case "ungrouped": return `${plural(finding.guestIds.length, "guest is", "guests are")} in no group yet, so I can't tell who belongs together.`;
-    case "oversize": return `${groupName(finding.groupId)} has ${finding.size} guests, more than the ${finding.tableSeats} seats at your biggest table. I'll split it across neighbouring tables.`;
-    case "singleton": return `${groupName(finding.groupId)} has only one guest in it.`;
-    case "orphan-subgroup": return "A subgroup belongs to a group that has gone.";
+/** The findings as suggestions, one line per kind however many there are, each saying what to do or what I will do. */
+function suggestions(findings: Finding[], groupName: (id: string) => string, guestLabel: (id: string) => string): string[] {
+  const lines: string[] = [];
+  for (const f of findings) {
+    if (f.kind === "ungrouped") {
+      const n = f.guestIds.length;
+      lines.push(`${list(f.guestIds.map(guestLabel))} ${n === 1 ? "isn't" : "aren't"} in a group yet. Add them to a group so they sit with the right people.`);
+    }
   }
+  const oversize = findings.filter((f): f is Extract<Finding, { kind: "oversize" }> => f.kind === "oversize");
+  if (oversize.length > 0) {
+    const seats = oversize[0]!.tableSeats;
+    const many = oversize.length > 1;
+    lines.push(`${list(oversize.map((f) => `${groupName(f.groupId)} (${f.size})`), 6)} ${many ? "are" : "is"} bigger than your largest table (${seats} seats), so I'll spread ${many ? "them" : "it"} across neighbouring tables.`);
+  }
+  const orphans = findings.filter((f) => f.kind === "orphan-subgroup").length;
+  if (orphans > 0) lines.push(`${orphans} old ${orphans === 1 ? "subgroup belongs" : "subgroups belong"} to groups that have been deleted. You can tidy ${orphans === 1 ? "it" : "them"} up in Groups.`);
+  const single = findings.filter((f): f is Extract<Finding, { kind: "singleton" }> => f.kind === "singleton");
+  if (single.length > 0) lines.push(`${list(single.map((f) => groupName(f.groupId)))} ${single.length === 1 ? "has" : "each have"} only one guest. Add more, or leave it.`);
+  return lines;
 }
 
 /**
@@ -179,8 +198,8 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
 
   return (
     <div className="mt-3 rounded-2xl border border-gold/25 bg-white/60 px-4 py-3 text-sm text-charcoal">
-      {groupingReport(doc).map((f, i) => (
-        <p key={i} className="mb-1.5 text-xs text-slate">Heads up: {headsUp(f, groupName)}</p>
+      {suggestions(groupingReport(doc), groupName, (id) => (guests[id] ? guestName(guests[id]) : "A guest")).map((line) => (
+        <p key={line} className="mb-1.5 text-xs text-slate">Suggestion: {line}</p>
       ))}
       <p className="flex items-center gap-1.5 font-medium">
         <MessageCircleQuestion size={14} className="text-gold" aria-hidden /> {question.ask}
@@ -218,16 +237,7 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
           {!needsZone || chosen ? (
             <div>
               <p className="text-xs text-slate">{needsZone ? `Who should sit ${near} ${chosen!.label}?` : "Who must sit there?"}</p>
-              <ul aria-label="Which guests" className="mt-1 max-h-32 space-y-0.5 overflow-y-auto">
-                {coming.map((g) => (
-                  <li key={g.id}>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" checked={guestIds.includes(g.id)} onChange={(e) => setGuestIds(e.target.checked ? [...guestIds, g.id] : guestIds.filter((id) => id !== g.id))} />
-                      {guestName(g)}
-                    </label>
-                  </li>
-                ))}
-              </ul>
+              <GuestPicker guests={coming.map((g) => ({ id: g.id, name: guestName(g) }))} picked={guestIds} onChange={setGuestIds} />
               <button type="button" onClick={() => answer("yes")} className="mt-2 rounded-full bg-charcoal px-4 py-1.5 text-xs text-parchment transition hover:bg-slate">
                 Save
               </button>

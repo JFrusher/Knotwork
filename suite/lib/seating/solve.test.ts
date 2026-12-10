@@ -148,3 +148,78 @@ describe("solve", () => {
     });
   });
 });
+
+describe("wishes from the couple's own words", () => {
+  const withRules = (plan: Plan, rules: Plan["brief"]["rules"]) => ({ ...plan, brief: { ...emptySeatingBrief(), rules } });
+  const fam = (f: number) => [0, 1, 2, 3].map((m) => `f${f}m${m}`);
+  const tablesOf = (assignment: Record<string, string>, ids: string[]) => new Set(ids.map((id) => assignment[id]));
+
+  it("onTables puts a family on the table asked for", () => {
+    const plan = withRules(smallFamilies(), [{ kind: "onTables", guestIds: fam(0), tableIds: ["t3"], weight: 10, by: "wishes" }]);
+    expect([...tablesOf(solve(input(plan)).assignment, fam(0))]).toEqual(["t3"]);
+  });
+
+  it("farApart keeps two families off the same table, and at opposite ends when it matters most", () => {
+    const plan = withRules(smallFamilies(), [{ kind: "farApart", guestIds: fam(0), otherIds: fam(1), weight: 10, by: "wishes" }]);
+    const { assignment } = solve(input(plan));
+    const a = tablesOf(assignment, fam(0));
+    const b = tablesOf(assignment, fam(1));
+    expect([...a].some((t) => b.has(t))).toBe(false);
+    expect(new Set([...a, ...b])).toEqual(new Set(["t1", "t3"]));
+  });
+
+  it("sameTable gathers friends who belong to no group", () => {
+    const people = Array.from({ length: 12 }, (_, i) => newGuest({ id: `p${i}`, rsvpStatus: "confirmed" }));
+    const tables = [0, 1, 2].map((i) => newTable({ id: `t${i}`, label: `t${i}`, x: i * 200, y: 0, capacity: 4 }));
+    const friends = ["p0", "p5", "p7", "p9"];
+    const plan = withRules(planOf(people, tables), [{ kind: "sameTable", guestIds: friends, weight: 5, by: "wishes" }]);
+    expect(tablesOf(solve(input(plan)).assignment, friends).size).toBe(1);
+  });
+
+  // Ungrouped guests and a row of tables: nothing else pulls, so a wish decides.
+  const row = (guests: number, tables: number, capacity: number, over: Plan["brief"]["rules"], top?: number) => {
+    const people = Array.from({ length: guests }, (_, i) => newGuest({ id: `p${i}`, rsvpStatus: "confirmed" }));
+    const ts = Array.from({ length: tables }, (_, i) => newTable({ id: `t${i}`, label: `t${i}`, x: i * 200, y: 0, capacity, designation: i === top ? "top-table" : null }));
+    return withRules(planOf(people, ts), over);
+  };
+  const countAt = (assignment: Record<string, string>, ids: string[]) => ids.reduce<Record<string, number>>((n, id) => ({ ...n, [assignment[id]!]: (n[assignment[id]!] ?? 0) + 1 }), {});
+
+  it("notOnTables keeps a family off the tables named", () => {
+    const plan = withRules(smallFamilies(), [{ kind: "notOnTables", guestIds: fam(0), tableIds: ["t1", "t2"], weight: 10, by: "wishes" }]);
+    expect([...tablesOf(solve(input(plan)).assignment, fam(0))]).toEqual(["t3"]);
+  });
+
+  it("nearTables seats guests at or beside the table named", () => {
+    const plan = row(9, 5, 3, [{ kind: "nearTables", guestIds: ["p0", "p1"], tableIds: ["t4"], weight: 10, by: "wishes" }]);
+    const { assignment } = solve(input(plan));
+    expect(["t3", "t4"]).toContain(assignment["p0"]);
+    expect(["t3", "t4"]).toContain(assignment["p1"]);
+  });
+
+  it("spreadOut puts friends at different tables", () => {
+    const friends = ["p0", "p1", "p2", "p3"];
+    const plan = row(8, 4, 3, [{ kind: "spreadOut", guestIds: friends, weight: 5, by: "wishes" }]);
+    expect(tablesOf(solve(input(plan)).assignment, friends).size).toBe(4);
+  });
+
+  it("nearEachOther keeps a group too big for one table on neighbouring tables", () => {
+    const group = Array.from({ length: 8 }, (_, i) => `p${i}`);
+    const plan = row(12, 6, 4, [{ kind: "nearEachOther", guestIds: group, weight: 10, by: "wishes" }]);
+    const used = [...tablesOf(solve(input(plan)).assignment, group)].map((t) => Number(t.slice(1))).sort();
+    expect(used[used.length - 1]! - used[0]!).toBeLessThanOrEqual(1);
+  });
+
+  it("nearTopTable and awayFromTopTable decide which end of the room", () => {
+    const near = solve(input(row(6, 5, 3, [{ kind: "nearTopTable", guestIds: ["p0"], weight: 10, by: "wishes" }], 0)));
+    // The top table itself is kept for those named for it, so "near" means the table beside it.
+    expect(near.assignment["p0"]).toBe("t1");
+    const away = solve(input(row(6, 5, 3, [{ kind: "awayFromTopTable", guestIds: ["p0"], weight: 10, by: "wishes" }], 0)));
+    expect(["t3", "t4"]).toContain(away.assignment["p0"]);
+  });
+
+  it("maxPerTable caps how many of a set share a table", () => {
+    const friends = ["p0", "p1", "p2", "p3", "p4", "p5"];
+    const plan = row(12, 4, 4, [{ kind: "maxPerTable", guestIds: friends, max: 2, weight: 10, by: "wishes" }]);
+    expect(Math.max(...Object.values(countAt(solve(input(plan)).assignment, friends)))).toBeLessThanOrEqual(2);
+  });
+});

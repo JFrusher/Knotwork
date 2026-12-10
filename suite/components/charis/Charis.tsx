@@ -357,7 +357,7 @@ function CharisPanel() {
               />
 
               {guiding ? (
-                <SeatingGuide onClose={() => useCharis.getState().endSeating()} />
+                <SeatingGuide onClose={() => useCharis.getState().endSeating()} reply={(turn, live) => <AssistantTurn turn={turn} live={live} onGo={() => undefined} onRehearse={() => undefined} onNext={() => undefined} />} />
               ) : rehearsing !== null ? (
                 <Rehearse
                   script={rehearsing}
@@ -845,7 +845,7 @@ function AssistantTurn({
       // Moments for the Timeline: the time, then what happens, names back in.
       moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
       // Seating wishes: guest codes and zone labels back as ids.
-      rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), (text) => reveal(text, turn.names ?? {})),
+      rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), Object.values(readSeating(doc).tables), (text) => reveal(text, turn.names ?? {})),
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };

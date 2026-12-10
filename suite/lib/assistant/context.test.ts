@@ -68,7 +68,7 @@ describe("what the assistant is told", () => {
   });
 
   it("keeps what planning needs", () => {
-    expect(context.wedding.guests.rows[1]).toEqual(["G2", "pending", "vegan", "", "Table 1", null, "G1"]);
+    expect(context.wedding.guests.rows[1]).toEqual(["G2", "pending", "vegan", "", "Table 1", null, "G1", null, null]);
     expect(context.wedding.guests.rows[0]![2]).toBe("gluten-free");
     expect(context.wedding.counts).toMatchObject({ guests: 2, yes: 1, waiting: 1, seated: 1, dietary: { "gluten-free": 1, vegan: 1 }, dietaryYes: { "gluten-free": 1 } });
     expect(context.wedding.daysUntil).toBe(162);

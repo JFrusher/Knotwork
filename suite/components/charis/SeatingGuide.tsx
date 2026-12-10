@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowLeft, Armchair, HelpCircle } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { isComing, readGuests } from "@/lib/model/slices";
-import { readSeatingBrief } from "@/lib/seating/brief";
+import { briefWrite, readSeatingBrief, resetAnswers } from "@/lib/seating/brief";
 import { QUESTIONS, nextQuestion } from "@/lib/seating/questions";
 import { SeatingInterview } from "./SeatingInterview";
+import type { Turn } from "./useCharis";
+import { WishesBox } from "./WishesBox";
 
 const HOW: Array<[title: string, text: string]> = [
   ["Check your groups", "I use groups, families and plus-ones to keep people together. I will point out anyone left out. I never change them myself."],
@@ -19,13 +21,21 @@ const HOW: Array<[title: string, text: string]> = [
  * The seating process as a place of its own, not a prompt in the chat: what
  * will happen first, then the steps with where you are in them.
  */
-export function SeatingGuide({ onClose }: { onClose: () => void }) {
+export function SeatingGuide({ onClose, reply }: { onClose: () => void; reply: (turn: Turn, live: boolean) => ReactNode }) {
   const doc = useKnotworkStore((s) => s.doc);
   const brief = readSeatingBrief(doc);
   const answered = Object.keys(brief.answers).length;
   const [intro, setIntro] = useState(answered === 0);
+  // Bumped by Start again so the interview remounts with none of its old local state.
+  const [run, setRun] = useState(0);
   const coming = Object.values(readGuests(doc)).filter(isComing).length;
   const planning = nextQuestion(brief) === null;
+  const startAgain = () => {
+    const { raw, setSlices } = useKnotworkStore.getState();
+    setSlices([briefWrite(raw, resetAnswers(brief))], { label: "Charis: cleared your seating answers" });
+    setIntro(false);
+    setRun((n) => n + 1);
+  };
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3 text-sm text-charcoal">
@@ -35,6 +45,11 @@ export function SeatingGuide({ onClose }: { onClose: () => void }) {
           Seat my guests
         </p>
         <div className="flex items-center gap-3 text-xs text-slate">
+          {answered > 0 || brief.skipped ? (
+            <button type="button" onClick={startAgain} className="underline underline-offset-2 hover:text-charcoal">
+              Start again
+            </button>
+          ) : null}
           {intro ? null : (
             <button type="button" onClick={() => setIntro(true)} className="flex items-center gap-1 underline underline-offset-2 hover:text-charcoal">
               <HelpCircle size={12} aria-hidden /> How it works
@@ -79,7 +94,8 @@ export function SeatingGuide({ onClose }: { onClose: () => void }) {
           <p className="mt-1 text-xs text-slate">
             {planning ? "Nothing moves until you press the button below." : "Each answer is saved as you go, and shapes the plan."}
           </p>
-          <SeatingInterview />
+          <SeatingInterview key={run} />
+          <WishesBox reply={reply} />
         </div>
       )}
     </div>
