@@ -9,7 +9,7 @@ import { Armchair, Compass, HandHeart, HardDrive, UserRound, Users } from "lucid
 import { browserClient } from "@/lib/accounts/browserClient";
 import { TOOLS } from "@/lib/tools";
 import { useTour } from "@/lib/tour/useTour";
-import { keepSeating, SAMPLE_GUESTS } from "@/lib/calculators/seatingDemo";
+import { hasSeatingPlan, keepSeating, SAMPLE_GUESTS } from "@/lib/calculators/seatingDemo";
 import { loadExampleWedding } from "@/lib/tour/exampleWedding";
 import { useConfirm } from "@/components/ui/Confirm";
 import { PRIMARY_ACTION, QUIET_ACTION } from "@/components/ui/actions";
@@ -124,10 +124,11 @@ function Preview() {
 /** Sample guests on tables, so the first minute shows a seating plan rather than an empty room. */
 function TrySeating() {
   const router = useRouter();
-  const ready = useKnotworkStore((s) => s.status !== "idle" && s.status !== "loading");
+  const ready = useKnotworkStore((s) => s.status === "ready");
   function seat() {
     const { doc, raw, setSlices } = useKnotworkStore.getState();
-    setSlices(keepSeating(doc, raw, SAMPLE_GUESTS, 8), { label: "sample guests" });
+    // Something already seated is theirs: open it rather than add sample guests to it.
+    if (!hasSeatingPlan(doc)) setSlices(keepSeating(doc, raw, SAMPLE_GUESTS, 8), { label: "sample guests" });
     router.push("/seating");
   }
   return (

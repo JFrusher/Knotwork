@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { Button } from "@/components/ui/controls";
-import { wantsStarter } from "@/lib/calculators/starters";
-import { keepSeating, parseNames, tableNames } from "@/lib/calculators/seatingDemo";
-import { readGuests } from "@/lib/model/slices";
+import { hasSeatingPlan, keepSeating, parseNames, tableNames } from "@/lib/calculators/seatingDemo";
 
 const FIELD = "mt-1 block min-h-11 w-full rounded border border-charcoal/15 bg-white px-3 text-charcoal";
 const SEATS = [6, 8, 10, 12];
@@ -20,7 +18,7 @@ const SEATS = [6, 8, 10, 12];
 export function SeatingDemo() {
   const router = useRouter();
   const ready = useKnotworkStore((s) => s.status === "ready");
-  const hasPlan = useKnotworkStore((s) => !wantsStarter("tables", s.doc) || Object.keys(readGuests(s.doc)).length > 0);
+  const hasPlan = useKnotworkStore((s) => hasSeatingPlan(s.doc));
   const [text, setText] = useState("");
   const [seats, setSeats] = useState(8);
   const names = parseNames(text);
@@ -39,7 +37,7 @@ export function SeatingDemo() {
       </h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-[2fr_1fr]">
         <label className="block text-sm text-charcoal">
-          One name per line, or straight from a spreadsheet column
+          One name per line, as pasted from a spreadsheet column
           <textarea className={`${FIELD} py-2`} rows={8} value={text} onChange={(event) => setText(event.target.value)} placeholder={"Maya Patel\nTom Reilly\nGrace Okafor"} />
         </label>
         <label className="block text-sm text-charcoal">

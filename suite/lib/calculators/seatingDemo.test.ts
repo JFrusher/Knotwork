@@ -3,8 +3,8 @@ import { emptyKnotwork } from "@jfrusher/knotwork";
 import { readGuests, readSeating } from "@/lib/model/slices";
 import { keepSeating, parseNames, tableNames } from "./seatingDemo";
 
-test("names split on lines, commas and semicolons", () => {
-  expect(parseNames("Ann Lee\nBo Ray, Cy; \n\n  Di ")).toEqual(["Ann Lee", "Bo Ray", "Cy", "Di"]);
+test("names split on lines and semicolons, not commas", () => {
+  expect(parseNames("Ann Lee\nPatel, Maya; \n\n  Di ")).toEqual(["Ann Lee", "Patel, Maya", "Di"]);
 });
 
 test("names fill tables in order, the last table part full", () => {
@@ -26,4 +26,5 @@ test("kept names become guests, each seated at their table", () => {
   expect(tables.map((table) => table.assignedGuestIds.length)).toEqual([2, 1]);
   expect(guests.every((guest) => guest.assignedTableId !== null)).toBe(true);
   expect(() => keepSeating(empty, empty as unknown as Record<string, unknown>, [], 2)).toThrow();
+  expect(() => keepSeating(doc, doc as unknown as Record<string, unknown>, ["Zed"], 2)).toThrow();
 });
