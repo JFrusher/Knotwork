@@ -24,6 +24,7 @@ describe("finding anything by name", () => {
       "Money",
       "Checklist",
       "Binder",
+      "Add or remove tools",
     ]);
   });
 
@@ -31,7 +32,7 @@ describe("finding anything by name", () => {
     const pages = entries(migrate({ ...raw, tools: { shown: ["seating"] } }))
       .filter((entry) => entry.kind === "Page")
       .map((entry) => entry.name);
-    expect(pages).toEqual(["Overview", "Guests", "Seating"]);
+    expect(pages).toEqual(["Overview", "Guests", "Seating", "Add or remove tools"]);
   });
 
   it("finds a guest and says where they sit, opening the list found to them by id", () => {
