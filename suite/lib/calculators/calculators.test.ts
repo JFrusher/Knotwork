@@ -65,10 +65,18 @@ describe("starters", () => {
     expect(hiddenToolIds(budget).has("money")).toBe(false);
     expect(wantsStarter("budget", budget)).toBe(false);
 
-    const tables = after(empty, startTables(empty, raw(empty), 13, 10));
+    const tables = after(empty, startTables(empty, raw(empty), 13, 10, "round"));
     expect(Object.values(readSeating(tables).tables).map((table) => table.capacity)).toEqual(Array(13).fill(10));
     expect(readSeating(tables).room.height).toBeGreaterThanOrEqual(150 + 4 * 240);
     expect(wantsStarter("tables", tables)).toBe(false);
+
+    const banquet = after(empty, startTables(empty, raw(empty), 6, 11, "long"));
+    const long = Object.values(readSeating(banquet).tables);
+    expect(long).toHaveLength(6);
+    expect(long[0]).toMatchObject({ type: "rect", capacity: 11, perSideSeats: { top: 6, bottom: 5, left: 0, right: 0 }, sizeUnits: { shape: "rect", width: 360, height: 100 } });
+    // no two long tables share a spot, and all sit inside the room's width
+    expect(new Set(long.map((table) => `${table.x},${table.y}`)).size).toBe(6);
+    expect(Math.max(...long.map((table) => table.x + 360 * 0.7 / 2))).toBeLessThanOrEqual(1200);
 
     const day = after(empty, startTimeline(empty, raw(empty), [["13:00", "Ceremony"], ["14:00", "Drinks reception"]]));
     expect(readTimeline(day).blocks.map((block) => block.label)).toEqual(["Ceremony", "Drinks reception"]);
@@ -82,7 +90,7 @@ describe("starters", () => {
   it("refuses what makes no sense", () => {
     const empty = emptyKnotwork();
     expect(() => startBudget(empty, raw(empty), 0)).toThrow();
-    expect(() => startTables(empty, raw(empty), 0, 10)).toThrow();
+    expect(() => startTables(empty, raw(empty), 0, 10, "round")).toThrow();
     expect(() => startPhotos(empty, raw(empty), [])).toThrow();
   });
 });

@@ -58,19 +58,44 @@ export function startBudget(doc: Knotwork, raw: Raw, total: number): Slices {
 
 const SPACING = 240;
 const PER_ROW = 4;
+const ROOM_WIDTH = 1200;
+const LEFT = 150;
+const GAP = 80;
+// Banquet tables: a chair's width of table to a seat, and a table you can sit across.
+const CM_PER_SEAT = 60;
+const LONG_DEPTH_CM = 100;
+// Seating's own scale, `DEFAULT_PPU`: pixels on the canvas per centimetre.
+const PX_PER_CM = 0.7;
 
-export function startTables(doc: Knotwork, raw: Raw, tables: number, seats: number): Slices {
+export type TableShape = "round" | "long";
+
+export function startTables(doc: Knotwork, raw: Raw, tables: number, seats: number, shape: TableShape): Slices {
   if (tables < 1 || seats < 1) throw new Error("Tables need at least one table of one seat.");
   const seating = record(raw["seating"]);
-  const added = Array.from({ length: tables }, (_, i) =>
-    newTable({ label: `Table ${i + 1}`, capacity: seats, x: 150 + (i % PER_ROW) * SPACING, y: 150 + Math.floor(i / PER_ROW) * SPACING }),
-  );
+  const long = shape === "long";
+  // Long tables sit seats in two rows facing each other, the odd seat on the top row.
+  const top = Math.ceil(seats / 2);
+  const widthCm = top * CM_PER_SEAT;
+  const stepX = long ? widthCm * PX_PER_CM + GAP : SPACING;
+  const stepY = long ? LONG_DEPTH_CM * PX_PER_CM + 2 * GAP : SPACING;
+  const perRow = long ? Math.max(1, Math.floor((ROOM_WIDTH - LEFT) / stepX)) : PER_ROW;
+  const added = Array.from({ length: tables }, (_, i) => {
+    const at = { label: `Table ${i + 1}`, capacity: seats, x: LEFT + (i % perRow) * stepX, y: LEFT + Math.floor(i / perRow) * stepY };
+    return long
+      ? newTable({
+          ...at,
+          type: "rect",
+          perSideSeats: { top, bottom: seats - top, left: 0, right: 0 },
+          sizeUnits: { shape: "rect", width: widthCm, height: LONG_DEPTH_CM },
+        })
+      : newTable(at);
+  });
   const room = record(seating["room"]);
-  const height = Math.max(typeof room["height"] === "number" ? room["height"] : 900, 150 + Math.ceil(tables / PER_ROW) * SPACING);
+  const height = Math.max(typeof room["height"] === "number" ? room["height"] : 900, LEFT + Math.ceil(tables / perRow) * stepY);
   return withToolOn("tables", doc, raw, [
     [
       "seating",
-      { ...seating, room: { width: 1200, ...room, height }, tables: { ...record(seating["tables"]), ...Object.fromEntries(added.map((table) => [table.id, table])) } },
+      { ...seating, room: { width: ROOM_WIDTH, ...room, height }, tables: { ...record(seating["tables"]), ...Object.fromEntries(added.map((table) => [table.id, table])) } },
     ],
   ]);
 }
