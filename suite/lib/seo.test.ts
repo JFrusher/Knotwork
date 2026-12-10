@@ -24,7 +24,8 @@ test("the sitemap offers nothing under /seat", () => {
   // Belt as well as braces: the page sets noindex itself, robots disallows it,
   // and it must not be advertised here either.
   for (const entry of sitemap()) {
-    expect(entry.url).not.toContain("/seat");
+    const path = new URL(entry.url).pathname;
+    expect(path === "/seat" || path.startsWith("/seat/")).toBe(false);
   }
 });
 
@@ -32,6 +33,7 @@ test("the sitemap lists the pages a stranger can actually read", () => {
   const paths = sitemap().map((entry) => new URL(entry.url).pathname);
   expect(paths).toContain("/privacy");
   expect(paths).toContain("/terms");
+  expect(paths).toContain("/seating-chart-maker");
 });
 
 test("the sitemap does not advertise the tools", () => {
