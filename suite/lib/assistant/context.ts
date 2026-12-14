@@ -97,6 +97,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   const guests = Object.values(readGuests(doc));
   const seating = readSeating(doc);
   const crew = readCrew(doc);
+  const places = dayPlaces(doc);
 
   const names: Record<string, string> = {};
   const codeOf = new Map<string, string>();
@@ -219,7 +220,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         undated: tasks.undated.slice(0, LISTED).map((task) => clean(task.label)),
         done: tasks.done.length,
       },
-      day: [...dayPlaces(doc)]
+      day: [...places]
         .sort(([, a], [, b]) => a.startMin - b.startMin)
         .map(([id, place]) => ({
           time: `${hhmm(place.startMin)}–${hhmm(place.endMin)}`,
@@ -233,7 +234,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
       boxes: readBoxes(doc).boxes.map((box) => ({
         number: box.number,
         name: clean(box.name),
-        where: box.blockId ? clean(dayPlaces(doc).get(box.blockId)?.location ?? "") || null : null,
+        where: box.blockId ? clean(places.get(box.blockId)?.location ?? "") || null : null,
         bringers: box.personIds.map((pid) => personCode.get(pid) ?? "unknown"),
       })),
       now: { date: today, time },
