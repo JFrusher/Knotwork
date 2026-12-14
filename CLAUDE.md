@@ -54,3 +54,11 @@ ECC is a plugin, not copied in. Where its rules differ, this file wins:
 - No Prettier. Formatting and lint are oxlint only.
 - No repository pattern or `ApiResponse<T>` wrapper; follow the surrounding code.
 - Use the existing `pino` logger, never `console.log`.
+
+## Run these ECC workflows when the trigger happens
+
+- New or changed file in `supabase/migrations/`: `/plan`, then the `database-reviewer` agent, then `/code-review`. Check RLS and `security definer` membership checks.
+- Change under `suite/lib/accounts`, `suite/app/api`, auth, `proxy.ts` or Charis prompts: `security-reviewer` agent before the PR.
+- Change under `src/` (contract): additive only; run `npm run verify` and `/code-review`.
+- New page, dialog or front-page button: `e2e-runner` for a Playwright spec, and keep axe green.
+- Entry appears under **Open** in `docs/BUG-BACKLOG.md`: `/work-backlog`.
