@@ -55,6 +55,7 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
   "crew-texts": "outward",
   "planning-date": "outward",
   "add-moments": "day",
+  "add-jobs": "day",
   "save-brief": "seating",
   "fill-bar": "money",
   "seed-boxes": "day",
@@ -90,6 +91,8 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [] },
     checklist: reads.checklist ? wedding.checklist : { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
     day: reads.day ? wedding.day : [],
+    helpers: reads.day ? wedding.helpers : [],
+    boxes: reads.day ? wedding.boxes : [],
     // shortcut: what is left to do carries no area, so any area off sends none of it; tag each item if a partial list is wanted.
     todo: hidden.length ? [] : wedding.todo,
     actions: wedding.actions.filter((action) => mayDo(allow, action.id)),
