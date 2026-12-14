@@ -171,3 +171,33 @@ describe("saving seating wishes", () => {
     expect(saveBrief(after, [{ kind: "sides", mode: "keep" }], new Set())).not.toBeNull();
   });
 });
+
+describe("jobs for the day", () => {
+  const raw = { ...emptyKnotwork(), timeline: DAY } as Record<string, unknown>;
+
+  it("adds each drafted job to its block with nobody on it, leaving out unknown blocks, repeats and ones the person unticked", () => {
+    const steer: Steer = {
+      jobs: [
+        ["ceremony", "Hand out the order of service"],
+        ["Ceremony", "Look after the rings"],
+        ["Ceremony", "look after the rings"],
+        ["Moonbase", "Water the plants"],
+      ],
+    };
+    const { plan, doc } = applied("add-jobs", raw, steer);
+    expect(plan.steps.map((s) => [s.name, s.to])).toEqual([
+      ["Hand out the order of service", "Ceremony"],
+      ["Look after the rings", "Ceremony"],
+    ]);
+    const jobs = readCrew(doc).jobs;
+    expect(jobs.map((j) => [j.label, j.blockId, j.personIds])).toEqual([
+      ["Hand out the order of service", "b1", []],
+      ["Look after the rings", "b1", []],
+    ]);
+
+    const left = planAction("add-jobs", migrate(raw), { ...steer, leave: ["Ceremony>Look after the rings"] });
+    expect(left?.steps.map((s) => s.name)).toEqual(["Hand out the order of service"]);
+    // Offered again once they are there: nothing new.
+    expect(planAction("add-jobs", doc, steer)).toBeNull();
+  });
+});
