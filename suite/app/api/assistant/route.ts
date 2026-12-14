@@ -16,6 +16,9 @@ import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** The example wedding, 116 guests, is 16,000 characters; this allows about twelve times that. */
+const MAX_WEDDING_CHARS = 200_000;
+
 const askSchema = z.object({
   /** `assistantContext().wedding`, already pseudonymised in the browser. */
   wedding: weddingSchema,
@@ -41,6 +44,9 @@ export async function POST(request: Request) {
   try {
     const input = check(askSchema, await request.json().catch(() => null));
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
+    // The schema bounds the chat but not the wedding, and every character of it is paid for in tokens, on the shared allowance.
+    const wedding = JSON.stringify(input.value.wedding);
+    if (wedding.length > MAX_WEDDING_CHARS) return NextResponse.json({ error: "That wedding is too big to send to the assistant." }, { status: 413 });
 
     // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
     const user = await currentUser();
@@ -80,7 +86,6 @@ export async function POST(request: Request) {
       key = { kind: "groq", key: env().GROQ_API_KEY! };
     }
 
-    const wedding = JSON.stringify(input.value.wedding);
     const found = contactDetails([wedding, input.value.page, ...input.value.messages.map((m) => m.content)].join("\n"));
     if (found) {
       return NextResponse.json(

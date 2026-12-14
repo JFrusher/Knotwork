@@ -67,6 +67,13 @@ test("runs the harness with the wedding and page, and streams what happens as it
   expect(messages[1]).toEqual({ role: "user", content: `[Seating page · ${WEDDING.now.date} ${WEDDING.now.time}]\nWhat is left?` });
 });
 
+test("refuses a wedding too big to send, before spending any allowance", async () => {
+  const response = await ask({ ...question("hi"), wedding: { ...WEDDING, note: "x".repeat(200_001) } });
+  expect(response.status).toBe(413);
+  expect(stream).not.toHaveBeenCalled();
+  expect(complete).not.toHaveBeenCalled();
+});
+
 test("skips choosing when the couple picked a skill, and refuses one that does not exist", async () => {
   expect((await ask({ ...question("hi"), skill: "money" })).status).toBe(200);
   expect(complete).not.toHaveBeenCalled();
