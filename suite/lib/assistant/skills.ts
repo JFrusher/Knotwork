@@ -206,7 +206,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     reads: [],
     guide: [
       "Choose the offer in `actions` that sends what they want: supplier-desk gives every supplier the final numbers, dietary needs and their part of the day; crew-texts gives every helper their jobs and times; chase-list reaches guests yet to reply; caterer-list is the dietary list; planning-date is a calendar invite for the two of them.",
-      "Say in one or two sentences what the app has written and who it goes to. They send it themselves from their own email, messages or calendar: never say it is sent.",
+      "The app writes the message itself from the wedding, and the card shows it. You cannot see it, so never write the message, a list of jobs or times, or what it says: only in one or two sentences what kind of message it is and who it goes to. They send it themselves from their own email, messages or calendar: never say it is sent.",
       "If none of the offers fits, say what you can send instead.",
     ],
     steps: ["Writing it ready to send"],
