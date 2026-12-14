@@ -7,7 +7,7 @@ import { calendar, message, type Reach } from "./reach";
 import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
-import { addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
+import { addJobs, addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
@@ -42,6 +42,7 @@ export type ActionId =
   | "crew-texts"
   | "planning-date"
   | "add-moments"
+  | "add-jobs"
   | "save-brief"
   | "fill-bar"
   | "seed-boxes"
@@ -97,6 +98,7 @@ const ALL: ActionId[] = [
   "crew-texts",
   "planning-date",
   "add-moments",
+  "add-jobs",
   "save-brief",
   "fill-bar",
   "seed-boxes",
@@ -123,6 +125,8 @@ export interface Steer {
   tasks?: Array<[label: string, dueOn: string]>;
   /** Moments Charis drafted for the Timeline: the time, HH:MM, and what happens. */
   moments?: Array<[time: string, label: string]>;
+  /** Jobs Charis drafted for blocks of the day: the block as it is on the Timeline, then the job. */
+  jobs?: Array<[block: string, label: string]>;
   /** A quote Charis read: `supplier` (a team's id, or the name she read), `cost`, `deposit`, `due`. */
   quote?: Record<string, string>;
   /** Wishes Charis drafted for the seating plan, guests already as ids. */
@@ -197,6 +201,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return saveBrief(doc, steer.rules ?? [], leave);
     case "add-moments":
       return addMoments(doc, steer.moments ?? [], leave);
+    case "add-jobs":
+      return addJobs(doc, steer.jobs ?? [], leave);
     case "fill-bar":
       return fillBar(doc, leave);
     case "seed-boxes":
