@@ -16,7 +16,7 @@ const { Board } = await import("./Board");
 
 afterEach(cleanup);
 
-test("an edit keeps the rows already on the board instead of rebuilding them", () => {
+test("adding a job keeps the rows already on the board instead of rebuilding them", () => {
   const raw = { ...emptyKnotwork(), crew: crewSlice(sampleDoc()), day: sampleDay } as Record<string, unknown>;
   useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
   render(<Board />);
