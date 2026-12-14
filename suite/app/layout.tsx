@@ -37,7 +37,6 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: "Knotwork",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Knotwork",
