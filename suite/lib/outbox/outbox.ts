@@ -23,6 +23,8 @@ export interface Outgoing {
   body: string;
   from: From;
   addedAt: string;
+  /** When it was marked sent; absent while it waits. Sent messages stay in the slice as the archive. */
+  sentAt?: string;
 }
 
 export type Draft = Omit<Outgoing, "id" | "addedAt">;
@@ -43,13 +45,23 @@ function asOutgoing(raw: Raw): Outgoing | null {
     body: raw["body"],
     from: FROM.includes(raw["from"] as string) ? (raw["from"] as From) : "you",
     addedAt: raw["addedAt"],
+    ...(typeof raw["sentAt"] === "string" ? { sentAt: raw["sentAt"] } : {}),
   };
 }
 
-export function readOutbox(doc: Knotwork): Outgoing[] {
+function readAll(doc: Knotwork): Outgoing[] {
   const messages = (doc.outbox as Raw)["messages"];
   return Array.isArray(messages) ? messages.filter(isRecord).flatMap((m) => asOutgoing(m) ?? []) : [];
 }
+
+/** Messages still waiting to be sent. */
+export const readOutbox = (doc: Knotwork): Outgoing[] => readAll(doc).filter((m) => !m.sentAt);
+
+/** Messages marked sent, newest first: the archive. */
+export const readSent = (doc: Knotwork): Outgoing[] =>
+  readAll(doc)
+    .filter((m) => m.sentAt)
+    .sort((a, b) => b.sentAt!.localeCompare(a.sentAt!));
 
 const messagesOf = (outbox: unknown): unknown[] => (isRecord(outbox) && Array.isArray(outbox["messages"]) ? outbox["messages"] : []);
 
@@ -59,7 +71,17 @@ export function withDrafts(outbox: unknown, drafts: Draft[], now: string): Raw {
   return { ...(isRecord(outbox) ? outbox : {}), messages: [...messagesOf(outbox), ...added] };
 }
 
-/** The `outbox` slice without this message: sent, or thrown away. */
+/** The `outbox` slice with this message marked sent (`sentAt` a time), or back in the tray (`sentAt` null). */
+export function withSentAt(outbox: unknown, id: string, sentAt: string | null): Raw {
+  const messages = messagesOf(outbox).map((m) => {
+    if (!isRecord(m) || m["id"] !== id) return m;
+    const { sentAt: _was, ...rest } = m;
+    return sentAt ? { ...rest, sentAt } : rest;
+  });
+  return { ...(isRecord(outbox) ? outbox : {}), messages };
+}
+
+/** The `outbox` slice without this message: thrown away. */
 export function without(outbox: unknown, id: string): Raw {
   return { ...(isRecord(outbox) ? outbox : {}), messages: messagesOf(outbox).filter((m) => !isRecord(m) || m["id"] !== id) };
 }
