@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Send, Trash2, X } from "lucide-react";
+import { Check, Send, Trash2, Undo2, X } from "lucide-react";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Reaches } from "@/components/charis/ActionCard";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { readOutbox, recipient, ways, without, type Outgoing } from "@/lib/outbox/outbox";
+import { readOutbox, readSent, recipient, ways, without, withSentAt, type Outgoing } from "@/lib/outbox/outbox";
 
 /**
  * To send: messages waiting for one of the couple to send them. Charis and
@@ -42,6 +42,7 @@ export function ToSend() {
 function Tray({ onClose }: { onClose: () => void }) {
   const doc = useKnotworkStore((s) => s.doc);
   const messages = readOutbox(doc);
+  const sent = readSent(doc);
   const [account, setAccount] = useState<string | null>(null);
   useEffect(() => {
     void fetch("/api/mail/account")
@@ -65,9 +66,46 @@ function Tray({ onClose }: { onClose: () => void }) {
         ) : (
           <p className="text-sm">Nothing waiting. Messages Charis or Claude write for you land here, and go only when you send them.</p>
         )}
+        {sent.length ? <Archive sent={sent} /> : null}
       </div>
     </div>
   );
+}
+
+function Archive({ sent }: { sent: Outgoing[] }) {
+  const doc = useKnotworkStore((s) => s.doc);
+  return (
+    <details className="rounded-lg border border-charcoal/10 bg-white/40 p-3">
+      <summary className="cursor-pointer text-sm font-medium text-charcoal">Sent ({sent.length})</summary>
+      <ul className="mt-3 space-y-3">
+        {sent.map((m) => {
+          const name = recipient(doc, m.to)?.name ?? "Someone no longer in your wedding";
+          return (
+            <li key={m.id} className="text-sm">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="truncate font-medium text-charcoal">{name}</span>
+                <span className="shrink-0 text-xs">{new Date(m.sentAt!).toLocaleDateString()}</span>
+              </div>
+              <p className="text-charcoal">{m.subject}</p>
+              <p className="whitespace-pre-line">{m.body}</p>
+              <button
+                type="button"
+                onClick={() => setSent(m.id, null, `moved the message to ${name} back to To send`)}
+                className="mt-1 flex items-center gap-1 rounded-full border border-charcoal/10 px-3 py-1 text-xs text-charcoal hover:border-gold/60"
+              >
+                <Undo2 size={13} aria-hidden /> Not sent after all
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
+function setSent(id: string, sentAt: string | null, label: string) {
+  const { raw, setSlices } = useKnotworkStore.getState();
+  setSlices([["outbox", withSentAt(raw["outbox"], id, sentAt)]], { label });
 }
 
 function remove(id: string, label: string) {
@@ -96,7 +134,7 @@ function Item({ message, account }: { message: Outgoing; account: string | null 
       });
       const reply = response.ok ? null : ((await response.json().catch(() => null)) as { error?: string; sent?: boolean } | null);
       // Sent, here or by the other of you a moment ago.
-      if (response.ok || reply?.sent) return remove(message.id, `sent to ${name}`);
+      if (response.ok || reply?.sent) return setSent(message.id, new Date().toISOString(), `sent to ${name}`);
       setError(reply?.error ?? "The email did not go. Try again.");
     } catch {
       setError("Could not tell whether it went. Press Send again: it will not go twice.");
@@ -127,7 +165,7 @@ function Item({ message, account }: { message: Outgoing; account: string | null 
         {who ? <Reaches reach={ways(who, message)} who={name} labelled /> : null}
         <button
           type="button"
-          onClick={() => remove(message.id, `sent to ${name}`)}
+          onClick={() => setSent(message.id, new Date().toISOString(), `sent to ${name}`)}
           className="flex items-center gap-1 rounded-full border border-charcoal/10 px-3 py-1 text-xs text-charcoal hover:border-gold/60"
         >
           <Check size={13} aria-hidden /> Sent it

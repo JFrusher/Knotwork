@@ -71,5 +71,23 @@ test("a message the other of you sent a moment ago leaves the tray, not sent twi
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "To send: 1 waiting" })));
   await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Send from us@example.com" })));
   expect(sends).toEqual([expect.objectContaining({ wedding: "00000000-0000-4000-8000-000000000001", id: "m1" })]);
-  expect((useKnotworkStore.getState().raw["outbox"] as { messages: unknown[] }).messages).toEqual([]);
+  expect((useKnotworkStore.getState().raw["outbox"] as { messages: unknown[] }).messages).toEqual([expect.objectContaining({ id: "m1", sentAt: expect.any(String) })]);
+});
+
+test("Sent it moves a message to the archive, and Not sent after all brings it back", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ email: null }))));
+  const raw = {
+    ...emptyKnotwork(),
+    crew: { teams: [{ id: "t1", name: "Florist", email: "f@example.com", phone: "" }] },
+    outbox: { messages: [{ id: "m1", to: { kind: "team", id: "t1" }, subject: "Final details", body: "Hello", from: "charis", addedAt: "2026-12-04" }] },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw) });
+  render(<ToSend />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "To send: 1 waiting" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sent it" })));
+  expect(screen.getByText("Sent (1)")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Sent it" })).toBeNull();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Not sent after all" })));
+  expect(screen.queryByText("Sent (1)")).toBeNull();
+  expect(screen.getByRole("button", { name: "Sent it" })).toBeTruthy();
 });

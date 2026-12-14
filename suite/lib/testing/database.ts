@@ -20,7 +20,7 @@ export async function everyMigration(): Promise<PGlite> {
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to anon, authenticated;
     create schema if not exists storage;
-    create table if not exists storage.buckets (id text primary key, name text not null, public boolean not null default false);
+    create table if not exists storage.buckets (id text primary key, name text not null, public boolean not null default false, file_size_limit bigint);
     create table if not exists storage.objects (
       id uuid primary key default gen_random_uuid(),
       bucket_id text references storage.buckets (id),
