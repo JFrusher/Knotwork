@@ -78,6 +78,13 @@ describe("GET", () => {
     expect(firstSignInHandler).not.toHaveBeenCalled();
   });
 
+  it("refuses a link that signs in by token hash, which works in any browser and so in a victim's", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+    const response = await GET(new Request(`${origin}/auth/callback?token_hash=abc&type=email&next=%2Fweddings`));
+    expect(response.headers.get("location")).toBe(`${origin}/weddings?signin=failed`);
+    expect(firstSignInHandler).not.toHaveBeenCalled();
+  });
+
   it("finishes a sign-in already made in the browser — an emailed code — by starting the wedding", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
     const response = await GET(new Request(`${origin}/auth/callback`));

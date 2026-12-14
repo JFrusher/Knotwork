@@ -20,7 +20,7 @@ const post = () =>
     new Request("http://localhost/api/accounts/invite", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ weddingId, email: "partner@example.com", role: "partner" }),
+      body: JSON.stringify({ weddingId, role: "partner" }),
     }),
   );
 

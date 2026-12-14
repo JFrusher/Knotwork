@@ -43,30 +43,9 @@ export async function POST(request: Request) {
     const client = await serverClient();
     if (!client) return unconfigured();
 
-    const { weddingId, email, role } = input.value;
-    const reply = await createInviteHandler(accountsStore(client), weddingId, user.id, email ?? null, role);
-    if (reply.status !== 200) return NextResponse.json(reply.body, { status: reply.status });
-
-    const { token } = reply.body as { token: string };
-    if (!email) return NextResponse.json(reply.body, { status: 200 });
-    // Through `/auth/callback`, not straight to `/invite/[token]`: the magic
-    // link carries a PKCE code that has to be exchanged for a session
-    // server-side before any page can act as the invitee. `next` brings them
-    // back to the invite once that's done.
-    const origin = new URL(request.url).origin;
-    const next = encodeURIComponent(`/invite/${token}`);
-    const { error: sendError } = await client.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${origin}/auth/callback?next=${next}` },
-    });
-    if (sendError) {
-      return NextResponse.json(
-        { error: `The invite was created but the email failed to send: ${sendError.message}` },
-        { status: 502 },
-      );
-    }
-
-    return NextResponse.json(reply.body, { status: 200 });
+    const { weddingId, role } = input.value;
+    const reply = await createInviteHandler(accountsStore(client), weddingId, user.id, null, role);
+    return NextResponse.json(reply.body, { status: reply.status });
   } catch (error) {
     return failed(request, error);
   }

@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { check, inviteSchema, tokenSchema } from "./schemas";
 
-const invite = { weddingId: "0b7c2d36-5a3e-4f0e-9d1a-2c6b8e4f1a90", email: "partner@example.com", role: "partner" };
+const invite = { weddingId: "0b7c2d36-5a3e-4f0e-9d1a-2c6b8e4f1a90", role: "partner" };
 
 describe("inviteSchema", () => {
-  it("accepts a wedding, an address and a role", () => {
+  it("accepts a wedding and a role", () => {
     expect(check(inviteSchema, invite).ok).toBe(true);
     expect(check(inviteSchema, { ...invite, role: "planner" }).ok).toBe(true);
-  });
-
-  it("rejects something that is not an email", () => {
-    expect(check(inviteSchema, { ...invite, email: "not-an-email" }).ok).toBe(false);
   });
 
   it("rejects a role that is not one", () => {

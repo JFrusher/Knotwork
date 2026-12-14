@@ -46,3 +46,9 @@ test("a sign-in redirect carries the id too", async () => {
   // And the code is still stripped, as before.
   expect(response.headers.get("location")).not.toContain("code=");
 });
+
+test("a token-hash link is not exchanged: only a code, which needs the asking browser's cookie, is", async () => {
+  const response = await proxy(at({}, "/?token_hash=abc&type=email"));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("location")).toBeNull();
+});
