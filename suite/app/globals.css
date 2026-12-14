@@ -144,3 +144,19 @@
   outline-offset: 2px;
   border-radius: 0.5rem;
 }
+
+/* The overview's entrance: each card rises a little after the one before. Position only: text fading in is read by a contrast check as pale. */
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}

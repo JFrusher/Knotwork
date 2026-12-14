@@ -234,3 +234,9 @@ export function overview(doc: Knotwork, raw: unknown, today: string = todayIso()
     (area) => !hidden.has(area.id),
   );
 }
+
+/** How far along the whole wedding is: the mean of every part that has a measure, or null when none does. */
+export function overall(areas: readonly Area[]): number | null {
+  const measured = areas.flatMap((area) => (area.progress === null ? [] : [area.progress]));
+  return measured.length === 0 ? null : measured.reduce((sum, p) => sum + p, 0) / measured.length;
+}
