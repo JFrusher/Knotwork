@@ -1,0 +1,56 @@
+# Knotwork
+
+Wedding-planning suite. Next.js app in `suite/` (AGPL), zod data contract in `src/` (MIT, published to npm).
+Hosting: Vercel. Data/auth/realtime: Supabase. Errors: Sentry. Full human guide: `CONTRIBUTING.md`.
+
+## Commands (run from repo root)
+
+| Job | Command |
+| --- | --- |
+| Build contract (needed before anything in `suite/`) | `npm run build` |
+| Typecheck contract / suite | `npm run typecheck` / `npm run typecheck -w suite` |
+| Lint (oxlint, config `.oxlintrc.json`) | `npm run lint` |
+| Test contract / suite | `npm test` / `npm run test -w suite` |
+| Build suite | `npm run build -w suite` |
+| E2E + axe (after suite build) | `npm run e2e -w suite` |
+| Dev server | `npm run dev -w suite` |
+
+Merge gate on `main`: `typecheck`, `test`, `build-suite`, `lint`. Run the relevant ones before saying done.
+A fresh clone fails with `Can't resolve '@jfrusher/knotwork'` until `npm run build` has run at the root.
+
+## Layout
+
+- `src/` contract: zod schemas, file format. Changes are additive only (optional fields; never rename/remove). `npm run verify` checks the published build.
+- `suite/app/` routes and `api/`; `suite/apps/{seating,stationery,timeline,delegation}` tools; `suite/lib/` shared document, sync, accounts, newer tools; `suite/components/` shell and panels; `suite/e2e/` Playwright.
+- `supabase/migrations/` timestamped SQL, applied in filename order. Never edit an applied one. Every table gets RLS.
+- `docs/` specs and plans (`docs/design/specs/`), `docs/BUG-BACKLOG.md` (`/work-backlog`).
+
+## Hard invariants (a PR breaking one is rejected)
+
+1. A tool writes only its own slice of the wedding document; copy every other key untouched, including unknown ones.
+2. One editor per fact. Others read it.
+3. Fail loudly. Missing config refuses to start; a failed save says so. No silent fallbacks.
+4. No guest data to advertising, analytics or error-reporting services (Sentry included).
+5. Privacy Policy text matches the code; change both in the same PR.
+
+Never paste real guest names, emails or dietary needs into code, fixtures, tests, issues or screenshots.
+Passkey RP ID and auth origins live in Supabase settings, not in code.
+Preview builds on Vercel lack some Production env vars; say so when a preview cannot prove a fix.
+
+## Working rules
+
+- Debug evidence-first: theory, proof (logs, git history, headers), then fix. Fix root causes, smallest diff.
+- Bug fix ships with a test that failed before the fix. Test behaviour, not implementation.
+- New UI reachable by keyboard gets a Playwright spec; every page/dialog must pass axe. A new front-page button must be added to the a11y spec's opacity wait.
+- One change per PR. Branches `fix/`, `feat/`, `docs/`, `refactor/`. Commit messages say what changed for the user, in plain English (not `fix: null check`).
+- PRs are drafts, with auto-merge on (needs non-draft; mark ready first). Ask before pushing, or touching Vercel, Supabase or Sentry settings.
+- Review: under ~200 changed lines run `/code-review` and fix real findings; save `@coderabbitai review` for larger PRs.
+
+## ECC plugin defaults overridden here
+
+ECC is a plugin, not copied in. Where its rules differ, this file wins:
+
+- Planner/TDD/80% coverage are not mandatory. Plan when a change is large or unclear; test per the rules above. No coverage gate exists.
+- No Prettier. Formatting and lint are oxlint only.
+- No repository pattern or `ApiResponse<T>` wrapper; follow the surrounding code.
+- Use the existing `pino` logger, never `console.log`.

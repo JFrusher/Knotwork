@@ -1,0 +1,6 @@
+{
+  "env": {
+    "ECC_HOOK_PROFILE": "minimal",
+    "ECC_SESSION_START_MAX_CHARS": "4000"
+  }
+}
