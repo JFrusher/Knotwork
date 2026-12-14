@@ -170,6 +170,7 @@ function JobRow({
   onSelect: (id: string) => void;
 }) {
   const who = assigneeNames(doc, job);
+  const worst = trouble.find((warning) => warning.severity === "conflict") ?? trouble[0];
   const severity = trouble.some((warning) => warning.severity === "conflict")
     ? styles.conflict
     : trouble.length > 0
@@ -186,7 +187,7 @@ function JobRow({
             {who.length > 0 ? who.join(", ") : "nobody yet"}
           </span>
         ) : null}
-        {trouble[0] && <span className={trouble[0].severity === "conflict" ? styles.warning : styles.note}>{trouble[0].message}</span>}
+        {worst && <span className={worst.severity === "conflict" ? styles.warning : styles.note}>{worst.message}</span>}
       </button>
     </li>
   );

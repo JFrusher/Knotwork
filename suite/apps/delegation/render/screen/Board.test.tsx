@@ -22,9 +22,10 @@ test("an edit keeps the rows already on the board instead of rebuilding them", (
   render(<Board />);
 
   const row = screen.getAllByRole("listitem")[0];
+  const before = screen.getAllByRole("listitem").length;
   act(() => {
-    const blockId = sampleDoc().jobs.find((job) => job.blockId)?.blockId ?? "";
-    useStore.getState().addJob(blockId);
+    useStore.getState().addJob(sampleDoc().jobs.find((job) => job.blockId)?.blockId ?? "");
   });
+  expect(screen.getAllByRole("listitem")).toHaveLength(before + 1);
   expect(row?.isConnected).toBe(true);
 });
