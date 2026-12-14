@@ -180,6 +180,64 @@ export function momentsReply(draft: MomentsDraft, facts: Facts): string {
   return `${untagged(draft.say)}\n[[action:add-moments${good.map(({ time, what }) => `|${time}>${safe(what)}`).join("")}]]`;
 }
 
+// ── Jobs for the blocks of the day ──────────────────────────────────────────
+
+export interface JobsDraft {
+  say: string;
+  jobs: Array<{ block: string; job: string }>;
+}
+
+export const JOBS: Schema = {
+  name: "jobs",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["say", "jobs"],
+    properties: {
+      say: { type: "string" },
+      jobs: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["block", "job"],
+          properties: { block: { type: "string" }, job: { type: "string" } },
+        },
+      },
+    },
+  },
+};
+
+export const MAX_JOBS = 20;
+
+/** What is wrong with each job, by its place in the list; and with the list as a whole, under -1. None at all is fine: then she only talks. */
+export function jobProblems(draft: JobsDraft, facts: Facts): Map<number, string> {
+  const problems = new Map<number, string>();
+  const blocks = new Set(facts.day.map(({ what }) => fold(what.trim())));
+  if (draft.jobs.length > MAX_JOBS) problems.set(-1, `There are ${draft.jobs.length} jobs: give at most ${MAX_JOBS}.`);
+  draft.jobs.forEach(({ block, job }, i) => {
+    const name = `"${job}"`;
+    if (job.trim().length < 3) problems.set(i, `Job ${i + 1} has no words.`);
+    else if (!blocks.has(fold(block.trim()))) problems.set(i, `${name}: "${block}" is not on the day; use a block's name exactly as in \`day\`.`);
+    else if (contactDetails(job)) problems.set(i, `${name} has ${contactDetails(job)} in it; take it out.`);
+    else {
+      const unknown = (job.match(CODE) ?? []).find((code) => !facts.codes.has(code));
+      if (unknown) problems.set(i, `${name}: ${unknown} is nobody in this wedding.`);
+    }
+  });
+  return problems;
+}
+
+/** Her words, then the jobs that check out as a card for Delegation. */
+export function jobsReply(draft: JobsDraft, facts: Facts): string {
+  const problems = jobProblems(draft, facts);
+  const good = draft.jobs.filter((_, i) => !problems.has(i)).slice(0, MAX_JOBS);
+  if (good.length === 0 && draft.jobs.length > 0) return "I could not get those jobs right. Tell me again what you would like, and for which part of the day?";
+  if (good.length === 0) return untagged(draft.say) || "Which part of the day shall I think through the jobs for?";
+  const safe = (text: string) => text.replace(/[[\]|>]/g, " ").replace(/\s+/g, " ").trim();
+  return `${untagged(draft.say)}\n[[action:add-jobs${good.map(({ block, job }) => `|${safe(block)}>${safe(job)}`).join("")}]]`;
+}
+
 // ── A supplier's quote, for Money ───────────────────────────────────────────
 
 /** Figures as written digits, "" for not in the quote: a schema's null is not kept by every provider. */
