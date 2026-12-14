@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getTableGridLayout, getTableInterior } from './tableGrid'
-import { shortName, pickGuestLabel } from './guestFilters'
+import { shortName, pickGuestLabel, pickTableLabels } from './guestFilters'
 import type { TableGeometry } from './seatPositions'
 import type { Guest } from '../store/types'
 
@@ -63,19 +63,29 @@ describe('getTableGridLayout', () => {
     // A wider interior fits more text per box (more chars per line) than a
     // cramped one, at the same fixed font.
     const wide = getTableGridLayout({ capacity: 8 }, rect(420, 320))!
-    const tight = getTableGridLayout({ capacity: 8 }, circle(40))!
+    const tight = getTableGridLayout({ capacity: 8 }, circle(52))!
     expect(wide.charsPerLine).toBeGreaterThan(tight.charsPerLine)
   })
 
-  it('reports at least one character and line per box', () => {
-    const g = getTableGridLayout({ capacity: 12 }, circle(50))!
-    expect(g.charsPerLine).toBeGreaterThanOrEqual(1)
+  it('shrinks the font on a small round table so a box still holds initials', () => {
+    const g = getTableGridLayout({ capacity: 8 }, circle(52))!
+    expect(g.fontPx).toBeLessThan(11)
+    expect(g.charsPerLine).toBeGreaterThanOrEqual(2)
+  })
+
+  it('drops the grid when even the smallest font cannot hold initials', () => {
+    expect(getTableGridLayout({ capacity: 12 }, circle(52))).toBeNull()
+  })
+
+  it('reports at least two characters and one line per box', () => {
+    const g = getTableGridLayout({ capacity: 6 }, circle(50))!
+    expect(g.charsPerLine).toBeGreaterThanOrEqual(2)
     expect(g.maxLines).toBeGreaterThanOrEqual(1)
     expect(g.maxLines).toBeLessThanOrEqual(2)
   })
 
   it('drops the header row on short interiors', () => {
-    expect(getTableGridLayout({ capacity: 8 }, circle(30))!.hasHeader).toBe(false)
+    expect(getTableGridLayout({ capacity: 6 }, circle(52))!.hasHeader).toBe(false)
     expect(getTableGridLayout({ capacity: 8 }, rect(300, 240))!.hasHeader).toBe(true)
   })
 })
@@ -101,6 +111,34 @@ describe('pickGuestLabel', () => {
   it('always returns at least initials', () => {
     expect(pickGuestLabel(g, 1, 1)).toBe('SM')
     expect(pickGuestLabel(null, 10, 2)).toBe('?')
+  })
+})
+
+describe('pickTableLabels', () => {
+  const guest = (fullName: string) => {
+    const [firstName, lastName] = fullName.split(' ')
+    return { fullName, firstName, lastName }
+  }
+
+  it('leaves distinct names alone', () => {
+    expect(pickTableLabels([guest('Sarah Marshall'), guest('Tom Reed')], 9, 1)).toEqual(['Sarah M.', 'Tom Reed'])
+  })
+
+  it('tells same-first-name guests apart', () => {
+    expect(pickTableLabels([guest('John Smith'), guest('John Stone')], 5, 1)).toEqual(['JSm', 'JSt'])
+  })
+
+  it('tells same-initials guests apart', () => {
+    expect(pickTableLabels([guest('John Smith'), guest('Jane Smith')], 3, 1)).toEqual(['JoS', 'JaS'])
+  })
+
+  it('keeps unique guests on their richer label', () => {
+    const labels = pickTableLabels([guest('John Smith'), guest('John Stone'), guest('Amy Lee')], 8, 1)
+    expect(labels[2]).toBe('Amy Lee')
+  })
+
+  it('terminates for identical names', () => {
+    expect(pickTableLabels([guest('Jo Lee'), guest('Jo Lee')], 2, 1)).toEqual(['JL', 'JL'])
   })
 })
 
