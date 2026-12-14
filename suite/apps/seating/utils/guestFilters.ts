@@ -118,6 +118,24 @@ const fitsLines = (text: string, charsPerLine: number, maxLines: number): boolea
   return used <= maxLines
 }
 
+// Richest first. The last two tell apart guests whose initials match ("JaS" vs
+// "JoS", "JSm" vs "JSt"); they only matter once initials collide.
+const labelOptions = (
+  guest: Pick<Guest, 'fullName' | 'firstName' | 'lastName'>,
+  charsPerLine: number,
+  maxLines: number
+): string[] => {
+  const parts = (guest.fullName || '').split(/\s+/).filter(Boolean)
+  const first = guest.firstName || parts[0] || ''
+  const last = guest.lastName || parts[parts.length - 1] || ''
+  const hasLast = !!first && (parts.length > 1 || !!guest.lastName)
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+  const options = [guest.fullName, shortName(guest), guest.firstName, initials(guest.fullName)]
+  if (hasLast) options.push(`${cap(first.slice(0, 2))}${last[0].toUpperCase()}`, `${first[0].toUpperCase()}${cap(last.slice(0, 2))}`)
+  const fits = options.filter((c) => c && fitsLines(c, charsPerLine, maxLines))
+  return fits.length ? fits : [initials(guest.fullName)]
+}
+
 /**
  * Pick the richest label that fits a name box: full name → "First L." → first
  * name → initials. Always returns at least initials so a guest is never blank.
@@ -126,12 +144,33 @@ export const pickGuestLabel = (
   guest: Pick<Guest, 'fullName' | 'firstName' | 'lastName'> | null | undefined,
   charsPerLine: number,
   maxLines = 1
-): string => {
-  if (!guest) return '?'
-  const fallback = initials(guest.fullName)
-  const candidates = [guest.fullName, shortName(guest), guest.firstName, fallback]
-  for (const c of candidates) {
-    if (c && fitsLines(c, charsPerLine, maxLines)) return c
+): string => (guest ? labelOptions(guest, charsPerLine, maxLines)[0] : '?')
+
+/**
+ * Labels for everyone at one table. Guests whose label matches another's at the
+ * table step down to the next option that fits, so each box stays identifiable
+ * ("John S." / "John T." → "JS" / "JT" → "JaS" / "JoS"). Two guests with
+ * truly identical names keep the same label; their tooltips still differ.
+ */
+export const pickTableLabels = (
+  guests: Pick<Guest, 'fullName' | 'firstName' | 'lastName'>[],
+  charsPerLine: number,
+  maxLines = 1
+): string[] => {
+  const options = guests.map((g) => labelOptions(g, charsPerLine, maxLines))
+  const level = guests.map(() => 0)
+  const labels = () => options.map((o, i) => o[level[i]])
+  for (let moved = true; moved; ) {
+    moved = false
+    const now = labels()
+    now.forEach((l, i) => {
+      // Only a different person with the same label is a collision.
+      const clash = now.some((m, j) => j !== i && m === l && guests[j].fullName !== guests[i].fullName)
+      if (clash && level[i] < options[i].length - 1) {
+        level[i]++
+        moved = true
+      }
+    })
   }
-  return fallback
+  return labels()
 }
