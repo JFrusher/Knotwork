@@ -5,7 +5,10 @@ import { FeedbackButton } from "./FeedbackButton";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/guests" }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 test("sends the chosen stars and topic, then says thank you", async () => {
   const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
