@@ -26,6 +26,11 @@ test("the wedding-assets bucket exists and is private", async () => {
   expect(rows).toEqual([{ public: false }]);
 });
 
+test("a file in the bucket is capped at 10 MiB", async () => {
+  const { rows } = await db.query("select file_size_limit from storage.buckets where id = 'wedding-assets'");
+  expect(rows).toEqual([{ file_size_limit: 10485760 }]);
+});
+
 test("storage.objects has a policy scoped to is_wedding_member", async () => {
   const { rows } = await db.query(
     `select policyname from pg_policies
