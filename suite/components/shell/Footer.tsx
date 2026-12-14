@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { build } from "@/lib/build";
+import { FeedbackButton } from "@/components/shell/FeedbackButton";
 import { CONTROLLER, PRIVACY } from "@/lib/legal";
 
 /**
@@ -77,6 +78,7 @@ export function Footer() {
           >
             Support
           </Link>
+          <FeedbackButton />
           <a
             href={tellMe}
             className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
