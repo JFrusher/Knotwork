@@ -137,8 +137,8 @@ describe('pickTableLabels', () => {
     expect(labels[2]).toBe('Amy Lee')
   })
 
-  it('terminates for identical names', () => {
-    expect(pickTableLabels([guest('Jo Lee'), guest('Jo Lee')], 2, 1)).toEqual(['JL', 'JL'])
+  it('keeps the richer label for guests with identical names', () => {
+    expect(pickTableLabels([guest('Jo Lee'), guest('Jo Lee')], 8, 1)).toEqual(['Jo Lee', 'Jo Lee'])
   })
 })
 

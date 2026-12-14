@@ -98,7 +98,10 @@ function TableNodeBase({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const guestsById = useStore((s) => s.guests)
+  // Only this table's guests, so an edit elsewhere doesn't re-render every table.
+  const seatedGuests = useStore(
+    useShallow((s) => (s.tables[tableId]?.assignedGuestIds ?? []).map((id) => (id ? s.guests[id] : undefined)))
+  )
   const movedRef = useRef(false)
   const [adaptedSeats, setAdaptedSeats] = useState<Seat[] | null>(null)
   const adaptationPatchRef = useRef<AdaptedSeats['patch'] | null>(null)
@@ -136,10 +139,10 @@ function TableNodeBase({
   // TableGuestBox). getTableGridLayout returns null when the table is too small
   // for a grid — then we fall back to the plain count.
   const grid = seatMode ? null : getTableGridLayout(table, geom)
-  const assignedIds = grid ? table.assignedGuestIds.filter((id): id is string => !!id && !!guestsById[id]) : []
+  const assignedIds = grid ? seatedGuests.filter((g) => !!g).map((g) => g!.id) : []
   const emptyCount = grid ? Math.max(0, capacity - assignedIds.length) : 0
   const labels = grid
-    ? pickTableLabels(assignedIds.map((id) => guestsById[id]), grid.charsPerLine, grid.maxLines)
+    ? pickTableLabels(seatedGuests.filter((g) => !!g), grid.charsPerLine, grid.maxLines)
     : []
 
   const dragType = active?.data?.current?.type

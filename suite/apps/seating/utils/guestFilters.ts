@@ -164,7 +164,9 @@ export const pickTableLabels = (
     moved = false
     const now = labels()
     now.forEach((l, i) => {
-      if (now.indexOf(l) !== now.lastIndexOf(l) && level[i] < options[i].length - 1) {
+      // Only a different person with the same label is a collision.
+      const clash = now.some((m, j) => j !== i && m === l && guests[j].fullName !== guests[i].fullName)
+      if (clash && level[i] < options[i].length - 1) {
         level[i]++
         moved = true
       }

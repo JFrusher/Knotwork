@@ -36,8 +36,7 @@ const GAP = 3 // gap between boxes (px) — small so the grid fills tight shapes
 const HEADER_H = 16 // "seated/capacity" header row height (px)
 const MIN_INTERIOR = 22 // below this the grid is dropped in favour of a count
 
-// Seat-level text metrics (must match SeatSlot / var(--text-xs)). Small tables
-// step the font down toward FONT_FLOOR_PX so initials still fit; below that the
+// Text metrics: the seat-level font (var(--text-xs)); small tables step it down toward FONT_FLOOR_PX so initials still fit; below that the
 // grid is dropped for a count.
 const GRID_FONT_PX = 11
 const FONT_FLOOR_PX = 8
