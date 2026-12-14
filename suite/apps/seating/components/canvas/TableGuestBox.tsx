@@ -3,7 +3,6 @@ import clsx from 'clsx'
 import { useStore } from '../../store/useStore'
 import ContextMenu, { useContextMenu } from '../ui/ContextMenu'
 import Tooltip from '../ui/Tooltip'
-import { pickGuestLabel } from '../../utils/guestFilters'
 import { readableTextColour } from '../../utils/colour'
 import styles from './TableGuestBox.module.css'
 import Icon from '../ui/Icon'
@@ -14,20 +13,20 @@ import { useCharis } from '@/components/charis/useCharis'
  * A single guest's name box inside a 'table'-mode table grid. It's draggable so
  * a guest can be grabbed straight off the table and re-seated elsewhere (drop
  * handling lives in the global onDragEnd). Text is the fixed seat-level font;
- * the label shows as much of the name as fits the box (full name → "First L."
- * → first name → initials, wrapping when there's room), so it always fits
- * inside the table. Empty seats are plain placeholder divs rendered by TableNode.
+ * the label (chosen per table by pickTableLabels: full name → "First L." →
+ * first name → initials, kept distinct from its neighbours) always fits inside
+ * the table. Empty seats are plain placeholder divs rendered by TableNode.
  */
 export default function TableGuestBox({
   tableId,
   guestId,
-  charsPerLine,
-  maxLines,
+  label,
+  fontPx,
 }: {
   tableId: string
   guestId: string
-  charsPerLine: number
-  maxLines: number
+  label: string
+  fontPx: number
 }) {
   const guest = useStore((s) => s.guests[guestId])
   const isSelected = useStore(
@@ -69,8 +68,6 @@ export default function TableGuestBox({
 
   if (!guest) return null
 
-  const label = pickGuestLabel(guest, charsPerLine, maxLines)
-
   return (
     <>
       <Tooltip label={guest.fullName}>
@@ -78,6 +75,7 @@ export default function TableGuestBox({
           ref={setNodeRef}
           className={clsx(styles.box, isSelected && styles.selected, isDragging && styles.dragging, landed !== undefined && styles.landed)}
           style={{
+            fontSize: fontPx,
             ...(landed !== undefined ? { animationDelay: `${landed * 160}ms` } : null),
             ...(groupColour
               ? {
