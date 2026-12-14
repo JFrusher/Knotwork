@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   // `absolute` so the root template does not append the suffix to the name it
   // is a suffix of.
   title: { absolute: "Knotwork: a free, open-source wedding planner" },
+  // Here, not in the root layout: a root canonical is inherited by every page that sets none, which told search engines each app page was a copy of this one.
+  alternates: { canonical: "/" },
   description:
     "Plan the whole wedding in one place: guest list, seating chart, place cards and the day's timeline, all agreeing with each other. Free, no sign-up.",
 };
