@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
-import { overview, type AreaId } from "./overview";
+import { overall, overview, type AreaId } from "./overview";
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8"));
 const byId = (areas: ReturnType<typeof overview>) =>
@@ -45,5 +45,20 @@ describe("the front page's measures", () => {
       expect(area.summary, area.id).toMatch(/^No /);
       expect(area.progress, area.id).toBeNull();
     }
+  });
+
+  it("averages only the parts that can be measured", () => {
+    const area = (progress: number | null) => ({ id: "guests" as const, summary: "", detail: "", progress });
+    expect(overall([area(1), area(0.5), area(null)])).toBe(0.75);
+    expect(overall([area(null)])).toBeNull();
+  });
+
+  it("never reports more than all of the money paid", () => {
+    // A deposit larger than the cost, marked paid: more paid than agreed.
+    const overpaid = {
+      ...raw,
+      crew: { ...raw.crew, teams: raw.crew.teams.map((t: { cost: number | null }) => ({ ...t, deposit: (t.cost ?? 0) * 2, depositPaidOn: "2027-01-01", balancePaidOn: "" })) },
+    };
+    expect(byId(overview(migrate(overpaid), overpaid)).money.progress).toBe(1);
   });
 });

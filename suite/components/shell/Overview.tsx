@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import { AlertTriangle, ArrowRight, Check } from "lucide-react";
+import { useMemo, useState, type CSSProperties } from "react";
+import { AlertTriangle, ArrowRight, Check, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readiness, type Readiness } from "@/lib/model/readiness";
 import { overview, type Area, type AreaId } from "@/lib/model/overview";
@@ -11,6 +11,9 @@ import { SignInFailed } from "./SignInFailed";
 import { TakeTheTour } from "./TourButtons";
 import { useWideScreen, worksOnAPhone } from "./LandscapeGate";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { ACCENTS, setOverviewPrefs, useOverviewPrefs, type AccentId } from "@/lib/overview/prefs";
+import { ProgressRing } from "./ProgressRing";
+import { ComingUp } from "./ComingUp";
 
 /** Where each area is worked on, and how it is drawn. */
 const PLACES = { guests: GUESTS, ...Object.fromEntries(TOOLS.map((tool) => [tool.id, tool])) } as Record<AreaId, Tab>;
@@ -47,7 +50,10 @@ export function Overview() {
     () => [...readiness(doc, raw)].sort((a, b) => rank(a) - rank(b)),
     [doc, raw],
   );
-  const areas = useMemo(() => overview(doc, raw), [doc, raw]);
+  const everyArea = useMemo(() => overview(doc, raw), [doc, raw]);
+  const prefs = useOverviewPrefs();
+  const [customising, setCustomising] = useState(false);
+  const areas = everyArea.filter((area) => !prefs.hidden.includes(area.id));
 
   if (status !== "ready") return <div className="mt-10 h-40 animate-pulse rounded-lg bg-stone" />;
 
@@ -57,17 +63,34 @@ export function Overview() {
     <>
       <SignInFailed />
 
-      <section aria-label="Next" className="mt-10">
+      <Wins areas={everyArea} />
+
+      <section aria-label="Next" className="mt-8">
         {next ? <NextStep item={next} /> : <NothingLeft />}
       </section>
 
+      <ComingUp />
+
       <section aria-labelledby="areas-heading" className="mt-12">
-        <h2 id="areas-heading" className={`mb-4 text-slate ${EYEBROW}`}>
-          Where things stand
-        </h2>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id="areas-heading" className={`text-slate ${EYEBROW}`}>
+            Where things stand
+          </h2>
+          <button
+            type="button"
+            aria-expanded={customising}
+            aria-controls="customise-panel"
+            onClick={() => setCustomising(!customising)}
+            className="flex min-h-11 items-center gap-1.5 rounded px-2 text-xs text-slate hover:text-charcoal"
+          >
+            <SlidersHorizontal size={14} aria-hidden />
+            Customise
+          </button>
+        </div>
+        {customising ? <Customise areas={everyArea} /> : null}
         <ul data-tour="shell.areas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {areas.map((area) => (
-            <AreaCard key={area.id} area={area} />
+          {areas.map((area, i) => (
+            <AreaCard key={area.id} area={area} index={i} />
           ))}
         </ul>
         <p className="mt-5 text-xs text-slate">
@@ -80,7 +103,7 @@ export function Overview() {
         <TakeTheTour />
       </section>
 
-      {rest.length > 0 ? (
+      {rest.length > 0 && !prefs.hideLeft ? (
         <section aria-labelledby="left-heading" className="mt-12">
           <h2 id="left-heading" className={`mb-4 text-slate ${EYEBROW}`}>
             Also left
@@ -99,6 +122,26 @@ export function Overview() {
 }
 
 const rank = (item: Readiness) => (item.severity === "blocking" ? 0 : 1);
+
+/** What is finished, said as a win: an area whose measure has reached all of it. */
+function Wins({ areas }: { areas: Area[] }) {
+  const done = areas.filter((area) => area.progress === 1);
+  if (done.length === 0) return null;
+  return (
+    <ul aria-label="Finished" className="mt-6 flex flex-wrap gap-2">
+      {done.map((area, i) => (
+        <li
+          key={area.id}
+          className="rise flex items-center gap-1.5 rounded-full border border-gold/50 bg-parchment px-3 py-1 text-sm text-charcoal"
+          style={{ "--i": i } as CSSProperties}
+        >
+          <Sparkles size={14} aria-hidden className="text-gold" />
+          {PLACES[area.id].name} done
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function NextStep({ item }: { item: Readiness }) {
   const blocking = item.severity === "blocking";
@@ -176,31 +219,72 @@ function LeftRow({ item }: { item: Readiness }) {
   );
 }
 
-function AreaCard({ area }: { area: Area }) {
+function AreaCard({ area, index }: { area: Area; index: number }) {
   const place = PLACES[area.id];
   return (
-    <li>
+    <li className="rise" style={{ "--i": index } as CSSProperties}>
       <Link
         href={place.href}
-        className={`${place.tokens} block h-full rounded-lg border border-charcoal/10 bg-parchment p-4 transition hover:border-gold`}
+        onPointerMove={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty("--mx", `${event.clientX - box.left}px`);
+          event.currentTarget.style.setProperty("--my", `${event.clientY - box.top}px`);
+        }}
+        className={`${place.tokens} spot flex h-full items-start justify-between gap-3 rounded-xl border border-charcoal/10 bg-parchment p-4 transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
       >
-        <span className="flex items-center gap-2 text-sm text-slate">
-          <place.icon size={16} aria-hidden className="text-[var(--accent-bright)]" />
-          {place.name}
-        </span>
-        {/* Lato, not Marcellus: the display face draws 1 and 0 like I and O. */}
-        <span className="mt-2 block text-2xl text-charcoal tabular-nums">{area.summary}</span>
-        {area.detail ? <span className="mt-1 block text-xs text-slate">{area.detail}</span> : null}
-        {area.progress !== null ? (
-          // The figures above say it in words; the bar is for the eye.
-          <span aria-hidden className="mt-3 block h-1 overflow-hidden rounded bg-charcoal/10">
-            <span
-              className="block h-full rounded bg-[var(--accent-bright)]"
-              style={{ width: `${Math.round(area.progress * 100)}%` }}
-            />
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-sm text-slate">
+            <place.icon size={16} aria-hidden className="text-[var(--accent-bright)]" />
+            {place.name}
           </span>
-        ) : null}
+          {/* Lato, not Marcellus: the display face draws 1 and 0 like I and O. */}
+          <span className="mt-2 block text-2xl text-charcoal tabular-nums">{area.summary}</span>
+          {area.detail ? <span className="mt-1 block text-xs text-slate">{area.detail}</span> : null}
+        </span>
+        {/* The figures say it in words; the ring is for the eye. */}
+        {area.progress !== null ? <ProgressRing value={area.progress} size={44} stroke={5} /> : null}
       </Link>
     </li>
+  );
+}
+
+/** Which cards, and which colour: kept on this device, so a partner can have it their way. */
+function Customise({ areas }: { areas: Area[] }) {
+  const { accent, hidden, hideLeft } = useOverviewPrefs();
+  const toggle = (id: string) =>
+    setOverviewPrefs({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
+  return (
+    <div id="customise-panel" className="rise mb-4 rounded-xl border border-charcoal/10 bg-stone/60 p-4">
+      <p className={`text-slate ${EYEBROW}`}>Colour</p>
+      <div role="group" aria-label="Colour" className="mt-2 flex flex-wrap gap-2">
+        {(Object.keys(ACCENTS) as AccentId[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={accent === id}
+            onClick={() => setOverviewPrefs({ accent: id })}
+            className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm text-charcoal ${
+              accent === id ? "border-charcoal" : "border-charcoal/15 hover:border-charcoal/40"
+            }`}
+          >
+            <span aria-hidden className="size-4 rounded-full" style={{ background: ACCENTS[id].color }} />
+            {ACCENTS[id].name}
+          </button>
+        ))}
+      </div>
+      <p className={`mt-4 text-slate ${EYEBROW}`}>Show</p>
+      <div className="mt-2 flex flex-wrap gap-x-5">
+        {areas.map((area) => (
+          <label key={area.id} className="flex min-h-11 items-center gap-2 text-sm text-charcoal">
+            <input type="checkbox" checked={!hidden.includes(area.id)} onChange={() => toggle(area.id)} />
+            {PLACES[area.id].name}
+          </label>
+        ))}
+        <label className="flex min-h-11 items-center gap-2 text-sm text-charcoal">
+          <input type="checkbox" checked={!hideLeft} onChange={() => setOverviewPrefs({ hideLeft: !hideLeft })} />
+          Also left
+        </label>
+      </div>
+    </div>
   );
 }
