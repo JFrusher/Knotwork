@@ -18,7 +18,7 @@ import { log, REQUEST_ID_HEADER } from "@/lib/server/log";
  * and is the only one that knows where an invite should go next.
  */
 
-const CLEAN = ["code", "token_hash", "type"];
+const CLEAN = ["code"];
 
 /**
  * What an incoming request id may look like. A caller's id is kept so a trace
@@ -53,14 +53,13 @@ function forward(request: NextRequest, id: string): NextResponse {
 function signsIn(request: NextRequest): boolean {
   const { searchParams, pathname } = request.nextUrl;
   // The overwhelmingly common case: no auth material, nothing to do.
-  if (!searchParams.get("code") && !searchParams.get("token_hash")) return false;
+  if (!searchParams.get("code")) return false;
   // The callback route does its own exchange, and knows about `next`.
   return pathname !== "/auth/callback";
 }
 
 async function finishSignIn(request: NextRequest, id: string): Promise<NextResponse> {
   const code = request.nextUrl.searchParams.get("code");
-  const tokenHash = request.nextUrl.searchParams.get("token_hash");
 
   const destination = new URL(request.nextUrl);
   for (const key of CLEAN) destination.searchParams.delete(key);
@@ -83,9 +82,7 @@ async function finishSignIn(request: NextRequest, id: string): Promise<NextRespo
   });
 
   try {
-    const { error } = tokenHash
-      ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" })
-      : await supabase.auth.exchangeCodeForSession(code as string);
+    const { error } = await supabase.auth.exchangeCodeForSession(code as string);
     if (error) {
       // Say so rather than dropping them on a page that just asks them to sign
       // in again. The session cookies already set on `response` stay set.

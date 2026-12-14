@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Link2, LogOut, UserMinus, UserPlus } from "lucide-react";
+import { Link2, LogOut, UserMinus } from "lucide-react";
 import type { PersonRecord, Role } from "@/lib/accounts/store";
 import { mayInvite, mayRemove, ROLE_CAP } from "@/lib/accounts/store";
 import { closeWedding } from "@/lib/store/openWedding";
-import { Button, TextField } from "@/components/ui/controls";
+import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
@@ -36,7 +36,6 @@ export function WeddingPeople({
   onNotice: (text: string, tone: "ok" | "error") => void;
 }) {
   const [people, setPeople] = useState<PersonRecord[] | null>(null);
-  const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("partner");
   const confirm = useConfirm();
 
@@ -97,22 +96,17 @@ export function WeddingPeople({
     await load();
   }
 
-  /** Emailed when there is an address; otherwise a link to send however they like. */
-  async function invite(to: string | null) {
+  /** A link to send however they like. It is not emailed: the invitee signs in themselves, in their own browser. */
+  async function invite() {
     if (!inviteRole) return;
     const response = await fetch("/api/accounts/invite", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ weddingId, role: inviteRole, ...(to ? { email: to } : {}) }),
+      body: JSON.stringify({ weddingId, role: inviteRole }),
     });
     const body = await readJson<{ error?: string; token?: string }>(response);
     if (!response.ok || !body?.token) {
       onNotice(body?.error ?? "Could not make the invite.", "error");
-      return;
-    }
-    if (to) {
-      onNotice(`Invite sent to ${to}.`, "ok");
-      setEmail("");
       return;
     }
     const link = `${window.location.origin}/invite/${body.token}`;
@@ -153,13 +147,7 @@ export function WeddingPeople({
       {inviteRole ? (
         <section className="space-y-3 border-t border-charcoal/10 pt-6">
           <h2 className={`text-slate ${EYEBROW}`}>Invite someone</h2>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void invite(email);
-            }}
-            className="space-y-3"
-          >
+          <div className="space-y-3">
             <fieldset className="space-y-1">
               <legend className="mb-1 text-sm text-slate">As</legend>
               {offered.map((r) => (
@@ -177,15 +165,11 @@ export function WeddingPeople({
                 </label>
               ))}
             </fieldset>
-            <Button onClick={() => void invite(null)} tone="primary" icon={Link2}>
+            <Button onClick={() => void invite()} tone="primary" icon={Link2}>
               Copy an invite link
             </Button>
-            <p className="text-sm text-slate">Send it by text, WhatsApp, anywhere. Or we can email it:</p>
-            <TextField label="Their email" type="email" value={email} onChange={setEmail} placeholder="name@example.com" />
-            <Button onClick={() => void invite(email)} icon={UserPlus} disabled={!email}>
-              Email the invite
-            </Button>
-          </form>
+            <p className="text-sm text-slate">Send it by text, WhatsApp, email, anywhere.</p>
+          </div>
         </section>
       ) : null}
     </>

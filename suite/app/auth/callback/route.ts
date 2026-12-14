@@ -33,14 +33,14 @@ export function startsAWedding(destination: string): boolean {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const tokenHash = url.searchParams.get("token_hash");
   const next = url.searchParams.get("next");
   // A provider that refused or was cancelled (Google) returns here with
   // `error` and no code — a failed sign-in, not an absent one.
   const providerError = url.searchParams.get("error");
 
   const destination = sameOriginPath(next, url.origin);
-  let failed = Boolean(providerError);
+  // A `token_hash` link works in any browser, so anyone could be sent one of their own to sign a victim into the sender's account. Only a PKCE `code` is exchanged: it needs the cookie of the browser that asked.
+  let failed = Boolean(providerError) || url.searchParams.has("token_hash");
   let client: Awaited<ReturnType<typeof serverClient>> = null;
   let userId: string | null = null;
   let started = false;
@@ -48,14 +48,7 @@ export async function GET(request: Request) {
   try {
     client = await serverClient();
     if (!client) {
-      failed ||= Boolean(code || tokenHash);
-    } else if (tokenHash) {
-      // The email template can send a token hash instead of a PKCE code. This
-      // one carries everything needed with it, so the link works in whatever
-      // browser it is opened in — including the one inside a mail app.
-      const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
-      failed = Boolean(error);
-      userId = data.user?.id ?? null;
+      failed ||= Boolean(code);
     } else if (code) {
       // PKCE. The verifier lives in a cookie set when the link was requested,
       // so this only succeeds in the browser that asked for it.
