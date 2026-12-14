@@ -74,6 +74,13 @@ describe("what the assistant is told", () => {
     expect(context.wedding.daysUntil).toBe(162);
   });
 
+  it("tells her who the helpers are and which boxes have nobody bringing them", () => {
+    const doc = { ...full, boxes: { boxes: [{ id: "b1", number: 1, name: "Lawn", items: [], blockId: null, personIds: [], notes: "" }, { id: "b2", number: 2, name: "", items: [], blockId: null, personIds: ["p1"], notes: "" }] } };
+    const { helpers, boxes } = assistantContext(migrate(doc), doc, "2027-01-01").wedding;
+    expect(helpers).toEqual(["P1"]);
+    expect(boxes).toEqual([{ number: 1, name: "Lawn", where: null, bringers: [] }, { number: 2, name: "", where: null, bringers: ["P1"] }]);
+  });
+
   it("gives suppliers codes, and keeps names out of tasks", () => {
     expect(context.wedding.money.toPay.map((payment) => payment.supplier)).toEqual(["S1", "S1"]);
     expect(reveal("Pay S1", context.names)).toBe("Pay Okafor Flowers");
