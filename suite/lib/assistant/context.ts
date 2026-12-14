@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { daysUntil, hhmm, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
-import { dayPlaces, guestName, isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating } from "@/lib/model/slices";
 import { checklist } from "@/lib/checklist/checklist";
 import { wordsOf } from "@/lib/words/words";
 import { money } from "@/lib/money/money";
@@ -75,6 +75,10 @@ export interface AssistantContext {
     };
     /** The day itself, in order: when, what, where, and who is on each job then. */
     day: Array<{ time: string; what: string; where: string; jobs: Array<{ job: string; who: string[] }> }>;
+    /** The crew who could bring or do something, as codes: the choices when asked who should. */
+    helpers: string[];
+    /** Boxes for the day: where each is needed and who brings it, as codes; empty `bringers` means nobody yet. */
+    boxes: Array<{ number: number; name: string; where: string | null; bringers: string[] }>;
     todo: Array<{ severity: string; message: string }>;
     /** What Charis can offer to do right now. Counts only, no names. */
     actions: Array<{ id: ActionId; does: string }>;
@@ -93,6 +97,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   const guests = Object.values(readGuests(doc));
   const seating = readSeating(doc);
   const crew = readCrew(doc);
+  const places = dayPlaces(doc);
 
   const names: Record<string, string> = {};
   const codeOf = new Map<string, string>();
@@ -215,7 +220,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         undated: tasks.undated.slice(0, LISTED).map((task) => clean(task.label)),
         done: tasks.done.length,
       },
-      day: [...dayPlaces(doc)]
+      day: [...places]
         .sort(([, a], [, b]) => a.startMin - b.startMin)
         .map(([id, place]) => ({
           time: `${hhmm(place.startMin)}–${hhmm(place.endMin)}`,
@@ -225,6 +230,13 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
             .filter((job) => job.blockId === id)
             .map((job) => ({ job: clean(job.label), who: job.personIds.map((pid) => personCode.get(pid) ?? "unknown") })),
         })),
+      helpers: [...personCode.values()],
+      boxes: readBoxes(doc).boxes.map((box) => ({
+        number: box.number,
+        name: clean(box.name),
+        where: box.blockId ? clean(places.get(box.blockId)?.location ?? "") || null : null,
+        bringers: box.personIds.map((pid) => personCode.get(pid) ?? "unknown"),
+      })),
       now: { date: today, time },
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
       actions: offers(doc),

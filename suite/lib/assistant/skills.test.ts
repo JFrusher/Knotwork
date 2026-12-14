@@ -20,3 +20,9 @@ it("gives a skill only its part, with the time left for the question", () => {
     day: { columns: ["time", "what", "where", "jobs"], rows: [["13:00–13:30", "Guests arrive", "Lawn", "Ushers: P1 P2"]] },
   });
 });
+
+it("shows the boxes and helpers to the skills a 'who should bring Box 1?' can land on", () => {
+  const wedding = { helpers: ["P1"], boxes: [{ number: 1, name: "", where: null, bringers: [] }] } as unknown as Wedding;
+  for (const skill of ["talk", "do", "day"] as const) expect(focus(wedding, skill)).toMatchObject({ helpers: ["P1"], boxes: wedding.boxes });
+  expect(focus(wedding, "guests")).toEqual({});
+});
