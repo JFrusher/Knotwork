@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useShallow } from "zustand/react/shallow";
@@ -27,6 +27,7 @@ import { designOf } from "./state/design";
 import { writeDesign } from "./state/sliceBridge";
 import { canOpenPiece, pieceFor, useStationery } from "./state/store";
 import { useKeyboard } from "./state/useKeyboard";
+import { useSettled } from "./state/useSettled";
 import { Announcer } from "./ui/Announcer";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -43,6 +44,9 @@ import { Sidebar } from "./ui/Sidebar";
 import { WarningsList } from "./ui/WarningsList";
 
 const PLACEHOLDER_ROW = { "": "" };
+
+/** How long the editor must sit still before every guest's card is checked for fit. */
+const ANALYSIS_SETTLE_MS = 200;
 
 export function App() {
   const [ready, setReady] = useState(false);
@@ -242,11 +246,11 @@ export function App() {
     return paginate(front, onPaper, card, sheet, resolveOptions, { pages: range }).sheets[0];
   }, [template, onPaper, card, sheet, resolveOptions, pageIndex, sheetCollapsed, foldedSides]);
 
-  // The "these names do not fit" pass has to look at every guest, so it runs at
-  // a lower priority: it may lag a drag by a frame, but it never blocks one.
-  const deferredTemplate = useDeferredValue(template);
-  const deferredCard = useDeferredValue(card);
-  const deferredArtefacts = useDeferredValue(artefacts);
+  // The "these names do not fit" pass resolves every guest's card (~150ms for
+  // 150 guests), so it waits for the drag to pause or end instead of running per frame.
+  const deferredTemplate = useSettled(template, ANALYSIS_SETTLE_MS);
+  const deferredCard = useSettled(card, ANALYSIS_SETTLE_MS);
+  const deferredArtefacts = useSettled(artefacts, ANALYSIS_SETTLE_MS);
   const analysis = useMemo(
     () => analyseArtefacts(deferredTemplate, deferredArtefacts, deferredCard, resolveOptions),
     [deferredTemplate, deferredArtefacts, deferredCard, resolveOptions],
