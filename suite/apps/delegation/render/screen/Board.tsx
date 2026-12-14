@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
-import { assigneeNames, type Job } from "../../core/model/types";
+import { assigneeNames, type DelegationDoc, type Job } from "../../core/model/types";
+import type { Warning } from "../../core/jobs/coverage";
 import { formatClock } from "@/lib/minutes";
 import { useDelegationDoc, useCover, useStore } from "../../state/store";
 import styles from "./Board.module.css";
@@ -78,7 +79,7 @@ export function Board() {
           </p>
           <ul className={styles.jobs}>
             {tasks.map((job) => (
-              <JobRow key={job.id} job={job} selected={job.id === selectedJobId} onSelect={select} />
+              <JobRow key={job.id} doc={doc} trouble={cover.byJob.get(job.id) ?? []} job={job} selected={job.id === selectedJobId} onSelect={select} />
             ))}
           </ul>
         </details>
@@ -92,7 +93,7 @@ export function Board() {
           </h2>
           <ul className={styles.jobs}>
             {orphans.map((job) => (
-              <JobRow key={job.id} job={job} selected={job.id === selectedJobId} onSelect={select} />
+              <JobRow key={job.id} doc={doc} trouble={cover.byJob.get(job.id) ?? []} job={job} selected={job.id === selectedJobId} onSelect={select} />
             ))}
           </ul>
         </section>
@@ -137,6 +138,8 @@ export function Board() {
                 {jobs.map((job) => (
                   <JobRow
                     key={job.id}
+                    doc={doc}
+                    trouble={cover.byJob.get(job.id) ?? []}
                     job={job}
                     selected={job.id === selectedJobId}
                     onSelect={select}
@@ -149,38 +152,43 @@ export function Board() {
       })}
     </div>
   );
-
-  function JobRow({
-    job,
-    selected,
-    onSelect,
-  }: {
-    job: Job;
-    selected: boolean;
-    onSelect: (id: string) => void;
-  }) {
-    const who = assigneeNames(doc, job);
-    const trouble = cover.byJob.get(job.id) ?? [];
-    const severity = trouble.some((warning) => warning.severity === "conflict")
-      ? styles.conflict
-      : trouble.length > 0
-        ? styles.advisory
-        : "";
-
-    return (
-      <li data-charis={`job:${job.id}`} className={[styles.job, selected ? styles.selected : "", severity].filter(Boolean).join(" ")}>
-        <button type="button" className={styles.pick} onClick={() => onSelect(job.id)}>
-          <span className={styles.jobLabel}>{job.label}</span>
-          {/* A task with nobody named is the couple's own, not a gap. */}
-          {who.length > 0 || job.blockId !== null ? (
-            <span className={who.length > 0 ? styles.who : styles.nobody}>
-              {who.length > 0 ? who.join(", ") : "nobody yet"}
-            </span>
-          ) : null}
-          {trouble[0] && <span className={styles.warning}>{trouble[0].message}</span>}
-        </button>
-      </li>
-    );
-  }
 }
 
+// Top level, not inside Board: a component declared in a render is a new type
+// every render, so React rebuilt every row on every edit.
+function JobRow({
+  doc,
+  trouble,
+  job,
+  selected,
+  onSelect,
+}: {
+  doc: DelegationDoc;
+  trouble: Warning[];
+  job: Job;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const who = assigneeNames(doc, job);
+  const worst = trouble.find((warning) => warning.severity === "conflict") ?? trouble[0];
+  const severity = trouble.some((warning) => warning.severity === "conflict")
+    ? styles.conflict
+    : trouble.length > 0
+      ? styles.advisory
+      : "";
+
+  return (
+    <li data-charis={`job:${job.id}`} className={[styles.job, selected ? styles.selected : "", severity].filter(Boolean).join(" ")}>
+      <button type="button" className={styles.pick} onClick={() => onSelect(job.id)}>
+        <span className={styles.jobLabel}>{job.label}</span>
+        {/* A task with nobody named is the couple's own, not a gap. */}
+        {who.length > 0 || job.blockId !== null ? (
+          <span className={who.length > 0 ? styles.who : styles.nobody}>
+            {who.length > 0 ? who.join(", ") : "nobody yet"}
+          </span>
+        ) : null}
+        {worst && <span className={worst.severity === "conflict" ? styles.warning : styles.note}>{worst.message}</span>}
+      </button>
+    </li>
+  );
+}

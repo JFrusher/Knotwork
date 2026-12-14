@@ -195,10 +195,19 @@
   color: var(--warn);
 }
 
-.warning {
+.warning,
+.note {
   flex-basis: 100%;
   font-size: var(--text-xs);
+}
+
+.warning {
   color: var(--danger);
+}
+
+/* Unfinished work is not an alarm: say it quietly. */
+.note {
+  color: var(--text-muted);
 }
 
 /* On a phone the page scrolls, not the board inside it. */
