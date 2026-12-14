@@ -52,7 +52,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "Anything about your wedding",
     placeholder: "Ask about your wedding…",
     when: "A general question about the wedding or planning it: the date, the venue, how long is left, what to do next, or anything no other skill fits.",
-    reads: ["tables", "constraints", "alone", "money", "checklist", "day"],
+    reads: ["tables", "constraints", "alone", "money", "checklist", "day", "helpers", "boxes"],
     guide: [],
     steps: ["Looking over your whole wedding"],
     model: "big",
@@ -134,7 +134,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "Get one task done now, or tick it off",
     placeholder: "Which task shall we do? Say, choose the colour palette",
     when: "Getting one thing done now: help to choose, decide, book or write for one task, usually on their checklist or one Charis just suggested; saying a task is done, chosen or booked, to tick it off; or, while working through their tasks, asking what is next.",
-    reads: ["checklist"],
+    reads: ["checklist", "helpers", "boxes"],
     guide: [
       "Help them do this one task now, in this conversation. Never turn it into more tasks or a plan.",
       "Do the part you can: give the options to choose between, a draft to send, or the few questions that settle it, each specific to their wedding.",
@@ -253,7 +253,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "Run of show, now and next, who does what",
     placeholder: "What's happening now? Who's on the buttonholes?",
     when: "Questions about the wedding day itself: timings, what happens when or where, what is on now or next, or who is doing a job on the day. Not for making or changing the timeline.",
-    reads: ["day"],
+    reads: ["day", "helpers", "boxes"],
     guide: [
       "`day` is the run of show in order. On the wedding day, say what is happening now and what is next, with times, by the time where they are.",
       "Keep it short enough to read at a glance while busy.",

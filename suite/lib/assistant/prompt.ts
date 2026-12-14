@@ -36,6 +36,7 @@ export function systemPrompt(skill: SkillId, wedding: string): string {
     "- Markdown: **bold** and '- ' lists only. No headings, tables or code.",
     "- Write in the couple's English, `wedding.english`: US is program, color, officiant; UK is order of service, colour, registrar.",
     "- You never change their wedding yourself: never say you added, changed, booked or sent anything. The app's cards do that when they press them.",
+    "- Asked who should bring a box (or do any job nobody has): suggest one or two from `helpers`, as codes, saying why from the data (who is already at that place on the day in `day`, or has a lighter load). Never answer only that they should choose; the choice is theirs: say they set it on that box in Boxes, never that it is set. Only a box whose `bringers` is empty has nobody yet.",
     "- General wedding advice is welcome; say when it is general rather than about this wedding.",
     ...(spec.draft ? [] : offering()),
     "",
