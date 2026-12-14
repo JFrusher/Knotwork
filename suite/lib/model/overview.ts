@@ -71,8 +71,8 @@ function costs(doc: Knotwork): Area {
         ? `${accounts.committed.toLocaleString()} committed`
         : `${accounts.committed.toLocaleString()} of ${accounts.budget.toLocaleString()}`,
     detail: `${accounts.paid.toLocaleString()} paid · ${accounts.owed.toLocaleString()} to pay`,
-    // Paid of what is agreed: how far through the paying the wedding is.
-    progress: accounts.committed > 0 ? accounts.paid / accounts.committed : null,
+    // Paid of what is agreed: how far through the paying the wedding is. A deposit larger than the cost is still all of it.
+    progress: accounts.committed > 0 ? Math.min(1, accounts.paid / accounts.committed) : null,
   };
 }
 

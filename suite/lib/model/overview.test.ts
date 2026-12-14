@@ -52,4 +52,13 @@ describe("the front page's measures", () => {
     expect(overall([area(1), area(0.5), area(null)])).toBe(0.75);
     expect(overall([area(null)])).toBeNull();
   });
+
+  it("never reports more than all of the money paid", () => {
+    // A deposit larger than the cost, marked paid: more paid than agreed.
+    const overpaid = {
+      ...raw,
+      crew: { ...raw.crew, teams: raw.crew.teams.map((t: { cost: number | null }) => ({ ...t, deposit: (t.cost ?? 0) * 2, depositPaidOn: "2027-01-01", balancePaidOn: "" })) },
+    };
+    expect(byId(overview(migrate(overpaid), overpaid)).money.progress).toBe(1);
+  });
 });
