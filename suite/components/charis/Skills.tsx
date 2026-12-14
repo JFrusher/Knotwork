@@ -25,6 +25,7 @@ export const SKILL_ICON: Record<SkillId, LucideIcon> = {
   quote: FileText,
   day: Clock,
   timeline: CalendarPlus,
+  jobs: ListChecks,
   write: PenLine,
   breathe: Heart,
 };

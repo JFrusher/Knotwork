@@ -3,7 +3,7 @@ import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { offerIn } from "./actions";
 import { assistantContext, peopleAsAsked } from "./context";
 import { redact } from "./mentions";
-import { briefProblems, briefReply, briefRulesFrom, momentProblems, momentsReply, nudgeProblems, nudgeReply, tasksReply, type BriefDraft } from "./drafts";
+import { briefProblems, briefReply, briefRulesFrom, jobProblems, jobsReply, momentProblems, momentsReply, nudgeProblems, nudgeReply, tasksReply, type BriefDraft } from "./drafts";
 
 const FACTS = { today: "2026-12-03", date: "2027-06-12", codes: new Set(["G1"]), day: [{ time: "20:30–21:00", what: "First dance" }], zones: ["Door"], tables: ["Table 1", "Table 2"] };
 
@@ -157,5 +157,19 @@ describe("seating wishes", () => {
 
   it("offers nothing when every rule fails its check", () => {
     expect(briefReply({ say, rules: [rule({ guests: ["G9"] })] }, facts)).toMatch(/could not get/);
+  });
+});
+
+describe("jobs for the day", () => {
+  const facts = { ...FACTS, day: [{ time: "13:30–14:15", what: "Ceremony" }] };
+
+  it("offers the jobs that check out, sending back a block not on the day and contact details", () => {
+    const draft = { say: "A few.", jobs: [{ block: "Ceremony", job: "Look after the rings" }, { block: "Fireworks", job: "Light them" }, { block: "Ceremony", job: "Text 07700 900123" }] };
+    expect([...jobProblems(draft, facts).keys()]).toEqual([1, 2]);
+    expect(offerIn(jobsReply(draft, facts))).toEqual({ id: "add-jobs", pins: [["Ceremony", "Look after the rings"]] });
+  });
+
+  it("offers nothing when every job fails its check", () => {
+    expect(offerIn(jobsReply({ say: "Added.", jobs: [{ block: "Fireworks", job: "Light them" }] }, facts))).toBeNull();
   });
 });

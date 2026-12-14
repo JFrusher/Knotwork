@@ -5,6 +5,7 @@ import { dayPlaces, guestName, isComing, publishDay, readBar, readBoxes, readCre
 import type { Place } from "@/lib/model/slices";
 import type { BlockSpan, Box } from "@/lib/model/types";
 import { DEFAULT_BLOCK_OUTPUTS } from "@/apps/timeline/core/model/defaults";
+import { addJob } from "@/lib/model/crewActions";
 import { addBox, addItem } from "@/lib/boxes/actions";
 import { longDate } from "@/lib/dates";
 import { changeTeam, type TeamMoney } from "@/lib/money/edit";
@@ -22,6 +23,7 @@ import { fold } from "./mentions";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const LAST_MOMENT_MIN = 30;
+const MAX_JOBS = 20;
 
 // ── The Timeline ─────────────────────────────────────────────────────────────
 
@@ -66,6 +68,35 @@ export function addMoments(doc: Knotwork, drafted: Array<[time: string, label: s
       ["timeline", next],
       ["day", publishDay(doc, next)],
     ],
+  };
+}
+
+/** Jobs Charis drafted for blocks already on the day, each with nobody on it yet: who does it is the couple's to decide. A block that is not there, or a job the block has already, is left out. */
+export function addJobs(doc: Knotwork, drafted: Array<[block: string, label: string]>, leave: Set<string>): ActionPlan | null {
+  const blocks = readTimeline(doc).blocks;
+  const crew = readCrew(doc);
+  const have = new Set(crew.jobs.map((job) => `${job.blockId}>${fold(job.label.trim())}`));
+  const added: Array<{ block: string; blockId: string; label: string }> = [];
+  for (const [named, written] of drafted) {
+    const block = blocks.find((b) => fold(b.label.trim()) === fold(named.trim()));
+    const label = written.trim().slice(0, 120);
+    const key = block && `${block.id}>${fold(label)}`;
+    if (!block || !label || have.has(key!)) continue;
+    have.add(key!);
+    if (leave.has(`${block.label}>${label}`)) continue;
+    added.push({ block: block.label, blockId: block.id, label });
+  }
+  if (added.length === 0) return null;
+  const kept = added.slice(0, MAX_JOBS);
+  const next = kept.reduce((sofar, job) => addJob(sofar, job.blockId, job.label), crew);
+  return {
+    id: "add-jobs",
+    kind: "write",
+    title: `Add ${plural(kept.length, "job")} to your Delegation`,
+    verb: kept.length === 1 ? "Add it" : `Add all ${kept.length}`,
+    done: `Added ${plural(kept.length, "job")} to Delegation`,
+    steps: kept.map((job) => ({ key: `${job.block}>${job.label}`, name: job.label, to: job.block, why: "nobody on it yet" })),
+    slices: () => [["crew", next]],
   };
 }
 

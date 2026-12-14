@@ -15,7 +15,7 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "write", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "breathe"] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
 export interface Skill {
@@ -38,7 +38,7 @@ export interface Skill {
   /** The most a streamed answer may cost, thinking included: a ceiling on a runaway, about four times the most the eval measured. */
   max: number;
   /** Answered as a draft the app checks, not streamed words. */
-  draft?: "tasks" | "nudge" | "moments" | "quote" | "brief";
+  draft?: "tasks" | "nudge" | "moments" | "jobs" | "quote" | "brief";
   /** Facts the app works out for the question before she answers it. */
   facts?: "ripple";
 }
@@ -283,6 +283,27 @@ export const SKILLS: Record<SkillId, Skill> = {
     effort: "medium",
     max: 1024,
     draft: "moments",
+  },
+  jobs: {
+    label: "Jobs",
+    hint: "Suggest jobs for each part of your day",
+    placeholder: "What jobs does my timeline need?",
+    when: "Working out the jobs the run of the day needs: setting up, packing, handing over, clearing away; or what they may have missed for a part of the day.",
+    reads: ["day"],
+    guide: [
+      "Look at each block of `day` and draft the jobs someone will need to do for it, from what the block is called and where it is: set-up before, hand-overs during, clearing after.",
+      "Each job: `block`, the block's name exactly as in `day`, and `job`, a few plain words (\"Put out the order of service\").",
+      "Only what is not already under that block's `jobs`. Do not choose who does it: jobs go in with nobody on them, and the couple decide.",
+      "Think of what a couple often forgets (who has the rings, who clears the gifts, who tells the band the cake is next) but only what the blocks make likely. Never invent suppliers or facts.",
+      "`say`: one or two warm sentences, naming any part of the day that looks thin. Do not list the jobs; the app shows them. Nothing is added until they press Add, so never say it is added.",
+      "No jobs when they are only asking about it: then `jobs` is empty and `say` answers.",
+      'Example: `day` has "Ceremony" 13:30 with no jobs → {"say":"The ceremony had nothing against it, so here are a few easy-to-forget ones.","jobs":[{"block":"Ceremony","job":"Hand out the order of service"},{"block":"Ceremony","job":"Look after the rings"}]}',
+    ],
+    steps: ["Reading the run of the day", "Thinking through each part", "Checking every job"],
+    model: "big",
+    effort: "medium",
+    max: 1024,
+    draft: "jobs",
   },
   write: {
     label: "Write",

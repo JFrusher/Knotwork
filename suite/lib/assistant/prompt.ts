@@ -84,6 +84,7 @@ export function routerPrompt(weddingDay: boolean): string {
     "A question for a fact, a number or a name goes to the skill whose part of the wedding holds it, not to talk.",
     "Help with one thing now (choosing, deciding, booking, finishing it), or what is next while they work through their tasks, goes to do; plan is only for a list of new tasks they ask for.",
     "Making, drafting or adding to the run of the day goes to timeline, even when they only say \"add those\" after moments were suggested; asking what happens when goes to day.",
+    "Working out which jobs the day needs, or what jobs they may have missed, goes to jobs; handing the jobs that are there to people goes to do.",
     ...(weddingDay ? ["Today is their wedding day."] : []),
     "",
     ...SKILL_IDS.map((id) => `- ${id}: ${SKILLS[id].when}`),
