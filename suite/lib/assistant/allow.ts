@@ -55,6 +55,7 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
   "crew-texts": "outward",
   "planning-date": "outward",
   "add-moments": "day",
+  "add-jobs": "day",
   "save-brief": "seating",
   "fill-bar": "money",
   "seed-boxes": "day",
