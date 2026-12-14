@@ -20,6 +20,7 @@ import { computeSnap, buildContainers, type Container } from '../../utils/alignm
 import SeatSlot from './SeatSlot'
 import TableGuestBox from './TableGuestBox'
 import { getTableGridLayout } from '../../utils/tableGrid'
+import { pickTableLabels } from '../../utils/guestFilters'
 import ChairNubs from './ChairNubs'
 import TableHandles from './TableHandles'
 import ContextMenu, { useContextMenu, type MenuItem } from '../ui/ContextMenu'
@@ -97,6 +98,10 @@ function TableNodeBase({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  // Only this table's guests, so an edit elsewhere doesn't re-render every table.
+  const seatedGuests = useStore(
+    useShallow((s) => (s.tables[tableId]?.assignedGuestIds ?? []).map((id) => (id ? s.guests[id] : undefined)))
+  )
   const movedRef = useRef(false)
   const [adaptedSeats, setAdaptedSeats] = useState<Seat[] | null>(null)
   const adaptationPatchRef = useRef<AdaptedSeats['patch'] | null>(null)
@@ -134,8 +139,11 @@ function TableNodeBase({
   // TableGuestBox). getTableGridLayout returns null when the table is too small
   // for a grid — then we fall back to the plain count.
   const grid = seatMode ? null : getTableGridLayout(table, geom)
-  const assignedIds = grid ? table.assignedGuestIds.filter((id): id is string => Boolean(id)) : []
+  const assignedIds = grid ? seatedGuests.filter((g) => !!g).map((g) => g!.id) : []
   const emptyCount = grid ? Math.max(0, capacity - assignedIds.length) : 0
+  const labels = grid
+    ? pickTableLabels(seatedGuests.filter((g) => !!g), grid.charsPerLine, grid.maxLines)
+    : []
 
   const dragType = active?.data?.current?.type
   const guestDragOver = isOver && (dragType === 'guest' || dragType === 'group')
@@ -447,13 +455,13 @@ function TableNodeBase({
               gap: grid.gap,
             }}
           >
-            {assignedIds.map((gid) => (
+            {assignedIds.map((gid, i) => (
               <TableGuestBox
                 key={gid}
                 tableId={tableId}
                 guestId={gid}
-                charsPerLine={grid.charsPerLine}
-                maxLines={grid.maxLines}
+                label={labels[i]}
+                fontPx={grid.fontPx}
               />
             ))}
             {Array.from({ length: emptyCount }).map((_, i) => (

@@ -105,3 +105,6 @@ export const MAIL_LIMIT: Limit = { max: 200, windowMs: 24 * 60 * 60 * 1000 };
 
 /** The public calculators over MCP: anyone, no sign-in, so per address; a chat's worth, not a scraper's. */
 export const CALCULATOR_LIMIT: Limit = { max: 60, windowMs: 60 * 1000 };
+
+/** The feedback box, per address: a few thoughts, not a flood. */
+export const FEEDBACK_LIMIT: Limit = { max: 5, windowMs: 60 * 60 * 1000 };
