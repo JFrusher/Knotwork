@@ -157,3 +157,40 @@
   outline-offset: 2px;
   border-radius: 0.5rem;
 }
+
+/* The overview's entrance: each card rises a little after the one before. Position only: text fading in is read by a contrast check as pale. */
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
+
+/* A soft light that follows the pointer across a card. */
+.spot {
+  position: relative;
+  background-image: radial-gradient(180px circle at var(--mx, -999px) var(--my, -999px), color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 70%);
+}
+
+/* The hero's slow glow: two blurred colours drifting behind the names. */
+@keyframes drift {
+  50% {
+    transform: translate(40px, 24px) scale(1.15);
+  }
+}
+.drift {
+  animation: drift 16s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drift {
+    animation: none;
+  }
+}
