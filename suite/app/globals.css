@@ -22,6 +22,19 @@
 
   --font-display: var(--font-marcellus), Georgia, "Times New Roman", serif;
   --font-body: var(--font-lato), ui-sans-serif, system-ui, sans-serif;
+
+  /* A star settling when it is chosen, and the thank-you tick drawing itself. */
+  --animate-star-pop: star-pop 0.4s ease-out;
+  --animate-tick-draw: tick-draw 0.5s ease-out 0.15s both;
+  @keyframes star-pop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.45) rotate(-12deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  @keyframes tick-draw {
+    from { stroke-dashoffset: 30; }
+    to { stroke-dashoffset: 0; }
+  }
 }
 
 /**
