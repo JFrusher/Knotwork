@@ -19,3 +19,12 @@ test("a card put away on the overview stays away after a reload, and Customise b
   await areas.getByRole("checkbox", { name: "Bar" }).check();
   await expect(areas.getByRole("link", { name: /^Bar/ })).toBeVisible();
 });
+
+test("the overview lists the next tasks, late ones first", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2028-02-20T10:00:00Z"));
+  await seedExampleWedding(page);
+  await page.goto("/");
+  const coming = page.getByRole("region", { name: "Coming up" });
+  await expect(coming.getByRole("listitem")).toHaveCount(4);
+  await expect(coming.getByRole("listitem").first()).toContainText("late");
+});

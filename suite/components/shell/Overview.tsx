@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
-import { AlertTriangle, ArrowRight, Check, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readiness, type Readiness } from "@/lib/model/readiness";
 import { overview, type Area, type AreaId } from "@/lib/model/overview";
@@ -13,6 +13,7 @@ import { useWideScreen, worksOnAPhone } from "./LandscapeGate";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import { ACCENTS, setOverviewPrefs, useOverviewPrefs, type AccentId } from "@/lib/overview/prefs";
 import { ProgressRing } from "./ProgressRing";
+import { ComingUp } from "./ComingUp";
 
 /** Where each area is worked on, and how it is drawn. */
 const PLACES = { guests: GUESTS, ...Object.fromEntries(TOOLS.map((tool) => [tool.id, tool])) } as Record<AreaId, Tab>;
@@ -62,9 +63,13 @@ export function Overview() {
     <>
       <SignInFailed />
 
-      <section aria-label="Next" className="mt-10">
+      <Wins areas={everyArea} />
+
+      <section aria-label="Next" className="mt-8">
         {next ? <NextStep item={next} /> : <NothingLeft />}
       </section>
+
+      <ComingUp />
 
       <section aria-labelledby="areas-heading" className="mt-12">
         <div className="mb-4 flex items-center justify-between">
@@ -74,6 +79,7 @@ export function Overview() {
           <button
             type="button"
             aria-expanded={customising}
+            aria-controls="customise-panel"
             onClick={() => setCustomising(!customising)}
             className="flex min-h-11 items-center gap-1.5 rounded px-2 text-xs text-slate hover:text-charcoal"
           >
@@ -116,6 +122,26 @@ export function Overview() {
 }
 
 const rank = (item: Readiness) => (item.severity === "blocking" ? 0 : 1);
+
+/** What is finished, said as a win: an area whose measure has reached all of it. */
+function Wins({ areas }: { areas: Area[] }) {
+  const done = areas.filter((area) => area.progress === 1);
+  if (done.length === 0) return null;
+  return (
+    <ul aria-label="Finished" className="mt-6 flex flex-wrap gap-2">
+      {done.map((area, i) => (
+        <li
+          key={area.id}
+          className="rise flex items-center gap-1.5 rounded-full border border-gold/50 bg-parchment px-3 py-1 text-sm text-charcoal"
+          style={{ "--i": i } as CSSProperties}
+        >
+          <Sparkles size={14} aria-hidden className="text-gold" />
+          {PLACES[area.id].name} done
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function NextStep({ item }: { item: Readiness }) {
   const blocking = item.severity === "blocking";
@@ -199,7 +225,12 @@ function AreaCard({ area, index }: { area: Area; index: number }) {
     <li className="rise" style={{ "--i": index } as CSSProperties}>
       <Link
         href={place.href}
-        className={`${place.tokens} flex h-full items-start justify-between gap-3 rounded-xl border border-charcoal/10 bg-parchment p-4 transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
+        onPointerMove={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty("--mx", `${event.clientX - box.left}px`);
+          event.currentTarget.style.setProperty("--my", `${event.clientY - box.top}px`);
+        }}
+        className={`${place.tokens} spot flex h-full items-start justify-between gap-3 rounded-xl border border-charcoal/10 bg-parchment p-4 transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
       >
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-sm text-slate">
@@ -223,15 +254,14 @@ function Customise({ areas }: { areas: Area[] }) {
   const toggle = (id: string) =>
     setOverviewPrefs({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
   return (
-    <div className="rise mb-4 rounded-xl border border-charcoal/10 bg-stone/60 p-4">
+    <div id="customise-panel" className="rise mb-4 rounded-xl border border-charcoal/10 bg-stone/60 p-4">
       <p className={`text-slate ${EYEBROW}`}>Colour</p>
-      <div role="radiogroup" aria-label="Colour" className="mt-2 flex flex-wrap gap-2">
+      <div role="group" aria-label="Colour" className="mt-2 flex flex-wrap gap-2">
         {(Object.keys(ACCENTS) as AccentId[]).map((id) => (
           <button
             key={id}
             type="button"
-            role="radio"
-            aria-checked={accent === id}
+            aria-pressed={accent === id}
             onClick={() => setOverviewPrefs({ accent: id })}
             className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm text-charcoal ${
               accent === id ? "border-charcoal" : "border-charcoal/15 hover:border-charcoal/40"

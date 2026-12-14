@@ -26,25 +26,51 @@ const DEFAULTS: OverviewPrefs = { accent: "gold", hidden: [], hideLeft: false };
 let cached: OverviewPrefs | null = null;
 const listeners = new Set<() => void>();
 
-function current(): OverviewPrefs {
-  if (cached) return cached;
-  const saved = localStorage.getItem(KEY);
-  cached = { ...DEFAULTS, ...(saved ? (JSON.parse(saved) as Partial<OverviewPrefs>) : {}) };
+/** What is stored, field by field: a hand-edited or older value costs the person that one choice, not the page. */
+function read(saved: string | null): OverviewPrefs {
+  let parsed: Record<string, unknown> = {};
+  try {
+    parsed = saved ? JSON.parse(saved) : {};
+  } catch {
+    // Unreadable: start again from the defaults.
+  }
+  return {
+    accent: typeof parsed.accent === "string" && parsed.accent in ACCENTS ? (parsed.accent as AccentId) : DEFAULTS.accent,
+    hidden: Array.isArray(parsed.hidden) ? parsed.hidden.filter((id): id is string => typeof id === "string") : DEFAULTS.hidden,
+    hideLeft: parsed.hideLeft === true,
+  };
+}
+
+export function currentPrefs(): OverviewPrefs {
+  cached ??= read(localStorage.getItem(KEY));
   return cached;
 }
 
 export function setOverviewPrefs(change: Partial<OverviewPrefs>): void {
-  cached = { ...current(), ...change };
-  localStorage.setItem(KEY, JSON.stringify(cached));
+  const next = { ...currentPrefs(), ...change };
+  // Stored first: if the browser refuses, nothing claims to have changed.
+  localStorage.setItem(KEY, JSON.stringify(next));
+  cached = next;
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener: () => void) {
+/** Another tab saved: read again rather than write over its choice with this tab's older copy. */
+function onOtherTab(event: StorageEvent) {
+  if (event.key !== KEY) return;
+  cached = null;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeToPrefs(listener: () => void) {
+  if (listeners.size === 0) window.addEventListener("storage", onOtherTab);
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onOtherTab);
+  };
 }
 
 /** The server renders the defaults; the browser's own choices take over once it runs. */
 export function useOverviewPrefs(): OverviewPrefs {
-  return useSyncExternalStore(subscribe, current, () => DEFAULTS);
+  return useSyncExternalStore(subscribeToPrefs, currentPrefs, () => DEFAULTS);
 }

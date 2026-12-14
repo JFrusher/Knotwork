@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { KO_FI_URL } from "@/lib/support";
 import { longDate } from "@/lib/dates";
@@ -11,23 +11,24 @@ import { overall, overview } from "@/lib/model/overview";
 import { ACCENTS, useOverviewPrefs } from "@/lib/overview/prefs";
 import { ProgressRing } from "./ProgressRing";
 
-/** Counts up to `target` once, unless the person has asked for less motion. */
+/** Counts up to `target`, from wherever it was showing, unless the person has asked for less motion. */
 function useCountUp(target: number): number {
   const [n, setN] = useState(0);
+  const shown = useRef(0);
+  const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setN(target);
-      return;
-    }
+    if (reduced) return;
+    const from = shown.current;
     const start = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
       const t = Math.min((now - start) / 1000, 1);
-      setN(Math.round(target * (1 - (1 - t) ** 3)));
+      shown.current = Math.round(from + (target - from) * (1 - (1 - t) ** 3));
+      setN(shown.current);
       if (t < 1) frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [target]);
-  return n;
+  }, [target, reduced]);
+  return reduced ? target : n;
 }
 
 /**
@@ -70,8 +71,11 @@ export function Countdown() {
         } as CSSProperties
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-6">
+      <div aria-hidden className="drift pointer-events-none absolute -top-16 right-10 size-56 rounded-full bg-[var(--hero-accent)] opacity-25 blur-3xl" />
+      <div aria-hidden className="drift pointer-events-none absolute -bottom-20 left-1/3 size-48 rounded-full bg-[var(--hero-accent)] opacity-15 blur-3xl [animation-delay:-8s]" />
+      <div className="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-6">
         <div className="min-w-0">
+          <p className={`mb-2 text-slate ${EYEBROW}`}>{greeting()}</p>
           <h1 className="font-display text-4xl text-charcoal sm:text-6xl">{couple || "This wedding"}</h1>
           <p className="mt-3 text-lg text-slate">
             {venue && <span>{venue}</span>}
@@ -101,7 +105,8 @@ export function Countdown() {
               <ProgressRing value={planned} size={88} stroke={7}>
                 <span className="text-base">{Math.round(planned * 100)}%</span>
               </ProgressRing>
-              <span className={`mt-2 block text-slate ${EYEBROW}`}>planned</span>
+              <span className="sr-only">{Math.round(planned * 100)}% planned</span>
+              <span aria-hidden className={`mt-2 block text-slate ${EYEBROW}`}>planned</span>
             </p>
           )}
         </div>
@@ -121,6 +126,12 @@ export function Countdown() {
       )}
     </header>
   );
+}
+
+/** By the hour, so the page greets whoever opens it. */
+function greeting(): string {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
 /** Whole days from today to `iso`, negative once it has passed, or null for a date that is not one. */
