@@ -71,8 +71,8 @@ function costs(doc: Knotwork): Area {
         ? `${accounts.committed.toLocaleString()} committed`
         : `${accounts.committed.toLocaleString()} of ${accounts.budget.toLocaleString()}`,
     detail: `${accounts.paid.toLocaleString()} paid · ${accounts.owed.toLocaleString()} to pay`,
-    // Paid of what is agreed: how far through the paying the wedding is.
-    progress: accounts.committed > 0 ? accounts.paid / accounts.committed : null,
+    // Paid of what is agreed: how far through the paying the wedding is. A deposit larger than the cost is still all of it.
+    progress: accounts.committed > 0 ? Math.min(1, accounts.paid / accounts.committed) : null,
   };
 }
 
@@ -233,4 +233,10 @@ export function overview(doc: Knotwork, raw: unknown, today: string = todayIso()
   return [guests(doc), costs(doc), tasks(doc, today), seating(doc), placeCards(doc, raw), timeline(doc), delegation(doc), groupShots(doc), ceremony(doc), boxes(doc), bar(doc)].filter(
     (area) => !hidden.has(area.id),
   );
+}
+
+/** How far along the whole wedding is: the mean of every part that has a measure, or null when none does. */
+export function overall(areas: readonly Area[]): number | null {
+  const measured = areas.flatMap((area) => (area.progress === null ? [] : [area.progress]));
+  return measured.length === 0 ? null : measured.reduce((sum, p) => sum + p, 0) / measured.length;
 }
