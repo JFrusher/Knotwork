@@ -49,6 +49,8 @@ export async function POST(request: Request) {
     // Only counted against the shared allowance when it is the shared key.
     let admin: ReturnType<typeof adminDocumentsClient> = null;
     if (input.value.ownKey) {
+      // Else the server is a free relay to any public https address, for anyone.
+      if (!user) return NextResponse.json({ error: "Sign in to use your own AI key.", signIn: true }, { status: 401 });
       if (!allow(`assistant:own:${caller}`, OWN_KEY_LIMIT)) {
         return NextResponse.json({ error: "That is a lot of questions in a minute. Wait a moment and ask again." }, { status: 429 });
       }

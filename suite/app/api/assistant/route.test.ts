@@ -114,6 +114,14 @@ test("an own key is used instead of the shared one, with no day's cap, even wher
   expect((await ask({ ...question("hi"), ownKey })).status).toBe(429);
 });
 
+test("an own key is refused when signed out, and nothing is sent", async () => {
+  user = null;
+  const response = await ask({ ...question("hi"), ownKey: { kind: "groq", key: "gsk-own" } });
+  expect(response.status).toBe(401);
+  expect(await response.json()).toMatchObject({ signIn: true });
+  expect(stream).not.toHaveBeenCalled();
+});
+
 test("an own key pointed inside the network is refused, and nothing is sent", async () => {
   for (const base of ["https://127.0.0.1/v1", "https://169.254.169.254/latest", "https://[::1]/v1", "https://[::ffff:127.0.0.1]/v1", "http://203.0.113.5/v1"]) {
     expect((await ask({ ...question("hi"), ownKey: { kind: "openai", key: "k", base, model: "m" } })).status).toBe(400);
