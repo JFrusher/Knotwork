@@ -25,3 +25,17 @@ test("sends the chosen stars and topic, then says thank you", async () => {
   const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
   expect(JSON.parse(init.body as string)).toEqual({ rating: 4, topic: "seating", message: "", page: "/guests" });
 });
+
+test("shows an error and lets you retry when the network fails", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("offline"))));
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  const user = userEvent.setup();
+  render(<FeedbackButton />);
+  await user.click(screen.getByRole("button", { name: "Give feedback" }));
+  await user.click(screen.getByLabelText(/5 of 5/));
+  await user.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
+});

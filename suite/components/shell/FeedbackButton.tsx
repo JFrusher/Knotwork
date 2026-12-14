@@ -44,14 +44,21 @@ function FeedbackForm({ onDone }: { onDone: () => void }) {
   async function send() {
     setState("sending");
     setError("");
-    const response = await fetch("/api/feedback", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ rating, topic, message, page: here } satisfies Feedback),
-    });
-    if (response.ok) return setState("sent");
-    setState("editing");
-    setError(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "Could not send that. Please try again.");
+    const failed = (message: string) => {
+      setState("editing");
+      setError(message);
+    };
+    try {
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ rating, topic, message, page: here } satisfies Feedback),
+      });
+      if (response.ok) return setState("sent");
+      failed(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "Could not send that. Please try again.");
+    } catch {
+      failed("Could not reach Knotwork. Check your connection and try again.");
+    }
   }
 
   if (state === "sent") {
