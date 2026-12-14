@@ -847,7 +847,7 @@ function AssistantTurn({
       // Moments for the Timeline: the time, then what happens, names back in.
       moments: pins.map(([time, label]): [string, string] => [time, reveal(label, turn.names ?? {})]),
       // Jobs for the day: the block, then the job, names back in.
-      jobs: pins.map(([block, label]): [string, string] => [block, reveal(label, turn.names ?? {})]),
+      jobs: pins.map(([block, label]): [string, string] => [reveal(block, turn.names ?? {}), reveal(label, turn.names ?? {})]),
       // Seating wishes: guest codes and zone labels back as ids.
       rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), Object.values(readSeating(doc).tables), (text) => redact(text, people)),
       // A quote's figures; a supplier she named by code is that team's id again.

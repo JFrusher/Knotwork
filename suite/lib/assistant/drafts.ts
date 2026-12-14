@@ -208,7 +208,7 @@ export const JOBS: Schema = {
   },
 };
 
-const MAX_JOBS = 20;
+export const MAX_JOBS = 20;
 
 /** What is wrong with each job, by its place in the list; and with the list as a whole, under -1. None at all is fine: then she only talks. */
 export function jobProblems(draft: JobsDraft, facts: Facts): Map<number, string> {

@@ -12,6 +12,7 @@ import { changeTeam, type TeamMoney } from "@/lib/money/edit";
 import type { ActionPlan, Step } from "./actions";
 import { briefWrite, readSeatingBrief, type NewRule, type Rule, WISHES } from "@/lib/seating/brief";
 import { fold } from "./mentions";
+import { MAX_JOBS } from "./drafts";
 
 /**
  * Charis making things in the other tools: moments on the Timeline, the
@@ -23,7 +24,6 @@ import { fold } from "./mentions";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const LAST_MOMENT_MIN = 30;
-const MAX_JOBS = 20;
 
 // ── The Timeline ─────────────────────────────────────────────────────────────
 
