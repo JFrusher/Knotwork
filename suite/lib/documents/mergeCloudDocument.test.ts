@@ -227,3 +227,16 @@ test("an example mark taken off only here stays off", () => {
 
   expect(result.raw).not.toHaveProperty("exampleWedding");
 });
+
+test("the server storing a part with its keys in another order is not a change", () => {
+  // Postgres jsonb keeps keys sorted by length, then alphabetically, so what
+  // the server hands back is never in the order this side wrote it.
+  const pushed = doc({ event: { coupleNames: "a", date: "d" } });
+  const stored = doc({ event: { date: "d", coupleNames: "a" } });
+  const local = doc({ event: { coupleNames: "ab", date: "d" } });
+
+  const result = merge(local, stored, fingerprintParts(pushed));
+
+  expect(result.conflicts).toEqual([]);
+  expect(result.raw.event).toEqual({ coupleNames: "ab", date: "d" });
+});
