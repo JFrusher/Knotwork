@@ -374,14 +374,14 @@ function GuestLine({
       </td>
       <td className="px-3 py-1.5">
         <span className="flex items-center gap-2">
-        <select aria-label={`Reply from ${name}`} value={guest.rsvpStatus} onChange={(event) => onChange({ rsvpStatus: event.target.value as RsvpStatus }, "a reply")} className={CONTROL}>
-          {REPLIES.map((reply) => (
-            <option key={reply.value} value={reply.value}>
-              {reply.label}
-            </option>
-          ))}
-        </select>
-          <ReplyTick status={guest.rsvpStatus} />
+          <select aria-label={`Reply from ${name}`} value={guest.rsvpStatus} onChange={(event) => onChange({ rsvpStatus: event.target.value as RsvpStatus }, "a reply")} className={CONTROL}>
+            {REPLIES.map((reply) => (
+              <option key={reply.value} value={reply.value}>
+                {reply.label}
+              </option>
+            ))}
+          </select>
+            <ReplyTick status={guest.rsvpStatus} />
         </span>
       </td>
       <td className="px-3 py-1.5">
