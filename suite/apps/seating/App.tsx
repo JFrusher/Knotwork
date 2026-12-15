@@ -32,10 +32,10 @@ const selectTable = (id: string) => useStore.getState().select('table', id)
  */
 const centreTableOnPointer: Modifier = ({ transform, active, activatorEvent, draggingNodeRect }) => {
   const type = active?.data.current?.type
-  if ((type !== 'palette' && type !== 'palette-preset') || !draggingNodeRect || !(activatorEvent instanceof Event)) {
-    return transform
-  }
-  const { clientX, clientY } = activatorEvent as PointerEvent
+  if ((type !== 'palette' && type !== 'palette-preset') || !draggingNodeRect) return transform
+  // A touch drag starts from a touch event, which keeps its position on `touches`.
+  const { clientX, clientY } =
+    activatorEvent instanceof TouchEvent ? activatorEvent.touches[0]! : (activatorEvent as PointerEvent)
   return {
     ...transform,
     x: transform.x + clientX - draggingNodeRect.left - draggingNodeRect.width / 2,
