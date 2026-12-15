@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { seedExampleWedding } from "./wedding";
 
 /* The example's day is 1 June 2028. The last week glows; the day itself says Today. */
+test.use({ timezoneId: "UTC" });
 for (const [now, glows, label] of [
   ["2028-05-12T10:00:00Z", false, "20 days out"],
   ["2028-05-29T10:00:00Z", true, "3 days out"],
