@@ -57,6 +57,15 @@ test.describe("from the keyboard", () => {
     await seat.selectOption({ label: "Table 13 — 8 free" });
     await expect.poll(() => unassignedCount(page)).toBe(before - 1);
   });
+
+  test("seating a guest gives the table a ring that spreads", async ({ page }) => {
+    const table = page.getByRole("button", { name: /^Table 13, / }).locator("..");
+    await expect(table.locator("[class*=seatedPulse]")).toHaveCount(0);
+    await tabTo(page, new RegExp(`^${UNSEATED}`));
+    await page.keyboard.press("Enter");
+    await page.getByLabel("Seat at table").selectOption({ label: "Table 13 — 8 free" });
+    await expect(table.locator("[class*=seatedPulse]")).toHaveCount(1);
+  });
 });
 
 test.describe("with a pointer", () => {
@@ -93,6 +102,21 @@ test.describe("with a pointer", () => {
     await drag(page, await guestHandle(page), { x: box.x + box.width + 12, y: box.y + box.height * 0.75 });
     await page.waitForTimeout(300);
     expect(await unassignedCount(page)).toBe(before);
+  });
+
+  test("a table pulled from the palette is carried as the table, centred on the pointer", async ({ page }) => {
+    const item = (await page.getByRole("group", { name: "Add a table" }).getByRole("button").first().boundingBox())!;
+    await page.mouse.move(item.x + item.width / 2, item.y + item.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(700 + i * 10, 400 + i * 5);
+    const carried = page.locator("[class$=_pulled]");
+    await expect(carried).toBeVisible();
+    await page.waitForTimeout(700); // the pull-out has settled
+    const box = (await carried.boundingBox())!;
+    expect(box.width).toBeGreaterThan(60);
+    expect(box.x + box.width / 2).toBeCloseTo(800, -1);
+    expect(box.y + box.height / 2).toBeCloseTo(450, -1);
+    await page.mouse.up();
   });
 
   test("dragging a palette item onto the canvas adds a table", async ({ page }) => {

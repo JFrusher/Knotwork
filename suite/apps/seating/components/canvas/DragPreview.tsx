@@ -1,8 +1,50 @@
 import type { DragData } from '../../hooks/useCanvasDnd'
 import { useStore } from '../../store/useStore'
 import Icon from '../ui/Icon'
-import TableThumbnail from '../toolbar/TableThumbnail'
+import {
+  DEFAULT_PPU,
+  deriveSizeUnits,
+  getTableGeometry,
+  type TableShapeSource,
+} from '../../utils/seatPositions'
+import { getTableType } from '../../utils/tableTypes'
+import ChairNubs from './ChairNubs'
+import { Shape } from './TableNode'
 import styles from './DragPreview.module.css'
+
+const THUMB_PX = 30
+
+/**
+ * The table itself, at the size it will have on the canvas, growing out of the
+ * palette button under the pointer. What is carried is what lands.
+ */
+function PulledTable({ source }: { source: TableShapeSource }) {
+  const ppu = useStore((s) => s.settings.pixelsPerUnit || DEFAULT_PPU)
+  const zoom = useStore((s) => s.canvas.zoom || 1)
+  const chairCm = useStore((s) => s.settings.chairSizeUnits || 45)
+  const table = { ...source, sizeUnits: source.sizeUnits || deriveSizeUnits(source, ppu) }
+  const geom = getTableGeometry(table, ppu)
+  const { width: w, height: h } = geom
+  return (
+    <div
+      className={styles.pulled}
+      style={
+        {
+          width: w,
+          height: h,
+          '--zoom': zoom,
+          '--from': THUMB_PX / Math.max(w, h),
+        } as React.CSSProperties
+      }
+    >
+      <ChairNubs seats={geom.seats} chairPx={chairCm * ppu} width={w} height={h} />
+      <svg width={w} height={h} viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} className={styles.pulledSvg}>
+        <Shape geom={geom} fill="var(--surface-raised)" />
+        <Shape geom={geom} fill="none" stroke="var(--border)" strokeWidth={1.5} />
+      </svg>
+    </div>
+  )
+}
 
 /** The element that follows the cursor during a drag (rendered in DragOverlay). */
 export default function DragPreview({ drag }: { drag: DragData | null }) {
@@ -22,18 +64,20 @@ export default function DragPreview({ drag }: { drag: DragData | null }) {
   if (!drag) return null
 
   if (drag.type === 'palette') {
-    return (
-      <div className={styles.table}>
-        <TableThumbnail type={drag.tableType} size={46} />
-      </div>
-    )
+    const type = getTableType(drag.tableType)
+    return <PulledTable source={{ type: drag.tableType, capacity: type.defaultCapacity }} />
   }
 
   if (drag.type === 'palette-preset' && preset) {
     return (
-      <div className={styles.table}>
-        <TableThumbnail type={preset.type} size={46} />
-      </div>
+      <PulledTable
+        source={{
+          type: preset.type,
+          capacity: preset.capacity,
+          sizeUnits: preset.sizeUnits ?? undefined,
+          perSideSeats: preset.perSideSeats,
+        }}
+      />
     )
   }
 

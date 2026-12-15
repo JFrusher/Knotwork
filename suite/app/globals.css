@@ -189,6 +189,24 @@
   }
 }
 
+/* A sheet feeding out of the printer icon while a PDF is made. */
+@keyframes paper-out {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: translateY(3px);
+  }
+}
+.paper-out {
+  animation: paper-out 0.9s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper-out {
+    animation: none;
+  }
+}
+
 /* A soft light that follows the pointer across a card. */
 .spot {
   position: relative;
