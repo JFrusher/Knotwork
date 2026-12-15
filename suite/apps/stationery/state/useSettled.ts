@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+/** How long the editor must sit still before work too heavy for every frame of a drag runs. */
+export const SETTLE_MS = 200;
+
 /**
  * `value`, but only once it has stopped changing for `ms`.
  *
