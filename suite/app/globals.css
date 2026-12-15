@@ -174,6 +174,21 @@
   }
 }
 
+/* The last week: the days to go breathe a little gold. Shadow only, so the text colour is untouched. */
+@keyframes glow {
+  50% {
+    text-shadow: 0 0 26px color-mix(in srgb, var(--color-gold) 75%, transparent);
+  }
+}
+.glow {
+  animation: glow 3.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    animation: none;
+  }
+}
+
 /* A soft light that follows the pointer across a card. */
 .spot {
   position: relative;

@@ -90,14 +90,15 @@ export function Countdown() {
               </Link>
             )}
           </p>
-          {date && !(days !== null && days > 0) && <p className="mt-1 text-sm text-slate">{howLong(date)}</p>}
+          {date && !(days !== null && days >= 0) && <p className="mt-1 text-sm text-slate">{howLong(date)}</p>}
         </div>
         <div className="flex items-center gap-6">
-          {days !== null && days > 0 && (
+          {days !== null && days >= 0 && (
             <p className="text-center">
               <span className="sr-only">{howLong(date!)}</span>
-              <span aria-hidden className="block font-display text-6xl leading-none text-charcoal tabular-nums sm:text-7xl">{counted}</span>
-              <span aria-hidden className={`mt-2 block text-slate ${EYEBROW}`}>{days === 1 ? "day" : "days"} to go</span>
+              {/* The last week glows, slowly; the day itself says so. */}
+              <span aria-hidden className={`block font-display text-6xl leading-none text-charcoal tabular-nums sm:text-7xl ${days <= 7 ? "glow" : ""}`}>{days === 0 ? "Today" : counted}</span>
+              {days > 0 && <span aria-hidden className={`mt-2 block text-slate ${EYEBROW}`}>{days === 1 ? "day" : "days"} to go</span>}
             </p>
           )}
           {planned !== null && (
