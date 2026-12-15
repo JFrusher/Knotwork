@@ -381,7 +381,7 @@ function GuestLine({
               </option>
             ))}
           </select>
-            <ReplyTick status={guest.rsvpStatus} />
+          <ReplyTick status={guest.rsvpStatus} />
         </span>
       </td>
       <td className="px-3 py-1.5">
