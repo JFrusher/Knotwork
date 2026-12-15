@@ -114,7 +114,7 @@ function TableNodeBase({
 
   // A beat each time someone is seated here: a ring that spreads and fades,
   // and a gold sweep once the table is full. Not on first draw: only on a rise.
-  const seatedNow = table ? table.assignedGuestIds.filter(Boolean).length : 0
+  const seatedNow = table ? (table.assignedGuestIds || []).filter(Boolean).length : 0
   const lastSeated = useRef(seatedNow)
   const [beat, setBeat] = useState({ n: 0, full: false })
   useEffect(() => {
@@ -383,6 +383,7 @@ function TableNodeBase({
             strokeWidth={beat.full ? 3.5 : 2.5}
             pathLength={1}
             className={beat.full ? styles.fullSweep : styles.seatedPulse}
+            onAnimationEnd={() => setBeat((b) => ({ ...b, n: 0 }))}
           />
         )}
         {incoming.length > 0 && (
