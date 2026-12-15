@@ -1,5 +1,5 @@
 import { useSay } from "@/lib/words/useWords";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTour } from "@/lib/tour/useTour";
 import { useShallow } from "zustand/react/shallow";
@@ -8,6 +8,7 @@ import { artefactsOf } from "../../core/data/parts";
 import type { RowScope } from "../../core/types";
 import { printing } from "../../state/printed";
 import { useStationery } from "../../state/store";
+import { SETTLE_MS, useSettled } from "../../state/useSettled";
 import { Hint, SelectField, SubGroup } from "../controls";
 import styles from "./DataPanel.module.css";
 
@@ -59,6 +60,8 @@ export function DataPanel() {
     })),
   );
   const artefacts = useMemo(() => artefactsOf(template, rows, headers, rowIds), [template, rows, headers, rowIds]);
+  // 150 checkboxes are not redrawn on every frame of a drag.
+  const listed = useSettled(artefacts, SETTLE_MS);
   const { start } = useTour();
 
   if (booklet) {
@@ -111,7 +114,7 @@ export function DataPanel() {
       )}
 
       {(artefacts.length > 1 || printOnly) && (
-        <ReprintFew artefacts={artefacts} printOnly={printOnly} onChoose={setPrintOnly} />
+        <ReprintFew artefacts={listed} printOnly={printOnly} onChoose={setPrintOnly} />
       )}
 
       <Columns headers={headers} />
@@ -133,7 +136,7 @@ export function DataPanel() {
  * running the whole list through the printer again. Chosen by card rather than
  * by guest, so it works the same for a place card, a combined card or a table.
  */
-function ReprintFew({
+const ReprintFew = memo(function ReprintFew({
   artefacts,
   printOnly,
   onChoose,
@@ -198,7 +201,7 @@ function ReprintFew({
       </button>
     </SubGroup>
   );
-}
+});
 
 /** What a text element can say: each column as a token to type. */
 function Columns({ headers }: { headers: string[] }) {

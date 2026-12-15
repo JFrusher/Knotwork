@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { Artefact } from "../core/data/artefacts";
+import type { Template } from "../core/types";
 import { hasOverrides } from "../core/template/overrides";
 import { useStationery } from "../state/store";
 import { cardStatus, matchesFilter, matchesQuery, type CardFilter, type CardStatus } from "./cardList";
@@ -8,6 +9,8 @@ import styles from "./RowsDrawer.module.css";
 
 interface RowsDrawerProps {
   artefacts: Artefact[];
+  /** The design `artefacts` were made from, so a drag that has not settled leaves this list alone. */
+  template: Template;
   /** 0..1 per artefact, from the analysis pass. Empty until it has run. */
   headroom: number[];
   selectedIndex: number;
@@ -23,12 +26,11 @@ interface RowsDrawerProps {
  * The heatmap is the cheap way to find the six problem names in two thousand:
  * one cell per artefact, coloured by how far its tightest text had to shrink.
  */
-export function RowsDrawer({ artefacts, headroom, selectedIndex, onSelect }: RowsDrawerProps) {
-  const { rowIds, merged, template, combineRows, splitRow } = useStationery(
+export const RowsDrawer = memo(function RowsDrawer({ artefacts, template, headroom, selectedIndex, onSelect }: RowsDrawerProps) {
+  const { rowIds, merged, combineRows, splitRow } = useStationery(
     useShallow((s) => ({
       rowIds: s.rowIds,
       merged: s.merged,
-      template: s.template,
       combineRows: s.combineRows,
       splitRow: s.splitRow,
     })),
@@ -203,7 +205,7 @@ export function RowsDrawer({ artefacts, headroom, selectedIndex, onSelect }: Row
       </div>
     </details>
   );
-}
+});
 
 /**
  * Green at full size, amber as it shrinks, red when it overflowed, grey when the
