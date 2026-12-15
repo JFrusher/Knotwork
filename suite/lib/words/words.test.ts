@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { say, wordsOf } from "./words";
 
 describe("say", () => {
@@ -21,25 +21,35 @@ describe("say", () => {
 });
 
 describe("the browser's English, before the couple choose", () => {
+  // The browser's answer is read once, so each case starts from a fresh module.
+  beforeEach(() => vi.resetModules());
   afterEach(() => vi.restoreAllMocks());
-  const zone = (timeZone: string) =>
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+  const wordsFor = async (language: string, timeZone: string) => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue(language);
+    const resolved = vi
+      .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+      .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+    const { wordsOf: fresh } = await import("./words");
+    return { words: fresh({ words: null }), again: () => fresh({ words: null }), resolved };
+  };
 
-  it("is US for an American browser in an American time zone", () => {
-    vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
-    zone("America/Chicago");
-    expect(wordsOf({ words: null })).toBe("us");
+  it("is US for an American browser in an American time zone", async () => {
+    expect((await wordsFor("en-US", "America/Chicago")).words).toBe("us");
   });
 
-  it("stays UK for a UK browser left on en-US", () => {
-    vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
-    zone("Europe/London");
-    expect(wordsOf({ words: null })).toBe("uk");
+  it("stays UK for a UK browser left on en-US", async () => {
+    expect((await wordsFor("en-US", "Europe/London")).words).toBe("uk");
   });
 
-  it("stays UK for en-GB anywhere", () => {
-    vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
-    zone("America/New_York");
-    expect(wordsOf({ words: null })).toBe("uk");
+  it("stays UK for en-GB anywhere", async () => {
+    expect((await wordsFor("en-GB", "America/New_York")).words).toBe("uk");
+  });
+
+  // A drag writes the store every frame and every subscriber's selector asks again.
+  it("asks the browser once, not on every call", async () => {
+    const { again, resolved } = await wordsFor("en-US", "America/Chicago");
+    again();
+    again();
+    expect(resolved).toHaveBeenCalledTimes(1);
   });
 });
