@@ -5,6 +5,7 @@ import GuestPanel from '../guestPanel/GuestPanel'
 import RoomCanvas from '../canvas/RoomCanvas'
 import RightSidebar from '../sidebar/RightSidebar'
 import ErrorBoundary from '../ui/ErrorBoundary'
+import Petals from './Petals'
 import styles from './AppShell.module.css'
 
 // Renders straight away: Seating is shown only once the wedding has been read
@@ -15,6 +16,7 @@ export default function AppShell() {
 
   return (
     <div className={styles.shell}>
+      <Petals />
       <ErrorBoundary label="The toolbar hit a snag">
         <Toolbar />
       </ErrorBoundary>
