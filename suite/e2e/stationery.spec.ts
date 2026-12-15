@@ -352,3 +352,16 @@ test("Designs shows every design with the wedding's names, and opens one as a pi
   await expect(pieces.getByRole("button", { name: "Place cards", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Download booklet PDF" })).toBeVisible();
 });
+
+test("when the PDF has been made, the download button draws a tick", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/stationery");
+  const button = page.getByRole("button", { name: "Download print-ready PDF" });
+  await expect(button.locator("path.animate-tick-draw")).toHaveCount(0);
+
+  const download = page.waitForEvent("download");
+  await button.click();
+  await page.getByRole("button", { name: /^Download all \d+ sheets?$/ }).click();
+  await download;
+  await expect(button.locator("path.animate-tick-draw")).toHaveCount(1);
+});
