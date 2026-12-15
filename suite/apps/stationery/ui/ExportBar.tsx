@@ -1,5 +1,5 @@
 import { homePaper } from "../core/units";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { hasErrors, type Issue } from "../core/geometry/validate";
 import type { GuestWarning } from "../core/imposition/paginate";
@@ -108,6 +108,13 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
       })),
     );
   const [busy, setBusy] = useState(false);
+  // The moment after a file has gone to the downloads folder: a tick, drawn once.
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const gone = setTimeout(() => setDone(false), 2600);
+    return () => clearTimeout(gone);
+  }, [done]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [preflight, setPreflight] = useState(false);
@@ -220,6 +227,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
           : null,
       );
       save(bytes, `${fileNameFor(pieceName)}${SUFFIX[variant]}.pdf`);
+      setDone(true);
       // The whole run, or the chosen few, went to paper: changes are measured from here.
       if (variant === "all" || tiles) {
         useStationery.getState().notePrinted(pieceId, printing(artefacts, printOnly), printOnly !== null, basis);
@@ -255,6 +263,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
         // A booklet's pages are checked page by page on screen; the preflight's sheets are cards'.
         onClick={() => (booklet ? void download("all") : setPreflight(true))}
       >
+        {busy ? <PrinterIcon /> : done ? <DoneTick /> : null}
         {busy ? "Generating…" : folded ? "Download booklet PDF" : printShop ? "Download print-shop PDF" : "Download print-ready PDF"}
       </button>
       {booklet ? null : printShop ? (
@@ -314,4 +323,23 @@ function missingLabel(
 /** "Table numbers" saves as table-numbers.pdf. */
 function fileNameFor(pieceName: string): string {
   return pieceName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "stationery";
+}
+
+/** A printer, with a sheet sliding out while the file is made. */
+function PrinterIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" className="mr-2 inline-block align-[-3px]">
+      <rect x="7" y="3" width="10" height="9" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="3" y="9" width="18" height="8" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="7" y="13" width="10" height="8" rx="1" fill="currentColor" className="paper-out" />
+    </svg>
+  );
+}
+
+function DoneTick() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" className="mr-2 inline-block align-[-3px]">
+      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="30" className="animate-tick-draw motion-reduce:animate-none" />
+    </svg>
+  );
 }
