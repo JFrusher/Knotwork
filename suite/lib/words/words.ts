@@ -26,10 +26,17 @@ const US: Array<[RegExp, string]> = [
  * browsers say "en-US" too, so the clock's time zone has to be American as well.
  */
 export function wordsOf(event: Pick<Event, "words">): Words {
-  if (event.words) return event.words;
+  return event.words ?? browserWords();
+}
+
+// Every subscriber of the store runs its selector on every write, and a drag writes every frame:
+// building an Intl.DateTimeFormat each time cost ~25ms a frame. The browser's English does not change.
+let browserDefault: Words | undefined;
+function browserWords(): Words {
+  if (browserDefault) return browserDefault;
   if (typeof navigator === "undefined") return "uk";
   const american = navigator.language === "en-US" && Intl.DateTimeFormat().resolvedOptions().timeZone.startsWith("America/");
-  return american ? "us" : "uk";
+  return (browserDefault = american ? "us" : "uk");
 }
 
 /** The locale a couple's dates and clocks follow. */
