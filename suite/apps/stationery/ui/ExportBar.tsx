@@ -137,6 +137,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
   async function downloadDuplexTest() {
     setBusy(true);
     setError(null);
+    setDone(false);
     try {
       const { duplexTestPdf } = await import("../render/pdf/duplexTestPdf");
       const { dx, dy } = backCorrection(printer);
@@ -148,6 +149,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
         backOffsetYMm: dy,
       });
       save(bytes, "stationery-duplex-test.pdf");
+      setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The duplex test sheet could not be built.");
     } finally {
@@ -162,6 +164,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
     const basis = printBasis(template, room);
     setBusy(true);
     setError(null);
+    setDone(false);
     setNote(null);
     try {
       // pdf-lib and its fontkit are most of the bundle and are only needed at
