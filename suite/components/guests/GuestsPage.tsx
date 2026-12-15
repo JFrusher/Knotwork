@@ -1,7 +1,7 @@
 "use client";
 
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DIETARY_KEYS, dietaryLabel, type DietaryKey } from "@/lib/model/dietary";
@@ -14,6 +14,7 @@ import { download } from "@/lib/data/file";
 import { guestRows, guestsCsv, NO_FILTER, shownRows, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
 import { Button, Empty } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
+import { Rolling } from "@/components/ui/Rolling";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { useGuestImport } from "@/components/shell/guestImportPanel";
 import { ThankYous } from "./ThankYous";
@@ -124,7 +125,7 @@ export function GuestsPage() {
           <h1 className="font-display text-3xl text-charcoal">Guests</h1>
           <p className="mt-1 text-sm text-slate">
             {rows.length === 1 ? "One guest" : `${rows.length} guests`} on the list
-            {filtering ? ` · showing ${shown.length}` : ""}
+            {filtering ? ` · showing ${shown.length}` : ""} · <Rolling value={rows.filter((row) => row.guest.rsvpStatus === "confirmed").length} /> said yes
           </p>
         </div>
         <div className="flex gap-2">
@@ -372,6 +373,7 @@ function GuestLine({
         />
       </td>
       <td className="px-3 py-1.5">
+        <span className="flex items-center gap-2">
         <select aria-label={`Reply from ${name}`} value={guest.rsvpStatus} onChange={(event) => onChange({ rsvpStatus: event.target.value as RsvpStatus }, "a reply")} className={CONTROL}>
           {REPLIES.map((reply) => (
             <option key={reply.value} value={reply.value}>
@@ -379,6 +381,8 @@ function GuestLine({
             </option>
           ))}
         </select>
+          <ReplyTick status={guest.rsvpStatus} />
+        </span>
       </td>
       <td className="px-3 py-1.5">
         <select aria-label={`${name}’s side`} value={guest.side} onChange={(event) => onChange({ side: event.target.value as Side }, "a side")} className={CONTROL}>
@@ -451,5 +455,21 @@ function TagAdder({ onAdd }: { onAdd: (tag: string) => void }) {
         Add
       </Button>
     </span>
+  );
+}
+
+/** A tick beside a Yes, drawn as the reply is given and still there after. */
+function ReplyTick({ status }: { status: RsvpStatus }) {
+  const was = useRef(status);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    setFresh(was.current !== "confirmed" && status === "confirmed");
+    was.current = status;
+  }, [status]);
+  if (status !== "confirmed") return null;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-ok">
+      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="30" className={fresh ? "animate-tick-draw motion-reduce:animate-none" : ""} />
+    </svg>
   );
 }

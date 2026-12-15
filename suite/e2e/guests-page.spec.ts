@@ -54,3 +54,17 @@ test("a reply changed in its row is kept", async ({ page }) => {
   await expect(page.getByLabel("Reply from Niamh MacIntyre")).toHaveValue("confirmed");
   await expect(page.getByLabel("What Niamh MacIntyre eats")).toHaveValue("Coeliac");
 });
+
+test("a Yes draws its tick, and the count of yeses counts up to the new number", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+  const yeses = page.getByText(/\d+ said yes/);
+  const before = Number(/(\d+) said yes/.exec((await yeses.textContent()) ?? "")![1]);
+
+  await page.getByRole("searchbox").fill("Niamh MacIntyre");
+  const row = page.getByRole("row", { name: /Niamh MacIntyre/ });
+  await expect(row.locator("path.animate-tick-draw")).toHaveCount(0);
+  await row.getByLabel("Reply from Niamh MacIntyre").selectOption({ label: "Yes" });
+  await expect(row.locator("path.animate-tick-draw")).toHaveCount(1);
+  await expect(yeses).toContainText(`${before + 1} said yes`);
+});
