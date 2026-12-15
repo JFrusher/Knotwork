@@ -283,3 +283,53 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* Someone was seated here: a gold ring spreads off the table and fades. */
+.seatedPulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+  animation: seatedPulse 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The last seat taken: the ring draws itself round the table, glows, and fades. */
+.fullSweep {
+  stroke-dasharray: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgb(212 175 55 / 0.9));
+  animation: fullSweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes seatedPulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes fullSweep {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  60% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  to {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seatedPulse,
+  .fullSweep {
+    animation: none;
+    opacity: 0;
+  }
+}

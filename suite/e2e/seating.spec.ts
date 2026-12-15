@@ -69,6 +69,15 @@ test.describe("from the keyboard", () => {
     }
     await expect(petals).toHaveCount(1);
   });
+
+  test("seating a guest gives the table a ring that spreads", async ({ page }) => {
+    const table = page.getByRole("button", { name: /^Table 13, / }).locator("..");
+    await expect(table.locator("[class*=seatedPulse]")).toHaveCount(0);
+    await tabTo(page, new RegExp(`^${UNSEATED}`));
+    await page.keyboard.press("Enter");
+    await page.getByLabel("Seat at table").selectOption({ label: "Table 13 — 8 free" });
+    await expect(table.locator("[class*=seatedPulse]")).toHaveCount(1);
+  });
 });
 
 test.describe("with a pointer", () => {

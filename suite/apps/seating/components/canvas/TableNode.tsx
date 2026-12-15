@@ -1,4 +1,4 @@
-import { useState, useRef, memo, type PointerEvent as ReactPointerEvent, type SVGAttributes, type CSSProperties } from 'react'
+import { useState, useRef, useEffect, memo, type PointerEvent as ReactPointerEvent, type SVGAttributes, type CSSProperties } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import clsx from 'clsx'
 import type { Table } from '../../store/types'
@@ -111,6 +111,18 @@ function TableNodeBase({
     id: `table_${tableId}`,
     data: { type: 'table', tableId },
   })
+
+  // A beat each time someone is seated here: a ring that spreads and fades,
+  // and a gold sweep once the table is full. Not on first draw: only on a rise.
+  const seatedNow = table ? (table.assignedGuestIds || []).filter(Boolean).length : 0
+  const lastSeated = useRef(seatedNow)
+  const [beat, setBeat] = useState({ n: 0, full: false })
+  useEffect(() => {
+    if (seatedNow > lastSeated.current) {
+      setBeat((b) => ({ n: b.n + 1, full: seatedNow >= (table?.capacity ?? Infinity) }))
+    }
+    lastSeated.current = seatedNow
+  }, [seatedNow, table?.capacity])
 
   if (!table) return null
 
@@ -361,6 +373,18 @@ function TableNodeBase({
         )}
         {ringColour && (
           <Shape geom={geom} inflate={RING_PAD} fill="none" stroke={ringColour} strokeWidth={2} />
+        )}
+        {beat.n > 0 && (
+          <Shape
+            key={beat.n}
+            geom={geom}
+            fill="none"
+            stroke="#D4AF37"
+            strokeWidth={beat.full ? 3.5 : 2.5}
+            pathLength={1}
+            className={beat.full ? styles.fullSweep : styles.seatedPulse}
+            onAnimationEnd={() => setBeat((b) => ({ ...b, n: 0 }))}
+          />
         )}
         {incoming.length > 0 && (
           <>
