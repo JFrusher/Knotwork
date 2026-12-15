@@ -9,17 +9,24 @@ const SHOWER_MS = 4800
 /** Gold petals, once, when the last person who is coming is given a seat. */
 export default function Petals() {
   const unseated = useStore((s) => Object.values(s.guests).filter((g) => isComing(g) && !g.assignedTableId).length)
-  const last = useRef(unseated)
+  // Who is coming, so that declining or removing the last unseated guest is not mistaken for seating them.
+  const coming = useStore((s) => Object.values(s.guests).filter(isComing).length)
+  const last = useRef({ unseated, coming })
   const [shower, setShower] = useState(0)
 
   useEffect(() => {
-    const finished = last.current > 0 && unseated === 0
-    last.current = unseated
+    const finished = last.current.unseated > 0 && unseated === 0 && coming === last.current.coming
+    last.current = { unseated, coming }
     if (!finished || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     setShower((n) => n + 1)
+  }, [unseated, coming])
+
+  // Its own effect, so a change in the count cannot cancel the clean-up.
+  useEffect(() => {
+    if (!shower) return
     const done = setTimeout(() => setShower(0), SHOWER_MS)
     return () => clearTimeout(done)
-  }, [unseated])
+  }, [shower])
 
   if (!shower) return null
   return (
