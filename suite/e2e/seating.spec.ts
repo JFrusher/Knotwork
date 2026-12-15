@@ -58,6 +58,18 @@ test.describe("from the keyboard", () => {
     await expect.poll(() => unassignedCount(page)).toBe(before - 1);
   });
 
+  test("gold petals fall once the last guest who is coming has a seat", async ({ page }) => {
+    const petals = page.locator("[class$=_shower]");
+    for (const name of ["Bartholomew Pemberton-Blythe", UNSEATED, "Niamh MacIntyre"]) {
+      await expect(petals).toHaveCount(0);
+      await tabTo(page, new RegExp(`^${name}`));
+      await page.keyboard.press("Enter");
+      const seat = page.getByLabel("Seat at table");
+      await seat.selectOption({ label: (await seat.locator("option", { hasText: /^Table 13 / }).textContent())! });
+    }
+    await expect(petals).toHaveCount(1);
+  });
+
   test("seating a guest gives the table a ring that spreads", async ({ page }) => {
     const table = page.getByRole("button", { name: /^Table 13, / }).locator("..");
     await expect(table.locator("[class*=seatedPulse]")).toHaveCount(0);
