@@ -36,7 +36,7 @@ const RING_PAD = 7
 /** Another table, as the one being dragged snaps to it and moves its chairs. */
 type Neighbour = NeighbourBox & { id: string; tableObj: Table }
 
-function Shape({
+export function Shape({
   geom,
   inflate = 0,
   ...props
