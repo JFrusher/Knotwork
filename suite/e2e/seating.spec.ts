@@ -95,6 +95,21 @@ test.describe("with a pointer", () => {
     expect(await unassignedCount(page)).toBe(before);
   });
 
+  test("a table pulled from the palette is carried as the table, centred on the pointer", async ({ page }) => {
+    const item = (await page.getByRole("group", { name: "Add a table" }).getByRole("button").first().boundingBox())!;
+    await page.mouse.move(item.x + item.width / 2, item.y + item.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(700 + i * 10, 400 + i * 5);
+    const carried = page.locator("[class$=_pulled]");
+    await expect(carried).toBeVisible();
+    await page.waitForTimeout(700); // the pull-out has settled
+    const box = (await carried.boundingBox())!;
+    expect(box.width).toBeGreaterThan(60);
+    expect(box.x + box.width / 2).toBeCloseTo(800, -1);
+    expect(box.y + box.height / 2).toBeCloseTo(450, -1);
+    await page.mouse.up();
+  });
+
   test("dragging a palette item onto the canvas adds a table", async ({ page }) => {
     const before = await tables(page).count();
     const item = (await palette(page).getByRole("button", { name: /^Round$/ }).boundingBox())!;

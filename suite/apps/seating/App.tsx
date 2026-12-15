@@ -10,6 +10,7 @@ import {
   pointerWithin,
   getClientRect,
   type CollisionDetection,
+  type Modifier,
 } from '@dnd-kit/core'
 import { useCanvasDnd } from './hooks/useCanvasDnd'
 import { dragAnnouncements } from './hooks/dragAnnouncements'
@@ -24,6 +25,23 @@ import { useSelectFromAddress } from '@/components/shell/useSelectFromAddress'
 
 /** A link to one table — the command palette's — opens on it. */
 const selectTable = (id: string) => useStore.getState().select('table', id)
+
+/**
+ * A table pulled from the palette is drawn centred on the pointer, since the drop
+ * lands where the pointer is. Anything else carried keeps its grip point.
+ */
+const centreTableOnPointer: Modifier = ({ transform, active, activatorEvent, draggingNodeRect }) => {
+  const type = active?.data.current?.type
+  if ((type !== 'palette' && type !== 'palette-preset') || !draggingNodeRect || !(activatorEvent instanceof Event)) {
+    return transform
+  }
+  const { clientX, clientY } = activatorEvent as PointerEvent
+  return {
+    ...transform,
+    x: transform.x + clientX - draggingNodeRect.left - draggingNodeRect.width / 2,
+    y: transform.y + clientY - draggingNodeRect.top - draggingNodeRect.height / 2,
+  }
+}
 
 export default function App() {
   useKeyboardShortcuts()
@@ -87,7 +105,7 @@ export default function App() {
     >
       <WarningsProvider>
         <AppShell />
-        <DragOverlay dropAnimation={null} zIndex={9999}>
+        <DragOverlay dropAnimation={null} zIndex={9999} modifiers={[centreTableOnPointer]}>
           <DragPreview drag={activeDrag} />
         </DragOverlay>
         <ModalRoot />
