@@ -294,7 +294,7 @@ export function recoded(turns: Turn[], names: Record<string, string>, ids: Recor
 /** Her answer as it goes back to her: her cards are the app's, but a plan's tasks stay, in words, for "move the second one". */
 export function herWords(text: string): string {
   return unechoed(text)
-    .replace(/\s*\[\[[^\]]*\]\]/g, (tag) => {
+    .replace(/\s*\[\[(?:action|show|next|ripple):[^\]]*\]\]/g, (tag) => {
       const offer = offerIn(tag);
       if (offer?.id === "add-tasks") return `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)`;
       if (offer?.id === "tick-tasks") return `\n(Offered to tick off: ${offer.pins.map(([task]) => task).join("; ")}.)`;

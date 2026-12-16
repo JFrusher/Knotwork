@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { Charis, newEdit } from "./Charis";
+import { answerText, Charis, newEdit } from "./Charis";
 import { bubbleAt } from "./PointLayer";
 import { useCharis } from "./useCharis";
 
@@ -68,4 +68,9 @@ it("puts the point bubble where it fits, and on the screen when it fits nowhere"
   expect(bubbleAt({ left: 100, top: 450, bottom: 500 }, screen)).toEqual({ left: 100, bottom: 158 });
   // A table from 80 to 400: no room below or above.
   expect(bubbleAt({ left: 100, top: 80, bottom: 400 }, screen)).toEqual({ left: 100, top: 8, maxHeight: 584, overflowY: "auto" });
+});
+
+it("takes her tags out of an answer but keeps a double bracket she wrote as words", () => {
+  const turn = { id: 1, role: "assistant" as const, text: "Use [[ to open the list. Then pay.\n[[action:add-tasks|Pay the florist|2027-02-01]]\n[[next:What is next?]]" };
+  expect(answerText(turn)).toBe("Use [[ to open the list. Then pay.");
 });

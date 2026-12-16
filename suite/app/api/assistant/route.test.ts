@@ -87,6 +87,11 @@ test("refuses contact details, in the question, the wedding or the page, without
   expect(stream).not.toHaveBeenCalled();
 });
 
+test("a refused question costs no allowance", async () => {
+  for (let i = 0; i < 50; i++) expect((await ask(question("email a@b.com"), "198.51.100.9")).status).toBe(400);
+  expect((await ask(question("hi"), "198.51.100.9")).status).toBe(200);
+});
+
 test("is off without a key", async () => {
   configured = false;
   expect((await ask(question("hi"))).status).toBe(501);

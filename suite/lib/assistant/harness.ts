@@ -89,12 +89,21 @@ const asking = (turn: Turn, call: string, model: Ask["model"], effort: Ask["effo
 });
 
 export function answer(turn: Omit<Turn, "pause">, log: (error: unknown) => void): ReadableStream<string> {
+  // The reader has gone (Stop, or the tab closed): stop asking the provider for words nobody will read.
+  let gone = false;
   return new ReadableStream<string>({
+    cancel() {
+      gone = true;
+    },
     async start(controller) {
-      const send = (event: HarnessEvent) => controller.enqueue(`${JSON.stringify(event)}\n`);
+      const send = (event: HarnessEvent) => {
+        if (gone) throw new Error("The reader left");
+        controller.enqueue(`${JSON.stringify(event)}\n`);
+      };
       try {
         await run({ ...turn, pause: (seconds) => send({ step: `Catching my breath, back in ${seconds} seconds` }) }, send);
       } catch (error) {
+        if (gone) return;
         const resting = error instanceof ProviderError && error.resting;
         const keyRefused = error instanceof ProviderError && (error.status === 401 || error.status === 403);
         if (!resting) log(error);
@@ -179,10 +188,15 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
       chat[0] = { role: "system", content: `${chat[0]!.content}\n\n## The ripple of ${change > 0 ? "+" : ""}${change} guests, worked out by the app\n${rippleLines(ripple(turn.wedding, change)).map((line) => `- ${line}`).join("\n")}` };
     }
     const words = (await stream(turn.key, chat, asking(turn, skill, spec.model, spec.effort, spec.max))).pipeThrough(offerGuard(turn.wedding)).getReader();
-    for (;;) {
-      const { done, value } = await words.read();
-      if (done) break;
-      send({ text: value });
+    try {
+      for (;;) {
+        const { done, value } = await words.read();
+        if (done) break;
+        send({ text: value });
+      }
+    } finally {
+      // Closes the provider's connection if we stopped early; a finished stream ignores it.
+      void words.cancel();
     }
     // The card to turn the number up and down, from the app, not the model.
     if (change !== 0) send({ text: `\n[[ripple:${change}]]` });
@@ -264,11 +278,14 @@ function codesIn(text: string): string[] {
   return text.match(/\b[GPCS]\d+\b/g) ?? [];
 }
 
+/** How a tag begins. Ripple is the app's own, never hers: it is listed so the check drops it. */
+const TAGS = ["[[action:", "[[show:", "[[next:", "[[ripple:"];
+
 /**
  * Tags in streamed words, held back until whole and checked: an action the
  * app is offering now, with only the guests and tables that exist, or a part
- * of the wedding to show, a table by its label as the app has it. Anything
- * else in double brackets is dropped.
+ * of the wedding to show, a table by its label as the app has it. Any other
+ * tag is dropped. A "[[" that does not begin one is just words.
  */
 export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const offered = new Set(wedding.actions.map((action) => action.id));
@@ -314,6 +331,14 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
         }
         if (start > 0) out.enqueue(held.slice(0, start));
         held = held.slice(start);
+        if (!TAGS.some((tag) => held.startsWith(tag))) {
+          // Too short to tell yet: wait for more. Otherwise it is not a tag, and holding it would swallow the rest of the answer.
+          if (held.length < 9 && TAGS.some((tag) => tag.startsWith(held))) return;
+          // One bracket only: the next may begin a real tag, which must still be checked.
+          out.enqueue("[");
+          held = held.slice(1);
+          continue;
+        }
         const end = held.indexOf("]]");
         if (end === -1) return;
         const tag = checked(held.slice(0, end + 2));
@@ -322,8 +347,8 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
       }
     },
     flush(out) {
-      // An offer cut off mid-way is no offer.
-      if (held && !held.startsWith("[[")) out.enqueue(held);
+      // An offer cut off mid-way is no offer; a "[[" that never became one is words.
+      if (held && !TAGS.some((tag) => held.startsWith(tag))) out.enqueue(held);
     },
   });
 }

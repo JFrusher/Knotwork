@@ -132,6 +132,23 @@ describe("the offer guard", () => {
     );
   });
 
+  it("keeps a stray double bracket as words, rather than swallowing the rest of the answer", async () => {
+    expect(await guarded("Use [[ to open. Pay the florist ", "and book the cake.")).toBe("Use [[ to open. Pay the florist and book the cake.");
+    expect(await guarded("Use [", "[ to open.")).toBe("Use [[ to open.");
+  });
+
+  it("drops a ripple card she writes, which only the app makes, and keeps a closing double bracket", async () => {
+    expect(await guarded("Sure. [[ripple:500]]")).toBe("Sure. ");
+    expect(await guarded("Press [[")).toBe("Press [[");
+  });
+
+  it("still checks a tag that has an extra bracket in front of it, even split across chunks", async () => {
+    expect(await guarded("Sure. [[[ripple:500]]")).toBe("Sure. [");
+    expect(await guarded("Next. [[[next:visit G99]]")).toBe("Next. [");
+    expect(await guarded("Table. [[[show:table:Nowhere]]")).toBe("Table. [");
+    expect(await guarded("Next. [", "[[next:visit G99]]")).toBe("Next. [");
+  });
+
   it("drops an offer the app is not making, and a half-written one", async () => {
     expect(await guarded("Done. [[action:crew-jobs]]")).toBe("Done. ");
     expect(await guarded("Done. [[action:seat-")).toBe("Done. ");
@@ -156,5 +173,21 @@ describe("the offer guard", () => {
   it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {
     expect(await guarded("Here. [[show:table:", "table 4]] [[show:money]]")).toBe("Here. [[show:table:Table 4]] [[show:money]]");
     expect(await guarded("Here. [[show:table:Table 9]][[show:guests]]")).toBe("Here. ");
+  });
+});
+
+describe("a reader who leaves", () => {
+  it("stops the provider's words and logs nothing", async () => {
+    const closed = vi.fn();
+    let provider!: ReadableStreamDefaultController<string>;
+    stream.mockResolvedValue(new ReadableStream<string>({ start: (c) => { provider = c; c.enqueue("hi"); }, cancel: closed }));
+    complete.mockResolvedValue({ skill: "money" });
+    const log = vi.fn();
+    const reader = answer({ key: { kind: "groq", key: "k" }, wedding: WEDDING, page: "p", messages: [{ role: "user", content: "hi" }], meter: () => {} }, log).getReader();
+    for (let seen = ""; !seen.includes('"text"'); ) seen += (await reader.read()).value;
+    await reader.cancel();
+    provider.enqueue(" more");
+    await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+    expect(log).not.toHaveBeenCalled();
   });
 });
