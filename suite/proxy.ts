@@ -54,6 +54,8 @@ function signsIn(request: NextRequest): boolean {
   const { searchParams, pathname } = request.nextUrl;
   // The overwhelmingly common case: no auth material, nothing to do.
   if (!searchParams.get("code")) return false;
+  // `/api/*` returns carry another party's `code` (Gmail, Outlook), not Supabase's.
+  if (pathname.startsWith("/api/")) return false;
   // The callback route does its own exchange, and knows about `next`.
   return pathname !== "/auth/callback";
 }

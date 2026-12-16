@@ -65,6 +65,17 @@ test("a wedding going with its last member has its files removed; one a partner 
   expect(deletedUsers).toEqual([me]);
 });
 
+test("a wedding held only by me and my assistant goes with me, files included", async () => {
+  serviceKey = "service";
+  const me = currentUserResult!.id;
+  const wedding = await store.createWedding(me, "planner");
+  const invite = await store.createInvite(wedding.id, me, null, "assistant");
+  await store.acceptInvite(invite.token, "assistant-1");
+
+  expect((await POST(request())).status).toBe(200);
+  expect(removed).toEqual([wedding.id]);
+});
+
 test("with no service-role key nothing is removed, the wedding included", async () => {
   const me = currentUserResult!.id;
   const wedding = await store.createWedding(me, "partner");

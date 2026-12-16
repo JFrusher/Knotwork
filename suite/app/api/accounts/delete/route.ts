@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { env, accountsConfigured } from "@/lib/env";
 import { deleteAccountHandler } from "@/lib/accounts/handlers";
+import { retiresWhenLeft } from "@/lib/accounts/store";
 import { accountsStore } from "@/lib/accounts/supabaseStore";
 import { removeWeddingFiles } from "@/lib/documents/weddingFiles";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
@@ -51,7 +52,7 @@ async function deleteAccount() {
   // found if this fails and is tried again.
   const accounts = accountsStore(client);
   for (const { weddingId } of await accounts.membershipsOf(user.id)) {
-    if ((await accounts.membersOf(weddingId)).length === 1) await removeWeddingFiles(admin, weddingId);
+    if (retiresWhenLeft(await accounts.membersOf(weddingId), user.id)) await removeWeddingFiles(admin, weddingId);
   }
 
   // Membership/wedding cleanup, as the user's own session — then the actual
