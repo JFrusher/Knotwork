@@ -142,6 +142,13 @@ describe("the offer guard", () => {
     expect(await guarded("Press [[")).toBe("Press [[");
   });
 
+  it("still checks a tag that has an extra bracket in front of it, even split across chunks", async () => {
+    expect(await guarded("Sure. [[[ripple:500]]")).toBe("Sure. [");
+    expect(await guarded("Next. [[[next:visit G99]]")).toBe("Next. [");
+    expect(await guarded("Table. [[[show:table:Nowhere]]")).toBe("Table. [");
+    expect(await guarded("Next. [", "[[next:visit G99]]")).toBe("Next. [");
+  });
+
   it("drops an offer the app is not making, and a half-written one", async () => {
     expect(await guarded("Done. [[action:crew-jobs]]")).toBe("Done. ");
     expect(await guarded("Done. [[action:seat-")).toBe("Done. ");

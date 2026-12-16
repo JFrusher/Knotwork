@@ -334,8 +334,9 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
         if (!TAGS.some((tag) => held.startsWith(tag))) {
           // Too short to tell yet: wait for more. Otherwise it is not a tag, and holding it would swallow the rest of the answer.
           if (held.length < 9 && TAGS.some((tag) => tag.startsWith(held))) return;
-          out.enqueue("[[");
-          held = held.slice(2);
+          // One bracket only: the next may begin a real tag, which must still be checked.
+          out.enqueue("[");
+          held = held.slice(1);
           continue;
         }
         const end = held.indexOf("]]");

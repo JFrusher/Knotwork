@@ -35,3 +35,7 @@ it("reads a long run of letters in linear time, not the 17 seconds it took to re
 it("still finds an address with a very long name before the @", () => {
   expect(contactDetails(`${"x".repeat(200)}@example.com`)).toBe("an email address");
 });
+
+it("still finds an address whose first domain label is very long", () => {
+  expect(contactDetails(`me@${"d".repeat(307)}.com`)).toBe("an email address");
+});
