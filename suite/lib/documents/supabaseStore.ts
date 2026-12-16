@@ -18,7 +18,7 @@ const SWEEP_BATCH = 100;
  * session, not a service-role client shared across every request.
  */
 export function documentStore(client: SupabaseClient): DocumentStore {
-  return {
+  const store: DocumentStore = {
     async getDocument(weddingId, unlessVersion) {
       let query = client
         .from("wedding_documents")
@@ -61,7 +61,7 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       const row = data as { accepted: boolean; version: number; updated_at: string | null };
       if (!row.accepted) {
         // Rejected: the caller needs what it lost to, so read the current document.
-        const current = await this.getDocument(weddingId);
+        const current = await store.getDocument(weddingId);
         if (!current) throw new Error("A rejected save left no document to return");
         return { accepted: false, record: current };
       }
@@ -176,6 +176,7 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       if (error) throw new Error(error.message);
     },
   };
+  return store;
 }
 
 let adminClient: SupabaseClient | null = null;
