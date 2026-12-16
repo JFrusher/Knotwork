@@ -62,10 +62,12 @@ type FetchResult =
   | { ok: false; reason: "unreachable" | "unavailable" };
 
 /** Reads one wedding's document from the account. Never throws. */
-export async function fetchCloudDocument(weddingId: string): Promise<FetchResult> {
+export async function fetchCloudDocument(weddingId: string, knownVersion?: number): Promise<FetchResult> {
   let response: Response;
+  // With a known version, an unchanged wedding comes back as its version alone (document undefined).
+  const known = knownVersion ? `&known=${knownVersion}` : "";
   try {
-    response = await fetch(`/api/documents?wedding=${encodeURIComponent(weddingId)}`, { method: "GET" });
+    response = await fetch(`/api/documents?wedding=${encodeURIComponent(weddingId)}${known}`, { method: "GET" });
   } catch {
     return { ok: false, reason: "unreachable" };
   }

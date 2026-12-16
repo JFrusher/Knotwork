@@ -12,8 +12,14 @@ const ok = (body: unknown): Reply => ({ status: 200, body });
 const conflict = (body: unknown): Reply => ({ status: 409, body });
 const invalid = (body: unknown): Reply => ({ status: 422, body });
 
-export async function getDocumentHandler(store: DocumentStore, weddingId: string): Promise<Reply> {
-  const record = await store.getDocument(weddingId);
+/**
+ * `knownVersion`: the version the caller already holds. If it is still
+ * current, the reply says so without the document, so a poll that finds
+ * nothing new costs a few bytes, not the whole wedding.
+ */
+export async function getDocumentHandler(store: DocumentStore, weddingId: string, knownVersion?: number): Promise<Reply> {
+  const record = await store.getDocument(weddingId, knownVersion);
+  if (knownVersion !== undefined && !record) return ok({ weddingId, version: knownVersion, unchanged: true });
   // The wedding travels with its document, so a device can tell whether what
   // it holds belongs to this wedding or another one without a second request
   // that could answer about a different moment.

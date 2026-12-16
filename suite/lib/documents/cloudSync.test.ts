@@ -117,6 +117,16 @@ describe("pushDocument", () => {
   });
 });
 
+describe("fetchCloudDocument with a known version", () => {
+  it("asks for it, and an unchanged answer carries the version without a document", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ weddingId: "w1", version: 7, unchanged: true })));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await fetchCloudDocument("w1", 7);
+    expect(fetchMock).toHaveBeenCalledWith("/api/documents?wedding=w1&known=7", { method: "GET" });
+    expect(result).toEqual({ ok: true, weddingId: "w1", document: undefined, version: 7 });
+  });
+});
+
 describe("pushDocument refusals", () => {
   it("carries the HTTP status so the caller can say why", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })));

@@ -19,12 +19,13 @@ const SWEEP_BATCH = 100;
  */
 export function documentStore(client: SupabaseClient): DocumentStore {
   return {
-    async getDocument(weddingId) {
-      const { data, error } = await client
+    async getDocument(weddingId, unlessVersion) {
+      let query = client
         .from("wedding_documents")
         .select("wedding_id, document, version, updated_at")
-        .eq("wedding_id", weddingId)
-        .maybeSingle();
+        .eq("wedding_id", weddingId);
+      if (unlessVersion !== undefined) query = query.neq("version", unlessVersion);
+      const { data, error } = await query.maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) return null;
       return {

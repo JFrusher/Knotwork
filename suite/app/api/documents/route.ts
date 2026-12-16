@@ -38,7 +38,8 @@ export async function GET(request: Request) {
     const weddingId = await requestedWedding(request, client, user.id);
     if (!weddingId) return noWedding();
 
-    const reply = await getDocumentHandler(documentStore(client), weddingId);
+    const known = Number(new URL(request.url).searchParams.get("known"));
+    const reply = await getDocumentHandler(documentStore(client), weddingId, Number.isInteger(known) && known > 0 ? known : undefined);
     return NextResponse.json(reply.body, { status: reply.status });
   } catch (error) {
     return failed(request, "GET /api/documents", error);

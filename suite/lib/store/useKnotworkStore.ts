@@ -505,7 +505,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // into a document-wide conflict. Wait for a full sync to set a baseline.
     if (before.cloudVersion === null || before.weddingId === null) return;
 
-    const result = await fetchCloudDocument(before.weddingId);
+    const result = await fetchCloudDocument(before.weddingId, before.cloudVersion);
     if (!result.ok) {
       if (result.reason === "unreachable") {
         set({ cloudStatus: "error", cloudError: "The cloud could not be reached." });

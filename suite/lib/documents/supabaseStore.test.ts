@@ -10,7 +10,7 @@ import { documentStore } from "./supabaseStore";
  */
 function tableResult(result: { data: unknown; error: null }) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "lt", "order", "limit", "range", "eq"]) {
+  for (const method of ["select", "lt", "order", "limit", "range", "eq", "neq"]) {
     builder[method] = vi.fn(() => builder);
   }
   builder.then = (resolve: (value: typeof result) => void) => resolve(result);
@@ -181,4 +181,12 @@ test("a rejected save returns the current document, read separately", async () =
   const result = await documentStore(client).saveDocument("w1", { event: {} }, 3);
   expect(result.accepted).toBe(false);
   expect(result.record).toEqual({ weddingId: "w1", document: current.document, version: 5, updatedAt: current.updated_at });
+});
+
+test("getDocument with a known version filters that version out in the query", async () => {
+  const table = tableResult({ data: null, error: null });
+  (table as Record<string, unknown>).maybeSingle = async () => ({ data: null, error: null });
+  const client = fakeClient({ wedding_documents: table });
+  expect(await documentStore(client).getDocument("w1", 7)).toBeNull();
+  expect(table.neq).toHaveBeenCalledWith("version", 7);
 });
