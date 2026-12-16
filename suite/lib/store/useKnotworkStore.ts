@@ -86,6 +86,12 @@ export interface WriteOptions {
    * not make — reconciling a restored document, republishing the resolved day.
    */
   silent?: boolean;
+  /**
+   * The account's copy, or a merge with it, taking the place of this one:
+   * silent, and not pushed back by the write itself. The caller pushes only
+   * what the account does not hold.
+   */
+  fromCloud?: boolean;
 }
 
 export interface KnotworkState {
@@ -262,6 +268,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   replaceDocument: (next, options = {}) => {
     const state = get();
+    const silent = options.silent || options.fromCloud;
     // A collected document keeps each tool's export under `sources` and leaves
     // the slices empty. Both shapes are valid and both are called
     // `.knotwork.json`, so accepting either here is the difference between a
@@ -276,14 +283,14 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       // Adopting the cloud's copy is `silent`, though — the user did not make
       // that change, and offering to undo it would offer to overwrite the
       // cloud with the document it just replaced.
-      past: options.silent
+      past: silent
         ? state.past
         : state.status === "ready"
           ? pushHistory(state.past, state.raw, options.label ?? "restore")
           : [],
-      future: options.silent ? state.future : [],
+      future: silent ? state.future : [],
     });
-    persist(raw);
+    persist(raw, !options.fromCloud);
   },
 
   undo: () => {
@@ -397,14 +404,14 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
         agreeOn(local, result.version);
       }
     } else if (!hasContent(summarise(local))) {
-      get().replaceDocument(account, { silent: true });
+      get().replaceDocument(account, { fromCloud: true });
       set({ weddingId: result.weddingId });
       agreeOn(account, result.version);
     } else if (link !== null && link.weddingId === result.weddingId) {
       // The same wedding: what changed here while the account was out of
       // reach, merged with what changed there, exactly as a poll would.
       const merged = mergeCloudDocument(local, account, link.agreed, dayOf);
-      if (merged.adopted || merged.conflicts.length > 0) get().replaceDocument(merged.raw, { silent: true });
+      if (merged.adopted || merged.conflicts.length > 0) get().replaceDocument(merged.raw, { fromCloud: true });
       set({
         weddingId: result.weddingId,
         cloudStatus: merged.conflicts.length > 0 ? "conflict" : "idle",
@@ -413,9 +420,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
         cloudConflicts: merged.conflicts,
         cloudError: null,
       });
-      const kept = fingerprintParts(merged.raw);
-      const unpushed = Object.entries(kept).some(([key, fp]) => merged.agreed[key] !== fp);
-      if (merged.conflicts.length === 0 && unpushed) void get().syncToCloud();
+      if (merged.conflicts.length === 0 && !sameParts(merged.raw, account)) void get().syncToCloud();
     } else {
       set({
         cloudStatus: "choosing",
@@ -434,7 +439,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       // anything replaces it.
       await useCopies.getState().keep(raw, "This device’s wedding, replaced by your account’s when you signed in.");
       set({ cloudChoice: null, weddingId: choice.weddingId });
-      get().replaceDocument(choice.document, { silent: true });
+      get().replaceDocument(choice.document, { fromCloud: true });
       // Undo reaches back into the other wedding otherwise.
       set({ past: [], future: [] });
       agreeOn(choice.document, choice.version);
@@ -531,8 +536,11 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const state = get();
     if (state.cloudStatus === "disabled" || state.cloudStatus === "syncing") return;
     // Nothing has changed on the server since we last agreed - the common
-    // case on every tick of the poll.
-    if (result.version === state.cloudVersion) {
+    // case on every tick of the poll. No document means "unchanged since the
+    // version we asked about", which is not the version we hold now if our own
+    // push landed in between: merging that as an empty server document would
+    // read every part as deleted there.
+    if (result.document === undefined || result.version === state.cloudVersion) {
       // Reachable again, and a push that queued has not been retried: the
       // `online` event can fire before the network is really back.
       if (state.cloudStatus === "queued") void get().syncToCloud();
@@ -543,7 +551,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const merged = mergeCloudDocument(state.raw, serverRaw, state.cloudAgreed, dayOf);
 
     if (merged.conflicts.length > 0) {
-      get().replaceDocument(merged.raw, { silent: true });
+      get().replaceDocument(merged.raw, { fromCloud: true });
       set({
         cloudStatus: "conflict",
         cloudConflicts: merged.conflicts,
@@ -551,9 +559,9 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
         cloudAgreed: merged.agreed,
       });
     } else if (merged.adopted) {
-      get().replaceDocument(merged.raw, { silent: true });
+      get().replaceDocument(merged.raw, { fromCloud: true });
       set({ cloudVersion: result.version, cloudAgreed: merged.agreed });
-      void get().syncToCloud();
+      if (!sameParts(merged.raw, serverRaw)) void get().syncToCloud();
     } else {
       // The version moved but nothing here changed — usually our own write
       // coming back, or the other tab echoing it. Record the version and
@@ -630,7 +638,7 @@ export const selectGuestCount = (s: KnotworkState): number => Object.keys(s.doc.
  * IndexedDB runs transactions in the order they were opened, so the last
  * write always lands last.
  */
-function persist(raw: Record<string, unknown>): void {
+function persist(raw: Record<string, unknown>, push = true): void {
   if (typeof window === "undefined") return;
   const noted = (cause: unknown) =>
     // A save the user believes happened and did not is the worst outcome
@@ -641,14 +649,32 @@ function persist(raw: Record<string, unknown>): void {
     // one throws here rather than rejecting.
     void idbSet(STORAGE_KEY, raw).then(() => {
       useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
+      tabs?.postMessage(null);
       // Only after the local write has landed. Local storage is the record
       // of what the user has if the cloud is unreachable, so it goes first.
-      scheduleCloudPush();
+      if (push) scheduleCloudPush();
     }, noted);
   } catch (cause) {
     noted(cause);
   }
 }
+
+/**
+ * Every tab holds its own copy of the wedding and writes all of it to the one
+ * stored document, so a tab that never heard of another's edit would write
+ * over it with its next one. A write tells the other tabs, and each reads it in.
+ *
+ * shortcut: two edits in the same instant still go to the later write; upgrade
+ * to a Web Lock around read-modify-write if that ever shows.
+ */
+const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(STORAGE_KEY);
+tabs?.addEventListener("message", () => {
+  void idbGet(STORAGE_KEY).then((stored) => {
+    if (useKnotworkStore.getState().status !== "ready" || stored === undefined) return;
+    const raw = asRecord(stored);
+    useKnotworkStore.setState({ raw, doc: migrate(raw) });
+  });
+});
 
 let cloudPushTimer: ReturnType<typeof setTimeout> | undefined;
 /** A pull was refused because a push was in flight; asked again once it answers. */
@@ -676,6 +702,13 @@ export function weddingToOpen(
   const own = weddings.find((w) => w.role === "partner");
   if (own) return own.weddingId;
   return weddings.length === 1 ? weddings[0]!.weddingId : null;
+}
+
+/** Whether two documents hold the same parts: what a merge has to send is what differs from the account's. */
+function sameParts(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const x = fingerprintParts(a);
+  const y = fingerprintParts(b);
+  return Object.keys(x).length === Object.keys(y).length && Object.entries(x).every(([key, fp]) => y[key] === fp);
 }
 
 /** Record that this device and the account hold the same document. */
@@ -741,7 +774,7 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
   if (result.reason === "conflict") {
     const state = useKnotworkStore.getState();
     const merged = mergeCloudDocument(state.raw, result.document as Record<string, unknown>, state.cloudAgreed, dayOf);
-    state.replaceDocument(merged.raw, { silent: true });
+    state.replaceDocument(merged.raw, { fromCloud: true });
 
     if (merged.conflicts.length > 0) {
       useKnotworkStore.setState({
@@ -753,8 +786,8 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
     } else {
       // Every differing slice resolved cleanly - finalize by pushing the
       // merged document at the version the server just reported.
-      useKnotworkStore.setState({ cloudVersion: result.version, cloudAgreed: merged.agreed });
-      void useKnotworkStore.getState().syncToCloud();
+      useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: result.version, cloudAgreed: merged.agreed });
+      if (!sameParts(merged.raw, result.document as Record<string, unknown>)) void useKnotworkStore.getState().syncToCloud();
     }
     return;
   }

@@ -1,0 +1,40 @@
+import { beforeEach, expect, test, vi } from "vitest";
+
+const disk = new Map<string, unknown>();
+vi.mock("idb-keyval", () => ({
+  get: async (key: string) => disk.get(key),
+  set: async (key: string, value: unknown) => void disk.set(key, value),
+  del: async (key: string) => void disk.delete(key),
+  keys: async () => [...disk.keys()],
+}));
+
+const { useKnotworkStore, STORAGE_KEY } = await import("./useKnotworkStore");
+const { emptyKnotwork } = await import("@jfrusher/knotwork");
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+beforeEach(() => {
+  disk.clear();
+  const doc = emptyKnotwork();
+  useKnotworkStore.setState({ status: "ready", error: null, raw: doc as unknown as Record<string, unknown>, doc, past: [], future: [] });
+});
+
+test("an edit made in another tab shows up here instead of being overwritten by the next edit", async () => {
+  const other = new BroadcastChannel("knotwork.document");
+  const theirs = { ...(emptyKnotwork() as unknown as Record<string, unknown>), guests: { g1: { id: "g1" } } };
+  // What the other tab does: write to the shared storage, then say so.
+  disk.set(STORAGE_KEY, theirs);
+  other.postMessage(null);
+  await settle();
+
+  expect((useKnotworkStore.getState().raw as Record<string, unknown>).guests).toEqual({ g1: { id: "g1" } });
+  other.close();
+});
+
+test("a write here tells the other tabs", async () => {
+  const other = new BroadcastChannel("knotwork.document");
+  const heard = new Promise((resolve) => other.addEventListener("message", resolve, { once: true }));
+  useKnotworkStore.getState().setSlice("event", { coupleNames: "A" });
+  await heard;
+  other.close();
+});

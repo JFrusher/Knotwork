@@ -7,13 +7,14 @@ vi.mock("idb-keyval", () => ({
 }));
 
 const pushDocumentMock = vi.fn();
+const linkMock = vi.fn(async () => null as unknown);
 const fetchCloudDocumentMock = vi.fn();
 const fetchWeddingsMock = vi.fn();
 vi.mock("@/lib/documents/cloudSync", () => ({
   fetchWeddings: () => fetchWeddingsMock(),
   fetchCloudDocument: (...args: unknown[]) => fetchCloudDocumentMock(...args),
   pushDocument: (...args: unknown[]) => pushDocumentMock(...args),
-  readLink: async () => null,
+  readLink: () => linkMock(),
   writeLink: async () => undefined,
 }));
 vi.mock("./openWedding", () => ({ readOpenChoice: async () => null }));
@@ -44,6 +45,8 @@ afterEach(async () => {
 
 beforeEach(() => {
   pushDocumentMock.mockReset();
+  linkMock.mockReset();
+  linkMock.mockResolvedValue(null);
   fetchCloudDocumentMock.mockReset();
   fetchWeddingsMock.mockReset();
   // The couple's own wedding, and nothing else: which wedding to open is
@@ -559,4 +562,52 @@ test("a pull that finds the cloud reachable and unchanged sends what waited offl
 
   expect(server.document.event).toEqual({ coupleNames: "written offline" });
   expect(useKnotworkStore.getState().cloudStatus).toBe("idle");
+});
+
+test("an 'unchanged' answer that lands after our own push moved the version does not wipe the wedding", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const raw = { ...base, guests: { g1: { id: "g1" } } };
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 5, cloudAgreed: fingerprintParts(raw), raw });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 7, warnings: [] });
+  fetchCloudDocumentMock.mockImplementation(async () => {
+    // Our own push is accepted while the pull is in flight: the version we hold is now 6.
+    useKnotworkStore.setState({ cloudVersion: 6 });
+    // The server read behind this answer was taken at v5: nothing newer than what we sent.
+    return { ok: true, weddingId: "w1", document: undefined, version: 5 };
+  });
+
+  await useKnotworkStore.getState().pullFromCloud();
+  await settle();
+
+  expect((useKnotworkStore.getState().raw as Record<string, unknown>).guests).toEqual({ g1: { id: "g1" } });
+  expect(pushDocumentMock).not.toHaveBeenCalled();
+});
+
+test("taking in a partner's save sends nothing back, since the account already holds it", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const server = fakeServer({ version: 2, document: { ...base, guests: { g1: { id: "g1" } } } });
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base), raw: base });
+  fetchCloudDocumentMock.mockImplementation(async () => ({ ok: true, weddingId: "w1", document: server.document, version: server.version }));
+
+  await useKnotworkStore.getState().pullFromCloud();
+  await settle();
+
+  expect(pushDocumentMock).not.toHaveBeenCalled();
+  expect(useKnotworkStore.getState().cloudVersion).toBe(2);
+});
+
+test("a guest removed while offline is sent on the next start", async () => {
+  const withGuest = { ...(emptyKnotwork() as unknown as Record<string, unknown>), guests: { g1: { id: "g1" }, g2: { id: "g2" } } };
+  const removed = { ...withGuest, guests: { g1: { id: "g1" } } };
+  const server = fakeServer({ version: 3, document: withGuest });
+  fetchCloudDocumentMock.mockImplementation(async () => ({ ok: true, weddingId: "w1", document: server.document, version: server.version }));
+  // The stored link says the two agreed on both guests at v3; this device has since removed g2.
+  useKnotworkStore.setState({ raw: removed, cloudAgreed: {}, cloudVersion: null, cloudStatus: "disabled" });
+  const link = { weddingId: "w1", version: 3, agreed: fingerprintParts(withGuest) };
+  linkMock.mockResolvedValue(link);
+
+  await useKnotworkStore.getState().startCloudSync();
+  await settle();
+
+  expect(server.document.guests).toEqual({ g1: { id: "g1" } });
 });
