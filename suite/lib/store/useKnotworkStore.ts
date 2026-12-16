@@ -490,10 +490,17 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const pushed = state.raw;
     const result = await pushDocument(weddingId, pushed, state.cloudVersion ?? 0);
     applyCloudResult(result, pushed);
+    // A partner's save announced while this push was in flight was refused
+    // by the pull; nothing else would ask for it until the next event.
+    if (pullAfterPush) {
+      pullAfterPush = false;
+      void get().pullFromCloud();
+    }
   },
 
   pullFromCloud: async () => {
     const before = get();
+    if (before.cloudStatus === "syncing") pullAfterPush = true;
     if (before.cloudStatus === "disabled" || before.cloudStatus === "syncing" || before.cloudStatus === "choosing") {
       return;
     }
@@ -525,7 +532,12 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     if (state.cloudStatus === "disabled" || state.cloudStatus === "syncing") return;
     // Nothing has changed on the server since we last agreed - the common
     // case on every tick of the poll.
-    if (result.version === state.cloudVersion) return;
+    if (result.version === state.cloudVersion) {
+      // Reachable again, and a push that queued has not been retried: the
+      // `online` event can fire before the network is really back.
+      if (state.cloudStatus === "queued") void get().syncToCloud();
+      return;
+    }
 
     const serverRaw = (result.document ?? {}) as Record<string, unknown>;
     const merged = mergeCloudDocument(state.raw, serverRaw, state.cloudAgreed, dayOf);
@@ -639,6 +651,8 @@ function persist(raw: Record<string, unknown>): void {
 }
 
 let cloudPushTimer: ReturnType<typeof setTimeout> | undefined;
+/** A pull was refused because a push was in flight; asked again once it answers. */
+let pullAfterPush = false;
 
 function scheduleCloudPush(): void {
   clearTimeout(cloudPushTimer);
