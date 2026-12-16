@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { accountsConfigured } from "@/lib/env";
-import { currentUser, serverClient } from "@/lib/accounts/serverClient";
+import { verifiedUser, serverClient } from "@/lib/accounts/serverClient";
 import { requestedWedding } from "@/lib/accounts/requestedWedding";
 import { documentStore } from "@/lib/documents/supabaseStore";
 import { getDocumentHandler, saveDocumentHandler } from "@/lib/documents/handlers";
+import { NotOnWedding } from "@/lib/documents/store";
 import { allow, WRITE_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 
@@ -29,7 +30,7 @@ const failed = (request: Request, where: string, error: unknown) => {
 export async function GET(request: Request) {
   try {
     if (!accountsConfigured()) return unconfigured();
-    const user = await currentUser();
+    const user = await verifiedUser();
     if (!user) return unauthenticated();
 
     const client = await serverClient();
@@ -54,13 +55,13 @@ interface PutBody {
 export async function PUT(request: Request) {
   try {
     if (!accountsConfigured()) return unconfigured();
-    const user = await currentUser();
+    const user = await verifiedUser();
     if (!user) return unauthenticated();
 
     // Keyed by account, not by IP: two couples on one office or mobile-carrier
     // NAT must not share a budget. The trade is that an *unauthenticated*
     // flood is not throttled here at all — those requests are refused by
-    // `currentUser()` above before any document work happens, which is cheap
+    // `verifiedUser()` above before any document work happens, which is cheap
     // but not free. Accepted deliberately; revisit if it ever shows up in
     // real traffic.
     if (!allow(`documents:write:${user.id}`, WRITE_LIMIT)) return throttled();
@@ -68,7 +69,8 @@ export async function PUT(request: Request) {
     const client = await serverClient();
     if (!client) return unconfigured();
 
-    const weddingId = await requestedWedding(request, client, user.id);
+    // No membership read first: the save RPC checks it, and refuses with NotOnWedding.
+    const weddingId = new URL(request.url).searchParams.get("wedding");
     if (!weddingId) return noWedding();
 
     // `null` is valid JSON too, so a parse that succeeds can still be no body at all.
@@ -80,6 +82,7 @@ export async function PUT(request: Request) {
     const reply = await saveDocumentHandler(documentStore(client), weddingId, body.document, body.expectedVersion);
     return NextResponse.json(reply.body, { status: reply.status });
   } catch (error) {
+    if (error instanceof NotOnWedding) return noWedding();
     return failed(request, "PUT /api/documents", error);
   }
 }

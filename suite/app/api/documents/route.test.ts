@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, expect, test, vi } from "vitest";
-import { memoryStore } from "@/lib/documents/store";
+import { memoryStore, NotOnWedding } from "@/lib/documents/store";
 
 /**
  * The route itself, with only the Supabase seams faked.
@@ -18,19 +18,22 @@ let membership: { weddingId: string } | null = { weddingId: "wedding-1" };
 vi.mock("@/lib/env", () => ({ accountsConfigured: () => true }));
 
 vi.mock("@/lib/accounts/serverClient", () => ({
-  currentUser: async () => currentUserResult,
+  verifiedUser: async () => currentUserResult,
   serverClient: async () => ({}),
 }));
 
-vi.mock("@/lib/accounts/supabaseStore", () => ({
-  accountsStore: () => ({
-    membersOf: async (weddingId: string) =>
-      membership?.weddingId === weddingId && currentUserResult ? [{ userId: currentUserResult.id }] : [],
-  }),
-}));
+const membersOf = vi.fn(async (weddingId: string) =>
+  membership?.weddingId === weddingId && currentUserResult ? [{ userId: currentUserResult.id }] : [],
+);
+vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({ membersOf }) }));
 
 vi.mock("@/lib/documents/supabaseStore", () => ({
-  documentStore: () => store,
+  // As the real store: the save RPC itself refuses a caller who is not on the wedding.
+  documentStore: () => ({
+    ...store,
+    saveDocument: (...args: Parameters<typeof store.saveDocument>) =>
+      membership ? store.saveDocument(...args) : Promise.reject(new NotOnWedding()),
+  }),
 }));
 
 const route = await import("./route");
@@ -55,6 +58,12 @@ test("a signed-in member can save, and the version advances", async () => {
   const first = await put({ kind: "knotwork", version: 1 }, 0);
   expect(first.status).toBe(200);
   expect(await first.json()).toMatchObject({ version: 1 });
+});
+
+test("a save does not read the wedding's members first, the save itself checks", async () => {
+  membersOf.mockClear();
+  await put({ kind: "knotwork", version: 1 }, 0);
+  expect(membersOf).not.toHaveBeenCalled();
 });
 
 test("a stale expected version comes back as a conflict, with the true state", async () => {

@@ -35,3 +35,19 @@ export async function currentUser(): Promise<{ id: string; email: string | null 
   // Null for an account made without signing up, until an email is added to it.
   return { id: data.user.id, email: data.user.email || null };
 }
+
+/**
+ * The signed-in user, proven from the session token's signature alone — no
+ * round trip to Auth. For the hot document routes only: a session revoked
+ * elsewhere still passes here until its token expires (at most an hour),
+ * whereas `currentUser` asks Auth and so sees a revoke at once. Anything that
+ * changes accounts, membership or mail keeps `currentUser`. The database
+ * checks the same token again on every query.
+ */
+export async function verifiedUser(): Promise<{ id: string; email: string | null } | null> {
+  const client = await serverClient();
+  if (!client) return null;
+  const { data } = await client.auth.getClaims();
+  if (!data) return null;
+  return { id: data.claims.sub, email: (data.claims.email as string | undefined) || null };
+}
