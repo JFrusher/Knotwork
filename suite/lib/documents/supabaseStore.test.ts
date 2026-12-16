@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { documentStore } from "./supabaseStore";
+import { NotOnWedding } from "./store";
 
 /**
  * A fake Supabase query builder, just enough of the fluent chain
@@ -197,4 +198,10 @@ test("eventOf reads only the event part of the document", async () => {
   const client = fakeClient({ wedding_documents: table });
   expect(await documentStore(client).eventOf("w1")).toEqual({ event: { coupleNames: "A & B" }, updatedAt: "2026-01-01T00:00:00.000Z" });
   expect(table.select).toHaveBeenCalledWith("event:document->event, updated_at");
+});
+
+test("a save refused by the RPC's membership check becomes NotOnWedding", async () => {
+  const select = vi.fn(() => ({ single: async () => ({ data: null, error: { code: "42501", message: "not a member of that wedding" } }) }));
+  const client = { rpc: vi.fn(() => ({ select })) } as unknown as SupabaseClient;
+  await expect(documentStore(client).saveDocument("w1", {}, 0)).rejects.toBeInstanceOf(NotOnWedding);
 });

@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
-import type { DocumentRecord, DocumentStore, SaveResult } from "./store";
+import { NotOnWedding, type DocumentRecord, type DocumentStore, type SaveResult } from "./store";
 import { removeWeddingFiles } from "./weddingFiles";
 
 /**
@@ -57,6 +57,8 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       )
         .select("accepted, version, updated_at")
         .single();
+      // 42501: the RPC's own membership check, so the route need not look first.
+      if (error?.code === "42501") throw new NotOnWedding();
       if (error) throw new Error(error.message);
       const row = data as { accepted: boolean; version: number; updated_at: string | null };
       if (!row.accepted) {

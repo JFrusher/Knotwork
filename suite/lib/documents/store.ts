@@ -21,6 +21,13 @@ export interface HistoryEntry {
   savedBy: string | null;
 }
 
+/** The save was refused because the caller is not on that wedding. */
+export class NotOnWedding extends Error {
+  constructor() {
+    super("not a member of that wedding");
+  }
+}
+
 export interface SaveResult {
   accepted: boolean;
   record: DocumentRecord;
