@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { WeddingList } from "./WeddingList";
-import type { WeddingListing } from "@/lib/accounts/handlers";
+import type { WeddingListingWithState as WeddingListing } from "@/lib/accounts/handlers";
 
 const wedding = (over: Partial<WeddingListing>): WeddingListing => ({
   weddingId: "w",

@@ -62,10 +62,12 @@ type FetchResult =
   | { ok: false; reason: "unreachable" | "unavailable" };
 
 /** Reads one wedding's document from the account. Never throws. */
-export async function fetchCloudDocument(weddingId: string): Promise<FetchResult> {
+export async function fetchCloudDocument(weddingId: string, knownVersion?: number): Promise<FetchResult> {
   let response: Response;
+  // With a known version, an unchanged wedding comes back as its version alone (document undefined).
+  const known = knownVersion ? `&known=${knownVersion}` : "";
   try {
-    response = await fetch(`/api/documents?wedding=${encodeURIComponent(weddingId)}`, { method: "GET" });
+    response = await fetch(`/api/documents?wedding=${encodeURIComponent(weddingId)}${known}`, { method: "GET" });
   } catch {
     return { ok: false, reason: "unreachable" };
   }
@@ -79,7 +81,7 @@ export type PushResult =
   | { ok: false; reason: "queued" }
   | { ok: false; reason: "conflict"; version: number; document: unknown }
   | { ok: false; reason: "invalid"; errors: string[] }
-  | { ok: false; reason: "unavailable" };
+  | { ok: false; reason: "unavailable"; status: number };
 
 /**
  * Attempt a write immediately. A network failure is "queued": the change waits
@@ -113,7 +115,7 @@ export async function pushDocument(weddingId: string, document: unknown, expecte
     const body = (await response.json()) as { errors: string[] };
     return { ok: false, reason: "invalid", errors: body.errors };
   }
-  return { ok: false, reason: "unavailable" };
+  return { ok: false, reason: "unavailable", status: response.status };
 }
 
 /** One saved version in the account's history. */

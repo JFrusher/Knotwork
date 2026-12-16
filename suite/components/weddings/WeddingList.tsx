@@ -1,4 +1,4 @@
-import type { WeddingListing } from "@/lib/accounts/handlers";
+import type { WeddingListingWithState as WeddingListing } from "@/lib/accounts/handlers";
 import { daysUntil, longDate, savedStamp, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 

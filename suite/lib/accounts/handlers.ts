@@ -41,33 +41,39 @@ export interface WeddingListing {
   date: string;
   /** When its document was last saved, or null before the first save. */
   savedAt: string | null;
-  /** How it stands, for a planner's list of clients. */
+}
+
+/** A listing with how it stands, for a planner's list of clients. */
+export interface WeddingListingWithState extends WeddingListing {
   state: WeddingState;
 }
 
 /**
- * Every wedding the account is on, named from its own document, with how
- * each stands — What is left and money owed, as of `today`.
+ * Every wedding the account is on, named from its own document. With `today`
+ * (the asker's own date) each also says how it stands — what is left and
+ * money owed — which needs the whole document; without it only the event part
+ * is read, which is all the wedding switcher needs.
  */
 export async function listWeddingsHandler(
   accounts: AccountsStore,
   documents: DocumentStore,
   userId: string,
-  today: string,
+  today: string | null,
 ): Promise<Reply> {
   const memberships = await accounts.membershipsOf(userId);
-  const weddings: WeddingListing[] = await Promise.all(
+  const weddings = await Promise.all(
     memberships.map(async (m) => {
-      const record = await documents.getDocument(m.weddingId);
-      const event = (record?.document as { event?: { coupleNames?: string; date?: string } } | undefined)?.event;
-      return {
+      const record = today === null ? null : await documents.getDocument(m.weddingId);
+      const lean = today === null ? await documents.eventOf(m.weddingId) : null;
+      const event = (record?.document ?? { event: lean?.event }) as { event?: { coupleNames?: string; date?: string } };
+      const listing: WeddingListing = {
         weddingId: m.weddingId,
         role: m.role,
-        names: event?.coupleNames ?? "",
-        date: event?.date ?? "",
-        savedAt: record?.updatedAt ?? null,
-        state: weddingState(record?.document ?? null, today),
+        names: event.event?.coupleNames ?? "",
+        date: event.event?.date ?? "",
+        savedAt: record?.updatedAt ?? lean?.updatedAt ?? null,
       };
+      return today === null ? listing : { ...listing, state: weddingState(record?.document ?? null, today) };
     }),
   );
   return ok({ weddings });

@@ -35,6 +35,23 @@ describe("getDocumentHandler", () => {
   });
 });
 
+describe("getDocumentHandler with a known version", () => {
+  it("answers unchanged, without the document, while the caller's version is current", async () => {
+    const store = memoryStore();
+    await saveDocumentHandler(store, "w1", validDoc, 0);
+    const reply = await getDocumentHandler(store, "w1", 1);
+    expect(reply.body).toEqual({ weddingId: "w1", version: 1, unchanged: true });
+  });
+
+  it("sends the document once the version has moved on", async () => {
+    const store = memoryStore();
+    await saveDocumentHandler(store, "w1", validDoc, 0);
+    const reply = await getDocumentHandler(store, "w1", 0 + 5);
+    expect((reply.body as { version: number; document: unknown }).version).toBe(1);
+    expect((reply.body as { document: unknown }).document).not.toBeNull();
+  });
+});
+
 describe("saveDocumentHandler", () => {
   it("accepts a valid document at the right expected version", async () => {
     const store = memoryStore();

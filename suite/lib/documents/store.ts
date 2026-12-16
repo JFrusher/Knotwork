@@ -27,8 +27,14 @@ export interface SaveResult {
 }
 
 export interface DocumentStore {
-  /** Null if the wedding has never had a document saved for it. */
-  getDocument(weddingId: string): Promise<DocumentRecord | null>;
+  /**
+   * Null if the wedding has never had a document saved for it, or if it is
+   * still at `unlessVersion` (the caller already holds that version, so the
+   * document is not sent again).
+   */
+  getDocument(weddingId: string, unlessVersion?: number): Promise<DocumentRecord | null>;
+  /** Just the document's `event` part and when it was saved: enough to name a wedding without reading all of it. */
+  eventOf(weddingId: string): Promise<{ event: unknown; updatedAt: string } | null>;
   /**
    * Compare-and-set write. Always returns the true current record either
    * way — accepted or not — so a rejected write can show what it lost to.
@@ -69,8 +75,14 @@ export function memoryStore(): DocumentStore {
   const versions: Array<HistoryEntry & { weddingId: string; document: unknown; openedAt: number }> = [];
 
   return {
-    async getDocument(weddingId) {
-      return documents.get(weddingId) ?? null;
+    async getDocument(weddingId, unlessVersion) {
+      const record = documents.get(weddingId) ?? null;
+      return record && record.version === unlessVersion ? null : record;
+    },
+
+    async eventOf(weddingId) {
+      const record = documents.get(weddingId);
+      return record ? { event: (record.document as { event?: unknown } | null)?.event, updatedAt: record.updatedAt } : null;
     },
 
     async saveDocument(weddingId, document, expectedVersion, savedBy) {

@@ -18,13 +18,14 @@ const SWEEP_BATCH = 100;
  * session, not a service-role client shared across every request.
  */
 export function documentStore(client: SupabaseClient): DocumentStore {
-  return {
-    async getDocument(weddingId) {
-      const { data, error } = await client
+  const store: DocumentStore = {
+    async getDocument(weddingId, unlessVersion) {
+      let query = client
         .from("wedding_documents")
         .select("wedding_id, document, version, updated_at")
-        .eq("wedding_id", weddingId)
-        .maybeSingle();
+        .eq("wedding_id", weddingId);
+      if (unlessVersion !== undefined) query = query.neq("version", unlessVersion);
+      const { data, error } = await query.maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) return null;
       return {
@@ -35,22 +36,42 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       };
     },
 
+    async eventOf(weddingId) {
+      const { data, error } = await client
+        .from("wedding_documents")
+        .select("event:document->event, updated_at")
+        .eq("wedding_id", weddingId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) return null;
+      return { event: (data as { event: unknown }).event, updatedAt: data.updated_at as string };
+    },
+
     async saveDocument(weddingId, document, expectedVersion, savedBy): Promise<SaveResult> {
       const args = { p_wedding_id: weddingId, p_document: document, p_expected_version: expectedVersion };
       // savedBy: the connector's service-role client saving for the person who let Claude in.
+      // The RPC also returns the whole document; ask only for the columns used so an accepted save does not ship it back.
       const { data, error } = await (savedBy
         ? client.rpc("save_wedding_document_as", { p_user_id: savedBy, ...args })
         : client.rpc("save_wedding_document", args)
-      ).single();
+      )
+        .select("accepted, version, updated_at")
+        .single();
       if (error) throw new Error(error.message);
-      const row = data as { accepted: boolean; version: number; document: unknown; updated_at: string | null };
+      const row = data as { accepted: boolean; version: number; updated_at: string | null };
+      if (!row.accepted) {
+        // Rejected: the caller needs what it lost to, so read the current document.
+        const current = await store.getDocument(weddingId);
+        if (!current) throw new Error("A rejected save left no document to return");
+        return { accepted: false, record: current };
+      }
       const record: DocumentRecord = {
         weddingId,
-        document: row.document,
+        document,
         version: row.version,
         updatedAt: row.updated_at ?? new Date(0).toISOString(),
       };
-      return { accepted: row.accepted, record };
+      return { accepted: true, record };
     },
 
     async history(weddingId, limit) {
@@ -155,6 +176,7 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       if (error) throw new Error(error.message);
     },
   };
+  return store;
 }
 
 let adminClient: SupabaseClient | null = null;

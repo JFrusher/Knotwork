@@ -108,6 +108,19 @@ test("a rejected write surfaces per-slice conflicts, not an auto-merge", async (
   expect((state.raw as Record<string, unknown>).event).toEqual({ coupleNames: "mine" });
 });
 
+test.each([
+  [401, "You are signed out, so the cloud did not save this."],
+  [429, "Saving too often for the cloud. It saves again on your next change."],
+  [500, "The cloud could not save this wedding."],
+])("a refused push (%i) says why instead of claiming the cloud is unreachable", async (status, message) => {
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1 });
+  pushDocumentMock.mockResolvedValue({ ok: false, reason: "unavailable", status });
+  await useKnotworkStore.getState().syncToCloud();
+  const state = useKnotworkStore.getState();
+  expect(state.cloudStatus).toBe("error");
+  expect(state.cloudError).toBe(message);
+});
+
 test("a rejected write with no actual slice overlap resolves itself and re-pushes", async () => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   useKnotworkStore.setState({

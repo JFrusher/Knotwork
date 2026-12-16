@@ -30,7 +30,8 @@ const failed = (request: Request, where: string, error: unknown) => {
 
 /**
  * Every wedding this account is on — the couple's own, and a planner's
- * clients. `?today=` is the asker's own date, for what has fallen due.
+ * clients. `?today=` is the asker's own date, for what has fallen due; without it the
+ * list is lean and carries no `state`.
  */
 export async function GET(request: Request) {
   try {
@@ -41,7 +42,8 @@ export async function GET(request: Request) {
     if (!client) return unconfigured();
 
     const asked = new URL(request.url).searchParams.get("today") ?? "";
-    const today = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : new Date().toISOString().slice(0, 10);
+    // No valid date means the caller wants only the list, not how each stands.
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : null;
     const reply = await listWeddingsHandler(accountsStore(client), documentStore(client), user.id, today);
     return NextResponse.json(reply.body, { status: reply.status });
   } catch (error) {

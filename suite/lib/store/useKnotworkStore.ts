@@ -505,7 +505,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // into a document-wide conflict. Wait for a full sync to set a baseline.
     if (before.cloudVersion === null || before.weddingId === null) return;
 
-    const result = await fetchCloudDocument(before.weddingId);
+    const result = await fetchCloudDocument(before.weddingId, before.cloudVersion);
     if (!result.ok) {
       if (result.reason === "unreachable") {
         set({ cloudStatus: "error", cloudError: "The cloud could not be reached." });
@@ -755,7 +755,14 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
     });
     return;
   }
-  useKnotworkStore.setState({ cloudStatus: "error", cloudError: "The cloud could not be reached." });
+  useKnotworkStore.setState({ cloudStatus: "error", cloudError: unavailableMessage(result.status) });
+}
+
+/** What a refused push says: signed out and throttled are not the same as the cloud being down. */
+function unavailableMessage(status: number): string {
+  if (status === 401) return "You are signed out, so the cloud did not save this.";
+  if (status === 429) return "Saving too often for the cloud. It saves again on your next change.";
+  return "The cloud could not save this wedding.";
 }
 
 /**
