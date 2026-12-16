@@ -5,7 +5,7 @@ let user: { id: string; email: string } | null = { id: "alice", email: "alice@ex
 const asked: unknown[][] = [];
 
 const removedFiles: string[] = [];
-let members = 2;
+let members: Array<{ userId: string; role: string }> = [];
 vi.mock("@/lib/env", () => ({ accountsConfigured: () => true, env: () => ({ SUPABASE_URL: "http://db", SUPABASE_SERVICE_ROLE_KEY: "k" }) }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({}) }));
 vi.mock("@/lib/documents/weddingFiles", () => ({ removeWeddingFiles: async (_admin: unknown, id: string) => void removedFiles.push(id) }));
@@ -14,7 +14,7 @@ vi.mock("@/lib/accounts/handlers", () => ({
   peopleHandler: async (...args: unknown[]) => (asked.push(args), { status: 200, body: { people: [] } }),
   removeMemberHandler: async (...args: unknown[]) => (asked.push(args), { status: 200, body: {} }),
 }));
-vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({ membersOf: async () => Array(members).fill({}) }) }));
+vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({ membersOf: async () => members }) }));
 
 const route = await import("./route");
 const WEDDING = "0b7c2d36-5a3e-4f0e-9d1a-2c6b8e4f1a90";
@@ -25,7 +25,7 @@ beforeEach(() => {
   user = { id: "alice", email: "alice@example.com" };
   asked.length = 0;
   removedFiles.length = 0;
-  members = 2;
+  members = [{ userId: BOB, role: "partner" }, { userId: "alice", role: "planner" }];
 });
 
 test("signed out is 401 for both, and nothing is asked of the store", async () => {
@@ -46,7 +46,14 @@ test("the last one to leave clears the wedding's files first; leaving with other
   user = { id: BOB, email: "bob@example.com" };
   await remove(JSON.stringify({ weddingId: WEDDING, userId: BOB }));
   expect(removedFiles).toEqual([]);
-  members = 1;
+  members = [{ userId: BOB, role: "partner" }];
+  await remove(JSON.stringify({ weddingId: WEDDING, userId: BOB }));
+  expect(removedFiles).toEqual([WEDDING]);
+});
+
+test("the last partner or planner out takes the wedding's files too, though assistants are still on it", async () => {
+  user = { id: BOB, email: "bob@example.com" };
+  members = [{ userId: BOB, role: "planner" }, { userId: "carol", role: "assistant" }];
   await remove(JSON.stringify({ weddingId: WEDDING, userId: BOB }));
   expect(removedFiles).toEqual([WEDDING]);
 });

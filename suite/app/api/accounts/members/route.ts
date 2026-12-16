@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { accountsConfigured, env } from "@/lib/env";
 import { removeWeddingFiles } from "@/lib/documents/weddingFiles";
 import { peopleHandler, removeMemberHandler } from "@/lib/accounts/handlers";
+import { retiresWhenLeft } from "@/lib/accounts/store";
 import { accountsStore } from "@/lib/accounts/supabaseStore";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
 import { check, removeMemberSchema } from "@/lib/accounts/schemas";
@@ -54,7 +55,7 @@ export async function DELETE(request: Request) {
     const { weddingId, userId } = input.value;
     // The last one out takes the wedding with them, and its uploaded files,
     // which no cascade reaches, go first (as in `../delete`).
-    if (userId === user.id && (await accounts.membersOf(weddingId)).length === 1) {
+    if (userId === user.id && retiresWhenLeft(await accounts.membersOf(weddingId), userId)) {
       const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = env();
       if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
         return NextResponse.json({ error: "A wedding cannot be deleted on this deployment." }, { status: 500 });

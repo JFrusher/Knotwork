@@ -52,3 +52,9 @@ test("a token-hash link is not exchanged: only a code, which needs the asking br
   expect(response.status).toBe(200);
   expect(response.headers.get("location")).toBeNull();
 });
+
+test("a mail provider's OAuth return keeps its code: it is not a Supabase sign-in", async () => {
+  const response = await proxy(at({}, "/api/mail/callback/google?code=provider-code&state=s"));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("location")).toBeNull();
+});

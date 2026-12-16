@@ -77,6 +77,14 @@ export function mayRemove(mine: Role, target: Role): boolean {
   return (target === "planner" && mine === "partner") || (target === "assistant" && mine !== "assistant");
 }
 
+/**
+ * Whether the wedding goes when `userId` leaves it, as `retire_wedding_if_unheld`
+ * decides: with no partner or planner left, it is deleted and its assistants with it.
+ */
+export function retiresWhenLeft(members: ReadonlyArray<Pick<MemberRecord, "userId" | "role">>, userId: string): boolean {
+  return !members.some((m) => m.userId !== userId && m.role !== "assistant");
+}
+
 export interface AccountsStore {
   /** Throws if a partner wedding is asked for by someone who already has one. */
   createWedding(userId: string, role: Role): Promise<WeddingRecord>;
@@ -113,9 +121,9 @@ export function memoryStore(): AccountsStore {
   const onWedding = (weddingId: string, userId: string) =>
     members.find((m) => m.weddingId === weddingId && m.userId === userId);
   const leave = (weddingId: string, userId: string) => {
+    const retires = retiresWhenLeft(members.filter((m) => m.weddingId === weddingId), userId);
     members = members.filter((m) => !(m.weddingId === weddingId && m.userId === userId));
-    // No partner or planner left: the wedding goes, and its assistants with it.
-    if (!members.some((m) => m.weddingId === weddingId && m.role !== "assistant")) {
+    if (retires) {
       members = members.filter((m) => m.weddingId !== weddingId);
       weddings.delete(weddingId);
     }
