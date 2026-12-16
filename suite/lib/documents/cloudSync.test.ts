@@ -117,6 +117,13 @@ describe("pushDocument", () => {
   });
 });
 
+describe("pushDocument refusals", () => {
+  it("carries the HTTP status so the caller can say why", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })));
+    expect(await pushDocument("w1", { event: {} }, 0)).toEqual({ ok: false, reason: "unavailable", status: 429 });
+  });
+});
+
 describe("the link", () => {
   it("remembers which wedding this device synced with, and what they agreed", async () => {
     expect(await readLink()).toBeNull();

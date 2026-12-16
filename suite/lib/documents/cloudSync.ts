@@ -79,7 +79,7 @@ export type PushResult =
   | { ok: false; reason: "queued" }
   | { ok: false; reason: "conflict"; version: number; document: unknown }
   | { ok: false; reason: "invalid"; errors: string[] }
-  | { ok: false; reason: "unavailable" };
+  | { ok: false; reason: "unavailable"; status: number };
 
 /**
  * Attempt a write immediately. A network failure is "queued": the change waits
@@ -113,7 +113,7 @@ export async function pushDocument(weddingId: string, document: unknown, expecte
     const body = (await response.json()) as { errors: string[] };
     return { ok: false, reason: "invalid", errors: body.errors };
   }
-  return { ok: false, reason: "unavailable" };
+  return { ok: false, reason: "unavailable", status: response.status };
 }
 
 /** One saved version in the account's history. */
