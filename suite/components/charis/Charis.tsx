@@ -809,8 +809,9 @@ export function newEdit(was: { at: number } | undefined, last: { at: number } | 
 }
 
 /** An answer as the person reads it: names back, the tags for cards taken out. */
-function answerText(turn: Turn, live = false): string {
-  return reveal(unechoed(turn.text).replace(/\s*\[\[[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[[^\]]*$/, ""), turn.names ?? {}, live).trim();
+export function answerText(turn: Turn, live = false): string {
+  // Only her tags: a "[[" in her words is words.
+  return reveal(unechoed(turn.text).replace(/\s*\[\[(?:action|show|next|ripple):[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[(?:action|show|next|ripple):[^\]]*$/, ""), turn.names ?? {}, live).trim();
 }
 
 function AssistantTurn({

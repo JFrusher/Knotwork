@@ -7,7 +7,8 @@
  * cleaned, so nobody believes it was sent when it was not.
  */
 const PATTERNS: Array<[kind: string, pattern: RegExp]> = [
-  ["an email address", /[\w.+-]+@[\w-]+\.[\w.-]+/],
+  // Each part is bounded (an address is at most 64 before the @ and 255 in a name): an open "+" rescans a long run of letters from every starting letter, and 190,000 letters took 17 seconds.
+  ["an email address", /[\w.+-]{1,64}@[\w-]{1,255}\.[\w.-]{1,255}/],
   ["a link", /\bhttps?:\/\/|\bwww\.\S/i],
   // Ten or more digits, allowing the separators people write numbers with. A date is eight.
   ["a phone number", /\+?\d(?:[\s().-]*\d){9,}/],

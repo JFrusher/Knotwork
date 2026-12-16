@@ -48,6 +48,15 @@ export async function POST(request: Request) {
     const wedding = JSON.stringify(input.value.wedding);
     if (wedding.length > MAX_WEDDING_CHARS) return NextResponse.json({ error: "That wedding is too big to send to the assistant." }, { status: 413 });
 
+    // Before any allowance is counted: a refused question sends nothing, so it must not cost a day's question.
+    const found = contactDetails([wedding, input.value.page, ...input.value.messages.map((m) => m.content)].join("\n"));
+    if (found) {
+      return NextResponse.json(
+        { error: `That includes ${found}, which the assistant never sends. Take it out and ask again.` },
+        { status: 400 },
+      );
+    }
+
     // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
     const user = await currentUser();
     const caller = user ? user.id : `visitor:${visitor(request)}`;
@@ -84,14 +93,6 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
       }
       key = { kind: "groq", key: env().GROQ_API_KEY! };
-    }
-
-    const found = contactDetails([wedding, input.value.page, ...input.value.messages.map((m) => m.content)].join("\n"));
-    if (found) {
-      return NextResponse.json(
-        { error: `That includes ${found}, which the assistant never sends. Take it out and ask again.` },
-        { status: 400 },
-      );
     }
 
     const events = answer(

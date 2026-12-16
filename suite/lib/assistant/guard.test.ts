@@ -25,3 +25,13 @@ it("takes every contact detail out of a pasted quote, and keeps its figures and 
   expect(clean).toContain("Total £1,850. Deposit £400 by 2027-01-15, balance due 2027-05-01.");
   expect(clean).toContain("Bloom Florals");
 });
+
+it("reads a long run of letters in linear time, not the 17 seconds it took to rescan it from every letter", () => {
+  const started = performance.now();
+  expect(contactDetails("a".repeat(100_000))).toBeNull();
+  expect(performance.now() - started).toBeLessThan(500);
+});
+
+it("still finds an address with a very long name before the @", () => {
+  expect(contactDetails(`${"x".repeat(200)}@example.com`)).toBe("an email address");
+});
