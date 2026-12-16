@@ -484,3 +484,79 @@ test("startCloudSync does not push an empty wedding on first sign-in", async () 
   expect(pushDocumentMock).not.toHaveBeenCalled();
   expect(useKnotworkStore.getState().cloudStatus).toBe("idle");
 });
+
+/** A server that applies the compare-and-set the way the real one does, after a network delay. */
+function fakeServer(start: { version: number; document: Record<string, unknown> }) {
+  const server = { ...start };
+  pushDocumentMock.mockImplementation(async (_id: string, document: Record<string, unknown>, expected: number) => {
+    // The server decides at once; the answer takes its time on the wire.
+    const accepted = expected === server.version;
+    if (accepted) {
+      server.version += 1;
+      server.document = document;
+    }
+    const answer = accepted
+      ? { ok: true, version: server.version, warnings: [] }
+      : { ok: false, reason: "conflict", version: server.version, document: server.document };
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return answer;
+  });
+  return server;
+}
+
+test("typing again while a push is in flight does not conflict with the push before it", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const server = fakeServer({ version: 1, document: base });
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base), raw: base });
+
+  useKnotworkStore.setState({ raw: { ...base, event: { coupleNames: "A" } } });
+  const first = useKnotworkStore.getState().syncToCloud();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  useKnotworkStore.setState({ raw: { ...base, event: { coupleNames: "AB" } } });
+  const second = useKnotworkStore.getState().syncToCloud();
+  await Promise.all([first, second]);
+  await settle();
+
+  const state = useKnotworkStore.getState();
+  expect(state.cloudConflicts).toEqual([]);
+  expect(state.cloudStatus).toBe("idle");
+  expect(server.document.event).toEqual({ coupleNames: "AB" });
+});
+
+test("a partner's save announced while this device's push is in flight is still pulled", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const server = fakeServer({ version: 1, document: base });
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base), raw: base });
+  fetchCloudDocumentMock.mockImplementation(async () => ({ ok: true, weddingId: "w1", document: server.document, version: server.version }));
+
+  useKnotworkStore.setState({ raw: { ...base, event: { coupleNames: "mine" } } });
+  const push = useKnotworkStore.getState().syncToCloud();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Our write has landed (v2) and the partner's followed (v3), but the answer to ours is still on its way.
+  server.version = 3;
+  server.document = { ...base, event: { coupleNames: "mine" }, guests: { g1: { name: "partner's" } } };
+  await useKnotworkStore.getState().pullFromCloud();
+  await push;
+  await settle();
+
+  expect((useKnotworkStore.getState().raw as Record<string, unknown>).guests).toEqual({ g1: { name: "partner's" } });
+});
+
+test("a pull that finds the cloud reachable and unchanged sends what waited offline", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const server = fakeServer({ version: 1, document: base });
+  fetchCloudDocumentMock.mockImplementation(async () => ({ ok: true, weddingId: "w1", document: server.document, version: server.version }));
+  // The `online` event fired before the network was really back, so the push failed and queued.
+  useKnotworkStore.setState({
+    cloudStatus: "queued",
+    cloudVersion: 1,
+    cloudAgreed: fingerprintParts(base),
+    raw: { ...base, event: { coupleNames: "written offline" } },
+  });
+
+  await useKnotworkStore.getState().pullFromCloud();
+  await settle();
+
+  expect(server.document.event).toEqual({ coupleNames: "written offline" });
+  expect(useKnotworkStore.getState().cloudStatus).toBe("idle");
+});
