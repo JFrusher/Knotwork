@@ -204,3 +204,16 @@ test("asked for a piece by its design, makes it once from the gallery, and opens
   expect(stationery().pieceId).toBe("floor-plan");
   expect(() => stationery().openPiece("nonsense")).toThrow(/No piece or design/);
 });
+
+test("the card on screen and a chosen reprint follow the guest list when it shrinks", () => {
+  stationery().setPreviewGuestIndex(1);
+  stationery().setPrintOnly([`row:${stationery().rowIds[0]}`, `row:${stationery().rowIds[1]}`]);
+  const { g2: _gone, ...rest } = GUESTS;
+  shared().setSlice("guests", rest, { label: "removing a guest" });
+
+  expect(stationery().rows).toHaveLength(1);
+  // "Card 2 of 1" would show the first card under a number that is not its own.
+  expect(stationery().previewGuestIndex).toBe(0);
+  // A reprint cannot ask for a card that is no longer there.
+  expect(stationery().printOnly).toEqual([`row:${stationery().rowIds[0]}`]);
+});

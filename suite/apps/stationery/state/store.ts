@@ -834,9 +834,11 @@ export const useStationery = create<StationeryState>()((set, get) => {
 function follow(wedding: Wedding): void {
   const { design, problem, pieceId, suite } = readDesign(wedding, useStationery.getState().pieceId);
   const present = (id: ElementId | null) => id !== null && design.template.elements.some((el) => el.id === id);
+  const data = live(wedding, design, useStationery.getState().fonts);
   useStationery.setState((s) => ({
     ...design,
-    ...live(wedding, design, useStationery.getState().fonts),
+    ...data,
+    ...reconciled(s, design.template, data),
     designProblem: problem,
     pieceId,
     pieces: summarise(suite, s.pieces),
@@ -849,6 +851,22 @@ function follow(wedding: Wedding): void {
       ? {}
       : { printOnly: null, editingSide: "front" as const, page: 0, previewGuestIndex: 0, selectedId: null, cropId: null }),
   }));
+}
+
+/**
+ * The card on screen and a chosen reprint, kept to cards that still exist: the
+ * guest list can shrink under them, here or on a partner's device. Like
+ * `selectedId`, they are this window's, and nothing else would correct them.
+ */
+function reconciled(s: StationeryState, template: Template, data: RoomData): Partial<StationeryState> {
+  // Same rows, same cards: nothing to correct, and a drag frame pays nothing.
+  if (data.rows === s.rows && data.rowIds === s.rowIds) return {};
+  const artefacts = artefactsOf(template, data.rows, data.headers, data.rowIds);
+  const keys = new Set(artefacts.map((artefact) => artefact.key));
+  return {
+    previewGuestIndex: Math.min(s.previewGuestIndex, Math.max(0, artefacts.length - 1)),
+    printOnly: s.printOnly && s.printOnly.filter((key) => keys.has(key)),
+  };
 }
 
 /**

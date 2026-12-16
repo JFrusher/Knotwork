@@ -142,12 +142,16 @@ export interface Meta {
   partners: [string, string]
 }
 
-/** A whole plan, kept so a rearrangement can be abandoned. */
+/** Where a guest sat. All a snapshot keeps of a guest: names and diets belong to the guest list. */
+export type SeatedAt = Pick<Guest, 'assignedTableId' | 'assignedSeatId'>
+
+/** The room as it was arranged, kept so a rearrangement can be abandoned. */
 export interface PlanSnapshot {
   id: string
   name: string
   savedAt: string
-  state: Partial<Omit<Plan, 'snapshots'>>
+  /** `guests` holds only where each sat; snapshots made before that hold whole guests, read the same way. */
+  state: Partial<Omit<Plan, 'snapshots' | 'guests'>> & { guests?: Record<string, SeatedAt> }
 }
 
 export interface Plan {

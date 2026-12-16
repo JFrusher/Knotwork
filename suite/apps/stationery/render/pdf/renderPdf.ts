@@ -372,8 +372,10 @@ async function embedImages(doc: PDFDocument, sheets: Sheet[]): Promise<Map<strin
   for (const [id, { data, mime }] of wanted) {
     try {
       out.set(id, mime === "image/png" ? await doc.embedPng(data) : await doc.embedJpg(data));
-    } catch {
-      // A corrupt image should cost its own element, not the whole export.
+    } catch (cause) {
+      // The browser preview decodes more than a PDF can hold (a WebP saved as .png, say). Skipping it
+      // would print a blank where the artwork goes, which is the wasted sheet export exists to prevent.
+      throw new Error("An image in this design is not really a PNG or JPEG, so it cannot go in the PDF. Save it again as one and upload it again.", { cause });
     }
   }
   return out;

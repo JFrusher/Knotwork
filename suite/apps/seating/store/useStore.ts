@@ -187,12 +187,15 @@ export const useStore = create<SeatingState>()((set, get) => {
     // ── snapshots (kept in the plan, so they travel with the wedding) ─────
     saveSnapshot: (name) => {
       const s = get()
-      const { snapshots: _snapshots, ...rest } = s.serialize()
+      const { snapshots: _snapshots, guests, ...rest } = s.serialize()
+      const seated = Object.fromEntries(
+        Object.values(guests).map((g) => [g.id, { assignedTableId: g.assignedTableId, assignedSeatId: g.assignedSeatId }]),
+      )
       const snap: PlanSnapshot = {
         id: makeId('snap'),
         name: (name || '').trim() || 'Untitled snapshot',
         savedAt: new Date().toISOString(),
-        state: rest,
+        state: { ...rest, guests: seated },
       }
       commit({ snapshots: [snap, ...(s.snapshots || [])].slice(0, 10) }, 'keeping a snapshot')
       return snap
@@ -201,9 +204,22 @@ export const useStore = create<SeatingState>()((set, get) => {
       const s = get()
       const snap = (s.snapshots || []).find((x) => x.id === id)
       if (!snap) return
+      // Only where guests sat comes back: the guest list is the wedding's, and
+      // putting a room back must not undo a name, a diet or a guest added since.
+      const { guests: seated = {}, ...room } = snap.state
+      const guests = Object.fromEntries(
+        Object.values(s.guests).map((g) => [
+          g.id,
+          { ...g, assignedTableId: seated[g.id]?.assignedTableId ?? null, assignedSeatId: seated[g.id]?.assignedSeatId ?? null },
+        ]),
+      )
+      const plan = normalizePlan(room)
+      const tables = Object.fromEntries(
+        Object.entries(plan.tables).map(([id, t]) => [id, { ...t, assignedGuestIds: t.assignedGuestIds.map((gid) => (gid && guests[gid] ? gid : null)) }]),
+      )
       // One step on the wedding's history, so putting a snapshot back can be
       // undone like anything else.
-      commit({ ...normalizePlan(snap.state), snapshots: s.snapshots, selection: NO_SELECTION }, 'putting back a snapshot')
+      commit({ ...plan, tables, guests, snapshots: s.snapshots, selection: NO_SELECTION }, 'putting back a snapshot')
     },
     deleteSnapshot: (id) =>
       commit({ snapshots: (get().snapshots || []).filter((x) => x.id !== id) }, 'deleting a snapshot'),
