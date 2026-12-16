@@ -121,6 +121,13 @@ describe("image elements", () => {
     expect(raw).toContain("/Height 1");
   });
 
+  it("refuses to print a blank where an image that will not embed should be", async () => {
+    // What a WebP renamed to .png looks like to the PDF: the browser shows it, pdf-lib cannot read it.
+    const webp = { ...source, data: new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]) };
+    const sheet = sheetWith({ elements: [imageEl()], backgroundHex: null }, new Map([["img:test", webp]]));
+    await expect(renderPdf({ sheets: [sheet], fonts })).rejects.toThrow(/not really a PNG or JPEG/);
+  });
+
   it("embeds one copy however many cards use it", async () => {
     const sheet = sheetWith({ elements: [imageEl()], backgroundHex: null });
     const eight: Sheet = {
@@ -167,16 +174,6 @@ describe("image elements", () => {
       fonts,
     });
     expect(Buffer.from(bytes).toString("latin1")).not.toContain("/Subtype /Image");
-  });
-
-  it("survives a corrupt image rather than failing the whole export", async () => {
-    const broken = new Map([["img:test", { ...source, data: new Uint8Array([1, 2, 3]) }]]);
-    await expect(
-      renderPdf({
-        sheets: [sheetWith({ elements: [imageEl()], backgroundHex: null }, broken)],
-        fonts,
-      }),
-    ).resolves.toBeDefined();
   });
 
   it("carries opacity through to the PDF graphics state", async () => {
