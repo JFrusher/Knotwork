@@ -36,6 +36,17 @@ export function documentStore(client: SupabaseClient): DocumentStore {
       };
     },
 
+    async eventOf(weddingId) {
+      const { data, error } = await client
+        .from("wedding_documents")
+        .select("event:document->event, updated_at")
+        .eq("wedding_id", weddingId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) return null;
+      return { event: (data as { event: unknown }).event, updatedAt: data.updated_at as string };
+    },
+
     async saveDocument(weddingId, document, expectedVersion, savedBy): Promise<SaveResult> {
       const args = { p_wedding_id: weddingId, p_document: document, p_expected_version: expectedVersion };
       // savedBy: the connector's service-role client saving for the person who let Claude in.

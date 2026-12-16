@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import type { WeddingListing } from "@/lib/accounts/handlers";
+import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
 import { todayIso } from "@/lib/dates";
 import { WeddingList } from "@/components/weddings/WeddingList";
@@ -22,7 +22,7 @@ import { forgetAside } from "@/lib/store/openWedding";
 export default function WeddingsPage() {
   const client = browserClient();
   const open = useKnotworkStore((s) => s.weddingId);
-  const [weddings, setWeddings] = useState<WeddingListing[] | "signed-out" | null>(null);
+  const [weddings, setWeddings] = useState<WeddingListingWithState[] | "signed-out" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [me, setMe] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export default function WeddingsPage() {
       setMe(data.user.id);
       // Our own date, for what has fallen due.
       const response = await fetch(`/api/accounts/weddings?today=${todayIso()}`);
-      const body = (await response.json().catch(() => null)) as { weddings?: WeddingListing[]; error?: string } | null;
+      const body = (await response.json().catch(() => null)) as { weddings?: WeddingListingWithState[]; error?: string } | null;
       if (response.ok && body?.weddings) setWeddings(body.weddings);
       else setProblem(body?.error ?? "Your weddings could not be loaded.");
     });
@@ -61,7 +61,7 @@ export default function WeddingsPage() {
     window.location.assign(`/open/${body.weddingId}?next=${encodeURIComponent("/welcome?new=1")}`);
   }
 
-  async function leave(wedding: WeddingListing) {
+  async function leave(wedding: WeddingListingWithState) {
     const yes = await confirm({
       title: `Leave ${wedding.names || "this wedding"}?`,
       body: "You lose access to it. Anyone else on it keeps it; if you are the last one on it, it is deleted.",

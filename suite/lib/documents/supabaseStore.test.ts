@@ -190,3 +190,11 @@ test("getDocument with a known version filters that version out in the query", a
   expect(await documentStore(client).getDocument("w1", 7)).toBeNull();
   expect(table.neq).toHaveBeenCalledWith("version", 7);
 });
+
+test("eventOf reads only the event part of the document", async () => {
+  const table = tableResult({ data: null, error: null });
+  (table as Record<string, unknown>).maybeSingle = async () => ({ data: { event: { coupleNames: "A & B" }, updated_at: "2026-01-01T00:00:00.000Z" }, error: null });
+  const client = fakeClient({ wedding_documents: table });
+  expect(await documentStore(client).eventOf("w1")).toEqual({ event: { coupleNames: "A & B" }, updatedAt: "2026-01-01T00:00:00.000Z" });
+  expect(table.select).toHaveBeenCalledWith("event:document->event, updated_at");
+});

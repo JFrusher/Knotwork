@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   acceptInviteHandler,
   createInviteHandler,
@@ -323,6 +323,21 @@ describe("listWeddingsHandler", () => {
           state: { left: 1, blocking: 0, next: "Robin has no table yet.", owed: 1700 },
         },
       ],
+    });
+  });
+
+  it("without a date it lists names and dates from the event part alone, and never reads the whole document", async () => {
+    const accounts = seededStore();
+    const documents = memoryDocuments();
+    const client = ((await createWeddingHandler(accounts, "planner-1", "planner")).body as { weddingId: string }).weddingId;
+    await documents.saveDocument(client, { event: { coupleNames: "Robin & Kit", date: "2028-06-01" } }, 0);
+    const getDocument = vi.spyOn(documents, "getDocument");
+
+    const reply = await listWeddingsHandler(accounts, documents, "planner-1", null);
+
+    expect(getDocument).not.toHaveBeenCalled();
+    expect(reply.body).toEqual({
+      weddings: [{ weddingId: client, role: "planner", names: "Robin & Kit", date: "2028-06-01", savedAt: expect.any(String) }],
     });
   });
 });
