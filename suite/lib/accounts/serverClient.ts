@@ -48,6 +48,7 @@ export async function verifiedUser(): Promise<{ id: string; email: string | null
   const client = await serverClient();
   if (!client) return null;
   const { data } = await client.auth.getClaims();
-  if (!data) return null;
+  // An anon-key token verifies too but has no `sub`: that is not a signed-in user.
+  if (!data?.claims.sub) return null;
   return { id: data.claims.sub, email: (data.claims.email as string | undefined) || null };
 }
