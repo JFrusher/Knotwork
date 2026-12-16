@@ -152,3 +152,33 @@ test("a wedding whose files will not go keeps its row, to be tried again", async
   await expect(documentStore(client).deleteWedding("w1")).rejects.toThrow("storage down");
   expect(row).not.toHaveBeenCalled();
 });
+
+/** rpc(...).select(columns).single(), recording the columns asked for. */
+function rpcClient(row: unknown, tables: Record<string, ReturnType<typeof tableResult>> = {}) {
+  const select = vi.fn(() => ({ single: async () => ({ data: row, error: null }) }));
+  const client = { rpc: vi.fn(() => ({ select })), from: vi.fn((table: string) => tables[table]) } as unknown as SupabaseClient;
+  return { client, select };
+}
+
+test("an accepted save asks the RPC for the version only, not the document back", async () => {
+  const { client, select } = rpcClient({ accepted: true, version: 4, updated_at: "2026-01-01T00:00:00.000Z" });
+  const result = await documentStore(client).saveDocument("w1", { event: {} }, 3);
+  expect(select).toHaveBeenCalledWith("accepted, version, updated_at");
+  expect(result).toEqual({
+    accepted: true,
+    record: { weddingId: "w1", document: { event: {} }, version: 4, updatedAt: "2026-01-01T00:00:00.000Z" },
+  });
+});
+
+test("a rejected save returns the current document, read separately", async () => {
+  const current = { wedding_id: "w1", document: { event: { name: "theirs" } }, version: 5, updated_at: "2026-01-02T00:00:00.000Z" };
+  const { client } = rpcClient(
+    { accepted: false, version: 5, updated_at: current.updated_at },
+    { wedding_documents: tableResult({ data: current, error: null }) },
+  );
+  // maybeSingle() on the fake builder resolves the same data
+  (client.from("wedding_documents") as unknown as Record<string, unknown>).maybeSingle = async () => ({ data: current, error: null });
+  const result = await documentStore(client).saveDocument("w1", { event: {} }, 3);
+  expect(result.accepted).toBe(false);
+  expect(result.record).toEqual({ weddingId: "w1", document: current.document, version: 5, updatedAt: current.updated_at });
+});
