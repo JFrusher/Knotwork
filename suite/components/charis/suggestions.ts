@@ -10,7 +10,6 @@ const BY_PAGE: Record<string, string[]> = {
   "/timeline": ["What's left to do?", "Is anything on the day missing a place?"],
   "/delegation": ["Which jobs have nobody on them?", "What's left to do?"],
   "/money": ["Am I on budget?", "What's left to do?"],
-  "/binder": ["What's on now and next?", "Who do I ring about the flowers?", "Where is the best man sitting?"],
 };
 
 const ANYWHERE = ["What should I do next?", "What's left before the day?"];

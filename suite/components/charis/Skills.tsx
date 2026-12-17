@@ -28,6 +28,8 @@ export const SKILL_ICON: Record<SkillId, LucideIcon> = {
   jobs: ClipboardList,
   write: PenLine,
   breathe: Heart,
+  // Never in the picker: the Binder asks for this one itself.
+  binder: Clock,
 };
 
 /** Every skill but plain asking, which needs no picking. */

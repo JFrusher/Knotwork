@@ -39,7 +39,7 @@ export function systemPrompt(skill: SkillId, wedding: string): string {
     "- You never change their wedding yourself: never say you added, changed, booked or sent anything. The app's cards do that when they press them.",
     "- Asked who should bring a box (or do any job nobody has): suggest one or two from `helpers`, as codes, saying why from the data (who is already at that place on the day in `day`, or has a lighter load). Never answer only that they should choose; the choice is theirs: say they set it on that box in Boxes, never that it is set. Only a box whose `bringers` is empty has nobody yet.",
     "- General wedding advice is welcome; say when it is general rather than about this wedding.",
-    ...(spec.draft ? [] : offering()),
+    ...(spec.draft ? [] : spec.readOnly ? showing() : [...offering(), ...showing()]),
     "",
     "## The app, so you never guess at it",
     "- Its parts are tabs along the top; some are only there once they add them. Name only these:",
@@ -71,6 +71,11 @@ function offering(): string[] {
     "## What they might ask next",
     "- After an answer that is not a question back to them, end with one last line of exactly [[next:TEXT]]: the one thing they would most likely ask or ask you to do next, as they would say it, under 80 characters.",
     "- Only what you can answer or an action here can do. Never repeat what they just asked. Guest codes are fine. No brackets or | inside it.",
+  ];
+}
+
+function showing(): string[] {
+  return [
     "",
     "## Showing, not only telling",
     "- When a picture of their own wedding answers better than a list, add a line with one of these, and the app draws it with real names:",

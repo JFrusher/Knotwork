@@ -63,6 +63,16 @@ describe("a turn", () => {
     expect(system).not.toContain('"rows"');
   });
 
+  it("answers the Binder's skill with no router call, no offers of action, and cards for the day", async () => {
+    stream.mockImplementation(async () => words("Table 4. [[show:seat:G2]] [[action:seat-unseated]]"));
+    const all = await events("binder", "Where is G2 sitting?");
+    expect(complete).not.toHaveBeenCalled();
+    expect(said(all)).toBe("Table 4. [[show:seat:G2]] ");
+    const system = systemOf(stream.mock.calls[0]!);
+    expect(system).toContain("[[show:seat:");
+    expect(system).not.toContain("[[action:");
+  });
+
   it("goes straight to the skill the couple chose", async () => {
     await events("guests");
     expect(complete).not.toHaveBeenCalled();

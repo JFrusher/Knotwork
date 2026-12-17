@@ -193,7 +193,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
       send({ step: spec.steps[2]! });
       chat[0] = { role: "system", content: `${chat[0]!.content}\n\n## The ripple of ${change > 0 ? "+" : ""}${change} guests, worked out by the app\n${rippleLines(ripple(turn.wedding, change)).map((line) => `- ${line}`).join("\n")}` };
     }
-    const words = (await stream(turn.key, chat, asking(turn, skill, spec.model, spec.effort, spec.max))).pipeThrough(offerGuard(turn.wedding)).getReader();
+    const words = (await stream(turn.key, chat, asking(turn, skill, spec.model, spec.effort, spec.max))).pipeThrough(offerGuard(spec.readOnly ? { ...turn.wedding, actions: [] } : turn.wedding)).getReader();
     try {
       for (;;) {
         const { done, value } = await words.read();

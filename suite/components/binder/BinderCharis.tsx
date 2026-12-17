@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, X } from "lucide-react";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { BINDER_SKILL } from "@/lib/assistant/skills";
+import { useAllow } from "@/lib/assistant/useAllow";
+import { useCharis } from "@/components/charis/useCharis";
+import { useVoice } from "@/components/charis/useVoice";
+import { useSpeech } from "@/components/charis/useSpeech";
+import { CharisMark } from "@/components/charis/CharisMark";
+import { AnswerText } from "@/components/charis/Answer";
+import { answerText } from "@/components/charis/Charis";
+import { Shows } from "@/components/charis/Show";
+
+/** One tap each, for what is asked most on the day. */
+export const QUICK = ["What's on now and next?", "Who's doing the next job?", "Who should I ring?"];
+
+export const NO_SIGNAL = "No signal here, and I need it to answer. Day, Ring and Find still work from this phone.";
+
+/**
+ * Charis for the day: a bar at the foot of the Binder to talk or type to, and
+ * her answer as a card to read at a glance, not a conversation. She is the
+ * Binder's own: she knows only the day, offers to change nothing, and is
+ * asked as "binder", so she is never routed to a planning skill.
+ */
+export function BinderCharis() {
+  return useAllow().level === "off" ? null : <Bar />;
+}
+
+function Bar() {
+  const status = useCharis((s) => s.status);
+  const turns = useCharis((s) => s.turns);
+  const doc = useKnotworkStore((s) => s.doc);
+  const raw = useKnotworkStore((s) => s.raw);
+  const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
+  const spoken = useRef(false);
+  const speech = useSpeech();
+
+  const send = (text: string, aloud = false) => {
+    const question = text.trim();
+    if (!question) return;
+    setDraft("");
+    setOpen(true);
+    speech.hush();
+    spoken.current = aloud;
+    if (!navigator.onLine) useCharis.getState().aside(question, NO_SIGNAL);
+    else void useCharis.getState().ask(question, doc, raw, "binder", { skill: BINDER_SKILL });
+  };
+  const voice = useVoice((text) => send(text, true));
+
+  const answer = turns.at(-1);
+  const question = turns.at(-2);
+  const live = status !== "idle";
+  // Asked aloud, answered aloud.
+  useEffect(() => {
+    if (status !== "idle" || !spoken.current || answer?.role !== "assistant") return;
+    spoken.current = false;
+    speech.say(answer.error ?? answerText(answer));
+  }, [status, answer, speech]);
+  useEffect(() => {
+    if (voice.listening) speech.hush();
+  }, [voice.listening, speech]);
+
+  const showing = open && answer?.role === "assistant";
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg border-t border-charcoal/10 bg-parchment/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      {showing ? (
+        <section aria-label="Charis" className="max-h-[60dvh] overflow-y-auto border-b border-charcoal/10 px-4 py-3">
+          <div className="flex items-start gap-2">
+            <p className="min-w-0 flex-1 truncate text-xs text-slate">{question?.text}</p>
+            <button type="button" aria-label="Close answer" onClick={() => setOpen(false)} className="-mt-2 -mr-2 grid min-h-11 min-w-11 place-items-center text-slate">
+              <X size={18} aria-hidden />
+            </button>
+          </div>
+          {answer.error ? (
+            <p className="text-base text-warn">{answer.error}</p>
+          ) : !answer.text ? (
+            <div className="flex items-center gap-3 text-slate" aria-busy>
+              <CharisMark state="thinking" size={30} />
+              <span className="animate-pulse">{answer.steps?.at(-1) ?? "Looking at the day…"}</span>
+            </div>
+          ) : (
+            <>
+              <div className="text-lg leading-snug text-charcoal">
+                <AnswerText text={answerText(answer, live)} />
+              </div>
+              {live ? null : <Shows text={answer.text} ids={answer.ids ?? {}} onGo={() => setOpen(false)} />}
+            </>
+          )}
+          <p className="sr-only" role="status">
+            {!live && answer.text ? answerText(answer) : ""}
+          </p>
+        </section>
+      ) : (
+        <div className="flex gap-2 overflow-x-auto px-4 pt-3">
+          {QUICK.map((text) => (
+            <button
+              key={text}
+              type="button"
+              disabled={live}
+              onClick={() => send(text)}
+              className="min-h-11 shrink-0 rounded-full border border-charcoal/15 bg-white/70 px-4 text-sm text-charcoal disabled:opacity-50"
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        className="flex items-center gap-2 px-4 py-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send(draft);
+        }}
+      >
+        {voice.supported ? (
+          <button
+            type="button"
+            aria-label={voice.listening ? "Stop listening" : "Talk to Charis"}
+            aria-pressed={voice.listening}
+            onClick={() => (voice.listening ? voice.stop() : void voice.start())}
+            className="shrink-0"
+          >
+            <CharisMark tile state={voice.listening ? "listening" : live ? "thinking" : "idle"} size={48} level={voice.level} />
+          </button>
+        ) : null}
+        <input
+          type="text"
+          aria-label="Ask Charis"
+          enterKeyHint="send"
+          autoComplete="off"
+          placeholder={voice.listening ? voice.transcript || "Listening…" : "Where is Aunt Jo sitting?"}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          className="min-h-12 min-w-0 flex-1 rounded-full border border-charcoal/15 bg-white/70 px-4 text-base text-charcoal"
+        />
+        <button type="submit" aria-label="Ask" disabled={live || !draft.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-gold text-charcoal disabled:opacity-40">
+          <ArrowUp size={20} aria-hidden />
+        </button>
+      </form>
+    </div>
+  );
+}
