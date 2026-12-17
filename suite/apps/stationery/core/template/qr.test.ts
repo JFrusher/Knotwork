@@ -20,6 +20,10 @@ const resolve = (el: QrElement, row: Record<string, string>) =>
   resolveCard({ elements: [el], backgroundHex: null }, row, card, { fitText: noFit, iconPath: () => null });
 
 describe("a QR code", () => {
+  it("builds the code for one address once, however often a card is redrawn", () => {
+    expect(qrPath("https://example.org/seat/once")).toBe(qrPath("https://example.org/seat/once"));
+  });
+
   it("is a square of modules with its quiet zone, as one path", () => {
     const { pathD, view } = qrPath("https://example.org/seat/abc#k=xyz");
     expect(view.w).toBe(view.h);
