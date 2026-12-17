@@ -28,7 +28,7 @@ const WEDDING = {
   counts: { waiting: 0, yes: 1, dietary: {} },
   guests: { columns: ["code"], rows: [["G1"]] },
   tables: [],
-  money: { budget: null, committed: 0, left: null, drinksEstimate: null },
+  money: { budget: null, committed: 0, left: null, drinksEstimate: null, suppliers: [] },
   actions: [],
   day: [],
   plan: { zones: [] },
