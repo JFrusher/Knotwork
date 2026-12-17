@@ -78,10 +78,14 @@ describe("what the assistant is told", () => {
   });
 
   it("tells her who the helpers are and which boxes have nobody bringing them", () => {
-    const doc = { ...full, boxes: { boxes: [{ id: "b1", number: 1, name: "Lawn", items: [], blockId: null, personIds: [], notes: "" }, { id: "b2", number: 2, name: "", items: [], blockId: null, personIds: ["p1"], notes: "" }] } };
+    const doc = { ...full, boxes: { boxes: [{ id: "b1", number: 1, name: "Lawn", items: [{ id: "i1", label: "Place cards", quantity: 1, packed: false }, { id: "i2", label: "Tobias Okafor's speech", quantity: 1, packed: false }], blockId: null, personIds: [], notes: "" }, { id: "b2", number: 2, name: "", items: [], blockId: null, personIds: ["p1"], notes: "" }] } };
     const { helpers, boxes } = assistantContext(migrate(doc), doc, "2027-01-01").wedding;
     expect(helpers).toEqual(["P1"]);
-    expect(boxes).toEqual([{ number: 1, name: "Lawn", where: null, bringers: [] }, { number: 2, name: "", where: null, bringers: ["P1"] }]);
+    // What is packed goes too, so "where are the place cards?" can be answered; names in it are codes.
+    expect(boxes).toEqual([
+      { number: 1, name: "Lawn", where: null, bringers: [], items: ["Place cards", "G2's speech"] },
+      { number: 2, name: "", where: null, bringers: ["P1"], items: [] },
+    ]);
   });
 
   it("tells her the walking order by group, cue and music, never by who walks", () => {

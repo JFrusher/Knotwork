@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-17",
-  digest: "c10a8777ce6f5d70",
+  digest: "94f8da80f0363828",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -99,7 +99,7 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "Charis answers questions about your wedding. Nothing is sent to her until you ask one. When you do, your question, the last few messages of the conversation and the part of your wedding the question needs go to Groq, a US company whose models write her answers, and the answer comes back to you. This is done to provide what you asked for, when you ask.",
         "Before anything leaves your browser, every person in it — your guests, the wedding party, your crew, your suppliers and the two of you — is swapped for a code such as G12, and the names are put back on your device when the answer arrives. Email addresses, phone numbers, web links and postcodes are never sent: the server refuses a question that contains one. Dietary needs go as a category, such as vegan or nut allergy, never in the words a guest wrote.",
-        "What does go, depending on the question: each guest's reply, side, table and group, and who you asked to keep apart or together; your tables; your budget and payments; the running order of the day, its places, its jobs and the order people walk in at the ceremony; your checklist; the venue and the date; and anything you asked her to remember, which is kept with your wedding like the rest of it.",
+        "What does go, depending on the question: each guest's reply, side, table and group, and who you asked to keep apart or together; your tables; your budget and payments; the running order of the day, its places, its jobs, the boxes and what is packed in them, and the order people walk in at the ceremony; your checklist; the venue and the date; and anything you asked her to remember, which is kept with your wedding like the rest of it.",
         "Being straight about it: a code is not anonymity. Groq cannot tell who G12 is, but your wedding can. And words you typed into a label — a table's name, a group, a task — are sent as you wrote them, with any name the app knows swapped for a code; a name that is on none of your lists is sent as typed.",
         "Groq's own terms say it keeps nothing from these requests by default, but may log them for up to 30 days, in the United States, to fix a fault or look into abuse. The server in between keeps nothing: your wedding arrives with the question and is gone with the answer. What it records is how much each question cost to answer, as numbers, not words.",
         "If you add your own AI key in Settings, under Charis, the same question goes to the service you chose instead of Groq — Groq, Anthropic, OpenAI or another you name — under that service's terms, and it bills you. The key is kept only in your browser. It travels with each question to the server, which uses it for that question alone and never writes it down. Removing your wedding from this device removes the key too.",
