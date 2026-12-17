@@ -15,7 +15,9 @@ import { Shows, StayHere } from "@/components/charis/Show";
 import { ListeningOrb } from "./ListeningOrb";
 
 /** One tap each, for what is asked most on the day. */
-export const QUICK = ["What's on now and next?", "Who's doing the next job?", "Who should I ring?"];
+/** A press this long on the mic is a hold (talk until let go); shorter is a tap (toggle). */
+const HOLD_MS = 400;
+export const QUICK =["What's on now and next?", "Who's doing the next job?", "Who should I ring?"];
 
 export const NOW = "Here is what's on now and next. [[show:day]]";
 
@@ -41,6 +43,7 @@ function Bar() {
   const spoken = useRef(false);
   /** Counts answers spoken, so only the latest may start listening again. */
   const conversation = useRef(0);
+  const pressedAt = useRef<number | null>(null);
   const speech = useSpeech();
 
   const send = (text: string, aloud = false) => {
@@ -74,6 +77,18 @@ function Bar() {
   useEffect(() => {
     if (voice.listening) speech.hush();
   }, [voice.listening, speech]);
+
+  // A tap ends the conversation: she stops talking and does not listen again.
+  const toggleMic = () => {
+    conversation.current++;
+    speech.hush();
+    if (voice.listening) voice.stop();
+    else void voice.start();
+  };
+  const releaseMic = () => {
+    if (pressedAt.current !== null && Date.now() - pressedAt.current >= HOLD_MS) voice.stop();
+    pressedAt.current = null;
+  };
 
   const showing = open && answer?.role === "assistant";
   return (
@@ -139,14 +154,19 @@ function Bar() {
             type="button"
             aria-label={voice.listening ? "Stop listening" : "Talk to Charis"}
             aria-pressed={voice.listening}
-            onClick={() => {
-              // A tap ends the conversation: she stops talking and does not listen again.
-              conversation.current++;
-              speech.hush();
-              if (voice.listening) voice.stop();
-              else void voice.start();
+            onPointerDown={() => {
+              // Pressing starts her listening; letting go after a hold sends it. A quick tap leaves her listening.
+              toggleMic();
+              pressedAt.current = voice.listening ? null : Date.now();
             }}
-            className={`grid size-12 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-gold text-charcoal" : "bg-charcoal text-parchment"}`}
+            onPointerUp={releaseMic}
+            onPointerCancel={releaseMic}
+            // Pointer presses are handled above; a click with no pointer is the keyboard.
+            onClick={(event) => {
+              if (event.detail === 0) toggleMic();
+            }}
+            onContextMenu={(event) => event.preventDefault()}
+            className={`grid size-12 shrink-0 touch-none select-none place-items-center rounded-full [-webkit-touch-callout:none] ${voice.listening ? "bg-gold text-charcoal" : "bg-charcoal text-parchment"}`}
           >
             {voice.listening ? <CharisMark state="listening" size={30} level={voice.level} /> : <Mic size={20} aria-hidden />}
           </button>

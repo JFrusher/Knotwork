@@ -39,6 +39,7 @@ afterEach(() => {
   cleanup();
   useCharis.setState({ turns: [], status: "idle" });
   mocks.start.mockClear();
+  mocks.stop.mockClear();
   mocks.said.length = 0;
   mocks.finish = null;
   mocks.supported = true;
@@ -118,4 +119,32 @@ test("while the mic is open the Charis mark hovers mid-screen with the words as 
   const orb = screen.getByTestId("listening-orb");
   expect(orb.textContent).toContain("Where is Box 3");
   expect(orb.querySelector("svg[viewBox='0 0 32 32']")).not.toBeNull();
+});
+
+test("a quick tap on the mic starts listening and lets go without stopping", () => {
+  open();
+  const mic = screen.getByRole("button", { name: "Talk to Charis" });
+  fireEvent.pointerDown(mic);
+  fireEvent.pointerUp(mic);
+  expect(mocks.start).toHaveBeenCalledTimes(1);
+  expect(mocks.stop).not.toHaveBeenCalled();
+});
+
+test("holding the mic talks until let go", () => {
+  open();
+  const mic = screen.getByRole("button", { name: "Talk to Charis" });
+  const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+  fireEvent.pointerDown(mic);
+  now.mockReturnValue(1600);
+  fireEvent.pointerUp(mic);
+  now.mockRestore();
+  expect(mocks.start).toHaveBeenCalledTimes(1);
+  expect(mocks.stop).toHaveBeenCalledTimes(1);
+});
+
+test("a long press cannot select the mic icon or open a menu", () => {
+  open();
+  const mic = screen.getByRole("button", { name: "Talk to Charis" });
+  expect(mic.className).toContain("select-none");
+  expect(fireEvent.contextMenu(mic)).toBe(false);
 });
