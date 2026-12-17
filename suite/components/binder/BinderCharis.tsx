@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, X } from "lucide-react";
+import { ArrowUp, Mic, X } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { BINDER_SKILL } from "@/lib/assistant/skills";
 import { useAllow } from "@/lib/assistant/useAllow";
@@ -123,6 +123,7 @@ function Bar() {
           ))}
         </div>
       )}
+      {voice.supported ? null : <p className="px-4 pt-2 text-xs text-slate">Talking to Charis needs Chrome, Edge or Safari.</p>}
       <form
         className="flex items-center gap-2 px-4 py-3"
         onSubmit={(event) => {
@@ -142,9 +143,9 @@ function Bar() {
               if (voice.listening) voice.stop();
               else void voice.start();
             }}
-            className="shrink-0"
+            className={`grid size-12 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-gold text-charcoal" : "bg-charcoal text-parchment"}`}
           >
-            <CharisMark tile state={voice.listening ? "listening" : live ? "thinking" : "idle"} size={48} level={voice.level} />
+            {voice.listening ? <CharisMark state="listening" size={30} level={voice.level} /> : <Mic size={20} aria-hidden />}
           </button>
         ) : null}
         <input

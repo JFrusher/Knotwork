@@ -10,12 +10,13 @@ const mocks = vi.hoisted(() => ({
   /** What she is saying, and the function to call when she has finished. */
   finish: null as null | (() => void),
   said: [] as string[],
+  supported: true,
 }));
 
 vi.mock("@/components/charis/useVoice", () => ({
   useVoice: (onFinal: (text: string) => void) => {
     mocks.onFinal = onFinal;
-    return { supported: true, listening: false, transcript: "", level: 0, start: mocks.start, stop: mocks.stop };
+    return { supported: mocks.supported, listening: false, transcript: "", level: 0, start: mocks.start, stop: mocks.stop };
   },
 }));
 vi.mock("@/components/charis/useSpeech", () => ({
@@ -38,6 +39,7 @@ afterEach(() => {
   mocks.start.mockClear();
   mocks.said.length = 0;
   mocks.finish = null;
+  mocks.supported = true;
 });
 
 /** The model answers: her words land as the last turn. */
@@ -85,4 +87,19 @@ test("tapping the mic while she is still speaking ends it: she does not listen a
   mocks.start.mockClear();
   act(() => mocks.finish?.());
   expect(mocks.start).not.toHaveBeenCalled();
+});
+
+test("the mic is a microphone, and stays one while she thinks, so only the answer row spins", async () => {
+  open();
+  useCharis.setState({ status: "thinking", turns: [{ id: 1, role: "user", text: "Who should I ring?" }, { id: 2, role: "assistant", text: "" }] });
+  const mic = await screen.findByRole("button", { name: "Talk to Charis" });
+  expect(mic.querySelector(".lucide-mic")).not.toBeNull();
+  expect(mic.querySelector("svg[viewBox='0 0 32 32']")).toBeNull();
+});
+
+test("a browser without speech recognition says so instead of hiding the mic", () => {
+  mocks.supported = false;
+  open();
+  expect(screen.queryByRole("button", { name: "Talk to Charis" })).toBeNull();
+  expect(screen.getByText("Talking to Charis needs Chrome, Edge or Safari.")).toBeTruthy();
 });
