@@ -41,6 +41,8 @@ export interface Skill {
   max: number;
   /** Changes nothing: no actions offered, so no cards that would edit the wedding. */
   readOnly?: true;
+  /** Of the guest list, only these columns: it is the biggest part of the prompt, and the free tier allows few tokens a minute. */
+  guestColumns?: readonly string[];
   /** Answered as a draft the app checks, not streamed words. */
   draft?: "tasks" | "nudge" | "moments" | "jobs" | "quote" | "brief";
   /** Facts the app works out for the question before she answers it. */
@@ -274,8 +276,9 @@ export const SKILLS: Record<SkillId, Skill> = {
     when: "Only the Binder asks for this.",
     reads: ["guests", "tables", "day", "helpers", "boxes", "money"],
     guide: [
-      "They are on the wedding day, on a phone, in a hurry, perhaps walking. One short sentence, then a card. Never more than two sentences.",
-      "Always answer with a card where one fits: where someone sits is [[show:seat:CODE]]; a supplier, or who to ring, is [[show:supplier:CODE]] with the code from `money.suppliers` whose `trade` fits; what is on now or next is [[show:day]]; a table is [[show:table:LABEL]].",
+      "They are on the wedding day, on a phone, in a hurry, perhaps walking. Always say one short sentence first, then at most one card. Never a card alone, and never more than two sentences.",
+      "If the data does not hold the answer (the order people walk in the ceremony is not in it), say so in that sentence and show no card: never a card that has nothing to do with what they asked.",
+      "A card where one fits: where someone sits is [[show:seat:CODE]]; a supplier, or who to ring, is [[show:supplier:CODE]] with the code from `money.suppliers` whose `trade` fits; what is on now or next is [[show:day]]; a table is [[show:table:LABEL]].",
       "Asked who to ring without a name, show the supplier whose trade fits what is on now or next in `day`. Never say a number or an address: the card has them.",
       "Times are against `now` where they are: say what is on now and what is next with the time.",
       "This page changes nothing and is not for planning. Never offer to add, change or tick anything; if they ask for that, say it is done in the planner, after the day.",
@@ -285,6 +288,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     effort: "low",
     max: 1024,
     readOnly: true,
+    guestColumns: ["code", "dietary", "table"],
   },
   timeline: {
     label: "Timeline",
@@ -370,8 +374,17 @@ export const SKILLS: Record<SkillId, Skill> = {
  * minute to minute and the provider can reuse it.
  */
 export function focus(wedding: Wedding, skill: SkillId): Record<string, unknown> {
-  const keys = new Set<Slice>([...BASICS, ...SKILLS[skill].reads]);
-  return Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, AS_TABLE[key]?.(wedding) ?? wedding[key]]));
+  const spec = SKILLS[skill];
+  const keys = new Set<Slice>([...BASICS, ...spec.reads]);
+  // Nothing to offer, so the list of offers is only tokens.
+  if (spec.readOnly) keys.delete("actions");
+  const guests = ({ guests }: Wedding) => {
+    const keep = spec.guestColumns;
+    if (!keep) return rows(guests.columns, guests.rows);
+    const at = guests.columns.flatMap((column, i) => (keep.includes(column) ? [i] : []));
+    return rows(at.map((i) => guests.columns[i]!), guests.rows.map((row) => at.map((i) => row[i]!)));
+  };
+  return Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, key === "guests" ? guests(wedding) : (AS_TABLE[key]?.(wedding) ?? wedding[key])]));
 }
 
 const AS_TABLE: Partial<Record<Slice, (wedding: Wedding) => unknown>> = {

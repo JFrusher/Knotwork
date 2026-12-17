@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Check, Copy, Mail, MessageSquare, Phone } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
@@ -47,14 +47,28 @@ function Shown({ doc, show, ids, onGo }: { doc: Knotwork; show: Show; ids: Recor
   return <Day doc={doc} onGo={onGo} />;
 }
 
+/** In the Binder a card opens nothing: the day is no time to be sent off to the planner. */
+export const StayHere = createContext(false);
+
+function Go({ href, onGo, className, children }: { href: string; onGo: () => void; className: string; children: ReactNode }) {
+  return useContext(StayHere) ? (
+    <div className={className}>{children}</div>
+  ) : (
+    <Link href={href} onClick={onGo} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 function Card({ href, title, detail, onGo, children }: { href: string; title: string; detail: string; onGo: () => void; children: ReactNode }) {
+  const stay = useContext(StayHere);
   return (
     <div className="rounded-[1.35rem] border border-charcoal/10 bg-white/75 p-3.5 shadow-[0_1px_2px_rgb(28_25_23/0.05)]">
-      <Link href={href} onClick={onGo} className="group flex items-baseline gap-2">
+      <Go href={href} onGo={onGo} className="group flex items-baseline gap-2">
         <span className="font-display text-[1.05rem] text-charcoal">{title}</span>
         <span className="min-w-0 flex-1 truncate text-xs text-slate">{detail}</span>
-        <ArrowUpRight size={15} aria-label="Open" className="shrink-0 self-center text-slate/60 transition group-hover:text-gold" />
-      </Link>
+        {stay ? null : <ArrowUpRight size={15} aria-label="Open" className="shrink-0 self-center text-slate/60 transition group-hover:text-gold" />}
+      </Go>
       <div className="mt-2.5">{children}</div>
     </div>
   );
@@ -201,10 +215,10 @@ function AllTables({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
           const seated = at(table.id);
           const over = seated > table.capacity;
           return (
-            <Link
+            <Go
               key={table.id}
               href={`/seating?select=${encodeURIComponent(table.id)}`}
-              onClick={onGo}
+              onGo={onGo}
               className={`rounded-xl border px-2 py-1.5 transition hover:border-gold ${over ? "border-warn/40 bg-warn-soft/60" : "border-charcoal/5 bg-stone/50"}`}
             >
               <div className="truncate text-xs text-charcoal">{table.label}</div>
@@ -217,7 +231,7 @@ function AllTables({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
               <div className="mt-0.5 text-[0.65rem] text-slate tabular-nums">
                 {seated}/{table.capacity}
               </div>
-            </Link>
+            </Go>
           );
         })}
       </div>
