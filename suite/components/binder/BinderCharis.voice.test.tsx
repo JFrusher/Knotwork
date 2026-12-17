@@ -1,0 +1,88 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
+
+const mocks = vi.hoisted(() => ({
+  start: vi.fn(),
+  stop: vi.fn(),
+  hush: vi.fn(),
+  onFinal: (_text: string) => {},
+  /** What she is saying, and the function to call when she has finished. */
+  finish: null as null | (() => void),
+  said: [] as string[],
+}));
+
+vi.mock("@/components/charis/useVoice", () => ({
+  useVoice: (onFinal: (text: string) => void) => {
+    mocks.onFinal = onFinal;
+    return { supported: true, listening: false, transcript: "", level: 0, start: mocks.start, stop: mocks.stop };
+  },
+}));
+vi.mock("@/components/charis/useSpeech", () => ({
+  useSpeech: () => ({
+    say: (text: string, after?: () => void) => {
+      mocks.said.push(text);
+      mocks.finish = after ?? null;
+    },
+    hush: mocks.hush,
+  }),
+}));
+
+const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
+const { useCharis } = await import("@/components/charis/useCharis");
+const { BinderCharis } = await import("./BinderCharis");
+
+afterEach(() => {
+  cleanup();
+  useCharis.setState({ turns: [], status: "idle" });
+  mocks.start.mockClear();
+  mocks.said.length = 0;
+  mocks.finish = null;
+});
+
+/** The model answers: her words land as the last turn. */
+const answering = () =>
+  vi.fn(async () => {
+    useCharis.setState({
+      turns: [
+        { id: 1, role: "user", text: "Where is Box 3?" },
+        { id: 2, role: "assistant", text: "Box 3 is on the lawn." },
+      ],
+      status: "idle",
+    });
+  });
+
+function open() {
+  const raw = emptyKnotwork();
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  useCharis.setState({ ask: answering() });
+  render(<BinderCharis />);
+}
+
+test("a question asked aloud is answered aloud, and she then listens for the next", async () => {
+  open();
+  await act(async () => mocks.onFinal("Where is Box 3?"));
+  expect(mocks.said).toEqual(["Box 3 is on the lawn."]);
+  expect(mocks.start).not.toHaveBeenCalled();
+  act(() => mocks.finish?.());
+  expect(mocks.start).toHaveBeenCalledTimes(1);
+});
+
+test("a typed question is not read out, and she does not start listening", async () => {
+  open();
+  fireEvent.change(screen.getByLabelText("Ask Charis"), { target: { value: "Where is Box 3?" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Ask" })));
+  expect(mocks.said).toEqual([]);
+  expect(mocks.start).not.toHaveBeenCalled();
+});
+
+test("tapping the mic while she is still speaking ends it: she does not listen again", async () => {
+  open();
+  await act(async () => mocks.onFinal("Where is Box 3?"));
+  fireEvent.click(screen.getByRole("button", { name: "Talk to Charis" }));
+  expect(mocks.hush).toHaveBeenCalled();
+  // The tap itself starts listening once; her old answer finishing must not start it a second time.
+  mocks.start.mockClear();
+  act(() => mocks.finish?.());
+  expect(mocks.start).not.toHaveBeenCalled();
+});
