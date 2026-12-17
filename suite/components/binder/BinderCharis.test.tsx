@@ -26,8 +26,20 @@ test("a quick question asks as the Binder's own skill, from the page 'binder'", 
   const ask = vi.fn().mockResolvedValue(undefined);
   useCharis.setState({ ask });
   render(<BinderCharis />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: QUICK[2]! })));
+  expect(ask).toHaveBeenCalledWith(QUICK[2], expect.anything(), expect.anything(), "binder", { skill: "binder" });
+});
+
+test("what's on now and next is answered from the phone, with no question sent and no signal needed", async () => {
+  wedding();
+  const ask = vi.fn();
+  useCharis.setState({ ask });
+  Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+  render(<BinderCharis />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: QUICK[0]! })));
-  expect(ask).toHaveBeenCalledWith(QUICK[0], expect.anything(), expect.anything(), "binder", { skill: "binder" });
+  expect(ask).not.toHaveBeenCalled();
+  expect(screen.queryByText(NO_SIGNAL)).toBeNull();
+  expect(screen.getAllByText(/what's on now and next/i).length).toBeGreaterThan(0);
 });
 
 test("typing a question sends it, and an empty one cannot be sent", async () => {
@@ -47,7 +59,7 @@ test("with no signal she says so, and asks nothing", async () => {
   useCharis.setState({ ask });
   Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
   render(<BinderCharis />);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: QUICK[0]! })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: QUICK[2]! })));
   expect(ask).not.toHaveBeenCalled();
   expect(screen.getAllByText(NO_SIGNAL).length).toBeGreaterThan(0);
 });
@@ -57,7 +69,7 @@ test("her answer is a card for the guest's seat, and can be closed", async () =>
   const ask = vi.fn().mockResolvedValue(undefined);
   useCharis.setState({ ask });
   render(<BinderCharis />);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: QUICK[0]! })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: QUICK[2]! })));
   act(() =>
     useCharis.setState({
       turns: [

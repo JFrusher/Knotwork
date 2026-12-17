@@ -6,6 +6,12 @@ it("reads what to show from her words, two at most", () => {
   expect(showsIn("[[show:guests]] [[action:seat-unseated]]")).toEqual([]);
 });
 
+it("reads a helper, a box, a dietary need and the ceremony", () => {
+  expect(showsIn("[[show:helper:P1]] [[show:box:3]]")).toEqual([{ kind: "helper", code: "P1" }, { kind: "box", number: 3 }]);
+  expect(showsIn("[[show:diet:gluten-free]] [[show:ceremony]]")).toEqual([{ kind: "diet", key: "gluten-free" }, { kind: "ceremony" }]);
+  expect(showsIn("[[show:helper:S1]] [[show:box:three]] [[show:diet:Vegan]]")).toEqual([]);
+});
+
 it("reads a guest's seat and a supplier's card by code, and nothing else after seat or supplier", () => {
   expect(showsIn("[[show:seat:G12]] [[show:supplier:S2]]")).toEqual([{ kind: "seat", code: "G12" }, { kind: "supplier", code: "S2" }]);
   expect(showsIn("[[show:seat:Table 3]] [[show:supplier:G1]]")).toEqual([]);

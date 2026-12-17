@@ -93,6 +93,7 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     day: reads.day ? wedding.day : [],
     helpers: reads.day ? wedding.helpers : [],
     boxes: reads.day ? wedding.boxes : [],
+    ceremony: reads.day ? wedding.ceremony : [],
     // shortcut: what is left to do carries no area, so any area off sends none of it; tag each item if a partial list is wanted.
     todo: hidden.length ? [] : wedding.todo,
     actions: wedding.actions.filter((action) => mayDo(allow, action.id)),

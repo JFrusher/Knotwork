@@ -16,6 +16,8 @@ import { Shows, StayHere } from "@/components/charis/Show";
 /** One tap each, for what is asked most on the day. */
 export const QUICK = ["What's on now and next?", "Who's doing the next job?", "Who should I ring?"];
 
+export const NOW = "Here is what's on now and next. [[show:day]]";
+
 export const NO_SIGNAL = "No signal here, and I need it to answer. Day, Ring and Find still work from this phone.";
 
 /**
@@ -45,7 +47,9 @@ function Bar() {
     setOpen(true);
     speech.hush();
     spoken.current = aloud;
-    if (!navigator.onLine) useCharis.getState().aside(question, NO_SIGNAL);
+    // The run of the day is on this phone: no model, no signal, no wait for the free tier's minute.
+    if (question === QUICK[0]) useCharis.getState().aside(question, NOW);
+    else if (!navigator.onLine) useCharis.getState().aside(question, NO_SIGNAL);
     else void useCharis.getState().ask(question, doc, raw, "binder", { skill: BINDER_SKILL });
   };
   const voice = useVoice((text) => send(text, true));

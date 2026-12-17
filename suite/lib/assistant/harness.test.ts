@@ -19,6 +19,9 @@ const WEDDING = {
   tables: [{ label: "Table 4", capacity: 8, seated: 8 }],
   actions: [{ id: "seat-unseated", does: "Seat 1 guest" }, { id: "tick-tasks", does: "Tick off checklist tasks they say are done" }],
   money: { budget: 9000, committed: 5000, left: 4000, drinksEstimate: 600, toPay: [{ supplier: "S1", amount: 400 }], suppliers: [{ code: "S1", trade: "florist" }] },
+  helpers: ["P1"],
+  boxes: [{ number: 3, name: "Rings", where: null, bringers: [] }],
+  ceremony: [{ group: "Bridesmaids", cue: "As the quartet begins", song: null }],
   day: [],
   plan: { zones: ["Door"] },
   checklist: { overdue: [], comingUp: [{ task: "Book the florist", due: "2027-02-01" }], later: [], undated: ["Choose a colour palette"] },
@@ -188,6 +191,12 @@ describe("the offer guard", () => {
   it("keeps a seat or a supplier to show only for a code that exists", async () => {
     expect(await guarded("Here. [[show:seat:G2]] [[show:supplier:S1]]")).toBe("Here. [[show:seat:G2]] [[show:supplier:S1]]");
     expect(await guarded("Here. [[show:seat:G9]][[show:supplier:S7]]")).toBe("Here. ");
+  });
+
+  it("keeps a helper, a box, a dietary need and the ceremony only when the wedding has them", async () => {
+    expect(await guarded("Here. [[show:helper:P1]][[show:box:3]]")).toBe("Here. [[show:helper:P1]][[show:box:3]]");
+    expect(await guarded("Here. [[show:diet:vegan]][[show:ceremony]]")).toBe("Here. [[show:diet:vegan]][[show:ceremony]]");
+    expect(await guarded("Here. [[show:helper:P9]][[show:box:7]][[show:diet:halal]]")).toBe("Here. ");
   });
 });
 

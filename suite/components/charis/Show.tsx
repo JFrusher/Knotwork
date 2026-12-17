@@ -6,7 +6,10 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Check, Copy, Mail, MessageSquare, Phone } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { showsIn, type Show } from "@/lib/assistant/show";
-import { dayPlaces, guestName, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import { neededAt, packing, whereBy } from "@/lib/boxes/view";
+import { walkingOrder } from "@/lib/binder/binder";
+import { dietaryLabel, dietaryText } from "@/lib/model/dietary";
 import { money } from "@/lib/money/money";
 import { formatClock } from "@/lib/minutes";
 import { hhmm, longDate, todayIso } from "@/lib/dates";
@@ -41,6 +44,10 @@ export function Shows({ text, ids, onGo }: { text: string; ids: Record<string, s
 function Shown({ doc, show, ids, onGo }: { doc: Knotwork; show: Show; ids: Record<string, string>; onGo: () => void }) {
   if (show.kind === "seat") return <Seat doc={doc} id={ids[show.code]} onGo={onGo} />;
   if (show.kind === "supplier") return <Supplier doc={doc} id={ids[show.code]} onGo={onGo} />;
+  if (show.kind === "helper") return <Helper doc={doc} id={ids[show.code]} onGo={onGo} />;
+  if (show.kind === "box") return <BoxCard doc={doc} number={show.number} onGo={onGo} />;
+  if (show.kind === "diet") return <Diet doc={doc} need={show.key} onGo={onGo} />;
+  if (show.kind === "ceremony") return <Ceremony doc={doc} onGo={onGo} />;
   if (show.kind === "table") return <OneTable doc={doc} label={show.label} onGo={onGo} />;
   if (show.kind === "tables") return <AllTables doc={doc} onGo={onGo} />;
   if (show.kind === "money") return <Money doc={doc} onGo={onGo} />;
@@ -164,6 +171,113 @@ function Supplier({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; on
       ) : (
         <p className="mt-2 text-xs text-slate">No number or email kept for them yet.</p>
       )}
+    </Card>
+  );
+}
+
+/** One helper's jobs on the day, in the order they come. */
+function Helper({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: () => void }) {
+  const crew = readCrew(doc);
+  // A helper who is also a guest is known by their guest id.
+  const person = crew.people.find((entry) => entry.id === id || entry.guestId === id);
+  if (!person) return null;
+  const places = dayPlaces(doc);
+  const jobs = crew.jobs
+    .filter((job) => job.personIds.includes(person.id))
+    .flatMap((job) => {
+      const place = job.blockId === null ? undefined : places.get(job.blockId);
+      return place ? [{ label: job.label, place }] : [];
+    })
+    .sort((a, b) => a.place.startMin - b.place.startMin);
+  return (
+    <Card href="/delegation" title={person.name} detail={jobs.length === 0 ? "No jobs yet" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`} onGo={onGo}>
+      {jobs.length === 0 ? (
+        <p className="text-sm text-slate">Nothing on their list for the day.</p>
+      ) : (
+        <ol className="space-y-1">
+          {jobs.map((job, i) => (
+            <li key={`${i}${job.label}`} className="text-sm text-charcoal">
+              <span className="mr-2 text-xs text-slate tabular-nums">{hhmm(job.place.startMin)}</span>
+              {job.label}
+              <span className="text-xs text-slate"> · {job.place.label}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
+/** One box: where it must be by, who brings it, and what is in it. */
+function BoxCard({ doc, number, onGo }: { doc: Knotwork; number: number; onGo: () => void }) {
+  const box = readBoxes(doc).boxes.find((entry) => entry.number === number);
+  if (!box) return null;
+  const { place, lost } = neededAt(box, dayPlaces(doc));
+  const { people } = readCrew(doc);
+  const bringers = box.personIds.flatMap((pid) => people.find((person) => person.id === pid)?.name ?? []);
+  const { packed, total } = packing(box);
+  return (
+    <Card href="/boxes" title={box.name || `Box ${box.number}`} detail={whereBy(place, lost)} onGo={onGo}>
+      <p className="text-xs text-slate">
+        {bringers.length === 0 ? "Nobody bringing it yet" : `Brought by ${bringers.join(", ")}`} · {packed} of {total} packed
+      </p>
+      <ul className="mt-2 space-y-0.5 text-sm text-charcoal">
+        {box.items.map((item) => (
+          <li key={item.id} className="flex items-center gap-1.5">
+            <span aria-hidden className={`size-3.5 shrink-0 rounded-full border ${item.packed ? "border-charcoal bg-charcoal" : "border-charcoal/30"}`} />
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <span className="sr-only">{item.packed ? "packed" : "not packed"}</span>
+          </li>
+        ))}
+        {box.items.length === 0 ? <li className="text-slate">Nothing in it yet</li> : null}
+      </ul>
+    </Card>
+  );
+}
+
+/** Who has one dietary need, with their table, in the order the tables are read out. */
+function Diet({ doc, need, onGo }: { doc: Knotwork; need: string; onGo: () => void }) {
+  const tables = readSeating(doc).tables;
+  const guests = Object.values(readGuests(doc))
+    .filter((guest) => isComing(guest) && guest.dietary === need)
+    .map((guest) => ({ guest, table: guest.assignedTableId ? (tables[guest.assignedTableId]?.label ?? "") : "" }))
+    .sort((a, b) => (a.table || "~").localeCompare(b.table || "~", "en", { numeric: true }) || guestName(a.guest).localeCompare(guestName(b.guest), "en"));
+  if (guests.length === 0) return null;
+  return (
+    <Card href="/guests" title={dietaryLabel(need)} detail={`${guests.length} ${guests.length === 1 ? "guest" : "guests"}`} onGo={onGo}>
+      <ul className="space-y-1 text-sm text-charcoal">
+        {guests.map(({ guest, table }) => (
+          <li key={guest.id} className="flex items-baseline gap-2">
+            <span className="min-w-0 flex-1 truncate">
+              {guestName(guest)}
+              {dietaryText(guest) !== dietaryLabel(need) ? <span className="text-xs text-slate"> · {dietaryText(guest)}</span> : null}
+            </span>
+            <span className="shrink-0 text-xs text-slate">{table || "No table yet"}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Who walks, in order, with their music, as Ceremony plans it. */
+function Ceremony({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
+  const walk = walkingOrder(doc);
+  if (!walk) return null;
+  return (
+    <Card href="/ceremony" title="The walk" detail={`${walk.groups.length} ${walk.groups.length === 1 ? "group" : "groups"} in order`} onGo={onGo}>
+      <ol className="space-y-1.5">
+        {walk.groups.map((group, i) => (
+          <li key={group.id} className="flex gap-2 text-sm text-charcoal">
+            <span className="w-4 shrink-0 text-xs text-slate tabular-nums">{i + 1}</span>
+            <span className="min-w-0 flex-1">
+              <span className="font-medium">{group.label}</span>
+              {group.names.length > 0 ? <span className="text-slate"> · {group.names.join(", ")}</span> : null}
+              {group.cue || group.song ? <span className="block text-xs text-slate">{[group.cue, group.song].filter(Boolean).join(" · ")}</span> : null}
+            </span>
+          </li>
+        ))}
+      </ol>
     </Card>
   );
 }
