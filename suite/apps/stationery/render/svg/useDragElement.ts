@@ -24,8 +24,9 @@ interface UseDragOptions {
   snapTargets: SnapTargets;
   snapEnabled: boolean;
   /**
-   * Called continuously while dragging. Every call is one change under one
-   * label, which the wedding's history keeps as a single step.
+   * Called once, when the pointer is let go. The box follows the pointer on
+   * the canvas meanwhile (`drag.box`); writing it into the wedding on every
+   * frame re-renders the whole editor and was what made a drag stutter.
    */
   onChange: (id: ElementId, box: Rect) => void;
 }
@@ -46,6 +47,7 @@ export function useDragElement({
   const [drag, setDrag] = useState<DragState | null>(null);
   const origin = useRef<{ point: Point; box: Rect; mode: DragMode } | null>(null);
   const started = useRef(false);
+  const latest = useRef<{ id: ElementId; box: Rect } | null>(null);
 
   const toMm = useCallback(
     (event: { clientX: number; clientY: number }): Point | null => {
@@ -99,17 +101,19 @@ export function useDragElement({
         snapEnabled && !lockAspect ? snapFor(raw, start.mode, snapTargets) : noSnap(raw);
       const box = clampBox(snapped.box);
       setDrag({ id: drag.id, box, hitXs: snapped.hitXs, hitYs: snapped.hitYs });
-      onChange(drag.id, box);
+      latest.current = { id: drag.id, box };
     },
-    [drag, onChange, snapEnabled, snapTargets, toMm],
+    [drag, snapEnabled, snapTargets, toMm],
   );
 
   const end = useCallback(() => {
     if (!origin.current) return;
     origin.current = null;
     started.current = false;
+    if (latest.current) onChange(latest.current.id, latest.current.box);
+    latest.current = null;
     setDrag(null);
-  }, []);
+  }, [onChange]);
 
   return { drag, begin, move, end };
 }
