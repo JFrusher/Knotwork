@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { build } from "@/lib/build";
 import { FeedbackButton } from "@/components/shell/FeedbackButton";
-import { CONTROLLER, PRIVACY } from "@/lib/legal";
+import { CONTROLLER } from "@/lib/legal";
 
 /**
  * The footer, on every page of the application and on the guest page.
@@ -16,88 +16,57 @@ import { CONTROLLER, PRIVACY } from "@/lib/legal";
 // else: nothing from the wedding is sent unless they choose to write it.
 const tellMe = `mailto:${CONTROLLER.email}?subject=${encodeURIComponent("Something missing from Knotwork")}`;
 
+const LINK = "inline-flex min-h-11 items-center sm:min-h-8 underline underline-offset-2 hover:text-charcoal";
+
 /** Room below on a phone, so the Charis button in the corner does not sit on the last links. */
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-stone px-4 pt-6 pb-24 text-xs text-slate sm:pb-6 print:hidden">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2">
-        <span>
+    <footer className="mt-16 border-t border-stone pt-6 pb-24 text-xs text-slate sm:pb-6 print:hidden">
+      <div className="mx-auto max-w-5xl px-4">
+        <p>
           <Link href="/" className="underline underline-offset-2 hover:text-charcoal">
             Knotwork
           </Link>
           {" "}— free and open source. No account needed.
-        </span>
+        </p>
         {/* `min-h-11` is 44px: these are the only controls on the guest page
             besides the search box, and a guest is on a phone at a venue. */}
-        <nav className="flex flex-wrap gap-2">
-          <Link
-            href="/blog"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Guides and stories
-          </Link>
-          <Link
-            href="/calculators"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Calculators
-          </Link>
-          <Link
-            href="/privacy"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Privacy
-          </Link>
-          <Link
-            href="/terms"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Terms
-          </Link>
-          <Link
-            href="/charis"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Charis
-          </Link>
-          <Link
-            href="/connect"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Use with your AI
-          </Link>
-          <Link
-            href="/planners"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Planners
-          </Link>
-          <Link
-            href="/support"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Support
-          </Link>
-          <FeedbackButton />
-          <a
-            href={tellMe}
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Something missing? Tell me.
-          </a>
-          <a
-            href="https://github.com/JFrusher/Knotwork"
-            className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
-          >
-            Star it on GitHub
-          </a>
-          <a href="https://www.opensourcealternatives.to" className="inline-flex min-h-11 items-center px-2">
-            {/* Served from here: the site's CSP takes images from its own origin only. */}
-            <Image src="/badge-osa.svg" alt="As seen on Open Source Alternatives" width={189} height={14} unoptimized />
-          </a>
+        <nav aria-label="Footer" className="mt-2 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <div>
+            <p className="font-bold text-charcoal">Tools</p>
+            <ul>
+              <li><Link href="/calculators" className={LINK}>Calculators</Link></li>
+              <li><Link href="/planners" className={LINK}>Planners</Link></li>
+              <li><Link href="/charis" className={LINK}>Charis</Link></li>
+              <li><Link href="/connect" className={LINK}>Use with your AI</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-bold text-charcoal">Help</p>
+            <ul>
+              <li><Link href="/blog" className={LINK}>Guides and stories</Link></li>
+              <li><Link href="/support" className={LINK}>Support</Link></li>
+              <li><FeedbackButton /></li>
+              <li><a href={tellMe} className={LINK}>Something missing? Tell me.</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-bold text-charcoal">Legal and open source</p>
+            <ul>
+              <li><Link href="/privacy" className={LINK}>Privacy</Link></li>
+              <li><Link href="/terms" className={LINK}>Terms</Link></li>
+              <li><a href="https://github.com/JFrusher/Knotwork" className={LINK}>Star it on GitHub</a></li>
+              <li>
+                <a href="https://www.opensourcealternatives.to" className="inline-flex min-h-11 items-center sm:min-h-8">
+                  {/* Served from here: the site's CSP takes images from its own origin only. */}
+                  <Image src="/badge-osa.svg" alt="As seen on Open Source Alternatives" width={189} height={14} unoptimized />
+                </a>
+              </li>
+            </ul>
+          </div>
         </nav>
         {/* What to quote in a bug report. The commit links to the exact code. */}
-        <span className="ms-auto" title={`Built ${build.builtAt} · ${build.environment}`}>
+        <p className="mt-2 text-right text-[11px]" title={`Built ${build.builtAt} · ${build.environment}`}>
           v{build.version} ·{" "}
           <a
             href={`https://github.com/JFrusher/Knotwork/commit/${build.commit}`}
@@ -105,16 +74,7 @@ export function Footer() {
           >
             {build.commit}
           </a>
-        </span>
-        <span>
-          Updated{" "}
-          <time dateTime={PRIVACY.updated}>
-            {new Date(PRIVACY.updated).toLocaleDateString("en-GB", {
-              month: "long",
-              year: "numeric",
-            })}
-          </time>
-        </span>
+        </p>
       </div>
     </footer>
   );
