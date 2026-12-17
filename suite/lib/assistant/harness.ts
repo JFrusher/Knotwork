@@ -31,7 +31,13 @@ export const weddingSchema = z.looseObject({
   counts: z.looseObject({ waiting: z.number(), yes: z.number(), dietary: z.record(z.string(), z.number()) }),
   guests: z.looseObject({ rows: z.array(z.array(z.string().nullable())) }),
   tables: z.array(z.looseObject({ label: z.string(), capacity: z.number(), seated: z.number() })),
-  money: z.looseObject({ budget: z.number().nullable(), committed: z.number(), left: z.number().nullable(), drinksEstimate: z.number().nullable() }),
+  money: z.looseObject({
+    budget: z.number().nullable(),
+    committed: z.number(),
+    left: z.number().nullable(),
+    drinksEstimate: z.number().nullable(),
+    suppliers: z.array(z.looseObject({ code: z.string() })),
+  }),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
   day: z.array(z.looseObject({ time: z.string(), what: z.string() })),
   plan: z.looseObject({ zones: z.array(z.string()) }),
@@ -284,12 +290,13 @@ const TAGS = ["[[action:", "[[show:", "[[next:", "[[ripple:"];
 /**
  * Tags in streamed words, held back until whole and checked: an action the
  * app is offering now, with only the guests and tables that exist, or a part
- * of the wedding to show, a table by its label as the app has it. Any other
+ * of the wedding to show, a table by its label as the app has it, a guest's seat or a supplier by a code that exists. Any other
  * tag is dropped. A "[[" that does not begin one is just words.
  */
 export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const offered = new Set(wedding.actions.map((action) => action.id));
   const guests = new Set(wedding.guests.rows.map((row) => row[0]));
+  const suppliers = new Set(wedding.money.suppliers.map((supplier) => supplier.code));
   const labels = new Map(wedding.tables.map((table) => [table.label.trim().toLowerCase(), table.label]));
   const tables = new Set(labels.keys());
   const { checklist } = wedding;
@@ -302,6 +309,8 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
     }
     const [show] = showsIn(tag);
     if (show) {
+      if (show.kind === "seat") return guests.has(show.code) ? `[[show:seat:${show.code}]]` : "";
+      if (show.kind === "supplier") return suppliers.has(show.code) ? `[[show:supplier:${show.code}]]` : "";
       if (show.kind !== "table") return `[[show:${show.kind}]]`;
       const label = labels.get(show.label.toLowerCase());
       return label ? `[[show:table:${label}]]` : "";

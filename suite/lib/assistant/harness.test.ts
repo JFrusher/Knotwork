@@ -18,7 +18,7 @@ const WEDDING = {
   guests: { columns: ["code"], rows: [["G1"], ["G2"]] },
   tables: [{ label: "Table 4", capacity: 8, seated: 8 }],
   actions: [{ id: "seat-unseated", does: "Seat 1 guest" }, { id: "tick-tasks", does: "Tick off checklist tasks they say are done" }],
-  money: { budget: 9000, committed: 5000, left: 4000, drinksEstimate: 600, toPay: [{ supplier: "S1", amount: 400 }] },
+  money: { budget: 9000, committed: 5000, left: 4000, drinksEstimate: 600, toPay: [{ supplier: "S1", amount: 400 }], suppliers: [{ code: "S1", trade: "florist" }] },
   day: [],
   plan: { zones: ["Door"] },
   checklist: { overdue: [], comingUp: [{ task: "Book the florist", due: "2027-02-01" }], later: [], undated: ["Choose a colour palette"] },
@@ -173,6 +173,11 @@ describe("the offer guard", () => {
   it("keeps a part of the wedding to show, a table by its label as the app has it, and drops the rest", async () => {
     expect(await guarded("Here. [[show:table:", "table 4]] [[show:money]]")).toBe("Here. [[show:table:Table 4]] [[show:money]]");
     expect(await guarded("Here. [[show:table:Table 9]][[show:guests]]")).toBe("Here. ");
+  });
+
+  it("keeps a seat or a supplier to show only for a code that exists", async () => {
+    expect(await guarded("Here. [[show:seat:G2]] [[show:supplier:S1]]")).toBe("Here. [[show:seat:G2]] [[show:supplier:S1]]");
+    expect(await guarded("Here. [[show:seat:G9]][[show:supplier:S7]]")).toBe("Here. ");
   });
 });
 

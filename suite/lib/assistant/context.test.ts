@@ -81,9 +81,20 @@ describe("what the assistant is told", () => {
     expect(boxes).toEqual([{ number: 1, name: "Lawn", where: null, bringers: [] }, { number: 2, name: "", where: null, bringers: ["P1"] }]);
   });
 
+  it("gives a team with no money agreed a code too, so its card can be shown", () => {
+    const doc = { ...full, crew: { ...full.crew, teams: [...full.crew.teams, { id: "t-free", name: "Friend With Speakers", tag: "dj", phone: "", email: "", notes: "" }] } };
+    const { wedding, ids } = assistantContext(migrate(doc), doc, "2027-01-01");
+    const free = wedding.money.suppliers.at(-1)!;
+    expect(free.trade).toBe("dj");
+    expect(ids[free.code]).toBe("t-free");
+  });
+
   it("gives suppliers codes, and keeps names out of tasks", () => {
     expect(context.wedding.money.toPay.map((payment) => payment.supplier)).toEqual(["S1", "S1"]);
     expect(reveal("Pay S1", context.names)).toBe("Pay Okafor Flowers");
+    // Who can be shown a card: a code and a trade, never a name, number or address.
+    expect(context.wedding.money.suppliers.map((supplier) => supplier.code)).toEqual(["S1"]);
+    expect(JSON.stringify(context.wedding.money.suppliers)).not.toMatch(/Okafor|@|\d{6}/);
     expect(context.wedding.checklist.overdue).toEqual([{ task: "Ring G1 about the cake", due: "2026-12-01" }]);
   });
 

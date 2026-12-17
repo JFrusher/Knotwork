@@ -98,7 +98,7 @@ export function Binder() {
         ))}
       </nav>
 
-      <main className="flex-1 px-4 py-4">
+      <main className="flex-1 px-4 py-4 pb-28">
         {part === "now" ? <Now blocks={blocks} clock={clock} /> : null}
         {part === "day" ? <Day blocks={blocks} minute={clock.phase === "on" ? clock.minute : null} /> : null}
         {part === "ring" ? <Ring /> : null}
