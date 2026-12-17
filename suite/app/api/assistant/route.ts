@@ -19,6 +19,8 @@ export const dynamic = "force-dynamic";
 /** The example wedding, 116 guests, is 16,000 characters; this allows about twelve times that. */
 const MAX_WEDDING_CHARS = 200_000;
 
+const OUT_OF_DATE = "Knotwork has been updated since this page loaded. Reload it, and Charis will answer.";
+
 const askSchema = z.object({
   /** `assistantContext().wedding`, already pseudonymised in the browser. */
   wedding: weddingSchema,
@@ -43,7 +45,13 @@ const askSchema = z.object({
 export async function POST(request: Request) {
   try {
     const input = check(askSchema, await request.json().catch(() => null));
-    if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
+    // The page builds the wedding it sends, so one this version cannot read is a page from before an update, not a mistake to explain.
+    if (!input.ok) {
+      const stale = input.error.startsWith("wedding.");
+      // Schema path and rule only, no value: a page that is current but wrong must not look like a stale one.
+      if (stale) requestLog(request).warn({ issue: input.error }, "[assistant] wedding rejected");
+      return NextResponse.json({ error: stale ? OUT_OF_DATE : input.error }, { status: 400 });
+    }
     // The schema bounds the chat but not the wedding, and every character of it is paid for in tokens, on the shared allowance.
     const wedding = JSON.stringify(input.value.wedding);
     if (wedding.length > MAX_WEDDING_CHARS) return NextResponse.json({ error: "That wedding is too big to send to the assistant." }, { status: 413 });

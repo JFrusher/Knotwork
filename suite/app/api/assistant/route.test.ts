@@ -70,6 +70,13 @@ test("runs the harness with the wedding and page, and streams what happens as it
   expect(messages[1]).toEqual({ role: "user", content: `[Seating page · ${WEDDING.now.date} ${WEDDING.now.time}]\nWhat is left?` });
 });
 
+test("tells a page that is out of date to reload when its wedding is not the shape this version reads", async () => {
+  const { ceremony: _ceremony, ...old } = WEDDING;
+  const response = await ask({ ...question("hi"), wedding: old });
+  expect(response.status).toBe(400);
+  expect((await response.json()).error).toBe("Knotwork has been updated since this page loaded. Reload it, and Charis will answer.");
+});
+
 test("refuses a wedding too big to send, before spending any allowance", async () => {
   const response = await ask({ ...question("hi"), wedding: { ...WEDDING, note: "x".repeat(200_001) } });
   expect(response.status).toBe(413);

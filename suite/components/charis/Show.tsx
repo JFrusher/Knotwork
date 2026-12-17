@@ -9,12 +9,12 @@ import { showsIn, type Show } from "@/lib/assistant/show";
 import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
 import { neededAt, packing, whereBy } from "@/lib/boxes/view";
 import { walkingOrder } from "@/lib/binder/binder";
-import { dietaryLabel, dietaryText } from "@/lib/model/dietary";
+import { dietaryLabel } from "@/lib/model/dietary";
 import { money } from "@/lib/money/money";
 import { formatClock } from "@/lib/minutes";
 import { hhmm, longDate, todayIso } from "@/lib/dates";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { TableGlyph } from "./Answer";
+import { MOST_CHAIRS, TableGlyph } from "./Answer";
 
 /**
  * What Charis shows rather than tells: a table and who sits at it, every
@@ -127,7 +127,13 @@ function Seat({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: 
       onGo={onGo}
     >
       <div className="flex items-center gap-4">
-        <TableGlyph seated={beside.length + 1} capacity={table.capacity} lit={chair} size="size-24" />
+        <TableGlyph
+          seated={beside.length + 1}
+          capacity={table.capacity}
+          lit={chair}
+          filled={Array.from({ length: Math.max(0, Math.min(Math.floor(table.capacity), MOST_CHAIRS)) }, (_, i) => Boolean(table.assignedGuestIds[i]))}
+          size="size-24"
+        />
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-display text-lg text-charcoal">{table.label}</p>
           {guest.dietary ? <p className="text-xs text-slate">{guest.dietary}</p> : null}
@@ -248,10 +254,8 @@ function Diet({ doc, need, onGo }: { doc: Knotwork; need: string; onGo: () => vo
       <ul className="space-y-1 text-sm text-charcoal">
         {guests.map(({ guest, table }) => (
           <li key={guest.id} className="flex items-baseline gap-2">
-            <span className="min-w-0 flex-1 truncate">
-              {guestName(guest)}
-              {dietaryText(guest) !== dietaryLabel(need) ? <span className="text-xs text-slate"> · {dietaryText(guest)}</span> : null}
-            </span>
+            {/* The category only: what a guest wrote about themselves can be medical, and the Binder is read in public. */}
+            <span className="min-w-0 flex-1 truncate">{guestName(guest)}</span>
             <span className="shrink-0 text-xs text-slate">{table || "No table yet"}</span>
           </li>
         ))}

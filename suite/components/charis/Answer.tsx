@@ -150,19 +150,38 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
+/** More than this and the chairs crowd: past it they are drawn smaller, to here. */
+export const MOST_CHAIRS = 24;
+
 /**
  * A table from above: a gold top, a seat for each place, filled where someone
  * sits. The last `pending` of them are gold: where Charis would put people.
  */
-export function TableGlyph({ seated, capacity, pending = 0, lit = -1, size = "size-10" }: { seated: number; capacity: number; pending?: number; lit?: number; size?: string }) {
-  const shown = Math.min(capacity, 12);
+export function TableGlyph({
+  seated,
+  capacity,
+  pending = 0,
+  lit = -1,
+  filled,
+  size = "size-10",
+}: {
+  seated: number;
+  capacity: number;
+  pending?: number;
+  lit?: number;
+  /** Which chairs are taken, when it is not simply the first `seated`: a table with a gap. */
+  filled?: readonly boolean[];
+  size?: string;
+}) {
+  const shown = Math.min(capacity, MOST_CHAIRS);
+  const chair = shown > 12 ? 1.9 : 2.6;
   return (
     <svg viewBox="0 0 40 40" className={`${size} shrink-0`} aria-hidden>
       <circle cx="20" cy="20" r="9" fill="#f7efd6" stroke="#D4AF37" strokeWidth="1.4" />
       {Array.from({ length: shown }, (_, i) => {
         const a = (i / shown) * Math.PI * 2 - Math.PI / 2;
-        const full = i < seated;
-        const coming = full && i >= seated - pending;
+        const full = filled ? filled[i] === true : i < seated;
+        const coming = pending > 0 && full && i >= seated - pending;
         const here = i === lit;
         return here ? (
           <g key={i}>
@@ -174,7 +193,7 @@ export function TableGlyph({ seated, capacity, pending = 0, lit = -1, size = "si
             key={i}
             cx={20 + 15 * Math.cos(a)}
             cy={20 + 15 * Math.sin(a)}
-            r={coming ? 3.1 : 2.6}
+            r={coming ? chair + 0.5 : chair}
             fill={coming ? "#D4AF37" : full ? "#1C1917" : "#fdfbf7"}
             stroke={full ? "none" : "#a8a29a"}
             strokeWidth="1"

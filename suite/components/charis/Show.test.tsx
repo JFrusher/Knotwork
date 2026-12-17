@@ -7,7 +7,7 @@ const { Shows, StayHere } = await import("./Show");
 
 afterEach(cleanup);
 
-function wedding() {
+function wedding(chairs: Array<string | null> = ["a", null, "b"], capacity = 4) {
   const raw = {
     ...emptyKnotwork(),
     guests: {
@@ -15,7 +15,7 @@ function wedding() {
       b: { id: "b", firstName: "Bea", rsvpStatus: "confirmed", assignedTableId: "t1" },
       c: { id: "c", firstName: "Cal", rsvpStatus: "confirmed" },
     },
-    seating: { tables: { t1: { id: "t1", label: "Table 1", capacity: 4, assignedGuestIds: ["a", null, "b"] } } },
+    seating: { tables: { t1: { id: "t1", label: "Table 1", capacity, assignedGuestIds: chairs } } },
     crew: {
       teams: [
         { id: "s1", name: "Example Flowers", tag: "florist", phone: "07700 900123", email: "flowers@example.test", cost: 500 },
@@ -47,12 +47,12 @@ test("a box shows where it goes, who brings it and what is packed", () => {
   expect(screen.getByText("The vows")).toBeTruthy();
 });
 
-test("a dietary need lists who has it, in their own words, and where they sit", () => {
+test("a dietary need lists who has it and where they sit, never what they wrote about themselves", () => {
   wedding();
   render(<Shows text="[[show:diet:vegan]]" ids={ids} onGo={() => {}} />);
   expect(screen.getByText("1 guest")).toBeTruthy();
   expect(screen.getByText("Ann")).toBeTruthy();
-  expect(screen.getByText(/vegan, no honey/)).toBeTruthy();
+  expect(screen.queryByText(/no honey/)).toBeNull();
   expect(screen.getByText("Table 1")).toBeTruthy();
 });
 
@@ -84,6 +84,16 @@ test("a card links out to the planner, except where the reader must stay put", (
   expect(screen.getByText("Table 1, chair 1 of 4")).toBeTruthy();
   expect(screen.queryByLabelText("Open")).toBeNull();
   expect(screen.queryAllByRole("link")).toHaveLength(0);
+});
+
+test("a seat on a big table with gaps is drawn on its own chair, all sixteen chairs shown", () => {
+  wedding([...Array<null>(14).fill(null), "a", "b"], 16);
+  const { container } = render(<Shows text="[[show:seat:G1]]" ids={ids} onGo={() => {}} />);
+  expect(screen.getByText("Table 1, chair 15 of 16")).toBeTruthy();
+  // The table top, fifteen other chairs, and the guest's own chair as two rings.
+  expect(container.querySelectorAll("svg circle")).toHaveLength(1 + 15 + 2);
+  // Only the chair beside them is filled: one dark chair, not the first few.
+  expect(container.querySelectorAll('svg circle[fill="#1C1917"]')).toHaveLength(1);
 });
 
 test("a guest with no table is said to have none", () => {
