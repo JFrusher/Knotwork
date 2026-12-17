@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Footer } from "@/components/shell/Footer";
 
 export const metadata = {
   title: "Not found · Knotwork",
@@ -15,6 +16,7 @@ export const metadata = {
  */
 export default function NotFound() {
   return (
+    <>
     <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col justify-center px-6 py-16 text-center">
       <h1 className="text-3xl">There is nothing at this address</h1>
       <p className="mt-4 text-slate">
@@ -30,5 +32,7 @@ export default function NotFound() {
         </Link>
       </p>
     </main>
+    <Footer />
+    </>
   );
 }

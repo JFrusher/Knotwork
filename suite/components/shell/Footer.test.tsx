@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import { CONTROLLER } from "@/lib/legal";
 import { Footer } from "./Footer";
+
+afterEach(cleanup);
 
 test("offers an email for saying what is missing, carrying nothing from the wedding", () => {
   render(<Footer />);
@@ -26,4 +28,12 @@ test("names the build, so a bug report can quote it", async () => {
   expect(screen.getByRole("link", { name: "abc1234" }).getAttribute("href")).toBe(
     "https://github.com/JFrusher/Knotwork/commit/abc1234",
   );
+});
+
+test("groups the links, with the legal ones always there", () => {
+  render(<Footer />);
+  const nav = screen.getByRole("navigation", { name: "Footer" });
+  for (const name of ["Calculators", "Charis", "Use with your AI", "Guides and stories", "Privacy", "Terms"]) {
+    expect(within(nav).getByRole("link", { name })).toBeTruthy();
+  }
 });

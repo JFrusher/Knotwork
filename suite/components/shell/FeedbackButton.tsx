@@ -20,7 +20,7 @@ export function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center px-2 underline underline-offset-2 hover:text-charcoal"
+        className="inline-flex min-h-11 items-center sm:min-h-8 underline underline-offset-2 hover:text-charcoal"
       >
         Give feedback
       </button>
