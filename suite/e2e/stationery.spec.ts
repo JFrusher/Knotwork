@@ -385,3 +385,24 @@ test("the sheet follows a dragged element once it comes to rest, not on every fr
   await page.mouse.up();
   await expect.poll(async () => (await sheet.innerHTML()) === resting).toBe(false);
 });
+
+test("dragging an element writes the wedding when it is let go, not on every frame", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/stationery");
+  const card = page.getByRole("region", { name: "Card" }).locator("svg").first();
+  await expect(card).toBeVisible();
+  await page.waitForTimeout(1000);
+  const firstX = async () => (await storedDocument(page)).stationery.pieces[0].template.elements[0].x as number;
+  const before = await firstX();
+  const box = (await card.boundingBox())!;
+  const at = { x: box.x + box.width / 2, y: box.y + box.height * 0.43 };
+
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y + 10, { steps: 8 });
+  await page.waitForTimeout(500);
+  expect(await firstX()).toBe(before);
+
+  await page.mouse.up();
+  await expect.poll(firstX).not.toBe(before);
+});

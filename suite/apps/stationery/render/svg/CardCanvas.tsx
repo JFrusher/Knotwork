@@ -28,7 +28,7 @@ interface CardCanvasProps {
   /** How much bigger than "fits the pane" the card is drawn. 1 is fit. */
   zoom?: number;
   onSelect: (id: ElementId | null) => void;
-  /** Every frame of a drag; one label, so one undo step for the whole drag. */
+  /** When a drag ends: one label, so one undo step for the whole drag. */
   onChange: (id: ElementId, box: Rect) => void;
   /** Pans and zooms the artwork inside a cropped image element. */
   onCrop?: (id: ElementId, patch: { zoom?: number; focusX?: number; focusY?: number }) => void;
@@ -88,14 +88,6 @@ export function CardCanvas({
     return () => observer.disconnect();
   }, [card.widthMm]);
 
-  const scene = useMemo(
-    // Editing shows the card upright; inversion is an imposition concern.
-    () =>
-      resolveCard(template, row, { ...card, invertBackPanel: false }, resolveOptions, rows ?? [row])
-        .scene,
-    [template, row, rows, card, resolveOptions],
-  );
-
   const snapTargets = useMemo(
     () => snapTargetsFor(card, template.elements, selectedId),
     [card, template.elements, selectedId],
@@ -107,6 +99,23 @@ export function CardCanvas({
     snapEnabled,
     onChange,
   });
+
+  // Where the box is held now: the wedding learns of it when the drag ends.
+  const shown = useMemo(
+    () =>
+      drag
+        ? { ...template, elements: template.elements.map((el) => (el.id === drag.id ? { ...el, ...drag.box } : el)) }
+        : template,
+    [template, drag],
+  );
+
+  const scene = useMemo(
+    // Editing shows the card upright; inversion is an imposition concern.
+    () =>
+      resolveCard(shown, row, { ...card, invertBackPanel: false }, resolveOptions, rows ?? [row])
+        .scene,
+    [shown, row, rows, card, resolveOptions],
+  );
 
   const selected = template.elements.find((el) => el.id === selectedId);
   const selectionBox: Rect | null =
