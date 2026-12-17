@@ -12,6 +12,7 @@ import { CharisMark } from "@/components/charis/CharisMark";
 import { AnswerText } from "@/components/charis/Answer";
 import { answerText } from "@/components/charis/Charis";
 import { Shows, StayHere } from "@/components/charis/Show";
+import { ListeningOrb } from "./ListeningOrb";
 
 /** One tap each, for what is asked most on the day. */
 export const QUICK = ["What's on now and next?", "Who's doing the next job?", "Who should I ring?"];
@@ -76,6 +77,8 @@ function Bar() {
 
   const showing = open && answer?.role === "assistant";
   return (
+    <>
+    <ListeningOrb listening={voice.listening} level={voice.level} transcript={voice.transcript} />
     <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg border-t border-charcoal/10 bg-parchment/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       {showing ? (
         <section aria-label="Charis" className="max-h-[60dvh] overflow-y-auto border-b border-charcoal/10 px-4 py-3">
@@ -163,5 +166,6 @@ function Bar() {
         </button>
       </form>
     </div>
+    </>
   );
 }

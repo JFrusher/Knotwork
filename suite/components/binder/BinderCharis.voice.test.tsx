@@ -11,12 +11,14 @@ const mocks = vi.hoisted(() => ({
   finish: null as null | (() => void),
   said: [] as string[],
   supported: true,
+  listening: false,
+  transcript: "",
 }));
 
 vi.mock("@/components/charis/useVoice", () => ({
   useVoice: (onFinal: (text: string) => void) => {
     mocks.onFinal = onFinal;
-    return { supported: mocks.supported, listening: false, transcript: "", level: 0, start: mocks.start, stop: mocks.stop };
+    return { supported: mocks.supported, listening: mocks.listening, transcript: mocks.transcript, level: 0.5, start: mocks.start, stop: mocks.stop };
   },
 }));
 vi.mock("@/components/charis/useSpeech", () => ({
@@ -40,6 +42,8 @@ afterEach(() => {
   mocks.said.length = 0;
   mocks.finish = null;
   mocks.supported = true;
+  mocks.listening = false;
+  mocks.transcript = "";
 });
 
 /** The model answers: her words land as the last turn. */
@@ -102,4 +106,16 @@ test("a browser without speech recognition says so instead of hiding the mic", (
   open();
   expect(screen.queryByRole("button", { name: "Talk to Charis" })).toBeNull();
   expect(screen.getByText("Talking to Charis needs Chrome, Edge or Safari.")).toBeTruthy();
+});
+
+test("while the mic is open the Charis mark hovers mid-screen with the words as they come", () => {
+  open();
+  expect(screen.queryByTestId("listening-orb")).toBeNull();
+  cleanup();
+  mocks.listening = true;
+  mocks.transcript = "Where is Box 3";
+  open();
+  const orb = screen.getByTestId("listening-orb");
+  expect(orb.textContent).toContain("Where is Box 3");
+  expect(orb.querySelector("svg[viewBox='0 0 32 32']")).not.toBeNull();
 });
