@@ -38,11 +38,14 @@ function Bar() {
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
   const spoken = useRef(false);
+  /** Counts answers spoken, so only the latest may start listening again. */
+  const conversation = useRef(0);
   const speech = useSpeech();
 
   const send = (text: string, aloud = false) => {
     const question = text.trim();
     if (!question) return;
+    conversation.current++;
     setDraft("");
     setOpen(true);
     speech.hush();
@@ -57,12 +60,16 @@ function Bar() {
   const answer = turns.at(-1);
   const question = turns.at(-2);
   const live = status !== "idle";
-  // Asked aloud, answered aloud.
+  // Asked aloud, answered aloud, then listening again: hands free until they stop talking or tap the mic.
   useEffect(() => {
     if (status !== "idle" || !spoken.current || answer?.role !== "assistant") return;
     spoken.current = false;
-    speech.say(answer.error ?? answerText(answer));
-  }, [status, answer, speech]);
+    const turn = ++conversation.current;
+    speech.say(answer.error ?? answerText(answer), () => {
+      // A new question, or a tap on the mic, has moved on from this answer.
+      if (conversation.current === turn) void voice.start();
+    });
+  }, [status, answer, speech, voice]);
   useEffect(() => {
     if (voice.listening) speech.hush();
   }, [voice.listening, speech]);
@@ -128,7 +135,13 @@ function Bar() {
             type="button"
             aria-label={voice.listening ? "Stop listening" : "Talk to Charis"}
             aria-pressed={voice.listening}
-            onClick={() => (voice.listening ? voice.stop() : void voice.start())}
+            onClick={() => {
+              // A tap ends the conversation: she stops talking and does not listen again.
+              conversation.current++;
+              speech.hush();
+              if (voice.listening) voice.stop();
+              else void voice.start();
+            }}
             className="shrink-0"
           >
             <CharisMark tile state={voice.listening ? "listening" : live ? "thinking" : "idle"} size={48} level={voice.level} />
