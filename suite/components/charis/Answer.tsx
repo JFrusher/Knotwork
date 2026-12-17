@@ -154,16 +154,22 @@ function initials(name: string): string {
  * A table from above: a gold top, a seat for each place, filled where someone
  * sits. The last `pending` of them are gold: where Charis would put people.
  */
-export function TableGlyph({ seated, capacity, pending = 0 }: { seated: number; capacity: number; pending?: number }) {
+export function TableGlyph({ seated, capacity, pending = 0, lit = -1, size = "size-10" }: { seated: number; capacity: number; pending?: number; lit?: number; size?: string }) {
   const shown = Math.min(capacity, 12);
   return (
-    <svg viewBox="0 0 40 40" className="size-10 shrink-0" aria-hidden>
+    <svg viewBox="0 0 40 40" className={`${size} shrink-0`} aria-hidden>
       <circle cx="20" cy="20" r="9" fill="#f7efd6" stroke="#D4AF37" strokeWidth="1.4" />
       {Array.from({ length: shown }, (_, i) => {
         const a = (i / shown) * Math.PI * 2 - Math.PI / 2;
         const full = i < seated;
         const coming = full && i >= seated - pending;
-        return (
+        const here = i === lit;
+        return here ? (
+          <g key={i}>
+            <circle cx={20 + 15 * Math.cos(a)} cy={20 + 15 * Math.sin(a)} r="5.2" fill="#D4AF37" opacity="0.28" />
+            <circle cx={20 + 15 * Math.cos(a)} cy={20 + 15 * Math.sin(a)} r="3.4" fill="#D4AF37" stroke="#1C1917" strokeWidth="1" />
+          </g>
+        ) : (
           <circle
             key={i}
             cx={20 + 15 * Math.cos(a)}

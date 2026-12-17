@@ -88,7 +88,7 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     tables: reads.seating ? wedding.tables : [],
     constraints: reads.seating ? wedding.constraints : [],
     plan: reads.guests && reads.seating ? wedding.plan : { tables: [], split: [], unplaced: [], zones: [] },
-    money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [] },
+    money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [], suppliers: [] },
     checklist: reads.checklist ? wedding.checklist : { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
     day: reads.day ? wedding.day : [],
     helpers: reads.day ? wedding.helpers : [],

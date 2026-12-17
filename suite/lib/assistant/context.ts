@@ -64,6 +64,8 @@ export interface AssistantContext {
       /** What the Bar estimates the drinks will cost, or null. */
       drinksEstimate: number | null;
       toPay: Array<{ supplier: string; what: string; amount: number; due: string | null }>;
+      /** Who is paid, by code and trade ("florist"), so she can show a supplier's card. Never a number or an address. */
+      suppliers: Array<{ code: string; trade: string | null }>;
     };
     /** Their tasks before the day: open ones by when, and how many are done. */
     checklist: {
@@ -134,8 +136,9 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   const accounts = money(crew);
   // Suppliers are businesses, but a business can be named for a person: a code each, like everyone else.
   // By the whole name only: "Okafor Flowers" alone, not "flowers" in every question.
-  const supplierCode = new Map(accounts.suppliers.map(({ team }, i) => [team.id, `S${i + 1}`]));
-  for (const { team } of accounts.suppliers) {
+  // Every team, paid or not: a florist with no price agreed still has a number to show.
+  const supplierCode = new Map(crew.teams.map((team, i) => [team.id, `S${i + 1}`]));
+  for (const team of crew.teams) {
     const code = supplierCode.get(team.id)!;
     names[code] = team.name;
     named.push({ code, full: team.name });
@@ -212,6 +215,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         toPay: accounts.toPay
           .slice(0, LISTED)
           .map((payment) => ({ supplier: supplierCode.get(payment.teamId)!, what: payment.kind, amount: payment.amount, due: payment.dueOn || null })),
+        suppliers: crew.teams.map((team) => ({ code: supplierCode.get(team.id)!, trade: team.tag === null ? null : clean(team.tag) })),
       },
       checklist: {
         overdue: dated(tasks.overdue),

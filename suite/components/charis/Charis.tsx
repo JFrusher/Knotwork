@@ -893,7 +893,7 @@ function AssistantTurn({
       ) : (
         <>
           {/* `[[show:…]]`: a part of the wedding drawn here, with names; it says more than the cards. */}
-          {shown ? <Shows text={turn.text} onGo={onGo} /> : null}
+          {shown ? <Shows text={turn.text} ids={turn.ids ?? {}} onGo={onGo} /> : null}
           {offer ? (
             <ActionCard id={offer.id} steer={steer} turn={turn.id} onNext={onNext} />
           ) : rippled ? (

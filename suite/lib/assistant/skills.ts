@@ -16,7 +16,9 @@ export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
 export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "breathe"] as const;
-export type SkillId = (typeof SKILL_IDS)[number];
+/** The Binder's own skill: never routed to and never in the picker, only asked for by the Binder. */
+export const BINDER_SKILL = "binder";
+export type SkillId = (typeof SKILL_IDS)[number] | typeof BINDER_SKILL;
 
 export interface Skill {
   /** For the couple, in the composer's picker. */
@@ -37,6 +39,8 @@ export interface Skill {
   effort: "low" | "medium";
   /** The most a streamed answer may cost, thinking included: a ceiling on a runaway, about four times the most the eval measured. */
   max: number;
+  /** Changes nothing: no actions offered, so no cards that would edit the wedding. */
+  readOnly?: true;
   /** Answered as a draft the app checks, not streamed words. */
   draft?: "tasks" | "nudge" | "moments" | "jobs" | "quote" | "brief";
   /** Facts the app works out for the question before she answers it. */
@@ -262,6 +266,25 @@ export const SKILLS: Record<SkillId, Skill> = {
     model: "small",
     effort: "low",
     max: 1024,
+  },
+  binder: {
+    label: "On the day",
+    hint: "The Binder: now and next, who to ring, where someone sits",
+    placeholder: "Where is Aunt Jo sitting? Who's the florist?",
+    when: "Only the Binder asks for this.",
+    reads: ["guests", "tables", "day", "helpers", "boxes", "money"],
+    guide: [
+      "They are on the wedding day, on a phone, in a hurry, perhaps walking. One short sentence, then a card. Never more than two sentences.",
+      "Always answer with a card where one fits: where someone sits is [[show:seat:CODE]]; a supplier, or who to ring, is [[show:supplier:CODE]] with the code from `money.suppliers` whose `trade` fits; what is on now or next is [[show:day]]; a table is [[show:table:LABEL]].",
+      "Asked who to ring without a name, show the supplier whose trade fits what is on now or next in `day`. Never say a number or an address: the card has them.",
+      "Times are against `now` where they are: say what is on now and what is next with the time.",
+      "This page changes nothing and is not for planning. Never offer to add, change or tick anything; if they ask for that, say it is done in the planner, after the day.",
+    ],
+    steps: ["Looking at the day"],
+    model: "small",
+    effort: "low",
+    max: 1024,
+    readOnly: true,
   },
   timeline: {
     label: "Timeline",

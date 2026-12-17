@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { focus, rows, type Wedding } from "./skills";
+import { BINDER_SKILL, focus, rows, SKILL_IDS, SKILLS, type Wedding } from "./skills";
+import { routerPrompt } from "./prompt";
+
+it("keeps the Binder's skill out of what the router and the picker can choose, and read-only", () => {
+  expect(SKILL_IDS).not.toContain(BINDER_SKILL);
+  expect(routerPrompt(false)).not.toContain(`- ${BINDER_SKILL}:`);
+  expect(SKILLS[BINDER_SKILL].readOnly).toBe(true);
+});
 
 it("packs a list as a table and leaves out a column empty in every row", () => {
   expect(rows(["code", "table", "plusOneOf"], [["G1", "Table 1", null], ["G2", "", null]])).toEqual({
