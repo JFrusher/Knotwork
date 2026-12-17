@@ -8,6 +8,16 @@ it("keeps the Binder's skill out of what the router and the picker can choose, a
   expect(SKILLS[BINDER_SKILL].readOnly).toBe(true);
 });
 
+it("sends the Binder's skill no offers and only the guest columns it can use", () => {
+  const wedding = {
+    actions: [{ id: "a" }],
+    guests: { columns: ["code", "dietary", "table", "plusOneOf"], rows: [["G1", "vegan", "Table 1", null]] },
+  } as unknown as Wedding;
+  const sent = focus(wedding, BINDER_SKILL);
+  expect(sent).not.toHaveProperty("actions");
+  expect(sent.guests).toEqual({ columns: ["code", "dietary", "table"], rows: [["G1", "vegan", "Table 1"]] });
+});
+
 it("packs a list as a table and leaves out a column empty in every row", () => {
   expect(rows(["code", "table", "plusOneOf"], [["G1", "Table 1", null], ["G2", "", null]])).toEqual({
     columns: ["code", "table"],

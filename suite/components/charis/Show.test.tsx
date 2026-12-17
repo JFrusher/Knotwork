@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
-const { Shows } = await import("./Show");
+const { Shows, StayHere } = await import("./Show");
 
 afterEach(cleanup);
 
@@ -35,6 +35,21 @@ test("a seat shows the guest's table, which chair is theirs, and who is beside t
   render(<Shows text="[[show:seat:G1]]" ids={ids} onGo={() => {}} />);
   expect(screen.getByText("Table 1, chair 1 of 4")).toBeTruthy();
   expect(screen.getByText("With Bea")).toBeTruthy();
+});
+
+test("a card links out to the planner, except where the reader must stay put", () => {
+  wedding();
+  render(<Shows text="[[show:seat:G1]]" ids={ids} onGo={() => {}} />);
+  expect(screen.getByLabelText("Open")).toBeTruthy();
+  cleanup();
+  render(
+    <StayHere.Provider value>
+      <Shows text="[[show:seat:G1]]" ids={ids} onGo={() => {}} />
+    </StayHere.Provider>,
+  );
+  expect(screen.getByText("Table 1, chair 1 of 4")).toBeTruthy();
+  expect(screen.queryByLabelText("Open")).toBeNull();
+  expect(screen.queryAllByRole("link")).toHaveLength(0);
 });
 
 test("a guest with no table is said to have none", () => {
