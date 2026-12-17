@@ -365,3 +365,23 @@ test("when the PDF has been made, the download button draws a tick", async ({ pa
   await download;
   await expect(button.locator("path.animate-tick-draw")).toHaveCount(1);
 });
+
+test("the sheet follows a dragged element once it comes to rest, not on every frame", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/stationery");
+  const card = page.getByRole("region", { name: "Card" }).locator("svg").first();
+  const sheet = page.getByRole("region", { name: "Sheet" }).locator("svg").first();
+  await expect(sheet).toBeVisible();
+  await page.waitForTimeout(1000);
+  const box = (await card.boundingBox())!;
+  const at = { x: box.x + box.width / 2, y: box.y + box.height * 0.43 };
+  const resting = await sheet.innerHTML();
+
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 20, at.y + 10, { steps: 5 });
+  expect((await sheet.innerHTML()) === resting).toBe(true);
+
+  await page.mouse.up();
+  await expect.poll(async () => (await sheet.innerHTML()) === resting).toBe(false);
+});

@@ -212,22 +212,29 @@ export function App() {
     [template, images, fonts],
   );
 
+  // The sheet and the "these names do not fit" pass resolve every guest's card
+  // (~150ms for 150 guests), so they wait for a drag to pause or end instead of
+  // running per frame. The card being dragged stays live.
+  const deferredTemplate = useSettled(template, SETTLE_MS);
+  const deferredCard = useSettled(card, SETTLE_MS);
+  const deferredArtefacts = useSettled(artefacts, SETTLE_MS);
+
   // The sheets show what will print: just the chosen few, when only a few are.
-  const onPaper = useMemo(() => printing(artefacts, printOnly), [artefacts, printOnly]);
+  const onPaper = useMemo(() => printing(deferredArtefacts, printOnly), [deferredArtefacts, printOnly]);
 
   // A booklet printed at home is folded: each side of a sheet carries two of its pages.
   const foldedSides = useMemo(
     () =>
       booklet?.output === "home" && !sheetCollapsed
-        ? buildJob({ template, card, sheet, rows, headers, rowIds, resolve: resolveOptions, booklet: { paper: booklet.paper, flipEdge: "short" } }).sheets
+        ? buildJob({ template: deferredTemplate, card: deferredCard, sheet, rows, headers, rowIds, resolve: resolveOptions, booklet: { paper: booklet.paper, flipEdge: "short" } }).sheets
         : null,
-    [booklet, sheetCollapsed, template, card, sheet, rows, headers, rowIds, resolveOptions],
+    [booklet, sheetCollapsed, deferredTemplate, deferredCard, sheet, rows, headers, rowIds, resolveOptions],
   );
 
   // How many sheets the job needs, without building any of them.
   const sheetCount = useMemo(
-    () => (booklet?.output === "home" ? onPaper.length / 2 : sheetCountFor(onPaper.length, card, sheet)),
-    [booklet, onPaper.length, card, sheet],
+    () => (booklet?.output === "home" ? onPaper.length / 2 : sheetCountFor(onPaper.length, deferredCard, sheet)),
+    [booklet, onPaper.length, deferredCard, sheet],
   );
   const pageIndex = Math.min(page, Math.max(0, sheetCount - 1));
 
@@ -239,15 +246,10 @@ export function App() {
     if (sheetCollapsed) return undefined;
     if (foldedSides) return foldedSides[pageIndex];
     const range = { from: pageIndex, to: pageIndex };
-    const front = templateForSide(template, "front");
-    return paginate(front, onPaper, card, sheet, resolveOptions, { pages: range }).sheets[0];
-  }, [template, onPaper, card, sheet, resolveOptions, pageIndex, sheetCollapsed, foldedSides]);
+    const front = templateForSide(deferredTemplate, "front");
+    return paginate(front, onPaper, deferredCard, sheet, resolveOptions, { pages: range }).sheets[0];
+  }, [deferredTemplate, onPaper, deferredCard, sheet, resolveOptions, pageIndex, sheetCollapsed, foldedSides]);
 
-  // The "these names do not fit" pass resolves every guest's card (~150ms for
-  // 150 guests), so it waits for the drag to pause or end instead of running per frame.
-  const deferredTemplate = useSettled(template, SETTLE_MS);
-  const deferredCard = useSettled(card, SETTLE_MS);
-  const deferredArtefacts = useSettled(artefacts, SETTLE_MS);
   const analysis = useMemo(
     () => analyseArtefacts(deferredTemplate, deferredArtefacts, deferredCard, resolveOptions),
     [deferredTemplate, deferredArtefacts, deferredCard, resolveOptions],

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { LoadedFont } from "../../core/text/measure";
 import type { Sheet } from "../../core/types";
 import { ElementView } from "./ElementView";
@@ -16,7 +17,8 @@ interface SheetPreviewProps {
  * Editing happens on CardCanvas, which draws a single card — a sheet of 150
  * guests is never the thing being dragged.
  */
-export function SheetPreview({ sheet, fonts, className }: SheetPreviewProps) {
+// Memoised: the card beside it is dragged every frame, the sheet only when it has changed.
+export const SheetPreview = memo(function SheetPreview({ sheet, fonts, className }: SheetPreviewProps) {
   return (
     <svg
       className={className}
@@ -54,4 +56,4 @@ export function SheetPreview({ sheet, fonts, className }: SheetPreviewProps) {
       <GuidesLayer guides={sheet.guides} />
     </svg>
   );
-}
+});
