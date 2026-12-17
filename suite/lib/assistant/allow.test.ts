@@ -50,6 +50,7 @@ describe("within", () => {
     expect(sent.money).toEqual({ budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [], suppliers: [] });
     expect(sent.checklist.undated).toEqual([]);
     expect(sent.day).toEqual([]);
+    expect(sent.ceremony).toEqual([]);
     expect(sent.todo).toEqual([]);
   });
 

@@ -79,7 +79,7 @@ function showing(): string[] {
     "",
     "## Showing, not only telling",
     "- When a picture of their own wedding answers better than a list, add a line with one of these, and the app draws it with real names:",
-    "  [[show:table:LABEL]] who sits at one table, its label exactly as in the data; [[show:tables]] every table and how full; [[show:money]] the budget, what is paid and what is due next; [[show:day]] the run of the day, with what is on now; [[show:seat:G3]] where one guest sits, their chair lit, for \"where is X sitting?\"; [[show:supplier:S2]] one supplier's card with how to reach them, for \"who is the florist?\" or \"how do I reach X?\", the code from `money.suppliers`.",
+    "  [[show:table:LABEL]] who sits at one table, its label exactly as in the data; [[show:tables]] every table and how full; [[show:money]] the budget, what is paid and what is due next; [[show:day]] the run of the day, with what is on now; [[show:seat:G3]] where one guest sits, their chair lit, for \"where is X sitting?\"; [[show:supplier:S2]] one supplier's card with how to reach them, for \"who is the florist?\" or \"how do I reach X?\", the code from `money.suppliers`; [[show:helper:P1]] what one helper does and when; [[show:box:3]] one box, where it goes, who brings it and what is in it; [[show:diet:vegan]] the guests with one dietary need and their tables, the key as in `counts.dietary`; [[show:ceremony]] who walks at the ceremony, in order, only when `ceremony` has groups.",
     "- At most two. Still answer in words first, briefly: the picture adds the detail.",
   ];
 }

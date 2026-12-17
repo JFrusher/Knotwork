@@ -11,7 +11,7 @@ function wedding() {
   const raw = {
     ...emptyKnotwork(),
     guests: {
-      a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed", assignedTableId: "t1" },
+      a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed", assignedTableId: "t1", dietary: "vegan", dietaryRaw: "vegan, no honey" },
       b: { id: "b", firstName: "Bea", rsvpStatus: "confirmed", assignedTableId: "t1" },
       c: { id: "c", firstName: "Cal", rsvpStatus: "confirmed" },
     },
@@ -21,14 +21,48 @@ function wedding() {
         { id: "s1", name: "Example Flowers", tag: "florist", phone: "07700 900123", email: "flowers@example.test", cost: 500 },
         { id: "s2", name: "No Details Ltd", tag: "dj", cost: 300 },
       ],
-      people: [],
+      people: [{ id: "p1", name: "Dee" }],
       jobs: [],
+    },
+    boxes: {
+      boxes: [
+        {
+          id: "b1", number: 3, name: "Rings", blockId: null, personIds: ["p1"], notes: "",
+          items: [{ id: "i1", label: "The rings", quantity: 1, packed: true }, { id: "i2", label: "The vows", quantity: 1, packed: false }],
+        },
+      ],
     },
   };
   useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
 }
 
-const ids = { G1: "a", G3: "c", S1: "s1", S2: "s2" };
+const ids = { G1: "a", G3: "c", S1: "s1", S2: "s2", P1: "p1" };
+
+test("a box shows where it goes, who brings it and what is packed", () => {
+  wedding();
+  render(<Shows text="[[show:box:3]]" ids={ids} onGo={() => {}} />);
+  expect(screen.getByText("Rings")).toBeTruthy();
+  expect(screen.getByText("Not for the day")).toBeTruthy();
+  expect(screen.getByText(/Brought by Dee · 1 of 2 packed/)).toBeTruthy();
+  expect(screen.getByText("The vows")).toBeTruthy();
+});
+
+test("a dietary need lists who has it, in their own words, and where they sit", () => {
+  wedding();
+  render(<Shows text="[[show:diet:vegan]]" ids={ids} onGo={() => {}} />);
+  expect(screen.getByText("1 guest")).toBeTruthy();
+  expect(screen.getByText("Ann")).toBeTruthy();
+  expect(screen.getByText(/vegan, no honey/)).toBeTruthy();
+  expect(screen.getByText("Table 1")).toBeTruthy();
+});
+
+test("a helper with nothing to do is told so, and a ceremony with no walk shows nothing", () => {
+  wedding();
+  render(<Shows text="[[show:helper:P1]] [[show:ceremony]]" ids={ids} onGo={() => {}} />);
+  expect(screen.getByText("Dee")).toBeTruthy();
+  expect(screen.getByText("Nothing on their list for the day.")).toBeTruthy();
+  expect(screen.queryByText("The walk")).toBeNull();
+});
 
 test("a seat shows the guest's table, which chair is theirs, and who is beside them", () => {
   wedding();

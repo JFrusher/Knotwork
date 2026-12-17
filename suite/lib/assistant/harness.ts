@@ -40,6 +40,9 @@ export const weddingSchema = z.looseObject({
   }),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
   day: z.array(z.looseObject({ time: z.string(), what: z.string() })),
+  helpers: z.array(z.string()),
+  boxes: z.array(z.looseObject({ number: z.number() })),
+  ceremony: z.array(z.looseObject({ group: z.string() })),
   plan: z.looseObject({ zones: z.array(z.string()) }),
   checklist: z.looseObject({
     overdue: z.array(z.looseObject({ task: z.string() })),
@@ -290,13 +293,17 @@ const TAGS = ["[[action:", "[[show:", "[[next:", "[[ripple:"];
 /**
  * Tags in streamed words, held back until whole and checked: an action the
  * app is offering now, with only the guests and tables that exist, or a part
- * of the wedding to show, a table by its label as the app has it, a guest's seat or a supplier by a code that exists. Any other
+ * of the wedding to show, a table by its label as the app has it, a guest's seat, a supplier or a helper by a code that exists, a box by its
+ * number, a dietary need someone has, or the ceremony when there is one. Any other
  * tag is dropped. A "[[" that does not begin one is just words.
  */
 export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const offered = new Set(wedding.actions.map((action) => action.id));
   const guests = new Set(wedding.guests.rows.map((row) => row[0]));
   const suppliers = new Set(wedding.money.suppliers.map((supplier) => supplier.code));
+  const helpers = new Set(wedding.helpers);
+  const boxes = new Set(wedding.boxes.map((box) => box.number));
+  const diets = new Set(Object.keys(wedding.counts.dietary));
   const labels = new Map(wedding.tables.map((table) => [table.label.trim().toLowerCase(), table.label]));
   const tables = new Set(labels.keys());
   const { checklist } = wedding;
@@ -311,6 +318,11 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
     if (show) {
       if (show.kind === "seat") return guests.has(show.code) ? `[[show:seat:${show.code}]]` : "";
       if (show.kind === "supplier") return suppliers.has(show.code) ? `[[show:supplier:${show.code}]]` : "";
+      if (show.kind === "helper") return helpers.has(show.code) ? `[[show:helper:${show.code}]]` : "";
+      if (show.kind === "box") return boxes.has(show.number) ? `[[show:box:${show.number}]]` : "";
+      if (show.kind === "diet") return diets.has(show.key) ? `[[show:diet:${show.key}]]` : "";
+      // Nothing to walk, nothing to show.
+      if (show.kind === "ceremony") return wedding.ceremony.length ? "[[show:ceremony]]" : "";
       if (show.kind !== "table") return `[[show:${show.kind}]]`;
       const label = labels.get(show.label.toLowerCase());
       return label ? `[[show:table:${label}]]` : "";

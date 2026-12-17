@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { walkingOrder } from "@/lib/binder/binder";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { TOOLS } from "@/lib/tools";
 import { assistantContext, reveal } from "./context";
@@ -79,6 +82,16 @@ describe("what the assistant is told", () => {
     const { helpers, boxes } = assistantContext(migrate(doc), doc, "2027-01-01").wedding;
     expect(helpers).toEqual(["P1"]);
     expect(boxes).toEqual([{ number: 1, name: "Lawn", where: null, bringers: [] }, { number: 2, name: "", where: null, bringers: ["P1"] }]);
+  });
+
+  it("tells her the walking order by group, cue and music, never by who walks", () => {
+    const example = JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8"));
+    const { wedding, names } = assistantContext(migrate(example), example, "2028-05-01");
+    expect(wedding.ceremony[0]).toMatchObject({ cue: "In place before the music starts", song: null });
+    expect(wedding.ceremony[1]!.song).toBe("Air on the G String — J. S. Bach");
+    // Groups named for a person ("Eleanor's mother + father") carry codes, as everywhere else.
+    expect(walkingOrder(migrate(example))!.groups.flatMap((group) => group.names).length).toBeGreaterThan(0);
+    for (const name of Object.values(names)) expect(JSON.stringify(wedding.ceremony)).not.toContain(name);
   });
 
   it("gives a team with no money agreed a code too, so its card can be shown", () => {
