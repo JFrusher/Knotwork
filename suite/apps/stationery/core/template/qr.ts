@@ -12,7 +12,27 @@ export const QUIET_MODULES = 4;
  * low byte of each character, which turns anything past Latin-1 into a
  * different string that still scans.
  */
-export function qrPath(text: string): { pathD: string; view: { x: number; y: number; w: number; h: number } } {
+export function qrPath(text: string): QrPath {
+  const known = built.get(text);
+  if (known) return known;
+  if (built.size >= MAX_CACHED_CODES) built.clear();
+  const path = buildQrPath(text);
+  built.set(text, path);
+  return path;
+}
+
+type QrPath = { pathD: string; view: { x: number; y: number; w: number; h: number } };
+
+/**
+ * Choosing a code's mask is the costly part, and a card is redrawn on every
+ * frame of a drag, once per card on the sheet.
+ *
+ * shortcut: cleared whole at 2000 codes, upgrade to an LRU if a clear ever shows in a profile.
+ */
+const built = new Map<string, QrPath>();
+const MAX_CACHED_CODES = 2000;
+
+function buildQrPath(text: string): QrPath {
   const code = qrcode(0, "M");
   code.addData(String.fromCharCode(...new TextEncoder().encode(text)), "Byte");
   code.make();
