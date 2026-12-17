@@ -43,6 +43,30 @@ export function loadFont(id: string, family: string, data: Uint8Array): LoadedFo
 }
 
 /**
+ * Shaping a string is the costly part of measuring it, and its width in ems
+ * does not depend on size, spacing or where the box sits. A drag re-fits every
+ * name on the sheet each frame; this keeps that to one shaping per name.
+ *
+ * shortcut: cleared whole at 5000 strings per font, upgrade to an LRU if a
+ * clear ever shows in a profile.
+ */
+const advances = new WeakMap<LoadedFont, Map<string, number>>();
+const MAX_CACHED_STRINGS = 5000;
+
+function advanceEm(font: LoadedFont, text: string): number {
+  let cache = advances.get(font);
+  if (!cache || cache.size >= MAX_CACHED_STRINGS) {
+    cache = new Map();
+    advances.set(font, cache);
+  }
+  const known = cache.get(text);
+  if (known !== undefined) return known;
+  const em = font.font.layout(text).advanceWidth / font.unitsPerEm;
+  cache.set(text, em);
+  return em;
+}
+
+/**
  * Ink width of a run, in millimetres, with kerning and ligatures applied.
  *
  * Letter spacing counts the gaps BETWEEN glyphs — n-1, not n. Both renderers
@@ -61,8 +85,7 @@ export function measureWidth(
   letterSpacingMm: Mm = 0,
 ): Mm {
   if (text.length === 0) return 0;
-  const run = font.font.layout(text);
-  const emWidth = run.advanceWidth / font.unitsPerEm;
+  const emWidth = advanceEm(font, text);
   const spacing = letterSpacingMm * Math.max(0, [...text].length - 1);
   return ptToMm(emWidth * sizePt) + spacing;
 }
