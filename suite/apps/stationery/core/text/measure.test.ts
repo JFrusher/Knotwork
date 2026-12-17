@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as fontkit from "fontkit";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ptToMm } from "../units";
 import {
   blockHeightMm,
@@ -28,12 +28,22 @@ describe("loadFont", () => {
 });
 
 describe("measureWidth", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("agrees with fontkit's own layout to within a hundredth of a millimetre", () => {
     const font = fontkit.create(bytes as Buffer);
     if ("fonts" in font) throw new Error("unexpected collection");
     const run = font.layout("Charis Smith");
     const expected = ptToMm((run.advanceWidth / font.unitsPerEm) * 18);
     expect(measureWidth(crimson, "Charis Smith", 18)).toBeCloseTo(expected, 2);
+  });
+
+  it("shapes a string once however often it is measured, at any size", () => {
+    const layout = vi.spyOn(crimson.font, "layout");
+    measureWidth(crimson, "Cache Probe Name", 18);
+    measureWidth(crimson, "Cache Probe Name", 18);
+    measureWidth(crimson, "Cache Probe Name", 9, 0.3);
+    expect(layout).toHaveBeenCalledTimes(1);
   });
 
   it("is zero for empty text", () => {
