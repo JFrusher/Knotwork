@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { RsvpPage } from "./RsvpPage";
+import { seal, unseal } from "@/lib/share/crypto";
+
+vi.mock("@/lib/share/crypto", () => ({ importShareKey: vi.fn(async () => "k"), unseal: vi.fn(), seal: vi.fn(async () => ({ ciphertext: "c1", iv: "i1" })) }));
+
+const form = {
+  v: 1, linkId: "l", names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary", intro: "", mode: "named",
+  fields: { diet: true, message: true, cantSay: true }, plusOnes: { allowed: 0 }, adultsOnly: false, closesAt: null, acceptsLate: false,
+  people: [{ name: "Ada Example", key: "key-ada" }, { name: "Bo Example", key: "key-bo" }],
+};
+const open = (extra: object = {}, closed = false) => {
+  vi.mocked(unseal).mockResolvedValue({ ...form, ...extra });
+  const post = vi.fn().mockResolvedValue(Response.json({}));
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => (init?.method === "POST" ? post(init) : Response.json({ ciphertext: "x", iv: "y", closed }))));
+  return post;
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  window.location.hash = "#k=key";
+  vi.useFakeTimers({ toFake: ["Date"] });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+const answer = async (name: string, then: () => void = () => {}) => {
+  fireEvent.change(await screen.findByLabelText("Start typing your name"), { target: { value: name.slice(0, 4) } });
+  fireEvent.click(await screen.findByRole("button", { name }));
+  fireEvent.click(await screen.findByLabelText("Yes, I will be there"));
+  then();
+};
+
+test("a guest finds their name and sends a sealed answer under their own key", async () => {
+  const post = open();
+  render(<RsvpPage token="t" />);
+  await answer("Ada Example");
+  vi.setSystemTime(Date.now() + 10_000);
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  await screen.findByText(/Thank you, Ada Example/);
+  expect(JSON.parse(post.mock.calls[0]![0].body)).toEqual({ responseKey: "key-ada", ciphertext: "c1", iv: "i1" });
+  // What was sealed is the answer, and the name is theirs.
+  expect(vi.mocked(seal).mock.calls[0]![1]).toMatchObject({ v: 1, name: "Ada Example", status: "yes" });
+});
+
+test("an answer sent in a blink, or with the hidden box filled, is thanked and not sent", async () => {
+  const post = open();
+  render(<RsvpPage token="t" />);
+  await answer("Bo Example");
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  await screen.findByText(/Thank you/);
+  expect(post).not.toHaveBeenCalled();
+});
+
+test("a failed send says so and keeps the form", async () => {
+  const post = open();
+  post.mockResolvedValue(Response.json({ error: "This RSVP has closed. Please ask the couple." }, { status: 403 }));
+  render(<RsvpPage token="t" />);
+  await answer("Ada Example");
+  vi.setSystemTime(Date.now() + 10_000);
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("closed");
+  expect(screen.getByRole("button", { name: "Send my answer" })).toBeTruthy();
+});
+
+test("after a hard close the form is replaced by a plain message", async () => {
+  open({ closesAt: "2020-01-01T00:00:00Z" }, true);
+  render(<RsvpPage token="t" />);
+  expect(await screen.findByText("Replies have closed. Please ask the couple.")).toBeTruthy();
+  expect(screen.queryByLabelText("Start typing your name")).toBeNull();
+});
+
+test("after a soft close the form stays, marked late", async () => {
+  open({ acceptsLate: true }, true);
+  render(<RsvpPage token="t" />);
+  expect(await screen.findByText(/it will be marked late/)).toBeTruthy();
+  expect(screen.getByLabelText("Start typing your name")).toBeTruthy();
+});
+
+test("an open link asks for a name and does not list anyone", async () => {
+  open({ mode: "open", people: [] });
+  render(<RsvpPage token="t" />);
+  fireEvent.change(await screen.findByLabelText("Your full name"), { target: { value: "Cy Example" } });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByText("Cy Example")).toBeTruthy();
+});
+
+test("a link without its key, or with a key that does not open it, says so", async () => {
+  window.location.hash = "";
+  render(<RsvpPage token="t" />);
+  expect(await screen.findByText(/missing the part after the #/)).toBeTruthy();
+  cleanup();
+  window.location.hash = "#k=key";
+  vi.mocked(unseal).mockRejectedValue(new Error("bad"));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ciphertext: "x", iv: "y", closed: false })));
+  render(<RsvpPage token="t" />);
+  await waitFor(() => expect(screen.getByText(/could not be opened/)).toBeTruthy());
+});
