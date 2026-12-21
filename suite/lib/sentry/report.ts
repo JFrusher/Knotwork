@@ -19,5 +19,5 @@ export function reportProblem(what: string): void {
   console.error(`[Knotwork] ${what}`);
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return;
   // Grouped by its words: every one of these is sent from this same line.
-  void import("@sentry/nextjs").then((Sentry) => Sentry.captureMessage(what, { level: "error", fingerprint: [what] }));
+  void import("@sentry/nextjs").then((Sentry) => Sentry.captureMessage(what, { level: "error", fingerprint: [what], tags: { problem: what } }));
 }
