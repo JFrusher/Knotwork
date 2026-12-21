@@ -4,6 +4,7 @@ import { readSeats } from "@/lib/model/seats";
 import { dietaryText } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import type { RowIssue, GuestRow } from "../core/data/rows";
+import { bookletFacts } from "./fromCeremony";
 import { chairName } from "../core/template/chairs";
 import type { Template } from "../core/types";
 
@@ -39,6 +40,11 @@ export const ROOM_COLUMNS = [
   "Dietary",
   "Side",
   "Guest Link",
+  // The wedding's own facts, the same on every card: a save the date or an invitation prints them.
+  "Couple",
+  "Date",
+  "Venue",
+  "Time",
 ] as const;
 
 interface RoomRows {
@@ -56,6 +62,7 @@ export function roomRows(doc: Knotwork): RoomRows {
 
 function build(doc: Knotwork): RoomRows {
   const seats = readSeats(doc);
+  const facts = bookletFacts(doc);
 
   // Somebody who said they are not coming is not at the wedding — no card,
   // and not a guest "with no table yet". The guest link keeps the same rule.
@@ -88,6 +95,10 @@ function build(doc: Knotwork): RoomRows {
       Side: sideLabel(guest.side, doc.event),
       // Not the room's to know: the store fills it in once a link is published.
       "Guest Link": "",
+      Couple: facts["Couple"],
+      Date: facts["Date"],
+      Venue: facts["Venue"],
+      Time: facts["Time"],
     };
   });
 
