@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
@@ -8,25 +9,30 @@ import { funnel, type UsageRow } from "@/lib/usage/funnel";
 export const metadata: Metadata = { title: "Usage", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
+/** Every row: PostgREST stops at 1000 and says nothing, which here would drop the newest nights. */
+async function all(admin: SupabaseClient, table: string, columns: string, order: string) {
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin.from(table).select(columns).order(order).range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data as unknown as Record<string, unknown>[]));
+    if (data.length < 1000) return rows;
+  }
+}
+
 /** Numbers only: how far each wedding has got, and what people rate. Owner only; everyone else gets the 404 page. */
 export default async function Usage() {
   const owner = env().ANALYTICS_OWNER_ID;
   const admin = adminDocumentsClient();
   if (!owner || !admin || (await currentUser())?.id !== owner) notFound();
 
-  const [daily, feedback] = await Promise.all([
-    admin.from("usage_daily").select("ref, day, guests, seated, timeline_blocks, stationery_started, guest_link, helper_links, problems").order("day"),
-    // Never `message`: only the stars and the topic.
-    admin.from("feedback").select("topic, rating"),
-  ]);
-  if (daily.error) throw daily.error;
-  if (feedback.error) throw feedback.error;
-
-  const rows = daily.data as (UsageRow & { problems: number })[];
+  const rows = (await all(admin, "usage_daily", "ref, day, guests, seated, timeline_blocks, stationery_started, guest_link, helper_links, problems", "day")) as unknown as (UsageRow & { problems: number })[];
+  // Never `message`: only the stars and the topic.
+  const feedback = (await all(admin, "feedback", "topic, rating", "created_at")) as unknown as { topic: string; rating: number }[];
   const { weddings, stages } = funnel(rows);
   const latest = new Map(rows.map((r) => [r.ref, r]));
   const problems = [...latest.values()].filter((r) => r.problems > 0).length;
-  const topics = Map.groupBy(feedback.data, (f) => f.topic);
+  const topics = Map.groupBy(feedback, (f) => f.topic);
 
   return (
     <main className="mx-auto max-w-3xl p-6">

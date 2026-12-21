@@ -1,10 +1,12 @@
 -- Anonymous usage counts: once a night (GET /api/cron/usage runs snapshot_usage()), one row per wedding of how much has
 -- been built (numbers only, never a name, note, email or dietary need), so the
 -- owner can see where couples stall. A wedding is keyed here by `ref`, a random
--- id with no link to the account; `usage_refs` is the only bridge back to the
--- wedding and only the snapshot function reads it. Deleting a wedding deletes
+-- id that is not the account's; `usage_refs` is the only bridge back to the
+-- wedding and the page never reads it. Deleting a wedding deletes
 -- its `usage_refs` row, which leaves its old `usage_daily` rows with nobody to
--- belong to. Only the server reads this (service role).
+-- belong to. Pseudonymous, not anonymous, while the wedding exists: `ref` maps
+-- back to the wedding through `usage_refs`, and `day` with `days_to_wedding`
+-- gives the wedding date. Only the server reads this (service role).
 create table public.usage_refs (
   wedding_id uuid primary key references public.account_weddings (id) on delete cascade,
   ref uuid not null unique default gen_random_uuid()

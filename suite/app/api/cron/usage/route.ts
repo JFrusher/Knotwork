@@ -33,7 +33,8 @@ export async function GET(request: Request) {
     { monitorSlug, status: "in_progress" },
     { schedule: { type: "crontab", value: "23 3 * * *" }, timezone: "UTC" },
   );
-  const { data, error } = await admin.rpc("snapshot_usage");
+  // A throw (network) must close the check-in as an error too, not leave it open.
+  const { data, error } = await Promise.resolve(admin.rpc("snapshot_usage")).catch((err: unknown) => ({ data: null, error: err }));
   if (error) requestLog(request).error({ err: error }, "[Knotwork] usage snapshot failed");
   else requestLog(request).info({ weddings: data }, "[Knotwork] usage snapshot");
   Sentry.captureCheckIn({ checkInId, monitorSlug, status: error ? "error" : "ok" });
