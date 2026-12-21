@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.8.1
+
+- Changing one guest no longer counts as changing every guest, so a wedding open on two devices stops asking you about each guest on the list.
+- When there are several things to choose between in "Sync & history", you can keep all of yours or use all of theirs at once.
+
 ## 0.8.0
 
 - Download your reply link's QR code as a picture to print, with the Knotwork logo in the middle or without it.
