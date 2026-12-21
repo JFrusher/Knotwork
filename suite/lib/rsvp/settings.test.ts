@@ -24,7 +24,7 @@ test("a link is read as far as it makes sense: bad fields take their default, a 
   const doc = knotworkSchema.parse({
     rsvp: {
       links: {
-        work: { mode: "wide-open", apply: 7, closesAt: "tomorrow", plusOnes: { allowed: -3 }, scope: { kind: "group", id: "g1" }, name: "Work" },
+        work: { mode: "wide-open", apply: 7, closesAt: null, plusOnes: { allowed: -3 }, scope: { kind: "group", id: "g1" }, name: "Work" },
         broken: "nope",
       },
     },
@@ -32,6 +32,28 @@ test("a link is read as far as it makes sense: bad fields take their default, a 
   const { links } = readRsvp(doc);
   expect(Object.keys(links)).toEqual(["work"]);
   expect(links["work"]).toMatchObject({ name: "Work", mode: "named", apply: "check", closesAt: null, plusOnes: { allowed: 0 }, scope: { kind: "group", id: "g1" } });
+});
+
+test("a link is never widened or reopened by a bad value: with an unreadable scope or deadline it is left out", () => {
+  const doc = knotworkSchema.parse({
+    rsvp: {
+      links: {
+        household: { scope: { kind: "household" }, closesAt: null },
+        newer: { scope: { kind: "table", id: "t1" }, closesAt: null },
+        dateOnly: { scope: { kind: "all" }, closesAt: "2026-12-31" },
+        missing: { scope: { kind: "all" } },
+        fine: { scope: { kind: "side", side: "a" }, closesAt: "2026-12-31T18:00:00+00:00" },
+      },
+    },
+  });
+  expect(Object.keys(readRsvp(doc).links)).toEqual(["fine"]);
+});
+
+test("a link called __proto__ is an entry like any other", () => {
+  const raw = JSON.parse('{"rsvp":{"links":{"__proto__":{"scope":{"kind":"all"},"closesAt":null,"mode":"open"}}}}') as unknown;
+  const { links } = readRsvp(knotworkSchema.parse(raw));
+  expect(Object.keys(links)).toEqual(["__proto__"]);
+  expect(Object.getPrototypeOf(links)).toBe(Object.prototype);
 });
 
 test("setting or removing a link keeps every other key in the slice, known or not", () => {
@@ -48,6 +70,6 @@ test("setting or removing a link keeps every other key in the slice, known or no
 });
 
 test("a link's own unknown fields survive being read", () => {
-  const doc = knotworkSchema.parse({ rsvp: { links: { a: { id: "a", futureField: "kept" } } } });
+  const doc = knotworkSchema.parse({ rsvp: { links: { a: { id: "a", scope: { kind: "all" }, closesAt: null, futureField: "kept" } } } });
   expect(readRsvp(doc).links["a"]).toMatchObject({ futureField: "kept" });
 });

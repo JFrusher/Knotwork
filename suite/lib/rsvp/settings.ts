@@ -10,6 +10,10 @@ import { cached } from "@/lib/model/slices";
  * a guest's answer is applied to `guests`, never kept here. The slice is loose,
  * as the others are: what a file holds is read as far as it makes sense, and a
  * link entry that does not is left out of what is shown, never thrown at.
+ *
+ * Two fields are never defaulted: who a link is for (`scope`) and when it
+ * closes (`closesAt`). A bad value there would widen the link to everyone or
+ * reopen a closed one, so such a link is left out instead.
  * Events and questions are added to this slice by their own phases.
  */
 export const LINK_MODES = ["named", "open", "named-or-ask"] as const;
@@ -28,7 +32,7 @@ const scope = z.discriminatedUnion("kind", [
 const linkSchema = z.looseObject({
   id: z.string().min(1).max(100),
   name: z.string().catch(""),
-  scope: scope.catch({ kind: "all" }),
+  scope,
   /** A named list, or open to anyone with the link, or named with a way to ask to be added. */
   mode: z.enum(LINK_MODES).catch("named"),
   /** Whether answers go into Guests as they arrive, or wait for the couple to check them. */
@@ -43,7 +47,7 @@ const linkSchema = z.looseObject({
     })
     .catch({ side: "", groupId: null, subgroupId: null, tags: [] }),
   /** The reply-by moment, or null for none. */
-  closesAt: z.iso.datetime({ offset: true }).nullable().catch(null),
+  closesAt: z.iso.datetime({ offset: true }).nullable(),
   /** After `closesAt`: refuse answers, or accept them marked late. */
   acceptsLate: z.boolean().catch(false),
   intro: z.string().catch(""),
@@ -80,17 +84,19 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 
 /** A new link: asks about diet and a message, no plus-ones, answers wait to be checked. */
 export function newLink(id: string): RsvpLinkSettings {
-  return linkSchema.parse({ id });
+  return linkSchema.parse({ id, scope: { kind: "all" }, closesAt: null });
 }
 
 export function readRsvp(doc: Knotwork): RsvpSettings {
   return cached(doc, "rsvp", () => {
     const raw = isRecord(doc.rsvp) && isRecord(doc.rsvp["links"]) ? doc.rsvp["links"] : {};
-    const links: Record<string, RsvpLinkSettings> = {};
-    for (const [key, entry] of Object.entries(raw)) {
-      const parsed = linkSchema.safeParse(isRecord(entry) ? { ...entry, id: key } : null);
-      if (parsed.success) links[key] = parsed.data;
-    }
+    // `fromEntries`, not assignment: a key called `__proto__` is an entry, not a prototype.
+    const links = Object.fromEntries(
+      Object.entries(raw).flatMap(([key, entry]) => {
+        const parsed = linkSchema.safeParse(isRecord(entry) ? { ...entry, id: key } : null);
+        return parsed.success ? [[key, parsed.data] as const] : [];
+      }),
+    );
     return { links };
   });
 }

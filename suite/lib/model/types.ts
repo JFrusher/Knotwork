@@ -65,7 +65,7 @@ export interface Guest {
   /** Answers to the couple's own questions, by question id. */
   rsvpAnswers?: Record<string, string | string[]>;
   /** Per event, "yes", "no" or "maybe", by event id. */
-  rsvpEvents?: Record<string, string>;
+  rsvpEvents?: Record<string, "yes" | "no" | "maybe">;
   /** The events this guest is invited to, by id. Absent or empty: the whole day. */
   invitedTo?: string[];
   /** How many guests this one may bring, when that differs from the link's rule. */
