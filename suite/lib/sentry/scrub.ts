@@ -21,6 +21,11 @@ export function stripFragment(url: string): string {
   return hash === -1 ? url : `${url.slice(0, hash)}#redacted`;
 }
 
+/** An RSVP token lets its holder send answers, so unlike the others it stays out of reports. */
+export function redactRsvpToken(url: string): string {
+  return url.replace(/(\/(?:api\/)?rsvp\/)[^/?#]+/, "$1redacted");
+}
+
 interface Breadcrumb {
   data?: Record<string, unknown> | undefined;
 }
@@ -48,7 +53,7 @@ function scrubRecord(record: Record<string, unknown>): void {
  * reporting is still worth reporting once its secrets are gone.
  */
 export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
-  if (event.request?.url) event.request.url = stripFragment(event.request.url);
+  if (event.request?.url) event.request.url = redactRsvpToken(stripFragment(event.request.url));
 
   // Navigation breadcrumbs carry the previous and next URL, and a guest
   // arriving on a link is precisely a navigation.

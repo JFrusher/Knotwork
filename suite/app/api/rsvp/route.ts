@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     const weddingId = await requestedWedding(request, client, user.id);
     if (!weddingId) return notYours();
     const store = rsvpStore(client);
-    return NextResponse.json({ links: await store.linksOf(weddingId), answers: await store.answersOf(weddingId) });
+    return NextResponse.json({ links: await store.linksOf(weddingId), answers: await store.answersOf(weddingId) }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     return failed(request, "GET /api/rsvp", error);
   }

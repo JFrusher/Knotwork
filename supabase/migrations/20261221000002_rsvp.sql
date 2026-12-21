@@ -7,8 +7,8 @@
 -- link's `#`, and a way for an anonymous holder of the link to write back.
 -- The difference is that what comes back is sealed too. A guest's browser
 -- seals the answer with the link's key, so the server holds names and dietary
--- needs it cannot read. It therefore checks size, deadline, expiry and row
--- caps only; the content is checked by the browsers on both sides.
+-- needs sealed with a key it also holds (rsvp_links.share_key) but never uses.
+-- It therefore checks size, deadline, expiry and row caps only; the content is checked by the browsers on both sides.
 --
 -- Many links per wedding (one per group, side, household, ...). An answer
 -- belongs to the wedding, not the link: `response_key` is made from the guest,

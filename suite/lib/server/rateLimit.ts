@@ -74,6 +74,9 @@ export const RSVP_LINK_LIMIT: Limit = { max: 3000, windowMs: 60 * 60 * 1000 };
 export const RSVP_READ_LIMIT: Limit = { max: 300, windowMs: 60 * 60 * 1000 };
 
 /** One guest's device on an RSVP link: a few tries and corrections, not a flood. */
+/** Per device across every token, so looping random tokens costs the caller, not the database. */
+export const RSVP_DEVICE_LIMIT: Limit = { max: 300, windowMs: 60 * 60 * 1000 };
+
 export const RSVP_GUEST_LIMIT: Limit = { max: 60, windowMs: 60 * 60 * 1000 };
 
 /** A supplier confirming through their link: they do it once, perhaps again after a change. */

@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { Knotwork } from "@jfrusher/knotwork";
 import type { GuestSlices } from "@/lib/guests/edit";
 import { importShareKey, unseal } from "@/lib/share/crypto";
@@ -5,10 +6,19 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { answerSchema } from "./answer";
 import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
 import { useRsvpLinks } from "./links";
-import { readQuestions, readRsvp } from "./settings";
+import { readEvents, readQuestions, readRsvp } from "./settings";
 import type { RsvpLink, SealedAnswer } from "./store";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Keeps answers to questions and events the couple actually has: whoever holds a link can seal anything. */
+function onlyAsked(answer: z.infer<typeof answerSchema>, doc: Knotwork): z.infer<typeof answerSchema> {
+  const questions = new Set(readQuestions(doc).map((q) => q.id));
+  const events = new Set(readEvents(doc).map((e) => e.id));
+  const keep = <T>(record: Record<string, T> | undefined, known: Set<string>) =>
+    record && Object.fromEntries(Object.entries(record).filter(([id]) => known.has(id)));
+  return { ...answer, ...(answer.answers && { answers: keep(answer.answers, questions)! }), ...(answer.events && { events: keep(answer.events, events)! }) };
+}
 
 /** The answers not yet in the guest list, opened with each link's key. One that will not open is counted, never skipped quietly. */
 export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: SealedAnswer[]): Promise<{ items: Item[]; unreadable: string[] }> {
@@ -21,7 +31,7 @@ export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: Sea
       const linkKey = keyOf.get(sealed.linkId);
       if (!linkKey) throw new Error("its link is gone");
       if (!crypto.has(linkKey)) crypto.set(linkKey, await importShareKey(linkKey));
-      const answer = answerSchema.parse(await unseal(crypto.get(linkKey)!, sealed));
+      const answer = onlyAsked(answerSchema.parse(await unseal(crypto.get(linkKey)!, sealed)), doc);
       opened.push({ responseKey: sealed.responseKey, linkId: sealed.linkId, submittedAt: sealed.submittedAt, late: sealed.late, answer });
     } catch {
       unreadable.push(sealed.responseKey);

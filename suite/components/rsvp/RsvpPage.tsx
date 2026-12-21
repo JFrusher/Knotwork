@@ -65,6 +65,10 @@ export function RsvpPage({ token }: { token: string }) {
       setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
       return;
     }
+    if (!/^[0-9a-f]{32}$/.test(token)) {
+      setProblem("This link is not live. Ask whoever sent it for a new one.");
+      return;
+    }
     linkKey.current = key;
     void (async () => {
       try {
@@ -372,7 +376,7 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
         <label>Leave this empty<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
       </div>
       {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
-      <p className="text-xs text-slate">Your answer is sealed on this device before it is sent, so only the couple can read it.</p>
+      <p className="text-xs text-slate">Your answer is sealed on this device before it is sent. Only the couple, and Knotwork's hosting, can open it.</p>
       <button type="submit" disabled={busy || !answered || (answered !== "no" && unanswered.length > 0) || (answered === "yes" && plusOnes.some((p) => p.name.trim().length === 0))} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
         {busy ? "Sending…" : "Send my answer"}
       </button>
