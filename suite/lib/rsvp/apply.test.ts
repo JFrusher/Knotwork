@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { newGuest } from "@/lib/model/factories";
 import type { GuestSlices } from "@/lib/guests/edit";
-import { applyItem, sortAnswers, type Item, type Opened } from "./apply";
+import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
 import { newLink } from "./settings";
+import { migrate } from "@jfrusher/knotwork";
 
 const ada = newGuest({ id: "ada", firstName: "Ada", lastName: "Example", assignedTableId: "t1", side: "a" });
 const slices = (): GuestSlices => ({ guests: { ada: ada as unknown as Record<string, unknown> }, seating: {} });
@@ -55,5 +56,30 @@ describe("applying an answer", () => {
   it("a late answer is tagged late", () => {
     const item: Item = { ...sort(opened({})), late: true };
     expect(guestsOf(applyItem(slices(), item, newLink("l")))[0]!["tags"]).toContain("RSVP: late");
+  });
+});
+
+describe("answering again", () => {
+  it("someone added from an answer is found by their key, so the second answer updates them", async () => {
+    const first = applyItem(slices(), sort(opened({ name: "Cy New" }, "dev-key")), newLink("l"));
+    const doc = migrate({ guests: first.guests });
+    const found = (await guestsByKey(doc, "any")).get("dev-key");
+    expect(found).toMatchObject({ firstName: "Cy", rsvpKey: "dev-key" });
+    expect(sortAnswers([opened({ name: "Cy New", status: "no" }, "dev-key")], () => new Map([["dev-key", found!]]), () => newLink("l"))[0]!.kind).toBe("changed");
+  });
+  it("a corrected answer updates the plus-one it brought, drops one it no longer names, and never doubles one", () => {
+    const withTwo = opened({ plusOnes: [{ name: "Sam Guest" }, { name: "Kim Guest" }] });
+    const once = applyItem(slices(), sort(withTwo), newLink("l"));
+    const corrected = opened({ plusOnes: [{ name: "sam guest", diet: "no nuts" }] });
+    const twice = applyItem(once, sort(corrected), newLink("l"));
+    const plus = guestsOf(twice).filter((g) => g["plusOneOf"] === "ada");
+    expect(plus).toHaveLength(1);
+    expect(plus[0]).toMatchObject({ firstName: "Sam", dietaryRaw: "no nuts" });
+  });
+  it("an answer from a guest taken off the list since is added as someone new, not as a blank row", () => {
+    const item = sort(opened({}));
+    const out = guestsOf(applyItem({ guests: {}, seating: {} }, item, newLink("l")));
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ firstName: "Ada", lastName: "Example", tags: ["RSVP: new, check"] });
   });
 });

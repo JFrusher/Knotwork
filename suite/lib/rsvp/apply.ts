@@ -1,5 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { changeGuests, type GuestSlices } from "@/lib/guests/edit";
+import { changeGuests, dropGuests, type GuestSlices } from "@/lib/guests/edit";
 import { newGuest } from "@/lib/model/factories";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest, RsvpStatus } from "@/lib/model/types";
@@ -44,7 +44,10 @@ const STATUS: Record<RsvpAnswer["status"], RsvpStatus> = { yes: "confirmed", no:
 /** Which of the wedding's guests each answer key is, for one link: the key is a hash, so it is found by hashing. */
 export async function guestsByKey(doc: Knotwork, linkKey: string): Promise<Map<string, Guest>> {
   const entries = await Promise.all(Object.values(readGuests(doc)).map(async (guest) => [await responseKey(linkKey, guest.id), guest] as const));
-  return new Map(entries);
+  const map = new Map(entries);
+  // Someone added from an answer is found again by the key they answered with.
+  for (const guest of Object.values(readGuests(doc))) if (guest.rsvpKey) map.set(guest.rsvpKey, guest);
+  return map;
 }
 
 export function sortAnswers(
@@ -74,7 +77,8 @@ const splitName = (name: string) => {
 export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSettings | undefined): GuestSlices {
   const { answer } = item;
   let next = slices;
-  let hostId = item.guestId;
+  // Looked up again: they may have been taken off the list since the answer was sorted.
+  let hostId = item.guestId !== null && item.guestId in slices.guests ? item.guestId : null;
   const tag = (id: string, label: string) => (next = changeGuests(next, [id], { addTag: label }));
 
   if (hostId) {
@@ -100,6 +104,7 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
       dietaryRaw: answer.diet ?? "",
       notes: answer.message ? `RSVP message: ${answer.message}` : "",
       rsvpAt: answer.at,
+      rsvpKey: item.responseKey,
       side: preset?.side || "",
       groupId: preset?.groupId ?? null,
       subgroupId: preset?.subgroupId ?? null,
@@ -110,19 +115,33 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
   }
 
   if (item.late) tag(hostId, "RSVP: late");
+  // The plus-ones this person's answer brought before are updated by name, not added again; any it no longer names go.
+  const before = (Object.values(next.guests) as Guest[]).filter((g) => g.plusOneOf === hostId && g.rsvpFrom === item.responseKey);
+  const kept = new Set<string>();
   for (const plus of answer.plusOnes ?? []) {
+    const same = before.find((g) => !kept.has(g.id) && guestName(g).toLowerCase() === plus.name.trim().toLowerCase());
+    if (same) {
+      kept.add(same.id);
+      next = changeGuests(next, [same.id], { dietaryRaw: plus.diet ?? "" });
+      next = changeGuests(next, [same.id], { rsvpStatus: answer.status === "yes" ? "confirmed" : "pending" });
+      continue;
+    }
+    const host = next.guests[hostId] as { side?: Guest["side"]; groupId?: string | null };
     const made = newGuest({
       ...splitName(plus.name),
       rsvpStatus: answer.status === "yes" ? "confirmed" : "pending",
       dietaryRaw: plus.diet ?? "",
       plusOneOf: hostId,
-      side: (next.guests[hostId] as { side?: Guest["side"] }).side ?? "",
-      groupId: (next.guests[hostId] as { groupId?: string | null }).groupId ?? null,
+      side: host.side ?? "",
+      groupId: host.groupId ?? null,
       rsvpAt: answer.at,
+      rsvpFrom: item.responseKey,
       tags: ["RSVP: new, check"],
     });
     next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
   }
+  const gone = before.filter((g) => !kept.has(g.id)).map((g) => g.id);
+  if (gone.length) next = dropGuests(next, gone);
   // A host who says no while a plus-one of theirs is still down as coming: flagged, never changed.
   if (answer.status === "no") {
     for (const guest of Object.values(next.guests) as Guest[]) {

@@ -40,7 +40,7 @@ afterEach(() => vi.unstubAllGlobals());
 test("an answer is opened, put in the guest list with the seat kept, and then marked applied", async () => {
   const answer = await sealed("Ada Example", "ada");
   const { items, unreadable } = await openAnswers(base, [link()], [answer]);
-  expect(unreadable).toBe(0);
+  expect(unreadable).toEqual([]);
   expect(items[0]).toMatchObject({ kind: "reply", straight: true, seated: true });
   await acceptAnswers(items);
   const ada = useKnotworkStore.getState().doc.guests["ada"]!;
@@ -53,13 +53,13 @@ test("a stranger is never straight, and an answer that will not open is counted,
   const { items, unreadable } = await openAnswers(base, [link()], [await sealed("Cy New", null), bad]);
   expect(items).toHaveLength(1);
   expect(items[0]).toMatchObject({ kind: "new", straight: false });
-  expect(unreadable).toBe(1);
+  expect(unreadable).toHaveLength(1);
 });
 
 test("applied answers are not offered again, and deleting asks the server to", async () => {
   const done = { ...(await sealed("Ada Example", "ada")), appliedAt: "2026-12-21T11:00:00Z" };
   expect((await openAnswers(base, [link()], [done])).items).toEqual([]);
   const [item] = (await openAnswers(base, [link()], [await sealed("Ada Example", "ada")])).items;
-  await discardAnswers([item!]);
+  await discardAnswers([item!.responseKey]);
   expect(calls.find(([, method]) => method === "DELETE")![2]).toEqual({ weddingId: "w1", responseKeys: [item!.responseKey] });
 });

@@ -11,11 +11,11 @@ import type { RsvpLink, SealedAnswer } from "./store";
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** The answers not yet in the guest list, opened with each link's key. One that will not open is counted, never skipped quietly. */
-export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: SealedAnswer[]): Promise<{ items: Item[]; unreadable: number }> {
+export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: SealedAnswer[]): Promise<{ items: Item[]; unreadable: string[] }> {
   const keyOf = new Map(links.map((link) => [link.linkId, link.key]));
   const crypto = new Map<string, CryptoKey>();
   const opened: Opened[] = [];
-  let unreadable = 0;
+  const unreadable: string[] = [];
   for (const sealed of answers.filter((a) => a.appliedAt === null)) {
     try {
       const linkKey = keyOf.get(sealed.linkId);
@@ -24,7 +24,7 @@ export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: Sea
       const answer = answerSchema.parse(await unseal(crypto.get(linkKey)!, sealed));
       opened.push({ responseKey: sealed.responseKey, linkId: sealed.linkId, submittedAt: sealed.submittedAt, late: sealed.late, answer });
     } catch {
-      unreadable++;
+      unreadable.push(sealed.responseKey);
     }
   }
   const byLink = new Map(await Promise.all(links.map(async (link) => [link.linkId, await guestsByKey(doc, link.key)] as const)));
@@ -56,9 +56,9 @@ export async function acceptAnswers(items: Item[]): Promise<void> {
 }
 
 /** Delete answers the couple does not want. */
-export async function discardAnswers(items: Item[]): Promise<void> {
+export async function discardAnswers(responseKeys: string[]): Promise<void> {
   const { weddingId } = useKnotworkStore.getState();
-  if (!weddingId || items.length === 0) return;
-  await send("DELETE", { weddingId, responseKeys: items.map((item) => item.responseKey) });
+  if (!weddingId || responseKeys.length === 0) return;
+  await send("DELETE", { weddingId, responseKeys });
   await useRsvpLinks.getState().load(weddingId);
 }

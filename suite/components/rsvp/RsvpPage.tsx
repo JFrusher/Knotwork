@@ -11,7 +11,10 @@ const MIN_FILL_MS = 2500;
 
 interface Opened {
   form: RsvpFormView;
+  /** Past the reply-by date and no longer taking answers. */
   closed: boolean;
+  /** Past it, but the couple still take answers, marked late. */
+  late: boolean;
 }
 
 const base64Url = (bytes: Uint8Array) =>
@@ -68,7 +71,9 @@ export function RsvpPage({ token }: { token: string }) {
         }
         const sealed = (await response.json()) as { ciphertext: string; iv: string; closed: boolean };
         const form = formSchema.parse(await unseal(await importShareKey(key), sealed));
-        if (live) setOpened({ form, closed: sealed.closed });
+        // The server says "closed" only when it has stopped taking answers; a late one it still takes is worked out here.
+        const late = !sealed.closed && form.acceptsLate && form.closesAt !== null && Date.parse(form.closesAt) < Date.now();
+        if (live) setOpened({ form, closed: sealed.closed, late });
       } catch {
         if (live) setProblem(couldNotOpen);
       }
@@ -93,7 +98,7 @@ export function RsvpPage({ token }: { token: string }) {
       </main>
     );
   }
-  const { form, closed } = opened;
+  const { form, closed, late } = opened;
 
   return (
     <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
@@ -108,13 +113,13 @@ export function RsvpPage({ token }: { token: string }) {
           <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
           <p className="mt-1 text-sm text-slate">Your answer is sent. Open this link again to change it.</p>
         </section>
-      ) : closed && !form.acceptsLate ? (
+      ) : closed ? (
         <p role="status" className="rounded border border-charcoal/10 bg-stone/60 p-4 text-charcoal">
           Replies have closed. Please ask the couple.
         </p>
       ) : (
         <>
-          {closed ? (
+          {late ? (
             <p role="status" className="mb-4 rounded border border-charcoal/10 bg-stone/60 p-3 text-sm text-charcoal">
               The reply-by date has passed. You can still answer, and it will be marked late.
             </p>

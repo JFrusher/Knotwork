@@ -62,6 +62,10 @@ export interface Guest {
    * answer's time as an ISO date-time. Absent for a status the couple set.
    */
   rsvpAt?: string;
+  /** The answer key a guest not on the list answered with, so answering again finds this guest instead of adding another. */
+  rsvpKey?: string;
+  /** For a guest an answer brought along: the key of the answer that did, so a corrected answer updates them. */
+  rsvpFrom?: string;
   /** Answers to the couple's own questions, by question id. */
   rsvpAnswers?: Record<string, string | string[]>;
   /** Per event, "yes", "no" or "maybe", by event id. */

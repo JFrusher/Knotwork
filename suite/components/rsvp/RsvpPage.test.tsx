@@ -81,7 +81,7 @@ test("after a hard close the form is replaced by a plain message", async () => {
 });
 
 test("after a soft close the form stays, marked late", async () => {
-  open({ acceptsLate: true }, true);
+  open({ acceptsLate: true, closesAt: "2020-01-01T00:00:00Z" }, false);
   render(<RsvpPage token="t" />);
   expect(await screen.findByText(/it will be marked late/)).toBeTruthy();
   expect(screen.getByLabelText("Start typing your name")).toBeTruthy();

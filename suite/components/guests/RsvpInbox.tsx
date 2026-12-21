@@ -22,7 +22,7 @@ export function RsvpInbox() {
   const links = useRsvpLinks((s) => s.links);
   const answers = useRsvpLinks((s) => s.answers);
   const confirm = useConfirm();
-  const [opened, setOpened] = useState<{ items: Item[]; unreadable: number }>({ items: [], unreadable: 0 });
+  const [opened, setOpened] = useState<{ items: Item[]; unreadable: string[] }>({ items: [], unreadable: [] });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -35,7 +35,7 @@ export function RsvpInbox() {
   }, [doc, links, answers]);
 
   const { items, unreadable } = opened;
-  if (items.length === 0 && unreadable === 0) return null;
+  if (items.length === 0 && unreadable.length === 0) return null;
   const guests = readGuests(doc);
 
   const run = async (work: () => Promise<void>) => {
@@ -49,7 +49,7 @@ export function RsvpInbox() {
       setBusy(false);
     }
   };
-  const discard = (which: Item[]) =>
+  const discard = (which: string[]) =>
     void confirm({
       title: which.length === 1 ? "Delete this answer?" : `Delete ${which.length} answers?`,
       body: "They are removed for good. The guest can answer again from the link.",
@@ -81,14 +81,15 @@ export function RsvpInbox() {
             </span>
             <span className="flex gap-2">
               <Button disabled={busy} onClick={() => void run(() => acceptAnswers([item]))}>Add to my list</Button>
-              <Button tone="danger" disabled={busy} onClick={() => discard([item])}>Delete</Button>
+              <Button tone="danger" disabled={busy} onClick={() => discard([item.responseKey])}>Delete</Button>
             </span>
           </li>
         ))}
       </ul>
-      {unreadable > 0 ? (
-        <p role="alert" className="mt-2 text-xs text-danger">
-          {unreadable === 1 ? "1 answer" : `${unreadable} answers`} could not be opened. They came from a link that has since been taken down or replaced.
+      {unreadable.length > 0 ? (
+        <p role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs text-danger">
+          {unreadable.length === 1 ? "1 answer" : `${unreadable.length} answers`} could not be opened. They came from a link that has since been taken down or replaced.
+          <Button tone="danger" disabled={busy} onClick={() => discard(unreadable)}>Delete {unreadable.length === 1 ? "it" : "them"}</Button>
         </p>
       ) : null}
       {problem ? <p role="alert" className="mt-2 text-xs text-danger">{problem}</p> : null}

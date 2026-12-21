@@ -51,8 +51,6 @@ const linkSchema = z.looseObject({
   /** After `closesAt`: refuse answers, or accept them marked late. */
   acceptsLate: z.boolean().catch(false),
   intro: z.string().catch(""),
-  /** Personal links only show a guest their own household; this also hides the list from the shared one. */
-  hideNames: z.boolean().catch(false),
   fields: z
     .looseObject({
       diet: z.boolean().catch(true),
