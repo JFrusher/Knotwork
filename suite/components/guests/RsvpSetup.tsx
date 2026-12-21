@@ -241,7 +241,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
                 { value: "straight", label: "Add them for me" },
               ]}
             />
-            <p className="text-xs text-slate">{d.apply === "check" ? "Nothing changes in Guests until you accept it." : "Answers from people on your list go straight in. Strangers and plus-ones still wait for you."}</p>
+            <p className="text-xs text-slate">{d.apply === "check" ? "Nothing changes in Guests until you accept it." : "A first answer from someone on your list goes straight in. Anyone with the link could answer for a guest, so changes, strangers and plus-ones still wait for you."}</p>
           </fieldset>
         ) : null}
         {problem ? <p role="alert" className="text-xs text-danger">{problem}</p> : null}
@@ -272,5 +272,5 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
 
 /** The Guests page's door to it. */
 export function RsvpButton({ onOpen }: { onOpen: () => void }) {
-  return <Button icon={Link2} onClick={onOpen}>Ask guests to reply</Button>;
+  return <Button tone="primary" icon={Link2} onClick={onOpen}>Ask guests to reply</Button>;
 }

@@ -1,0 +1,35 @@
+import { migrate } from "@jfrusher/knotwork";
+import { expect, test } from "vitest";
+import { newGuest } from "@/lib/model/factories";
+import { keyId, personalLink } from "./personal";
+import { newLink, withLink } from "./settings";
+import type { RsvpLink } from "./store";
+
+const published = (linkId: string, publishedAt: string): RsvpLink => ({ linkId, token: `tok-${linkId}`, key: `key-${linkId}`, fingerprint: "f", closesAt: null, acceptsLate: false, publishedAt });
+const guests = {
+  ada: newGuest({ id: "ada", firstName: "Ada", lastName: "Example", side: "a", familyId: "fam" }),
+  bo: newGuest({ id: "bo", firstName: "Bo", lastName: "Example", side: "a", familyId: "fam" }),
+  cy: newGuest({ id: "cy", firstName: "Cy", lastName: "Dent", side: "b", familyId: "other" }),
+};
+const sideA = { ...newLink("a"), scope: { kind: "side" as const, side: "a" as const } };
+const everyone = { ...newLink("all"), scope: { kind: "all" as const } };
+const doc = migrate({ guests, rsvp: withLink(withLink({}, sideA), everyone) });
+const links = [published("all", "2026-12-02T00:00:00Z"), published("a", "2026-12-01T00:00:00Z")];
+const keys = new Map([[keyId("a", "ada"), "adakey"], [keyId("all", "cy"), "cykey"]]);
+
+test("a guest gets the oldest link that is for them, opening on their household and name", () => {
+  expect(personalLink(doc, ["ada"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-a#k=key-a&h=fam&p=adakey");
+});
+
+test("a guest the first link is not for gets the next one that is", () => {
+  expect(personalLink(doc, ["cy"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-all#k=key-all&h=other&p=cykey");
+});
+
+test("a card for a whole household opens on the household, not on one of them", () => {
+  expect(personalLink(doc, ["ada", "bo"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-a#k=key-a&h=fam");
+});
+
+test("no link for the guest, or a guest not on the list, prints nothing", () => {
+  expect(personalLink(doc, ["ada"], [], keys, "https://k.test")).toBe("");
+  expect(personalLink(doc, ["gone"], links, keys, "https://k.test")).toBe("");
+});

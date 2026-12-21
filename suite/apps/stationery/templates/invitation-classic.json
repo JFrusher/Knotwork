@@ -3,7 +3,7 @@
   "version": 1,
   "id": "invitation-classic",
   "name": "Invitation — classic, A5",
-  "description": "One invitation per guest, addressed by name, with the couple, date, time and venue from the wedding's details and a line to reply on.",
+  "description": "One invitation per guest, addressed by name, with the couple, date, time and venue from the wedding's details, a line to reply on and a code that opens your reply link.",
   "card": {
     "widthMm": 148,
     "heightMm": 210,
@@ -189,6 +189,17 @@
           "maxLines": 1,
           "anchor": "align"
         }
+      },
+      {
+        "kind": "qr",
+        "id": "reply-code",
+        "x": 62,
+        "y": 179,
+        "w": 24,
+        "h": 24,
+        "z": 8,
+        "data": "{{RSVP Link}}",
+        "colorHex": "#2b2620"
       }
     ]
   }

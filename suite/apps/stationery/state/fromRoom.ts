@@ -40,6 +40,7 @@ export const ROOM_COLUMNS = [
   "Dietary",
   "Side",
   "Guest Link",
+  "RSVP Link",
   // The wedding's own facts, the same on every card: a save the date or an invitation prints them.
   "Couple",
   "Date",
@@ -95,6 +96,7 @@ function build(doc: Knotwork): RoomRows {
       Side: sideLabel(guest.side, doc.event),
       // Not the room's to know: the store fills it in once a link is published.
       "Guest Link": "",
+      "RSVP Link": "",
       Couple: facts["Couple"],
       Date: facts["Date"],
       Venue: facts["Venue"],

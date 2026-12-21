@@ -31,6 +31,10 @@ test("setup is a draft until the room step, then one change: undone in one step"
   await importer.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("5 guests so far.")).toBeVisible();
 
+  // The reply link is offered beside them, and opens once the draft is saved.
+  await page.getByRole("button", { name: "Ask guests to reply" }).click();
+  await expect(page.getByText(/reply link opens right after you save/)).toBeVisible();
+
   // Nothing written yet.
   expect(await storedWedding(page)).toMatchObject({ guests: 0, names: "" });
 
@@ -38,6 +42,9 @@ test("setup is a draft until the room step, then one change: undone in one step"
   await page.getByLabel("1 round table of 8 for 5 guests").check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByRole("heading", { name: "Planning together" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ask guests to reply" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Ask guests to reply" })).toBeVisible();
 
   await expect.poll(() => storedWedding(page)).toMatchObject({ guests: 5, names: "Alex & Sam", tables: ["Table 1"] });
 

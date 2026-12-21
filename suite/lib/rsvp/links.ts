@@ -6,9 +6,9 @@ import { rsvpForm } from "./form";
 import { readRsvp } from "./settings";
 import type { RsvpLink, SealedAnswer } from "./store";
 
-/** The link's address; with a household, one that opens straight to that household's people. */
-export function rsvpUrl(link: RsvpLink, origin: string, household?: string): string {
-  return `${origin}/rsvp/${link.token}#k=${link.key}${household ? `&h=${encodeURIComponent(household)}` : ""}`;
+/** The link's address; with a household, one that opens on that household's people, and with a person, on them. */
+export function rsvpUrl(link: RsvpLink, origin: string, who: { household?: string; person?: string } = {}): string {
+  return `${origin}/rsvp/${link.token}#k=${link.key}${who.household ? `&h=${encodeURIComponent(who.household)}` : ""}${who.person ? `&p=${encodeURIComponent(who.person)}` : ""}`;
 }
 
 async function readJson<T>(response: Response): Promise<T> {

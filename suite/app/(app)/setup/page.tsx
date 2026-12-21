@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ClipboardPaste, FileUp } from "lucide-react";
+import { ArrowRight, ClipboardPaste, FileUp, Link2 } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { eventChange } from "@/lib/model/useSuite";
 import { readGuests } from "@/lib/model/slices";
@@ -13,6 +13,7 @@ import { Button, SelectField, TextField } from "@/components/ui/controls";
 import { wordsOf, type Words } from "@/lib/words/words";
 import { useGuestImport, type ImportTarget } from "@/components/shell/guestImportPanel";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
+import { RsvpButton, RsvpSetup } from "@/components/guests/RsvpSetup";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
 const STEPS = [
@@ -62,6 +63,8 @@ function Setup() {
     };
   });
   const [step, setStep] = useState<Step>("you");
+  // Asked for on the guests step, opened once the draft is saved: the link is made from the saved guest list.
+  const [replyLink, setReplyLink] = useState(false);
   const at = STEPS.findIndex((s) => s.id === step);
   const next = () => setStep(STEPS[at + 1]!.id);
   // The draft is written only at the room step: until then a reload or a
@@ -83,9 +86,9 @@ function Setup() {
 
       <div className="mt-6">
         {step === "you" ? <You draft={draft} setDraft={setDraft} onNext={next} /> : null}
-        {step === "guests" ? <Guests draft={draft} setDraft={setDraft} onNext={next} /> : null}
+        {step === "guests" ? <Guests draft={draft} setDraft={setDraft} onNext={next} replyLink={replyLink} setReplyLink={setReplyLink} /> : null}
         {step === "room" ? <Room draft={draft} onDone={next} /> : null}
-        {step === "together" ? <Together /> : null}
+        {step === "together" ? <Together replyLink={replyLink} /> : null}
       </div>
     </div>
   );
@@ -141,7 +144,7 @@ function You({ draft, setDraft, onNext }: StepProps) {
   );
 }
 
-function Guests({ draft, setDraft, onNext }: StepProps) {
+function Guests({ draft, setDraft, onNext, replyLink, setReplyLink }: StepProps & { replyLink: boolean; setReplyLink: (on: boolean) => void }) {
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
   const [hints, setHints] = useState<ReturnType<typeof pastedHints> | null>(null);
@@ -175,7 +178,15 @@ function Guests({ draft, setDraft, onNext }: StepProps) {
         <Button icon={ClipboardPaste} onClick={() => setPasting(true)}>
           Paste names
         </Button>
+        <Button icon={Link2} onClick={() => setReplyLink(!replyLink)}>
+          {replyLink ? "Not a reply link yet" : "Ask guests to reply"}
+        </Button>
       </div>
+      {replyLink ? (
+        <p role="status" className="text-sm text-slate">
+          Good. Your reply link opens right after you save, so guests can find their name and answer from their phone. No email needed.
+        </p>
+      ) : null}
       {pasting ? (
         <div className="space-y-2">
           <label className="block text-sm text-slate" htmlFor="pasted-names">
@@ -275,7 +286,8 @@ function Room({ draft, onDone }: { draft: Draft; onDone: () => void }) {
   );
 }
 
-function Together() {
+function Together({ replyLink }: { replyLink: boolean }) {
+  const [replyOpen, setReplyOpen] = useState(replyLink);
   const client = browserClient();
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const [me, setMe] = useState<string | null | undefined>(undefined);
@@ -292,6 +304,7 @@ function Together() {
   const next = { href: "/seating", label: "Open Seating" };
   const done = (
     <div className="flex flex-wrap gap-2">
+      <RsvpButton onOpen={() => setReplyOpen(true)} />
       <Link
         href="/"
         className="inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 py-2 text-sm text-charcoal transition hover:bg-gold/25"
@@ -308,6 +321,7 @@ function Together() {
 
   return (
     <div className="space-y-6">
+      <RsvpSetup open={replyOpen} onClose={() => setReplyOpen(false)} />
       <p role="status" className="rounded border border-ok/40 bg-ok-soft px-3 py-2 text-sm text-charcoal">
         Saved on this device.
       </p>

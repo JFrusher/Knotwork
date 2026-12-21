@@ -54,6 +54,8 @@ export function RsvpPage({ token }: { token: string }) {
   const linkKey = useRef("");
   // A household's own link names it after the key: it shows that household's people instead of a search.
   const [household, setHousehold] = useState<string | null>(null);
+  // A personal link names one guest by their answer key: the page opens on them, and "Not you?" still leaves.
+  const [person, setPerson] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -61,6 +63,7 @@ export function RsvpPage({ token }: { token: string }) {
     const hash = new URLSearchParams(window.location.hash.slice(1));
     const key = hash.get("k");
     setHousehold(hash.get("h"));
+    setPerson(hash.get("p"));
     if (!key) {
       setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
       return;
@@ -139,7 +142,7 @@ export function RsvpPage({ token }: { token: string }) {
           ) : form.closesAt ? (
             <p className="mb-4 text-sm text-slate">Please reply by {longDate(form.closesAt.slice(0, 10))}.</p>
           ) : null}
-          <AnswerForm token={token} form={form} linkKey={linkKey.current} household={household} onSent={setSent} />
+          <AnswerForm token={token} form={form} linkKey={linkKey.current} household={household} person={person} onSent={setSent} />
         </>
       )}
     </main>
@@ -148,12 +151,26 @@ export function RsvpPage({ token }: { token: string }) {
 
 const FIELD = "w-full rounded border border-charcoal/20 bg-white px-3 py-2 text-charcoal focus:border-gold";
 
-function AnswerForm({ token, form, linkKey, household, onSent }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; onSent: (name: string) => void }) {
+type Who = { name: string; key: string; asked: boolean; events?: string[]; questions?: string[]; plusOnes?: number };
+
+const whoOf = (p: RsvpFormView["people"][number]): Who => ({
+  name: p.name,
+  key: p.key,
+  asked: false,
+  ...(p.events ? { events: p.events } : {}),
+  ...(p.questions ? { questions: p.questions } : {}),
+  ...(p.plusOnes !== undefined ? { plusOnes: p.plusOnes } : {}),
+});
+
+function AnswerForm({ token, form, linkKey, household, person, onSent }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; person: string | null; onSent: (name: string) => void }) {
   const id = useId();
   const opened = useRef(0);
   // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
   const [search, setSearch] = useState("");
-  const [who, setWho] = useState<{ name: string; key: string; asked: boolean; events?: string[]; questions?: string[]; plusOnes?: number } | null>(null);
+  const [who, setWho] = useState<Who | null>(() => {
+    const named = person ? form.people.find((p) => p.key === person) : undefined;
+    return named ? whoOf(named) : null;
+  });
   const [replies, setReplies] = useState<Record<string, string | string[]>>({});
   const [byEvent, setByEvent] = useState<Record<string, "yes" | "no" | "maybe">>({});
   const [typed, setTyped] = useState("");
@@ -187,8 +204,7 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
   const visible = shown.filter((q) => !q.showIf || !form.questions.some((e) => e.id === q.showIf?.questionId) || [replies[q.showIf.questionId]].flat().includes(q.showIf.equals));
   const unanswered = visible.filter((q) => q.required && ![replies[q.id]].flat().some((v) => v && v.trim()));
 
-  const choose = (p: RsvpFormView["people"][number]) =>
-    setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}), ...(p.questions ? { questions: p.questions } : {}), ...(p.plusOnes !== undefined ? { plusOnes: p.plusOnes } : {}) });
+  const choose = (p: RsvpFormView["people"][number]) => setWho(whoOf(p));
   // This person's own allowance when the couple set one, else the link's.
   const allowed = who?.plusOnes ?? form.plusOnes.allowed;
 

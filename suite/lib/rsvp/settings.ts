@@ -1,6 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { z } from "zod";
 import { cached } from "@/lib/model/slices";
+import type { Guest } from "@/lib/model/types";
 
 /**
  * How the couple asked guests to reply, in the wedding file's `rsvp` slice:
@@ -173,4 +174,15 @@ export function readQuestions(doc: Knotwork): RsvpQuestion[] {
 /** The slice with the questions set. Everything else in it is copied as it was. */
 export function withQuestions(slice: unknown, questions: RsvpQuestion[]): Record<string, unknown> {
   return { ...(isRecord(slice) ? slice : {}), questions };
+}
+
+/** What a guest answered through the reply link, in the couple's words: one line per event and per question still asked. */
+export function repliesOf(doc: Knotwork, guest: Pick<Guest, "rsvpEvents" | "rsvpAnswers">): string[] {
+  const said = { yes: "coming", no: "not coming", maybe: "not sure yet" } as const;
+  const events = readEvents(doc).flatMap((event) => (guest.rsvpEvents?.[event.id] ? [`${event.name}: ${said[guest.rsvpEvents[event.id]!]}`] : []));
+  const questions = readQuestions(doc).flatMap((q) => {
+    const answer = guest.rsvpAnswers?.[q.id];
+    return answer === undefined ? [] : [`${q.text}: ${Array.isArray(answer) ? answer.join(", ") : answer}`];
+  });
+  return [...events, ...questions];
 }
