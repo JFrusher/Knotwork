@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Guests can reply to a link you send them. You set it up from Guests in a few steps: who it is for, what to ask (food, a message, plus-ones, your own questions, parts of the day), a reply-by date, and whether you check answers first. Replies are sealed on the guest's phone, land in Guests, and need no email. You can make one link for everyone, one for a side or a group, and a personal link for each household.
 - Stationery has a Save the date card and a classic Invitation, filled in with your names, date, time and venue.
 
 ## 0.6.0
