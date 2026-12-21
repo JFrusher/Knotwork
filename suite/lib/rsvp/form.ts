@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
-import type { RsvpLinkSettings } from "./settings";
+import { readEvents, type RsvpEvent, type RsvpLinkSettings } from "./settings";
 
 /**
  * What an RSVP link's form shows a guest, sealed under the link's key.
@@ -24,8 +24,10 @@ export interface RsvpForm {
   adultsOnly: boolean;
   closesAt: string | null;
   acceptsLate: boolean;
-  /** Empty when the link is open to anyone. */
-  people: Array<{ name: string; key: string }>;
+  /** The couple's events. Empty: the whole day, one question. */
+  events: Array<{ id: string; name: string; when: string }>;
+  /** Empty when the link is open to anyone. `events` is the ids this person is invited to; absent is all of them. */
+  people: Array<{ name: string; key: string; events?: string[] }>;
 }
 
 const base64Url = (bytes: Uint8Array) =>
@@ -37,9 +39,8 @@ export async function responseKey(linkKey: string, guestId: string): Promise<str
   return base64Url(new Uint8Array(digest).slice(0, 16));
 }
 
-/** Whether a guest is one this link is for. Plus-ones answer through their host. */
-function inScope(guest: Guest, scope: RsvpLinkSettings["scope"]): boolean {
-  if (guest.plusOneOf) return false;
+/** Whether a guest falls under a scope: everyone, a side, a group, a subgroup or a household. */
+function matches(guest: Guest, scope: RsvpLinkSettings["scope"]): boolean {
   switch (scope.kind) {
     case "all":
       return true;
@@ -54,7 +55,16 @@ function inScope(guest: Guest, scope: RsvpLinkSettings["scope"]): boolean {
   }
 }
 
+/** Whether a guest is one this link is for. Plus-ones answer through their host. */
+const inScope = (guest: Guest, scope: RsvpLinkSettings["scope"]) => !guest.plusOneOf && matches(guest, scope);
+
+/** The events a guest is invited to: the ones ticked on them, else each event's own default. */
+export function invitedEvents(guest: Guest, events: RsvpEvent[]): RsvpEvent[] {
+  return guest.invitedTo?.length ? events.filter((e) => guest.invitedTo?.includes(e.id)) : events.filter((e) => matches(guest, e.invited));
+}
+
 export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: string): Promise<RsvpForm> {
+  const events = readEvents(doc);
   const people =
     link.mode === "open"
       ? []
@@ -62,7 +72,11 @@ export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: s
           Object.values(readGuests(doc))
             .filter((guest) => inScope(guest, link.scope) && guestName(guest))
             .sort((a, b) => guestName(a).localeCompare(guestName(b)))
-            .map(async (guest) => ({ name: guestName(guest), key: await responseKey(linkKey, guest.id) })),
+            .map(async (guest) => ({
+              name: guestName(guest),
+              key: await responseKey(linkKey, guest.id),
+              ...(events.length ? { events: invitedEvents(guest, events).map((e) => e.id) } : {}),
+            })),
         );
   return {
     v: 1,
@@ -77,6 +91,7 @@ export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: s
     adultsOnly: link.adultsOnly,
     closesAt: link.closesAt,
     acceptsLate: link.acceptsLate,
+    events: events.map((e) => ({ id: e.id, name: e.name, when: e.when })),
     people,
   };
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { longDate } from "@/lib/dates";
-import { answerSchema, formSchema, type RsvpFormView } from "@/lib/rsvp/answer";
+import { answerSchema, formSchema, overall, type RsvpFormView } from "@/lib/rsvp/answer";
 import { importShareKey, seal, unseal } from "@/lib/share/crypto";
 
 const couldNotOpen = "This link could not be opened. Copy the whole link and try again.";
@@ -140,7 +140,8 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
   const opened = useRef(0);
   // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
   const [search, setSearch] = useState("");
-  const [who, setWho] = useState<{ name: string; key: string; asked: boolean } | null>(null);
+  const [who, setWho] = useState<{ name: string; key: string; asked: boolean; events?: string[] } | null>(null);
+  const [byEvent, setByEvent] = useState<Record<string, "yes" | "no" | "maybe">>({});
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<"yes" | "no" | "maybe" | null>(null);
   const [diet, setDiet] = useState("");
@@ -159,10 +160,17 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
     return q.length < 2 ? [] : form.people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 8);
   }, [search, form.people]);
 
+  // Only the events this person is invited to; a single one is just the whole day.
+  const mine = form.events.filter((e) => !who?.events || who.events.includes(e.id));
+  const perEvent = mine.length > 1;
+  // One answer for the day, or what the per-event answers add up to once each is given.
+  const answered = perEvent ? (mine.every((e) => byEvent[e.id]) ? overall(byEvent) : null) : status;
+
   const pickOpen = () => setWho({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
 
   const send = async () => {
-    if (!who || !status) return;
+    if (!who || !answered) return;
+    const sent = perEvent ? Object.fromEntries(mine.map((e) => [e.id, byEvent[e.id]!])) : undefined;
     setProblem(null);
     // A script fills the hidden box, or answers in a blink. A person with autofill can hit it too, so it is told, never thanked.
     if (trap || Date.now() - opened.current < MIN_FILL_MS) {
@@ -174,7 +182,8 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
       const answer = answerSchema.parse({
         v: 1,
         name: who.name,
-        status,
+        status: answered,
+        ...(sent ? { events: sent } : {}),
         ...(form.fields.diet && diet.trim() ? { diet } : {}),
         ...(form.fields.message && message.trim() ? { message } : {}),
         ...(plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
@@ -210,7 +219,7 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
               <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
                 {matches.map((p) => (
                   <li key={p.key}>
-                    <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                    <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}) })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
                       {p.name}
                     </button>
                   </li>
@@ -255,8 +264,24 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
         Answering as <strong>{who.name}</strong>{" "}
         <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={() => setWho(null)}>Not you?</button>
       </p>
+      {perEvent ? (
+        mine.map((event) => (
+          <fieldset key={event.id} className="space-y-2">
+            <legend className="text-lg text-charcoal">
+              {event.name}
+              {event.when ? <span className="block text-sm text-slate">{event.when}</span> : null}
+            </legend>
+            {choices.map((c) => (
+              <label key={c.value} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+                <input type="radio" name={`${id}-${event.id}`} value={c.value} checked={byEvent[event.id] === c.value} onChange={() => setByEvent({ ...byEvent, [event.id]: c.value })} required className="size-5 accent-charcoal" />
+                {c.label}
+              </label>
+            ))}
+          </fieldset>
+        ))
+      ) : (
       <fieldset className="space-y-2">
-        <legend className="text-lg text-charcoal">Will you be there?</legend>
+        <legend className="text-lg text-charcoal">Will you be there?{mine[0] ? ` (${mine[0].name})` : ""}</legend>
         {choices.map((c) => (
           <label key={c.value} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
             <input type="radio" name={`${id}-status`} value={c.value} checked={status === c.value} onChange={() => setStatus(c.value)} required className="size-5 accent-charcoal" />
@@ -264,13 +289,14 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
           </label>
         ))}
       </fieldset>
-      {status === "yes" && form.fields.diet ? (
+      )}
+      {answered === "yes" && form.fields.diet ? (
         <label className="block text-sm text-slate">
           Anything we should know about what you eat? (optional)
           <textarea rows={2} value={diet} onChange={(e) => setDiet(e.target.value)} className={`${FIELD} mt-1`} />
         </label>
       ) : null}
-      {status === "yes" && form.plusOnes.allowed > 0 ? (
+      {answered === "yes" && form.plusOnes.allowed > 0 ? (
         <fieldset className="space-y-3">
           <legend className="text-charcoal">{form.adultsOnly ? "Bringing an adult guest?" : "Bringing someone?"}</legend>
           {plusOnes.map((p, i) => (
@@ -307,7 +333,7 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
       </div>
       {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
       <p className="text-xs text-slate">Your answer is sealed on this device before it is sent, so only the couple can read it.</p>
-      <button type="submit" disabled={busy || !status || (status === "yes" && plusOnes.some((p) => p.name.trim().length === 0))} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
+      <button type="submit" disabled={busy || !answered || (answered === "yes" && plusOnes.some((p) => p.name.trim().length === 0))} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
         {busy ? "Sending…" : "Send my answer"}
       </button>
     </form>

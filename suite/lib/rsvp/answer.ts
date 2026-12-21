@@ -14,11 +14,18 @@ export const answerSchema = z.strictObject({
   diet: z.string().trim().max(500).optional(),
   message: z.string().trim().max(1000).optional(),
   plusOnes: z.array(z.strictObject({ name: z.string().trim().min(1).max(120), diet: z.string().trim().max(500).optional() })).max(10).optional(),
+  /** Per event, by event id, when the couple set events and this person is invited to more than one. `status` is then what they add up to. */
+  events: z.record(z.string().max(100), z.enum(ANSWER_STATUS)).optional(),
   /** Someone not on the list who asked to be added. */
   asked: z.boolean().optional(),
   /** When the guest pressed Send, in their clock. */
   at: z.iso.datetime({ offset: true }),
 });
+/** What several events add up to: coming to any is coming, no to all is no, else not sure yet. */
+export function overall(events: Record<string, (typeof ANSWER_STATUS)[number]>): (typeof ANSWER_STATUS)[number] {
+  const said = Object.values(events);
+  return said.includes("yes") ? "yes" : said.every((v) => v === "no") ? "no" : "maybe";
+}
 export type RsvpAnswer = z.infer<typeof answerSchema>;
 
 export const formSchema = z.object({
@@ -34,6 +41,7 @@ export const formSchema = z.object({
   adultsOnly: z.boolean(),
   closesAt: z.iso.datetime({ offset: true }).nullable(),
   acceptsLate: z.boolean(),
-  people: z.array(z.strictObject({ name: z.string(), key: z.string().min(1).max(100) })),
+  events: z.array(z.strictObject({ id: z.string(), name: z.string(), when: z.string() })).default([]),
+  people: z.array(z.strictObject({ name: z.string(), key: z.string().min(1).max(100), events: z.array(z.string()).optional() })),
 });
 export type RsvpFormView = z.infer<typeof formSchema>;

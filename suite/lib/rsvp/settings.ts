@@ -14,7 +14,7 @@ import { cached } from "@/lib/model/slices";
  * Two fields are never defaulted: who a link is for (`scope`) and when it
  * closes (`closesAt`). A bad value there would widen the link to everyone or
  * reopen a closed one, so such a link is left out instead.
- * Events and questions are added to this slice by their own phases.
+ * Questions are added to this slice by their own phase.
  */
 export const LINK_MODES = ["named", "open", "named-or-ask"] as const;
 export const APPLY_MODES = ["straight", "check"] as const;
@@ -73,6 +73,16 @@ const linkSchema = z.looseObject({
   adultsOnly: z.boolean().catch(false),
 });
 
+/** A part of the day guests are invited to separately. Who is invited is a default; a guest's own `invitedTo` wins. */
+const eventSchema = z.looseObject({
+  id: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(80),
+  /** Time and place in the couple's words: "2pm, St Mary's". */
+  when: z.string().max(200).catch(""),
+  invited: scope.catch({ kind: "all" }),
+});
+
+export type RsvpEvent = z.infer<typeof eventSchema>;
 export type RsvpLinkSettings = z.infer<typeof linkSchema>;
 export interface RsvpSettings {
   links: Record<string, RsvpLinkSettings>;
@@ -111,4 +121,18 @@ export function withoutLink(slice: unknown, id: string): Record<string, unknown>
   const raw = isRecord(slice) ? slice : {};
   const links = isRecord(raw["links"]) ? raw["links"] : {};
   return { ...raw, links: Object.fromEntries(Object.entries(links).filter(([key]) => key !== id)) };
+}
+
+/** The couple's events, in the order they set them. Empty means the whole day, asked as one question. */
+export function readEvents(doc: Knotwork): RsvpEvent[] {
+  const raw = isRecord(doc.rsvp) && Array.isArray(doc.rsvp["events"]) ? doc.rsvp["events"] : [];
+  return raw.flatMap((entry) => {
+    const parsed = eventSchema.safeParse(entry);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+/** The slice with the events set. Everything else in it, known or not, is copied as it was. */
+export function withEvents(slice: unknown, events: RsvpEvent[]): Record<string, unknown> {
+  return { ...(isRecord(slice) ? slice : {}), events };
 }
