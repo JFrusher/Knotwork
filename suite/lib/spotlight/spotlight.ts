@@ -74,6 +74,13 @@ export const SPOTLIGHTS: readonly Spotlight[] = [
     body: "Press Ctrl+K (⌘K on a Mac), type a guest, a table or a job, and go straight to it, from any page.",
     clip: "find-anything",
   },
+  {
+    id: "rsvp-link",
+    title: "Let guests reply from a link",
+    body: "In Guests, Ask guests to reply makes a page where each guest finds their name and says yes, no or can't say yet. You check the answers, or let named guests go straight in. No email needed.",
+    clip: "rsvp-link",
+    href: "/guests",
+  },
 ];
 
 /** The spotlight for today, from the tools the wedding shows, and the state to keep. */
