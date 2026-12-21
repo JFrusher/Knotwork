@@ -17,6 +17,7 @@ import { printBasis, printing } from "../state/printed";
 import { useStationery } from "../state/store";
 import styles from "./ExportBar.module.css";
 import { Preflight, type PreflightChoice } from "./Preflight";
+import { reportError } from "@/lib/sentry/report";
 
 /** Two is enough to check size, fit and colour, and wastes nothing. */
 const TEST_CARDS = 2;
@@ -151,6 +152,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
       save(bytes, "stationery-duplex-test.pdf");
       setDone(true);
     } catch (e) {
+      reportError(e, "duplex test sheet");
       setError(e instanceof Error ? e.message : "The duplex test sheet could not be built.");
     } finally {
       setBusy(false);
@@ -236,6 +238,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
         useStationery.getState().notePrinted(pieceId, printing(artefacts, printOnly), printOnly !== null, basis);
       }
     } catch (e) {
+      reportError(e, "stationery PDF");
       setError(e instanceof Error ? e.message : "The PDF could not be generated.");
     } finally {
       setBusy(false);

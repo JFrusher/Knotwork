@@ -7,6 +7,7 @@ import { importShareKey, unseal } from "@/lib/share/crypto";
 import { keptHelperSheetSchema } from "@/lib/helpers/schemas";
 import type { z } from "zod";
 import type { SealedSheet } from "@/lib/helpers/store";
+import { reportError, reportProblem } from "@/lib/sentry/report";
 
 /** Where this phone keeps the sheet it last opened, for when there is no signal. */
 const keptKey = (token: string) => `knotwork.helper.${token}`;
@@ -79,6 +80,7 @@ export function HelperPage({ token }: { token: string }) {
       }
       try {
         if (!response.ok) {
+          reportProblem(`helper link not live: ${response.status}`);
           keep(token, null);
           if (live) setProblem("This link is not live. Ask whoever sent it for a new one.");
           return;
@@ -92,7 +94,8 @@ export function HelperPage({ token }: { token: string }) {
         setTicks(new Set(sealed.ticks));
         if (first) void keepForOffline("/helper/");
         first = false;
-      } catch {
+      } catch (cause) {
+        reportError(cause, "opening a helper link");
         if (live) setProblem(couldNotOpen);
       }
     };

@@ -42,6 +42,7 @@ import { SincePrinted } from "./ui/SincePrinted";
 import { BookletPages } from "./ui/BookletPages";
 import { Sidebar } from "./ui/Sidebar";
 import { WarningsList } from "./ui/WarningsList";
+import { reportError } from "@/lib/sentry/report";
 
 const PLACEHOLDER_ROW = { "": "" };
 
@@ -147,7 +148,10 @@ export function App() {
 
       useStationery.getState().setFonts(loaded, labels, uploadedIds);
       setReady(true);
-    })().catch(() => setReady(true));
+    })().catch((cause: unknown) => {
+      reportError(cause, "loading fonts, images and printers");
+      setReady(true);
+    });
     return () => {
       cancelled = true;
     };

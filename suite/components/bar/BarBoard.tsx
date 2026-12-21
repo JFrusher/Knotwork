@@ -31,6 +31,7 @@ import { download } from "@/lib/data/file";
 import { useBar, useEvent, useStatus, useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { BAR_KINDS, CROWDS, POURS, SHOPS, type Bar, type BarKind, type Figure, type MixedPart, type Pour } from "@/lib/model/types";
+import { reportError } from "@/lib/sentry/report";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
@@ -101,6 +102,7 @@ export function BarSheet({
       });
       download(`${stem}-drinks.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (cause) {
+      reportError(cause, "drinks PDF");
       setNote(cause instanceof Error ? cause.message : "The page could not be made.");
     }
   };

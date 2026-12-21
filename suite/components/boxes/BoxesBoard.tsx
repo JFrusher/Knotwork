@@ -19,6 +19,7 @@ import { dayPlaces, personName, type Place } from "@/lib/model/slices";
 import { useBoxes, useCrew, useEvent, useGuests, useStatus, useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { Box, Boxes, Crew, Guest } from "@/lib/model/types";
+import { reportError } from "@/lib/sentry/report";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 
@@ -70,6 +71,7 @@ export function BoxesBoard() {
             });
       download(`${stem}-${what === "labels" ? "box-labels" : "packing-list"}.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (cause) {
+      reportError(cause, "boxes PDF");
       setNote(cause instanceof Error ? cause.message : "The page could not be made.");
     }
   };

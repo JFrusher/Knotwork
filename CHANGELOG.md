@@ -6,6 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.8.0
+
+- Download your reply link's QR code as a picture to print, with the Knotwork logo in the middle or without it.
+
+## 0.7.3
+
+- When a page stops, a save is refused, or a download or link fails, Knotwork is now told which part broke so it can be fixed. Guests' names are never in the report, and the Privacy Policy says what is.
+
 ## 0.7.2
 
 - "Ask guests to reply" says so when your wedding date has passed, or your wedding is not saving to your account, instead of making a reply link that nobody can open.

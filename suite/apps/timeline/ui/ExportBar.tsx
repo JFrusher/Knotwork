@@ -9,6 +9,7 @@ import { useSchedule, useStore, useTimelineDoc } from "../state/store";
 import { Button } from "@/components/ui/fields";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import styles from "./ExportBar.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 const FILENAMES: Record<OutputId, string> = {
   "run-sheet": "run-sheet",
@@ -97,6 +98,7 @@ export function ExportBar() {
         `${fileStem}-${piece === "timeline" ? "timeline" : FILENAMES[piece]}.pdf`,
       );
     } catch (error) {
+      reportError(error, "timeline PDF");
       setNotice(`The PDF could not be made: ${error instanceof Error ? error.message : "unknown problem"}`);
     } finally {
       setBusy(false);

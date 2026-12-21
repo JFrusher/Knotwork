@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import Modal from '../ui/Modal'
 import { shareSvg, svgToPng, type SharePrivacy } from '../../utils/shareImage'
+import { reportError } from '@/lib/sentry/report'
 
 const CHOICES: Array<{ value: SharePrivacy; label: string; desc: string }> = [
   { value: 'tables', label: 'Tables only', desc: 'Numbered tables and how full they are. No names.' },
@@ -28,7 +29,8 @@ export default function ShareModal() {
       link.click()
       URL.revokeObjectURL(link.href)
       closeModal()
-    } catch {
+    } catch (cause) {
+      reportError(cause, 'seating plan picture')
       setFailed(true)
     }
   }

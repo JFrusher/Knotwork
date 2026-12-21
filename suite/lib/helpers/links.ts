@@ -5,6 +5,7 @@ import { importShareKey, newShareKey, seal } from "@/lib/share/crypto";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { helperSheet } from "./helperSheet";
 import type { HelperLink } from "./store";
+import { reportError } from "@/lib/sentry/report";
 
 export function helperUrl(link: HelperLink, origin: string): string {
   return `${origin}/helper/${link.token}#k=${link.key}`;
@@ -114,6 +115,7 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
         const result = await work(weddingId, assertCurrent);
         if (current()) set({ ...result, problem: null });
       } catch (cause) {
+        reportError(cause, "helper link");
         if (current()) set({ problem: cause instanceof Error ? cause.message : String(cause) });
       }
     });

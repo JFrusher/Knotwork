@@ -9,6 +9,7 @@ import { isEveryone } from "@/lib/ceremony/guestCopy";
 import { findSeat, type ShareSnapshot, type SharedGuest, type SharedPart } from "@/lib/share/snapshot";
 import { GuestRoom } from "./GuestRoom";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { reportError, reportProblem } from "@/lib/sentry/report";
 
 /**
  * The guest-facing page.
@@ -38,13 +39,15 @@ export function FindMySeat({ token }: { token: string }) {
       try {
         const response = await fetch(`/api/share/${token}`);
         if (!response.ok) {
+          reportProblem(`seat link not live: ${response.status}`);
           setProblem("This link is not live. Ask the couple for a new one.");
           return;
         }
         const sealed = (await response.json()) as { ciphertext: string; iv: string };
         const opened = (await unseal(await importShareKey(key), sealed)) as ShareSnapshot;
         if (live) setSnapshot(opened);
-      } catch {
+      } catch (cause) {
+        reportError(cause, "opening a seat link");
         if (live) setProblem("This link could not be opened. Copy the whole link and try again.");
       }
     })();

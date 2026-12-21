@@ -9,6 +9,7 @@ import { KO_FI_URL } from "@/lib/support";
 import type { PackSection } from "@/lib/export/weddingPack";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { dayPlaces, readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline } from "@/lib/model/slices";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * The one button that produces everything you carry on the day.
@@ -56,7 +57,8 @@ export function WeddingPack() {
         const bytes = await make();
         if (bytes) sections.push({ title, bytes });
         else missing.push(title.toLowerCase());
-      } catch {
+      } catch (cause) {
+        reportError(cause, `wedding pack: ${title.toLowerCase()}`);
         missing.push(title.toLowerCase());
       }
     }

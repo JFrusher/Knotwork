@@ -9,6 +9,7 @@ import { useRsvpLinks } from "@/lib/rsvp/links";
 import { readEvents, readQuestions } from "@/lib/rsvp/settings";
 import { readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { reportError } from "@/lib/sentry/report";
 
 const WHY: Record<Item["kind"], string> = {
   reply: "",
@@ -47,6 +48,7 @@ export function RsvpInbox() {
     try {
       await work();
     } catch (cause) {
+      reportError(cause, "replies inbox");
       setProblem(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setBusy(false);

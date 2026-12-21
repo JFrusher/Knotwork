@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * A render or data error inside the application.
@@ -20,18 +21,16 @@ export default function AppError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Sentry, when it is configured, picks this up through the same handler as
-    // any other unhandled error. Kept as a console error so an unconfigured
-    // deployment still leaves something to read.
-    console.error("[Knotwork]", error);
+    // React has already caught this, so Sentry never hears of it by itself.
+    reportError(error, "a page stopped");
   }, [error]);
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col justify-center px-6 py-16 text-center">
       <h1 className="text-3xl">This part of the app stopped</h1>
       <p className="mt-4 text-slate">
-        Your wedding is still saved on this device. Nothing has been lost, and nothing has been
-        sent anywhere.
+        Your wedding is still saved on this device, and nothing has been lost. Knotwork may be told
+        what broke, never who is in your wedding.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <button

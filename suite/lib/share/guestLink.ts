@@ -7,6 +7,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { importShareKey, newShareKey, seal } from "./crypto";
 import { shareSnapshot, type ShareSnapshot } from "./snapshot";
 import type { GuestLinkRecord } from "./store";
+import { reportError } from "@/lib/sentry/report";
 
 type GuestLink = GuestLinkRecord;
 
@@ -79,6 +80,7 @@ export const useGuestLink = create<GuestLinkState>()((set, get) => {
     try {
       set({ ...(await work()), problem: null });
     } catch (cause) {
+      reportError(cause, "seat link");
       set({ problem: cause instanceof Error ? cause.message : String(cause) });
     }
   };

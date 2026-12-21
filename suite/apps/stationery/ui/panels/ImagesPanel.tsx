@@ -6,6 +6,7 @@ import { deleteImage, readImageFile, release, saveImage, toSource } from "../../
 import { useStationery } from "../../state/store";
 import { Hint, SubGroup } from "../controls";
 import styles from "./ImagesPanel.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 /** The box an element is created with, before anyone has touched it. */
 const DEFAULT_SIDE_MM = 24;
@@ -66,6 +67,7 @@ export function ImagesPanel() {
       // An image element is almost certainly why the user uploaded this.
       if (selected) updateElement(selected.id, { imageId: source.id, ...shapedFor(selected, stored) });
     } catch (e) {
+      reportError(e, "uploading an image");
       setError(e instanceof Error ? e.message : "That image could not be read.");
     } finally {
       setBusy(false);

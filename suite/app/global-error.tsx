@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * The last resort: an error in the root layout itself.
@@ -16,7 +17,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
 }) {
   useEffect(() => {
-    console.error("[Knotwork] fatal", error);
+    reportError(error, "the whole app stopped");
   }, [error]);
 
   return (
@@ -40,8 +41,8 @@ export default function GlobalError({
             Knotwork could not start
           </h1>
           <p style={{ marginTop: "1rem", lineHeight: 1.6 }}>
-            Your wedding is still saved in this browser. Nothing has been lost, and nothing has
-            been sent anywhere.
+            Your wedding is still saved in this browser, and nothing has been lost. Knotwork may be
+            told what broke, never who is in your wedding.
           </p>
           <p style={{ marginTop: "1.5rem" }}>
             <button

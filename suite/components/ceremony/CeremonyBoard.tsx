@@ -59,6 +59,7 @@ import {
 } from "@/lib/model/types";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import { useSay, useWords } from "@/lib/words/useWords";
+import { reportError } from "@/lib/sentry/report";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 
@@ -153,6 +154,7 @@ export function CeremonyBoard() {
       }
       download(`${stem}-${what}.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (cause) {
+      reportError(cause, "ceremony PDF");
       setNote(cause instanceof Error ? cause.message : "The page could not be made.");
     }
   };

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/Confirm";
 import { startWithoutSigningUp } from "@/lib/accounts/anonymous";
+import { reportError } from "@/lib/sentry/report";
 
 /** Where a link would go before there is an account: make one with no email, or sign in. */
 export function NoSignUp({ to, className }: { to: string; className?: string }) {
@@ -17,6 +18,7 @@ export function NoSignUp({ to, className }: { to: string; className?: string }) 
     try {
       await startWithoutSigningUp(confirm);
     } catch (cause) {
+      reportError(cause, "starting without an account");
       setProblem(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setBusy(false);

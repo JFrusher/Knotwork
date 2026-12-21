@@ -14,6 +14,7 @@ import { useStationery } from "../../state/store";
 import { Hint, SelectField, SubGroup } from "../controls";
 import { DuplexCard } from "./DuplexCard";
 import styles from "./PrintSetupPanel.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * S-D2.1 — prove the printer before cutting stock.
@@ -48,7 +49,8 @@ export function PrintSetupPanel() {
     const s = useStationery.getState();
     try {
       await savePrinters(s.printers, s.activePrinterId);
-    } catch {
+    } catch (cause) {
+      reportError(cause, "saving a printer profile");
       setError("This browser would not store the printer profile.");
     }
   }
@@ -70,6 +72,7 @@ export function PrintSetupPanel() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (e) {
+      reportError(e, "calibration page");
       setError(e instanceof Error ? e.message : "The calibration page could not be built.");
     } finally {
       setBusy(false);

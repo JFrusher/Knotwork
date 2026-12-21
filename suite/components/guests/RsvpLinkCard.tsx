@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { qrPath } from "@/apps/stationery/core/template/qr";
 import { Button } from "@/components/ui/controls";
 import { readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { rsvpUrl } from "@/lib/rsvp/links";
 import type { RsvpLinkSettings } from "@/lib/rsvp/settings";
 import type { RsvpLink } from "@/lib/rsvp/store";
+import { LinkQrCode } from "./LinkQrCode";
 
 /** Copies text and says so; a refused copy says that instead. */
 function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
@@ -50,7 +50,7 @@ export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { setting
         <input readOnly value={url} aria-label={`${settings.name || "RSVP"} link`} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded border border-charcoal/15 bg-parchment px-2 py-1 text-xs" />
         <CopyButton text={url} />
       </div>
-      <QrCode url={url} />
+      <LinkQrCode url={url} name={settings.name || "RSVP"} />
       <p className="text-xs text-slate">
         {settings.closesAt ? `Replies close ${new Date(settings.closesAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}${settings.acceptsLate ? ", then are kept marked late" : ""}.` : "No reply-by date."}
       </p>
@@ -81,15 +81,5 @@ export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { setting
         <Button tone="danger" onClick={onTakeDown}>Take it down</Button>
       </div>
     </div>
-  );
-}
-
-/** The link as a code to scan, for a card or a screen; drawn here, nothing is sent anywhere. */
-function QrCode({ url }: { url: string }) {
-  const { pathD, view } = qrPath(url);
-  return (
-    <svg role="img" aria-label="QR code for the RSVP link" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="size-32 rounded bg-white">
-      <path d={pathD} fill="#000" />
-    </svg>
   );
 }

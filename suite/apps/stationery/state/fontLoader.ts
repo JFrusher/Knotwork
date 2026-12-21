@@ -1,6 +1,7 @@
 import { BUNDLED_FONTS, type BundledFont } from "../assets/fonts";
 import { loadFont, type LoadedFont } from "../core/text/measure";
 import { loadFonts as loadStoredFonts } from "./blobStore";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * Static files under `public/`, served from this app's own origin — nothing
@@ -74,7 +75,8 @@ export async function loadEveryFont(): Promise<{
     try {
       fonts.set(f.id, await registerFont(f.id, f.family, f.data));
       labels[f.id] = f.family;
-    } catch {
+    } catch (cause) {
+      reportError(cause, "loading an uploaded font");
       // A font that no longer parses should not stop the rest from loading.
     }
   }
