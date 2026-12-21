@@ -1,9 +1,9 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { cached, guestName, isComing, readGuests } from "@/lib/model/slices";
+import { cached, guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { readSeats } from "@/lib/model/seats";
 import { dietaryText } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
-import type { RowIssue, GuestRow } from "../core/data/rows";
+import { idColumn, type RowIssue, type GuestRow } from "../core/data/rows";
 import { bookletFacts } from "./weddingFacts";
 import { chairName } from "../core/template/chairs";
 import type { Template } from "../core/types";
@@ -39,6 +39,9 @@ export const ROOM_COLUMNS = [
   "Place",
   "Dietary",
   "Side",
+  "Group",
+  "Subgroup",
+  "Family",
   "Guest Link",
   "RSVP Link",
   // The wedding's own facts, the same on every card: a save the date or an invitation prints them.
@@ -64,6 +67,7 @@ export function roomRows(doc: Knotwork): RoomRows {
 function build(doc: Knotwork): RoomRows {
   const seats = readSeats(doc);
   const facts = bookletFacts(doc);
+  const { groups, subgroups, families } = readSeating(doc);
 
   // Somebody who said they are not coming is not at the wedding — no card,
   // and not a guest "with no table yet". The guest link keeps the same rule.
@@ -94,6 +98,12 @@ function build(doc: Knotwork): RoomRows {
       Dietary: dietaryText(guest),
       // "Alex’s side", as everywhere else — the stored "a" means nothing on a card.
       Side: sideLabel(guest.side, doc.event),
+      Group: groups[guest.groupId ?? ""]?.name ?? "",
+      Subgroup: subgroups[guest.subgroupId ?? ""]?.name ?? "",
+      Family: families[guest.familyId ?? ""]?.name ?? "",
+      [idColumn("Group")]: guest.groupId ?? "",
+      [idColumn("Subgroup")]: guest.subgroupId ?? "",
+      [idColumn("Family")]: guest.familyId ?? "",
       // Not the room's to know: the store fills it in once a link is published.
       "Guest Link": "",
       "RSVP Link": "",
@@ -165,7 +175,7 @@ export function withMerges(
     placed.add(cardId);
     const members = merged[cardId]!.map((member) => rowAt.get(member)).filter((row): row is GuestRow => Boolean(row));
     const combined: GuestRow = {};
-    for (const header of room.headers) {
+    for (const header of [...room.headers, ...["Group", "Subgroup", "Family"].map(idColumn)]) {
       combined[header] = [...new Set(members.map((row) => row[header]).filter(Boolean))].join(" & ");
     }
     // One of them known by a name of their own: name each of them as the

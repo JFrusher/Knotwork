@@ -79,13 +79,13 @@ export const CHAPTERS: readonly TourChapter[] = [
       {
         anchor: "guests.filters",
         title: "Find anyone",
-        body: "Search by name, table, what they eat or a tag, and narrow the list by reply, side, table or dietary requirement.",
+        body: "Search by name, table, what they eat or a tag, and narrow the list by reply, side, table, group, family or dietary requirement. Gather by family to see each household together.",
         route: "/guests",
       },
       {
         anchor: "guests.list",
         title: "Change them where they are",
-        body: "A reply, a side, what someone eats and where they sit can all be changed in their row. Tick several to change them at once — a family to one table, a batch of replies in. It is the same list Seating, the place cards and the group shots read.",
+        body: "A reply, a side, their group or family, what someone eats and where they sit can all be changed in their row. Tick several to change them at once — a family to one table, a batch of replies in. It is the same list Seating, the place cards and the group shots read.",
         route: "/guests",
       },
     ],

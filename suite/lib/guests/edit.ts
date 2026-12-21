@@ -4,6 +4,7 @@ import { emptyPlan, SEATING_KEYS } from "@/apps/seating/store/plan";
 import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types";
 import { normaliseDietary } from "@/lib/model/dietary";
 import type { RsvpStatus, Side } from "@/lib/model/types";
+import type { PlaceKind } from "./places";
 
 /**
  * Changes the Guests page makes, as Seating makes them.
@@ -73,13 +74,54 @@ export function changeGuests(slices: GuestSlices, ids: readonly string[], change
   );
 }
 
-/** A late addition typed in by hand: on the list, and at `tableId` if one is given. */
-export function addOneGuest(slices: GuestSlices, who: Partial<Guest>, tableId: string | null): GuestSlices {
-  const added = run(slices, [actionCreators.addGuest(who)]);
-  if (tableId === null) return added;
-  const id = Object.keys(added.guests).find((key) => !(key in slices.guests));
+/** A late addition typed in by hand: on the list, in the group, subgroup or family `placeId` if one is given, and at `tableId` likewise. */
+export function addOneGuest(slices: GuestSlices, who: Partial<Guest>, tableId: string | null, placeId = ""): GuestSlices {
+  let next = run(slices, [actionCreators.addGuest(who)]);
+  const id = Object.keys(next.guests).find((key) => !(key in slices.guests));
   if (!id) throw new Error("The guest was not added.");
-  return seatGuests(added, [id], tableId);
+  if (placeId) next = placeGuests(next, [id], placeId);
+  return tableId === null ? next : seatGuests(next, [id], tableId);
+}
+
+const heldIn = (slices: GuestSlices, key: "groups" | "subgroups" | "families") => (slices.seating[key] ?? {}) as Raw;
+
+/**
+ * Put them in a group, subgroup or family, or with "" take them out of all
+ * three. A guest is in one place: joining a family takes on the group it sits
+ * in, and joining a group leaves their family. Out of a group is out of the
+ * family in it, for them alone; a plus-one's place is their own.
+ */
+export function placeGuests(slices: GuestSlices, ids: readonly string[], placeId: string): GuestSlices {
+  const { addToGroup, addToSubgroup, addToFamily, removeFromFamily, removeFromGroup } = actionCreators;
+  if (placeId === "") return run(slices, ids.map((id): Action => (plan) => (plan.guests[id]?.groupId ? removeFromGroup(id) : removeFromFamily(id))(plan)));
+  const join = placeId in heldIn(slices, "families") ? addToFamily : placeId in heldIn(slices, "subgroups") ? addToSubgroup : placeId in heldIn(slices, "groups") ? addToGroup : null;
+  if (!join) throw new Error("That group or family is gone.");
+  return run(slices, ids.map((id) => join(placeId, id)));
+}
+
+/** A group, subgroup or family to make. `inside` is the id of what it sits in: a group for a subgroup; a group, a subgroup or "" for a family. */
+export interface NewPlace {
+  kind: PlaceKind;
+  name: string;
+  inside: string;
+}
+
+/** Makes it, empty, and says its id. */
+export function makePlace(slices: GuestSlices, { kind, name, inside }: NewPlace): { slices: GuestSlices; id: string } {
+  const called = name.trim();
+  if (!called) throw new Error("Give it a name.");
+  const { createEmptyGroup, createSubgroup, createFamily } = actionCreators;
+  const make =
+    kind === "group"
+      ? createEmptyGroup({ name: called })
+      : kind === "subgroup"
+        ? createSubgroup(inside, { name: called })
+        : createFamily({ name: called, ...(inside in heldIn(slices, "subgroups") ? { parentSubgroupId: inside } : { parentGroupId: inside || null }) });
+  const key = kind === "group" ? "groups" : kind === "subgroup" ? "subgroups" : "families";
+  const next = run(slices, [make]);
+  const id = Object.keys(heldIn(next, key)).find((made) => !(made in heldIn(slices, key)));
+  if (!id) throw new Error("The group it goes in is gone.");
+  return { slices: next, id };
 }
 
 /** Seat them at a table, or with `null` take them off whichever they are at. */

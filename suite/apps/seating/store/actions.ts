@@ -847,7 +847,7 @@ const addToGroup =
     }
   }
 
-const mergeGroups =
+export const mergeGroups =
   (sourceGroupId: string, targetGroupId: string): Action =>
   (plan) => {
     const source = plan.groups[sourceGroupId]
@@ -859,6 +859,9 @@ const mergeGroups =
       guests[gid] = { ...plan.guests[gid], groupId: targetGroupId }
     })
     const existing = new Set(target.memberIds || [])
+    // Its subgroups and families come along, or they are left in a group that is gone.
+    const moved = <T extends { parentGroupId: string | null }>(all: Record<string, T>) =>
+      Object.fromEntries(Object.entries(all).filter(([, it]) => it.parentGroupId === sourceGroupId).map(([id, it]) => [id, { ...it, parentGroupId: targetGroupId }]))
     return {
       type: 'MERGE_GROUPS',
       label: 'Merge groups',
@@ -867,6 +870,8 @@ const mergeGroups =
           [sourceGroupId]: null,
           [targetGroupId]: { ...target, memberIds: [...(target.memberIds || []), ...memberIds.filter((id) => !existing.has(id))] },
         },
+        subgroups: moved(plan.subgroups),
+        families: moved(plan.families),
         guests,
       },
     }
@@ -1141,8 +1146,9 @@ export const addToFamily =
     const subgroup = (id: string) => subgroups[id] ?? plan.subgroups[id]
     const group = (id: string) => groups[id] ?? plan.groups[id]
 
-    const nextSubgroupId = fam.parentSubgroupId || null
-    const nextGroupId = fam.parentGroupId
+    // A parent that is gone is no parent.
+    const nextSubgroupId = fam.parentSubgroupId && plan.subgroups[fam.parentSubgroupId] ? fam.parentSubgroupId : null
+    const nextGroupId = fam.parentGroupId && plan.groups[fam.parentGroupId] ? fam.parentGroupId : null
 
     for (const id of [guestId, ...plusOnesWith(plan, guest)]) {
       const mover = plan.guests[id]

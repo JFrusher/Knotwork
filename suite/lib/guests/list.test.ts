@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
-import { guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows } from "./list";
+import { gather, guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows } from "./list";
 
 const doc = migrate({
   guests: {
-    g1: { id: "g1", firstName: "Ada", lastName: "Byron", groupId: "gr1", subgroupId: "sg1", rsvpAt: "2026-12-21T10:00:00Z", rsvpStatus: "confirmed", side: "a", assignedTableId: "t10", dietary: "vegan", dietaryRaw: "Vegan", tags: ["uni"] },
+    g1: { id: "g1", firstName: "Ada", lastName: "Byron", groupId: "gr1", subgroupId: "sg1", familyId: "f1", rsvpAt: "2026-12-21T10:00:00Z", rsvpStatus: "confirmed", side: "a", assignedTableId: "t10", dietary: "vegan", dietaryRaw: "Vegan", tags: ["uni"] },
     g2: { id: "g2", firstName: "Alan", lastName: "Turing", rsvpStatus: "pending", side: "b", assignedTableId: null, plusOneOf: "g1" },
     g3: { id: "g3", firstName: "Grace", lastName: "Hopper", rsvpStatus: "declined", side: "", assignedTableId: "t2" },
     g4: { id: "g4", firstName: "Edsger", lastName: "Dijkstra", groupId: "gr2", rsvpStatus: "confirmed", side: "both", assignedTableId: "t2" },
@@ -13,6 +13,7 @@ const doc = migrate({
   seating: {
     groups: { gr1: { id: "gr1", name: "Uni friends" }, gr2: { id: "gr2", name: "Work" } },
     subgroups: { sg1: { id: "sg1", name: "Flatmates", parentGroupId: "gr1" } },
+    families: { f1: { id: "f1", name: "Byron", memberIds: ["g1"] } },
     tables: {
       t2: { id: "t2", label: "Table 2", assignedGuestIds: ["g3", "g4"] },
       t10: { id: "t10", label: "Table 10", assignedGuestIds: ["g1"] },
@@ -65,6 +66,19 @@ describe("groups and progress", () => {
     expect(names(shownRows(rows, { ...NO_FILTER, group: "none" }, sort))).toEqual(["Alan Turing", "Grace Hopper"]);
     expect(names(shownRows(rows, { ...NO_FILTER, text: "flatmates" }, sort))).toEqual(["Ada Byron"]);
   });
+  it("gathers a filtered list under its subgroups and families, leaving the rest last", () => {
+    expect(gather(rows, "group").map((s) => [s.name, names(s.rows), s.replied, s.asked])).toEqual([
+      ["Uni friends · Flatmates", ["Ada Byron"], 1, 1],
+      ["Work", ["Edsger Dijkstra"], 1, 1],
+      ["", ["Alan Turing", "Grace Hopper"], 1, 1],
+    ]);
+    const kin = rows.map((row) => (["g1", "g3"].includes(row.guest.id) ? { ...row, family: "Byron", guest: { ...row.guest, familyId: "f1" } } : row));
+    expect(gather(kin, "family").map((s) => [s.name, names(s.rows)])).toEqual([["Byron", ["Ada Byron", "Grace Hopper"]], ["", ["Alan Turing", "Edsger Dijkstra"]]]);
+    const sort = { key: "name", direction: "ascending" } as const;
+    expect(names(shownRows(kin, { ...NO_FILTER, group: "f1" }, sort))).toEqual(["Ada Byron", "Grace Hopper"]);
+    expect(names(shownRows(kin, { ...NO_FILTER, group: "sg1" }, sort))).toEqual(["Ada Byron"]);
+    expect(names(shownRows(kin, { ...NO_FILTER, group: "none" }, sort))).toEqual(["Alan Turing"]);
+  });
   it("keeps two groups with the same name apart", () => {
     const twins = rows.map((row) => (row.guest.id === "g3" ? { ...row, group: "Work", guest: { ...row.guest, groupId: "twin" } } : row));
     const work = replyProgress(twins).groups.filter((g) => g.name === "Work");
@@ -82,10 +96,10 @@ describe("groups and progress", () => {
 describe("the guest list as a CSV", () => {
   it("has every guest with their table and food, and quotes what needs it", () => {
     const lines = guestsCsv(rows, doc).trim().split("\r\n");
-    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Group,Tags");
+    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Group,Family,Tags");
     expect(lines).toHaveLength(5);
-    expect(lines).toContain("Ada Byron,confirmed,Table 10,Vegan,Brings Alan Turing,Uni friends · Flatmates,uni");
-    expect(lines).toContain("Alan Turing,pending,,,Guest of Ada Byron,,");
+    expect(lines).toContain("Ada Byron,confirmed,Table 10,Vegan,Brings Alan Turing,Uni friends · Flatmates,Byron,uni");
+    expect(lines).toContain("Alan Turing,pending,,,Guest of Ada Byron,,,");
   });
   it("adds a column for each event and each question the couple set, and none otherwise", () => {
     const asked = migrate({
@@ -93,7 +107,7 @@ describe("the guest list as a CSV", () => {
       rsvp: { events: [{ id: "cer", name: "Ceremony" }, { id: "eve", name: "Evening" }], questions: [{ id: "song", text: "Song" }, { id: "bus", text: "Coach" }] },
     });
     const lines = guestsCsv(guestRows(asked), asked).trim().split("\r\n");
-    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Group,Tags,Ceremony,Evening,Song,Coach");
-    expect(lines[1]).toBe("Ada Byron,confirmed,,,,,,yes,no,Dancing Queen,Yes; No");
+    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Group,Family,Tags,Ceremony,Evening,Song,Coach");
+    expect(lines[1]).toBe("Ada Byron,confirmed,,,,,,,yes,no,Dancing Queen,Yes; No");
   });
 });
