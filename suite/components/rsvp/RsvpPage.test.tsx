@@ -147,3 +147,24 @@ test("the couple's questions: a follow-up shows only after its trigger, a requir
   expect(post).toHaveBeenCalledTimes(1);
   expect(vi.mocked(seal).mock.calls.at(-1)![1]).toMatchObject({ answers: { how: "Yes", park: "North" } });
 });
+
+test("a household's own link lists that household's people, and lets the next one answer after the first", async () => {
+  window.location.hash = "#k=key&h=f1";
+  const post = open({
+    people: [
+      { name: "Ada Example", key: "key-ada", household: "f1" },
+      { name: "Bo Example", key: "key-bo", household: "f1" },
+      { name: "Cy Other", key: "key-cy", household: "f2" },
+    ],
+  });
+  render(<RsvpPage token="t" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Ada Example" }));
+  expect(screen.queryByLabelText("Start typing your name")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Yes, I will be there"));
+  vi.setSystemTime(Date.now() + 10_000);
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Answer for someone else in your household" }));
+  expect(await screen.findByRole("button", { name: "Bo Example" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Cy Other" })).toBeNull();
+  expect(post).toHaveBeenCalledTimes(1);
+});

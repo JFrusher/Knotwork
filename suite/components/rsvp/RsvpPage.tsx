@@ -52,11 +52,15 @@ export function RsvpPage({ token }: { token: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const linkKey = useRef("");
+  // A household's own link names it after the key: it shows that household's people instead of a search.
+  const [household, setHousehold] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
     // Read before anything else touches the URL: the fragment is the only place the key exists.
-    const key = new URLSearchParams(window.location.hash.slice(1)).get("k");
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const key = hash.get("k");
+    setHousehold(hash.get("h"));
     if (!key) {
       setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
       return;
@@ -112,6 +116,11 @@ export function RsvpPage({ token }: { token: string }) {
         <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
           <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
           <p className="mt-1 text-sm text-slate">Your answer is sent. Open this link again to change it.</p>
+          {household ? (
+            <button type="button" className="mt-3 rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => setSent(null)}>
+              Answer for someone else in your household
+            </button>
+          ) : null}
         </section>
       ) : closed ? (
         <p role="status" className="rounded border border-charcoal/10 bg-stone/60 p-4 text-charcoal">
@@ -126,7 +135,7 @@ export function RsvpPage({ token }: { token: string }) {
           ) : form.closesAt ? (
             <p className="mb-4 text-sm text-slate">Please reply by {longDate(form.closesAt.slice(0, 10))}.</p>
           ) : null}
-          <AnswerForm token={token} form={form} linkKey={linkKey.current} onSent={setSent} />
+          <AnswerForm token={token} form={form} linkKey={linkKey.current} household={household} onSent={setSent} />
         </>
       )}
     </main>
@@ -135,7 +144,7 @@ export function RsvpPage({ token }: { token: string }) {
 
 const FIELD = "w-full rounded border border-charcoal/20 bg-white px-3 py-2 text-charcoal focus:border-gold";
 
-function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: RsvpFormView; linkKey: string; onSent: (name: string) => void }) {
+function AnswerForm({ token, form, linkKey, household, onSent }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; onSent: (name: string) => void }) {
   const id = useId();
   const opened = useRef(0);
   // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
@@ -156,6 +165,7 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
   }, [who]);
 
   const listed = form.mode !== "open";
+  const members = useMemo(() => (household ? form.people.filter((p) => p.household === household) : []), [household, form.people]);
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     return q.length < 2 ? [] : form.people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 8);
@@ -217,8 +227,19 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
   if (!who) {
     return (
       <section aria-labelledby={`${id}-who`} className="space-y-3">
-        <h2 id={`${id}-who`} className="text-lg text-charcoal">{listed ? "Who is answering?" : "Your name"}</h2>
-        {listed ? (
+        <h2 id={`${id}-who`} className="text-lg text-charcoal">{members.length > 0 ? "Who is answering? Each person answers for themselves." : listed ? "Who is answering?" : "Your name"}</h2>
+        {members.length > 0 ? (
+          <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
+            {members.map((p) => (
+              <li key={p.key}>
+                <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}), ...(p.questions ? { questions: p.questions } : {}) })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                  {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {listed && members.length === 0 ? (
           <>
             <label className="block text-sm text-slate">
               Start typing your name
@@ -239,7 +260,7 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
             ) : null}
           </>
         ) : null}
-        {form.mode !== "named" ? (
+        {form.mode !== "named" && members.length === 0 ? (
           <div className="space-y-2">
             {form.mode === "named-or-ask" ? <p className="text-sm text-slate">Not on the list? Type your name and the couple will check it.</p> : null}
             <label className="block text-sm text-slate">

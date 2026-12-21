@@ -29,7 +29,7 @@ export interface RsvpForm {
   /** The couple's questions. `everyone`: asked of anyone, including a name not on the list. The group a choice leads to is never sent. */
   questions: Array<Pick<RsvpQuestion, "id" | "text" | "help" | "type" | "options" | "required" | "showIf"> & { everyone: boolean }>;
   /** Empty when the link is open to anyone. `events` is the ids this person is invited to, `questions` the ones asked of them; absent is all. */
-  people: Array<{ name: string; key: string; events?: string[]; questions?: string[] }>;
+  people: Array<{ name: string; key: string; household?: string; events?: string[]; questions?: string[] }>;
 }
 
 const base64Url = (bytes: Uint8Array) =>
@@ -83,6 +83,7 @@ export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: s
             .map(async (guest) => ({
               name: guestName(guest),
               key: await responseKey(linkKey, guest.id),
+              ...(guest.familyId ? { household: guest.familyId } : {}),
               ...(events.length ? { events: invitedEvents(guest, events).map((e) => e.id) } : {}),
               ...(questions.length ? { questions: questions.filter((q) => asked(guest, q, events)).map((q) => q.id) } : {}),
             })),
