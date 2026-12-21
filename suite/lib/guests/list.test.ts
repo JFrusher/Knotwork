@@ -65,6 +65,11 @@ describe("groups and progress", () => {
     expect(names(shownRows(rows, { ...NO_FILTER, group: "none" }, sort))).toEqual(["Alan Turing", "Grace Hopper"]);
     expect(names(shownRows(rows, { ...NO_FILTER, text: "flatmates" }, sort))).toEqual(["Ada Byron"]);
   });
+  it("keeps two groups with the same name apart", () => {
+    const twins = rows.map((row) => (row.guest.id === "g3" ? { ...row, group: "Work", guest: { ...row.guest, groupId: "twin" } } : row));
+    const work = replyProgress(twins).groups.filter((g) => g.name === "Work");
+    expect(work).toHaveLength(2);
+  });
   it("counts who has replied, in all and by group, leaving a plus-one to their host", () => {
     expect(replyProgress(rows)).toEqual({
       replied: 3,

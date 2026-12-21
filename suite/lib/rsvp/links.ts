@@ -60,9 +60,12 @@ export const useRsvpLinks = create<RsvpLinksState>()((set, get) => {
   // One at a time, so a refresh cannot undo a later publish or take-down.
   let pending = Promise.resolve();
   const run = (work: (weddingId: string) => Promise<Partial<RsvpLinksState>>) => {
+    // The wedding this was asked of, not whichever is open when its turn comes.
+    const asked = get().weddingId;
     pending = pending.then(async () => {
-      const { weddingId } = get();
+      const weddingId = asked;
       try {
+        if (get().weddingId !== weddingId) return;
         if (!weddingId) throw new Error("This wedding is not on an account yet.");
         const result = await work(weddingId);
         if (get().weddingId === weddingId) set({ ...result, problem: null });

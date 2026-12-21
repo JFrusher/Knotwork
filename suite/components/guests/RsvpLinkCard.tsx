@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { qrPath } from "@/apps/stationery/core/template/qr";
 import { Button } from "@/components/ui/controls";
-import { readSeating } from "@/lib/model/slices";
+import { readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { rsvpUrl } from "@/lib/rsvp/links";
 import type { RsvpLinkSettings } from "@/lib/rsvp/settings";
@@ -35,12 +35,11 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
 /** One live link: where it goes, who it is for, and a personal link for each household on the list. */
 export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { settings: RsvpLinkSettings; link: RsvpLink; onChange: () => void; onTakeDown: () => void }) {
   const doc = useKnotworkStore((s) => s.doc);
-  const guests = useKnotworkStore((s) => s.doc.guests);
   const origin = window.location.origin;
   const url = rsvpUrl(link, origin);
   const { families } = readSeating(doc);
   // Households with someone on the list. A household outside this link's scope opens to nobody, so the link is the couple's to match.
-  const households = Object.values(families).filter((f) => Object.values(guests as Record<string, { familyId?: string | null; plusOneOf?: string | null }>).some((g) => g.familyId === f.id && !g.plusOneOf));
+  const households = Object.values(families).filter((f) => Object.values(readGuests(doc)).some((g) => g.familyId === f.id && !g.plusOneOf));
   const [showHouseholds, setShowHouseholds] = useState(false);
   const message = (name: string, personal: string) => `Hi ${name}, please let us know if you can make it: ${personal}`;
 

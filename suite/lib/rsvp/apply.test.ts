@@ -56,8 +56,20 @@ describe("applying an answer", () => {
   });
   it("a stranger is added with the link's side, group and tags, and flagged to check", () => {
     const link = { ...newLink("l"), preset: { side: "b" as const, groupId: "g1", subgroupId: null, tags: ["Work"] } };
-    const out = guestsOf(applyItem(slices(), sort(opened({ name: "Cy New Person" }, "other")), link)).find((g) => g["firstName"] === "Cy")!;
-    expect(out).toMatchObject({ lastName: "New Person", side: "b", groupId: "g1", tags: ["Work", "RSVP: new, check"], rsvpStatus: "confirmed" });
+    const seated = { ...slices(), seating: { groups: { g1: { id: "g1", name: "Work", memberIds: [] } } } };
+    const done = applyItem(seated, sort(opened({ name: "Cy New Person", diet: "vegan" }, "other")), link);
+    const out = guestsOf(done).find((g) => g["firstName"] === "Cy")!;
+    expect(out).toMatchObject({ lastName: "New Person", side: "b", groupId: "g1", tags: ["Work", "RSVP: new, check"], rsvpStatus: "confirmed", dietaryRaw: "vegan" });
+    expect(out["dietary"]).toBeTruthy();
+    expect((done.seating["groups"] as Record<string, { memberIds: string[] }>)["g1"]!.memberIds).toEqual([out["id"]]);
+  });
+  it("a replaced answer is checked even when the guest was never marked as having replied", () => {
+    expect(sort({ ...opened({}), replaced: true })).toMatchObject({ kind: "changed", straight: false });
+  });
+  it("a host who says no and does not mention plus-ones keeps the ones they brought, flagged", () => {
+    const first = applyItem(slices(), sort(opened({ plusOnes: [{ name: "Sam Guest" }] })), newLink("l"));
+    const out = guestsOf(applyItem(first, sort(opened({ status: "no" })), newLink("l"))).find((g) => g["firstName"] === "Sam")!;
+    expect(out).toMatchObject({ plusOneOf: "ada", tags: ["RSVP: new, check", "RSVP: host declined, check"] });
   });
   it("plus-ones become guests of the host, in their group, flagged to check", () => {
     const out = guestsOf(applyItem(slices(), sort(opened({ plusOnes: [{ name: "Sam Guest", diet: "no nuts" }] })), newLink("l")));

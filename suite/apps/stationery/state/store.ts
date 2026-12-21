@@ -53,6 +53,7 @@ import { chairToken } from "../core/template/chairs";
 import { linkUrl, useGuestLink } from "@/lib/share/guestLink";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { responseKey } from "@/lib/rsvp/form";
+import { readGuests } from "@/lib/model/slices";
 import { keyId, personalLink } from "@/lib/rsvp/personal";
 
 export interface PieceSummary {
@@ -906,11 +907,13 @@ useRsvpLinks.subscribe((state, prev) => {
 function replyLinksFor(doc: Knotwork, rowIds: string[], merged: Record<string, string[]>): string[] {
   const links = useRsvpLinks.getState().links;
   if (!links?.length || typeof window === "undefined") return rowIds.map(() => "");
-  const missing = links.flatMap((link) => rowIds.filter((id) => !merged[id] && !replyKeys.has(keyId(link.linkId, id))).map((id) => [link, id] as const));
+  const missing = links.flatMap((link) => rowIds.filter((id) => !merged[id] && !replyKeys.has(keyId(link.key, id))).map((id) => [link, id] as const));
   if (missing.length > 0) {
-    void Promise.all(missing.map(async ([link, id]) => replyKeys.set(keyId(link.linkId, id), await responseKey(link.key, id)))).then(() => follow(useKnotworkStore.getState()));
+    void Promise.all(missing.map(async ([link, id]) => replyKeys.set(keyId(link.key, id), await responseKey(link.key, id)))).then(() => follow(useKnotworkStore.getState()));
   }
-  return rowIds.map((id) => personalLink(doc, merged[id] ?? [id], links, replyKeys, window.location.origin));
+  // A combined card may name guests since removed: it carries a link for the ones still on the list.
+  const here = readGuests(doc);
+  return rowIds.map((id) => personalLink(doc, (merged[id] ?? [id]).filter((g) => here[g]), links, replyKeys, window.location.origin));
 }
 
 /** The published guest link's address, or empty: what `{{Guest Link}}` says. */

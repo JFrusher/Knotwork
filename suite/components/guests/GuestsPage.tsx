@@ -431,7 +431,6 @@ function GuestLine({
           {row.online ? <span className="text-xs text-slate" title="Answered through the RSVP link">online</span> : null}
         </span>
       </td>
-      <td className="px-3 py-1.5 text-xs text-slate">{row.group}</td>
       <td className="px-3 py-1.5">
         <select aria-label={`${name}’s side`} value={guest.side} onChange={(event) => onChange({ side: event.target.value as Side }, "a side")} className={CONTROL}>
           {sides.map((side) => (
@@ -441,6 +440,7 @@ function GuestLine({
           ))}
         </select>
       </td>
+      <td className="px-3 py-1.5 text-xs text-slate">{row.group}</td>
       <td className="px-3 py-1.5">
         {/* Keyed on the stored words, so an undo shows through. */}
         <input

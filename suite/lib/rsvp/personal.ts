@@ -5,8 +5,8 @@ import { rsvpUrl } from "./links";
 import { readRsvp } from "./settings";
 import type { RsvpLink } from "./store";
 
-/** Where a guest's answer key is kept once worked out: one per link and guest. */
-export const keyId = (linkId: string, guestId: string) => `${linkId}:${guestId}`;
+/** Where a guest's answer key is kept once worked out: one per link key and guest, so a link made again never reuses an old one. */
+export const keyId = (linkKey: string, guestId: string) => `${linkKey}:${guestId}`;
 
 /**
  * The reply link to print for these guests (one, or a card's several): the
@@ -16,8 +16,10 @@ export const keyId = (linkId: string, guestId: string) => `${linkId}:${guestId}`
  */
 export function personalLink(doc: Knotwork, guestIds: string[], links: RsvpLink[], keys: ReadonlyMap<string, string>, origin: string): string {
   const all = readGuests(doc);
-  const guests = guestIds.map((id) => all[id]).filter((guest) => guest !== undefined);
-  if (guests.length === 0 || guests.length !== guestIds.length) return "";
+  const named = guestIds.map((id) => all[id]);
+  if (named.length === 0 || named.some((guest) => guest === undefined)) return "";
+  // A plus-one answers through their host, so their card carries the host's link.
+  const guests = [...new Map(named.map((g) => g!.plusOneOf && all[g!.plusOneOf] ? all[g!.plusOneOf]! : g!).map((g) => [g.id, g])).values()];
   const settings = readRsvp(doc).links;
   const link = [...links]
     .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))
@@ -25,6 +27,6 @@ export function personalLink(doc: Knotwork, guestIds: string[], links: RsvpLink[
   if (!link) return "";
   const households = new Set(guests.map((g) => g.familyId));
   const household = households.size === 1 ? [...households][0] : null;
-  const person = guests.length === 1 ? keys.get(keyId(link.linkId, guests[0]!.id)) : undefined;
+  const person = named.length === 1 && guests[0] === named[0] ? keys.get(keyId(link.key, guests[0]!.id)) : undefined;
   return rsvpUrl(link, origin, { ...(household ? { household } : {}), ...(person ? { person } : {}) });
 }

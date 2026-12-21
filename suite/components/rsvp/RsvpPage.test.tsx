@@ -179,3 +179,32 @@ test("a personal link opens on that guest, who can still say it is not them", as
   fireEvent.click(screen.getByRole("button", { name: "Not you?" }));
   expect(await screen.findByLabelText("Start typing your name")).toBeTruthy();
 });
+
+test("one event is still sent by id, and a no sends no plus-ones", async () => {
+  const post = open({ events: [{ id: "cer", name: "Ceremony", when: "" }], plusOnes: { allowed: 1 } });
+  render(<RsvpPage token={TOKEN} />);
+  fireEvent.change(await screen.findByLabelText("Start typing your name"), { target: { value: "Ada" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Ada Example" }));
+  fireEvent.click(await screen.findByLabelText("Yes, I will be there"));
+  fireEvent.click(screen.getByRole("button", { name: "Add a guest" }));
+  fireEvent.click(screen.getByLabelText("No, I can’t make it"));
+  vi.setSystemTime(Date.now() + 10_000);
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  await screen.findByText(/Thank you/);
+  const sealed = vi.mocked(seal).mock.calls[0]![1] as Record<string, unknown>;
+  expect(sealed).toMatchObject({ status: "no", events: { cer: "no" } });
+  expect(sealed["plusOnes"]).toBeUndefined();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+test("Not you? starts the next person clean", async () => {
+  open({ fields: { diet: true, message: true, cantSay: true } });
+  render(<RsvpPage token={TOKEN} />);
+  await answer("Ada Example");
+  fireEvent.change(await screen.findByLabelText(/what you eat/), { target: { value: "vegan" } });
+  fireEvent.click(screen.getByRole("button", { name: "Not you?" }));
+  fireEvent.change(await screen.findByLabelText("Start typing your name"), { target: { value: "Bo E" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Bo Example" }));
+  fireEvent.click(await screen.findByLabelText("Yes, I will be there"));
+  expect((screen.getByLabelText(/what you eat/) as HTMLTextAreaElement).value).toBe("");
+});

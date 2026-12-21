@@ -124,7 +124,10 @@ export function RsvpPage({ token }: { token: string }) {
           <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
           <p className="mt-1 text-sm text-slate">Your answer is sent. Open this link again to change it.</p>
           {household ? (
-            <button type="button" className="mt-3 rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => setSent(null)}>
+            <button type="button" className="mt-3 rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => {
+                setPerson(null);
+                setSent(null);
+              }}>
               Answer for someone else in your household
             </button>
           ) : null}
@@ -205,6 +208,19 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
   const unanswered = visible.filter((q) => q.required && ![replies[q.id]].flat().some((v) => v && v.trim()));
 
   const choose = (p: RsvpFormView["people"][number]) => setWho(whoOf(p));
+  // Whoever answers next starts clean: nothing typed for one person is sent as another's.
+  const clear = () => {
+    setWho(null);
+    setStatus(null);
+    setByEvent({});
+    setReplies({});
+    setDiet("");
+    setMessage("");
+    setPlusOnes([]);
+    setSearch("");
+    setTyped("");
+    setProblem(null);
+  };
   // This person's own allowance when the couple set one, else the link's.
   const allowed = who?.plusOnes ?? form.plusOnes.allowed;
 
@@ -213,7 +229,8 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
   const send = async () => {
     if (!who || !answered) return;
     if (answered !== "no" && unanswered.length) return setProblem("Please answer the questions marked required.");
-    const sent = perEvent ? Object.fromEntries(mine.map((e) => [e.id, byEvent[e.id]!])) : undefined;
+    // One event is still an event: its answer is sent by id, as with several.
+    const sent = perEvent ? Object.fromEntries(mine.map((e) => [e.id, byEvent[e.id]!])) : mine.length === 1 ? { [mine[0]!.id]: answered } : undefined;
     setProblem(null);
     // A script fills the hidden box, or answers in a blink. A person with autofill can hit it too, so it is told, never thanked.
     if (trap || Date.now() - opened.current < MIN_FILL_MS) {
@@ -230,7 +247,7 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
         ...(answered !== "no" && visible.length ? { answers: Object.fromEntries(visible.flatMap((q) => (replies[q.id] && replies[q.id]!.length ? [[q.id, replies[q.id]!]] : []))) } : {}),
         ...(form.fields.diet && diet.trim() ? { diet } : {}),
         ...(form.fields.message && message.trim() ? { message } : {}),
-        ...(plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
+        ...(answered !== "no" && plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
         ...(who.asked ? { asked: true } : {}),
         at: new Date().toISOString(),
       });
@@ -319,7 +336,7 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
     >
       <p className="text-charcoal">
         Answering as <strong>{who.name}</strong>{" "}
-        <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={() => setWho(null)}>Not you?</button>
+        <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={clear}>Not you?</button>
       </p>
       {perEvent ? (
         mine.map((event) => (

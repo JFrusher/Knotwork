@@ -35,7 +35,8 @@ export function RsvpLinkKeeper() {
 
   useEffect(() => {
     if (!weddingId) return;
-    void load(weddingId);
+    // Once on opening, too: a link published by older code is brought up to date without waiting for an edit.
+    void load(weddingId).then(() => useRsvpLinks.getState().keepCurrent());
     const timer = setInterval(() => {
       if (document.visibilityState === "visible" && useRsvpLinks.getState().links?.length) void load(weddingId);
     }, ANSWERS_MS);

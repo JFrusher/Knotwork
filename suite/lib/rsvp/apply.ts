@@ -24,6 +24,8 @@ export interface Opened {
   linkId: string;
   submittedAt: string;
   late: boolean;
+  /** The guest sent an earlier answer that this one replaced, applied or not. */
+  replaced?: boolean;
   answer: RsvpAnswer;
 }
 
@@ -57,7 +59,7 @@ export function sortAnswers(
 ): Item[] {
   return opened.map((answer) => {
     const guest = byKey(answer.linkId)?.get(answer.responseKey) ?? null;
-    const kind: Kind = !guest ? "new" : answer.answer.plusOnes?.length ? "plus-ones" : guest.rsvpAt ? "changed" : "reply";
+    const kind: Kind = !guest ? "new" : answer.answer.plusOnes?.length ? "plus-ones" : guest.rsvpAt || answer.replaced ? "changed" : "reply";
     return {
       ...answer,
       kind,
@@ -110,12 +112,13 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
       ...(answer.answers ? { rsvpAnswers: answer.answers } : {}),
       rsvpKey: item.responseKey,
       side: preset?.side || "",
-      groupId: preset?.groupId ?? null,
-      subgroupId: preset?.subgroupId ?? null,
       tags: [...(preset?.tags ?? []), "RSVP: new, check"],
     });
     hostId = made.id;
     next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
+    // Read from their own words, as the Guests page does.
+    if (answer.diet) next = changeGuests(next, [made.id], { dietaryRaw: answer.diet });
+    if (preset?.groupId) next = joinGroup(next, made.id, preset.groupId, preset.subgroupId ?? null);
   }
 
   const placed = groupFromAnswers(next, hostId, answer.answers, questions);
@@ -132,21 +135,24 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
       next = changeGuests(next, [same.id], { rsvpStatus: answer.status === "yes" ? "confirmed" : "pending" });
       continue;
     }
-    const host = next.guests[hostId] as { side?: Guest["side"]; groupId?: string | null };
+    const host = next.guests[hostId] as { side?: Guest["side"]; groupId?: string | null; subgroupId?: string | null };
     const made = newGuest({
       ...splitName(plus.name),
       rsvpStatus: answer.status === "yes" ? "confirmed" : "pending",
       dietaryRaw: plus.diet ?? "",
       plusOneOf: hostId,
       side: host.side ?? "",
-      groupId: host.groupId ?? null,
       rsvpAt: answer.at,
       rsvpFrom: item.responseKey,
       tags: ["RSVP: new, check"],
     });
     next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
+    if (plus.diet) next = changeGuests(next, [made.id], { dietaryRaw: plus.diet });
+    // In their host's group, which counts them as a member.
+    if (host.groupId) next = joinGroup(next, made.id, host.groupId, host.subgroupId ?? null);
   }
-  const gone = before.filter((g) => !kept.has(g.id)).map((g) => g.id);
+  // An answer that does not mention plus-ones, from a host saying no, leaves the ones already confirmed to be checked, not dropped.
+  const gone = answer.status === "no" && !answer.plusOnes ? [] : before.filter((g) => !kept.has(g.id)).map((g) => g.id);
   if (gone.length) next = dropGuests(next, gone);
   // A host who says no while a plus-one of theirs is still down as coming: flagged, never changed.
   if (answer.status === "no") {
@@ -165,9 +171,23 @@ function groupFromAnswers(slices: GuestSlices, guestId: string, answers: RsvpAns
   for (const q of questions) {
     const chosen = answers[q.id];
     const groupId = typeof chosen === "string" ? q.groups[chosen] : undefined;
-    if (groupId && groupId in groups) return { ...slices, guests: { ...slices.guests, [guestId]: { ...guest, groupId } } };
+    if (groupId && groupId in groups) return joinGroup(slices, guestId, groupId, null);
   }
   return null;
+}
+
+/** Puts a guest in a group (and subgroup) on both sides: the guest names it, and the group lists them. A group since deleted is ignored. */
+function joinGroup(slices: GuestSlices, guestId: string, groupId: string, subgroupId: string | null): GuestSlices {
+  const groups = (slices.seating["groups"] ?? {}) as Record<string, { memberIds?: string[] }>;
+  const subgroups = (slices.seating["subgroups"] ?? {}) as Record<string, { memberIds?: string[] }>;
+  const group = groups[groupId];
+  if (!group) return slices;
+  const sub = subgroupId ? subgroups[subgroupId] : undefined;
+  const listed = (entry: { memberIds?: string[] }) => ({ ...entry, memberIds: [...new Set([...(entry.memberIds ?? []), guestId])] });
+  return {
+    guests: { ...slices.guests, [guestId]: { ...(slices.guests[guestId] as Record<string, unknown>), groupId, subgroupId: sub ? subgroupId : null } },
+    seating: { ...slices.seating, groups: { ...groups, [groupId]: listed(group) }, ...(sub && subgroupId ? { subgroups: { ...subgroups, [subgroupId]: listed(sub) } } : {}) },
+  };
 }
 
 export const describe = (item: Item, guestsNow: Record<string, Guest>): string => {

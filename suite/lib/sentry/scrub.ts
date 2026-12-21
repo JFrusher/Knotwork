@@ -36,13 +36,13 @@ interface ScrubbableEvent {
   extra?: Record<string, unknown> | undefined;
 }
 
-const URL_KEYS = ["url", "to", "from", "href"];
+const URL_KEYS = ["url", "to", "from", "href", "Referer", "referer"];
 
 function scrubRecord(record: Record<string, unknown>): void {
   for (const key of Object.keys(record)) {
     const value = record[key];
-    if (typeof value === "string" && URL_KEYS.includes(key) && value.includes("#")) {
-      record[key] = stripFragment(value);
+    if (typeof value === "string" && URL_KEYS.includes(key)) {
+      record[key] = redactRsvpToken(stripFragment(value));
     }
   }
 }

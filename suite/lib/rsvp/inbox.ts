@@ -32,7 +32,7 @@ export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: Sea
       if (!linkKey) throw new Error("its link is gone");
       if (!crypto.has(linkKey)) crypto.set(linkKey, await importShareKey(linkKey));
       const answer = onlyAsked(answerSchema.parse(await unseal(crypto.get(linkKey)!, sealed)), doc);
-      opened.push({ responseKey: sealed.responseKey, linkId: sealed.linkId, submittedAt: sealed.submittedAt, late: sealed.late, answer });
+      opened.push({ responseKey: sealed.responseKey, linkId: sealed.linkId, submittedAt: sealed.submittedAt, late: sealed.late, replaced: sealed.previous.length > 0, answer });
     } catch {
       unreadable.push(sealed.responseKey);
     }

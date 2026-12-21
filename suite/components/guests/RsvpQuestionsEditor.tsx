@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button, Check, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { sideLabel } from "@/lib/model/partners";
 import { readSeating } from "@/lib/model/slices";
@@ -26,6 +27,22 @@ const forFrom = (v: string): RsvpQuestion["for"] => {
   return kind === "event" ? { kind: "event", id } : { kind: "group", id };
 };
 
+/** Keeps the raw text so a trailing newline survives while typing; the parsed list goes up on every change. */
+function ChoicesField({ options, onChange }: { options: string[]; onChange: (next: string[]) => void }) {
+  const [text, setText] = useState(options.join("\n"));
+  return (
+    <TextArea
+      label="The choices, one per line"
+      rows={3}
+      value={text}
+      onChange={(next) => {
+        setText(next);
+        onChange(next.split("\n").map((o) => o.trim()).filter(Boolean).slice(0, 12));
+      }}
+    />
+  );
+}
+
 /** The couple's own questions, edited in place. Nothing is saved until the whole link is. */
 export function RsvpQuestionsEditor({ questions, events, onChange }: { questions: RsvpQuestion[]; events: RsvpEvent[]; onChange: (next: RsvpQuestion[]) => void }) {
   const doc = useKnotworkStore((s) => s.doc);
@@ -44,7 +61,7 @@ export function RsvpQuestionsEditor({ questions, events, onChange }: { questions
             <TextField label="Help text (optional)" value={q.help} onChange={(help) => edit(i, { help })} />
             <SelectField label="Kind of answer" value={q.type} onChange={(type) => edit(i, { type })} options={QUESTION_TYPES.map((value) => ({ value, label: TYPE_LABEL[value] }))} />
             {q.type === "one" || q.type === "many" ? (
-              <TextArea label="The choices, one per line" rows={3} value={q.options.join("\n")} onChange={(text) => edit(i, { options: text.split("\n").map((o) => o.trim()).filter(Boolean).slice(0, 12) })} />
+              <ChoicesField options={q.options} onChange={(options) => onChange(questions.map((x, j) => (j === i ? { ...x, options } : x.showIf?.questionId === q.id && !options.includes(x.showIf.equals) ? { ...x, showIf: null } : x)))} />
             ) : null}
             <Check label="They must answer it" checked={q.required} onChange={(required) => edit(i, { required })} />
             <SelectField

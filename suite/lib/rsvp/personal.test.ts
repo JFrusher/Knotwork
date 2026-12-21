@@ -15,7 +15,7 @@ const sideA = { ...newLink("a"), scope: { kind: "side" as const, side: "a" as co
 const everyone = { ...newLink("all"), scope: { kind: "all" as const } };
 const doc = migrate({ guests, rsvp: withLink(withLink({}, sideA), everyone) });
 const links = [published("all", "2026-12-02T00:00:00Z"), published("a", "2026-12-01T00:00:00Z")];
-const keys = new Map([[keyId("a", "ada"), "adakey"], [keyId("all", "cy"), "cykey"]]);
+const keys = new Map([[keyId("key-a", "ada"), "adakey"], [keyId("key-all", "cy"), "cykey"]]);
 
 test("a guest gets the oldest link that is for them, opening on their household and name", () => {
   expect(personalLink(doc, ["ada"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-a#k=key-a&h=fam&p=adakey");
@@ -32,4 +32,9 @@ test("a card for a whole household opens on the household, not on one of them", 
 test("no link for the guest, or a guest not on the list, prints nothing", () => {
   expect(personalLink(doc, ["ada"], [], keys, "https://k.test")).toBe("");
   expect(personalLink(doc, ["gone"], links, keys, "https://k.test")).toBe("");
+});
+
+test("a plus-one's card carries their host's household link, and does not open on the host's name", () => {
+  const withPlus = migrate({ guests: { ...guests, pl: newGuest({ id: "pl", firstName: "Pat", lastName: "Example", side: "a", plusOneOf: "ada" }) }, rsvp: withLink({}, sideA) });
+  expect(personalLink(withPlus, ["pl"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-a#k=key-a&h=fam");
 });

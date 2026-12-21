@@ -91,13 +91,34 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const body = () => {
     if (!browserClient()) return <p className="text-sm text-slate">RSVP links need accounts, which this deployment does not have.</p>;
     if (weddingId === null) return <NoSignUp to="ask your guests to reply with a link" />;
-    if (links === undefined) return <p className="text-sm text-slate">Loading…</p>;
+    if (links === undefined) {
+      return problem ? (
+        <div className="space-y-3 text-sm">
+          <p role="alert" className="text-danger">{problem}</p>
+          <Button onClick={() => void useRsvpLinks.getState().load(weddingId)}>Try again</Button>
+        </div>
+      ) : (
+        <p className="text-sm text-slate">Loading…</p>
+      );
+    }
 
     const live = all.flatMap((settings) => {
       const link = links.find((l) => l.linkId === settings.id);
       return link ? [{ settings, link }] : [];
     });
-    if (!editing && live.length > 0) {
+    // Links the server holds that these settings no longer name: still live, so still the couple's to take down.
+    const orphans = links.filter((l) => !(l.linkId in readRsvp(doc).links));
+    const takeDown = (linkId: string) => {
+      // Taking a link down removes its key, and with it the answers nobody has opened yet.
+      const waiting = useRsvpLinks.getState().answers.filter((a) => a.linkId === linkId && a.appliedAt === null).length;
+      return void confirm({
+        title: "Take the RSVP link down?",
+        body: waiting > 0 ? `${waiting} answer${waiting === 1 ? " has" : "s have"} not been added to Guests yet, and would be lost with the link. Add or discard them first.` : "Whoever opens it next sees “This link is not live”. Answers already added to Guests stay.",
+        action: "Take it down",
+        tone: "danger",
+      }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(linkId) : undefined));
+    };
+    if (!editing && (live.length > 0 || orphans.length > 0)) {
       return (
         <div className="space-y-3 text-sm">
           <p className="text-slate">Your guests can reply here. Each link keeps itself current as your list changes.</p>
@@ -107,15 +128,14 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
               settings={settings}
               link={link}
               onChange={() => start(settings)}
-              onTakeDown={() =>
-                void confirm({
-                  title: "Take the RSVP link down?",
-                  body: "Whoever opens it next sees “This link is not live”. Answers already sent stay.",
-                  action: "Take it down",
-                  tone: "danger",
-                }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(settings.id) : undefined))
-              }
+              onTakeDown={() => takeDown(settings.id)}
             />
+          ))}
+          {orphans.map((l) => (
+            <div key={l.linkId} className="flex items-center justify-between gap-2 rounded border border-charcoal/10 p-3">
+              <span className="text-slate">A link that is live but no longer in your settings.</span>
+              <Button onClick={() => takeDown(l.linkId)}>Take it down</Button>
+            </div>
           ))}
           <Button onClick={() => start()}>Make another link</Button>
         </div>

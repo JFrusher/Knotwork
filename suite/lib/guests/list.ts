@@ -153,11 +153,12 @@ export function replyProgress(rows: readonly GuestRow[]): { replied: number; tot
   const done = (row: GuestRow) => row.guest.rsvpStatus !== "pending";
   const by = new Map<string, { name: string; replied: number; total: number }>();
   for (const row of counted) {
-    const name = row.group.split(" · ")[0] || "No group";
-    const entry = by.get(name) ?? { name, replied: 0, total: 0 };
+    // Keyed on the group itself: two groups can share a name.
+    const key = row.guest.groupId ?? "";
+    const entry = by.get(key) ?? { name: row.group.split(" · ")[0] || "No group", replied: 0, total: 0 };
     entry.total++;
     if (done(row)) entry.replied++;
-    by.set(name, entry);
+    by.set(key, entry);
   }
   return { replied: counted.filter(done).length, total: counted.length, groups: [...by.values()].sort((a, b) => compare(a.name, b.name)) };
 }
