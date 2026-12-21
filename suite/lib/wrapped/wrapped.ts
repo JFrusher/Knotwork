@@ -8,6 +8,8 @@ export interface Slide {
   kicker: string;
   big: string;
   line: string;
+  /** What the figure counts, in a few words, for the all-in-one card. */
+  short: string;
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -31,16 +33,16 @@ export function wrapped(doc: Knotwork, names: boolean): Slide[] {
 
   const { coupleNames, date } = doc.event;
   const who = names ? [coupleNames, date ? longDate(date) : ""].filter(Boolean).join(" · ") : "";
-  const slides: Slide[] = [{ kicker: "Wedding wrapped", big: "We did it", line: who }];
-  if (yes > 0) slides.push({ kicker: "The guest list", big: String(yes), line: `${plural(yes, "person", "people")} said yes, from ${guests.length} invited` });
-  if (tables > 0 && seated > 0) slides.push({ kicker: "The room", big: String(seated), line: `guests seated across ${tables} ${plural(tables, "table", "tables")}` });
+  const slides: Slide[] = [{ kicker: "Wedding wrapped", big: "We did it", line: who, short: "" }];
+  if (yes > 0) slides.push({ kicker: "The guest list", big: String(yes), line: `${plural(yes, "person", "people")} said yes, from ${guests.length} invited`, short: "said yes" });
+  if (tables > 0 && seated > 0) slides.push({ kicker: "The room", big: String(seated), line: `guests seated across ${tables} ${plural(tables, "table", "tables")}`, short: "seats filled" });
   if (day.length > 0) {
     const first = Math.min(...day.map((b) => b.startMin));
     const last = Math.max(...day.map((b) => b.contentEndMin));
-    slides.push({ kicker: "The day", big: String(day.length), line: `${plural(day.length, "moment", "moments")}, from ${formatClock(first)} to ${formatClock(last)}` });
+    slides.push({ kicker: "The day", big: String(day.length), line: `${plural(day.length, "moment", "moments")}, from ${formatClock(first)} to ${formatClock(last)}`, short: plural(day.length, "moment", "moments") });
   }
-  if (shots > 0) slides.push({ kicker: "The photos", big: String(shots), line: `group ${plural(shots, "shot", "shots")} on the list` });
-  if (people.length > 0) slides.push({ kicker: "The helpers", big: String(people.length), line: `${plural(people.length, "person", "people")} with a job to do, across ${jobs.length} ${plural(jobs.length, "job", "jobs")}` });
-  if (thanked > 0) slides.push({ kicker: "After the day", big: String(thanked), line: `thank-yous sent` });
-  return [...slides, { kicker: "Plan yours", big: "Free", line: "Open-source wedding planning. No sign-up." }];
+  if (shots > 0) slides.push({ kicker: "The photos", big: String(shots), line: `group ${plural(shots, "shot", "shots")} on the list`, short: "group shots" });
+  if (people.length > 0) slides.push({ kicker: "The helpers", big: String(people.length), line: `${plural(people.length, "person", "people")} with a job to do, across ${jobs.length} ${plural(jobs.length, "job", "jobs")}`, short: "helpers" });
+  if (thanked > 0) slides.push({ kicker: "After the day", big: String(thanked), line: `thank-yous sent`, short: "thank-yous sent" });
+  return [...slides, { kicker: "Plan yours", big: "Free", line: "Open-source wedding planning. No sign-up.", short: "" }];
 }
