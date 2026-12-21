@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.3.1
+
+- The footer now has a "What's new" link to this list.
+
 ## 0.3.0
 
 - If signing in is slow (over 10 seconds), is refused three times, or your wedding keeps failing to save, Knotwork now opens the feedback box to ask what happened. It asks at most once every 30 days, and "Something went wrong" is now a topic in the feedback box.
