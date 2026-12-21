@@ -22,9 +22,9 @@ async function all(admin: SupabaseClient, table: string, columns: string, order:
 
 /** Numbers only: how far each wedding has got, and what people rate. Owner only; everyone else gets the 404 page. */
 export default async function Usage() {
-  const owner = env().ANALYTICS_OWNER_ID;
+  const owner = env().ANALYTICS_OWNER_EMAIL;
   const admin = adminDocumentsClient();
-  if (!owner || !admin || (await currentUser())?.id !== owner) notFound();
+  if (!owner || !admin || (await currentUser())?.email?.toLowerCase() !== owner.toLowerCase()) notFound();
 
   const rows = (await all(admin, "usage_daily", "ref, day, guests, seated, timeline_blocks, stationery_started, guest_link, helper_links, problems", "day")) as unknown as (UsageRow & { problems: number })[];
   // Never `message`: only the stars and the topic.

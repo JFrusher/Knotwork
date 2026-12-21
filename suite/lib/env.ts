@@ -118,8 +118,8 @@ const schema = z
     RESEND_API_KEY: absent(z.string().min(1)),
     COUNTDOWN_FROM: absent(z.string().min(3)),
 
-    /** The one account allowed to open /usage, the anonymous usage counts. Unset: that page is a 404. */
-    ANALYTICS_OWNER_ID: absent(z.uuid()),
+    /** The one signed-in email allowed to open /usage, the anonymous usage counts. Unset: that page is a 404. */
+    ANALYTICS_OWNER_EMAIL: absent(z.email()),
 
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   })
