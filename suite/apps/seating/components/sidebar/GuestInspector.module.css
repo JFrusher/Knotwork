@@ -63,3 +63,9 @@
   background: var(--danger-light);
   color: var(--danger);
 }
+
+.note {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}

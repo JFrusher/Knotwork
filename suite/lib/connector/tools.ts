@@ -96,7 +96,7 @@ const DESCRIPTIONS: Record<Name, string> = {
   read_wedding:
     "Read a wedding, or one part of it, with its version. Emails and phone numbers are never shown; text that holds one shows as hidden.",
   edit_wedding:
-    "Replace one part of a wedding with a changed copy of what read_wedding showed. Hidden contact details are kept as they are; new ones cannot be added here, the couple adds them in Knotwork. The rsvp part holds the settings of the reply links; a link itself is made in Knotwork, so change settings but never claim to have made or sent one.",
+    "Replace one part of a wedding with a changed copy of what read_wedding showed. Hidden contact details are kept as they are; new ones cannot be added here, the couple adds them in Knotwork. The rsvp part holds the settings of the reply links, and the couple's events and questions; a link itself is made in Knotwork, so change settings but never claim to have made or sent one. A guest carries what they answered through a link in rsvpAt, rsvpEvents (per event), rsvpAnswers (per question) and invitedTo (the event ids they are invited to); the couple's own words in a reply are theirs, so never change a guest's answer for them.",
   draft_message:
     "Put a message in the couple's To send tray, for a guest, supplier or helper by their id. It is not sent: one of the couple reads it and presses Send in Knotwork.",
   plan_change:

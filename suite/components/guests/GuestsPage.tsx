@@ -136,7 +136,7 @@ export function GuestsPage() {
         </div>
         <div className="flex gap-2">
           <RsvpButton onOpen={() => setRsvpOpen(true)} />
-          <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows), "text/csv")}>
+          <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows, doc), "text/csv")}>
             Download CSV
           </Button>
           <Button icon={FileUp} onClick={showImport}>

@@ -2,6 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { toCsv } from "@/lib/data/csv";
 import { dietaryText, type DietaryKey } from "@/lib/model/dietary";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
+import { readEvents, readQuestions } from "@/lib/rsvp/settings";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 
 /** One guest as the Guests page shows them: the facts, joined to the room. */
@@ -44,11 +45,27 @@ export function guestRows(doc: Knotwork): GuestRow[] {
   });
 }
 
-/** Every guest, one to a row, for a caterer or a spreadsheet. */
-export function guestsCsv(rows: GuestRow[]): string {
+/**
+ * Every guest, one to a row, for a caterer or a spreadsheet. Each of the
+ * couple's events adds a column of replies, and each question a column of
+ * answers, so a wedding without either gets the plain sheet.
+ */
+export function guestsCsv(rows: GuestRow[], doc: Knotwork): string {
+  const events = readEvents(doc);
+  const questions = readQuestions(doc);
   return toCsv(
-    ["Name", "Reply", "Table", "Diet", "Plus-one", "Group", "Tags"],
-    rows.map((row) => [row.name, row.guest.rsvpStatus, row.table, row.dietary, row.plusOne, row.group, row.guest.tags.join("; ")]),
+    ["Name", "Reply", "Table", "Diet", "Plus-one", "Group", "Tags", ...events.map((e) => e.name), ...questions.map((q) => q.text)],
+    rows.map((row) => [
+      row.name,
+      row.guest.rsvpStatus,
+      row.table,
+      row.dietary,
+      row.plusOne,
+      row.group,
+      row.guest.tags.join("; "),
+      ...events.map((e) => row.guest.rsvpEvents?.[e.id] ?? ""),
+      ...questions.map((q) => [row.guest.rsvpAnswers?.[q.id] ?? ""].flat().join("; ")),
+    ]),
   );
 }
 
