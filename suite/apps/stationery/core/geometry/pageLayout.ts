@@ -61,9 +61,10 @@ export function computeLayout(card: CardSpec, sheet: SheetSpec): PageLayout {
   const cols = fitCount(usable.w, footprint.w, sheet.gapXMm);
   const rows = fitCount(usable.h, footprint.h, sheet.gapYMm);
 
-  // What the cards leave of the usable area, split evenly. Pre-cut stock leaves none, so it does not move.
-  const spareW = usable.w - (cols * footprint.w + (cols - 1) * sheet.gapXMm);
-  const spareH = usable.h - (rows * footprint.h + (rows - 1) * sheet.gapYMm);
+  // Spare paper is split evenly. With no cuts to make the stock is pre-cut, and the margins say exactly where its labels are.
+  const centred = sheet.cutLines || sheet.cropMarks;
+  const spareW = centred ? usable.w - (cols * footprint.w + (cols - 1) * sheet.gapXMm) : 0;
+  const spareH = centred ? usable.h - (rows * footprint.h + (rows - 1) * sheet.gapYMm) : 0;
 
   return {
     pageWidthMm: page.w,

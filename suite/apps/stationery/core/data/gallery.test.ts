@@ -13,7 +13,7 @@ import { makeResolveOptions } from "../template/resolve";
 import { unboundTokens } from "../template/rebind";
 import { loadFont, type LoadedFont } from "../text/measure";
 import { artefactsOf } from "./parts";
-import { GALLERY, validateGalleryTemplate } from "./gallery";
+import { fromGallery, GALLERY, validateGalleryTemplate } from "./gallery";
 
 /**
  * The gallery doubles as the test corpus (F2). Every shipped design is built
@@ -93,6 +93,15 @@ describe("the template gallery", () => {
   it("prints two invitations to a sheet", () => {
     const entry = GALLERY.find((t) => t.id === "invitation-classic")!;
     expect(computeLayout({ ...defaultCard(), ...entry.card }, { ...defaultSheet(), ...entry.sheet }).perSheet).toBe(2);
+  });
+
+  it("still prints any card design tried after the landscape Invitation", () => {
+    const invitation = GALLERY.find((t) => t.id === "invitation-classic")!;
+    const tried = fromGallery(invitation, defaultCard(), defaultSheet(), headers);
+    for (const entry of GALLERY.filter((t) => !t.booklet)) {
+      const next = fromGallery(entry, tried.card, tried.sheet, headers);
+      expect([entry.id, computeLayout(next.card, next.sheet).perSheet > 0]).toEqual([entry.id, true]);
+    }
   });
 
   it("renders real cards from the fixture data", () => {

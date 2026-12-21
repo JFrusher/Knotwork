@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { applyPreset, STOCK_PRESETS } from "../data/stockPresets";
 import type { CardSpec, SheetSpec } from "../types";
 import { cardOriginOnSheet, computeLayout, fitCount, sheetPageMm, usableSize } from "./pageLayout";
 
@@ -92,12 +91,10 @@ describe("computeLayout", () => {
     expect(computeLayout(a5, sheet({ marginLeftMm: 30 })).origin.x).toBe(41);
   });
 
-  it("leaves every pre-cut sheet on its own grid", () => {
-    for (const preset of STOCK_PRESETS) {
-      const stock = applyPreset(preset);
-      const { origin } = computeLayout(card(stock.card), sheet(stock.sheet));
-      expect([preset.id, Math.abs(origin.x - stock.sheet.marginLeftMm) < 0.02, Math.abs(origin.y - stock.sheet.marginTopMm) < 0.02]).toEqual([preset.id, true, true]);
-    }
+  it("starts pre-cut stock exactly at its margins, whoever typed the grid in", () => {
+    // Labels with more margin on the left than the right: centring would print beside them.
+    const labels = sheet({ marginLeftMm: 4.65, marginTopMm: 15.15, marginRightMm: 0, cropMarks: false, cutLines: false });
+    expect(computeLayout(card({ widthMm: 99.1, heightMm: 38.1 }), labels).origin).toEqual({ x: 4.65, y: 15.15 });
   });
 
   it("keeps every card inside the usable area", () => {
