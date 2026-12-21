@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { Button, Check, Segmented, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { browserClient } from "@/lib/accounts/browserClient";
+import { qrPath } from "@/apps/stationery/core/template/qr";
 import { partnerNames, sideLabel } from "@/lib/model/partners";
 import { useRsvpLinks, rsvpUrl } from "@/lib/rsvp/links";
 import { newLink, readRsvp, withLink, type RsvpLinkSettings } from "@/lib/rsvp/settings";
@@ -97,6 +98,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
               {copied ? "Copied" : "Copy"}
             </Button>
           </div>
+          <QrCode url={url} />
           {copyProblem ? <p role="alert" className="text-xs text-danger">{copyProblem}</p> : null}
           <p className="text-xs text-slate">
             {existing.closesAt ? `Replies close ${new Date(existing.closesAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}${existing.acceptsLate ? ", then are kept marked late" : ""}.` : "No reply-by date."}
@@ -236,4 +238,14 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
 /** The Guests page's door to it. */
 export function RsvpButton({ onOpen }: { onOpen: () => void }) {
   return <Button icon={Link2} onClick={onOpen}>Ask guests to reply</Button>;
+}
+
+/** The link as a code to scan, for a card or a screen; drawn here, nothing is sent anywhere. */
+function QrCode({ url }: { url: string }) {
+  const { pathD, view } = qrPath(url);
+  return (
+    <svg role="img" aria-label="QR code for the RSVP link" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="size-32 rounded bg-white">
+      <path d={pathD} fill="#000" />
+    </svg>
+  );
 }
