@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Stationery has a Save the date card and a classic Invitation, filled in with your names, date, time and venue.
 - The wedding Wrapped page now has one picture with every figure on it, in story, portrait or square shape, and suggests tagging @Jacobfrusher on Instagram.
 
 ## 0.5.0

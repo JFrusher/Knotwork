@@ -8,7 +8,7 @@ import { defaultCard, defaultSheet } from "../core/template/defaults";
 import { makeResolveOptions } from "../core/template/resolve";
 import type { LoadedFont } from "../core/text/measure";
 import type { RoomScene, Sheet } from "../core/types";
-import { bookletFacts, BOOKLET_COLUMNS } from "./fromCeremony";
+import { bookletFacts, BOOKLET_COLUMNS } from "./weddingFacts";
 import { roomRows } from "./fromRoom";
 
 /**

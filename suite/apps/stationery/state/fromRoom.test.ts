@@ -40,6 +40,18 @@ describe("printing from the room", () => {
     expect(roomRows(doc).rowIds).toEqual(["g1"]);
   });
 
+  it("gives every card the wedding's couple, date and venue", () => {
+    const doc = wedding(
+      { g1: { id: "g1", firstName: "Charis" }, g2: { id: "g2", firstName: "Tobias" } },
+      {},
+      { coupleNames: "Ada & Ben", date: "2027-06-12", venueName: "The Old Barn" },
+    );
+
+    for (const row of roomRows(doc).rows) {
+      expect(row).toMatchObject({ Couple: "Ada & Ben", Date: "12 June 2027", Venue: "The Old Barn" });
+    }
+  });
+
   it("numbers a seat only where the table numbers its seats, as the plan stores it", () => {
     const doc = wedding(
       {
