@@ -61,6 +61,16 @@ test("a section is added, moved and taken off from the keyboard", async ({ page 
   await expect.poll(async () => (await section(page, "stay"))?.on).toBe(false);
 });
 
+test("one long word does not push the site off a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Edit Gifts" }).click();
+  await page.getByRole("textbox", { name: "Words" }).fill("w".repeat(120));
+  const words = page.locator("p", { hasText: "w".repeat(120) });
+  await expect(words).toBeVisible();
+  const { x, width } = (await words.boundingBox())!;
+  expect(x + width).toBeLessThanOrEqual(390);
+});
+
 for (const look of ["Classic", "Modern", "Script"]) {
   test(`${look}, with a section open and every kind of thing in it, has no accessibility violations`, async ({ page }) => {
     await page.getByRole("radio", { name: look }).check();

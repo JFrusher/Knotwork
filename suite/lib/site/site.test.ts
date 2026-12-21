@@ -75,6 +75,7 @@ test.each([null, 4, { sections: "no", order: 4 }, { order: [null, "gifts", "gift
 
 test("only a web address becomes a link", () => {
   expect(webLink("www.example.com/list")).toBe("https://www.example.com/list");
+  expect(webLink("www.example.com:8443/stay")).toBe("https://www.example.com:8443/stay");
   expect(webLink(" https://example.com ")).toBe("https://example.com/");
-  for (const typed of ["", "our list", "javascript:alert(1)", "data:text/html,x", "mailto:a@example.com", "bookings@example.com", "localhost"]) expect(webLink(typed)).toBeNull();
+  for (const typed of ["", "our list", "javascript:alert(1)", "javascript:1", "tel:07700900001", "data:text/html,x", "mailto:a@example.com", "bookings@example.com", "localhost"]) expect(webLink(typed)).toBeNull();
 });

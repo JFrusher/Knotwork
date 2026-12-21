@@ -98,6 +98,12 @@ export const readSections = (slice: unknown): Section[] => orderOf(slice).filter
 export const written = (section: Section): boolean =>
   [section.heading, section.text, section.link, section.address, ...section.items.flatMap((item) => [item.title, item.text, item.link])].some((typed) => typed.trim() !== "");
 
+/** Choices the couple made that are not words: a design, an order, a section added or taken off. */
+export const siteChoices = (slice: unknown): number => {
+  const { look, order, sections } = recordOf(slice);
+  return [look, order, ...Object.values(recordOf(sections)).map((section) => recordOf(section)["on"])].filter((choice) => choice !== undefined).length;
+};
+
 export const withLook = (slice: unknown, look: Look): Raw => ({ ...recordOf(slice), look });
 
 /** The slice with one section's stored fields changed, and everything else in it as it was. */
@@ -133,7 +139,8 @@ export function moveSection(slice: unknown, id: SectionId, by: -1 | 1): Raw {
 /** A typed web address as one safe to put on a page, or null when it is not one. */
 export function webLink(typed: string): string | null {
   const text = typed.trim();
-  const address = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
+  // A number after the colon is a port, not the rest of a scheme.
+  const address = /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text) ? text : `https://${text}`;
   if (!URL.canParse(address)) return null;
   const url = new URL(address);
   // An email address reads as a username at a host.
