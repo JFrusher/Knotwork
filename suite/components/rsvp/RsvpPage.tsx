@@ -149,7 +149,7 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
   const opened = useRef(0);
   // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
   const [search, setSearch] = useState("");
-  const [who, setWho] = useState<{ name: string; key: string; asked: boolean; events?: string[]; questions?: string[] } | null>(null);
+  const [who, setWho] = useState<{ name: string; key: string; asked: boolean; events?: string[]; questions?: string[]; plusOnes?: number } | null>(null);
   const [replies, setReplies] = useState<Record<string, string | string[]>>({});
   const [byEvent, setByEvent] = useState<Record<string, "yes" | "no" | "maybe">>({});
   const [typed, setTyped] = useState("");
@@ -182,6 +182,11 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
   // A condition on a question the couple has since removed is dropped, so the question shows instead of hiding for ever.
   const visible = shown.filter((q) => !q.showIf || !form.questions.some((e) => e.id === q.showIf?.questionId) || [replies[q.showIf.questionId]].flat().includes(q.showIf.equals));
   const unanswered = visible.filter((q) => q.required && ![replies[q.id]].flat().some((v) => v && v.trim()));
+
+  const choose = (p: RsvpFormView["people"][number]) =>
+    setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}), ...(p.questions ? { questions: p.questions } : {}), ...(p.plusOnes !== undefined ? { plusOnes: p.plusOnes } : {}) });
+  // This person's own allowance when the couple set one, else the link's.
+  const allowed = who?.plusOnes ?? form.plusOnes.allowed;
 
   const pickOpen = () => setWho({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
 
@@ -232,8 +237,9 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
           <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
             {members.map((p) => (
               <li key={p.key}>
-                <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}), ...(p.questions ? { questions: p.questions } : {}) })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                <button type="button" onClick={() => choose(p)} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
                   {p.name}
+                  {p.hint ? <span className="ml-2 text-sm text-slate">{p.hint}</span> : null}
                 </button>
               </li>
             ))}
@@ -249,8 +255,9 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
               <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
                 {matches.map((p) => (
                   <li key={p.key}>
-                    <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}), ...(p.questions ? { questions: p.questions } : {}) })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                    <button type="button" onClick={() => choose(p)} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
                       {p.name}
+                      {p.hint ? <span className="ml-2 text-sm text-slate">{p.hint}</span> : null}
                     </button>
                   </li>
                 ))}
@@ -326,7 +333,7 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
           <textarea rows={2} value={diet} onChange={(e) => setDiet(e.target.value)} className={`${FIELD} mt-1`} />
         </label>
       ) : null}
-      {answered === "yes" && form.plusOnes.allowed > 0 ? (
+      {answered === "yes" && allowed > 0 ? (
         <fieldset className="space-y-3">
           <legend className="text-charcoal">{form.adultsOnly ? "Bringing an adult guest?" : "Bringing someone?"}</legend>
           {plusOnes.map((p, i) => (
@@ -344,7 +351,7 @@ function AnswerForm({ token, form, linkKey, household, onSent }: { token: string
               <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={() => setPlusOnes(plusOnes.filter((_, j) => j !== i))}>Remove</button>
             </div>
           ))}
-          {plusOnes.length < form.plusOnes.allowed ? (
+          {plusOnes.length < allowed ? (
             <button type="button" className="rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => setPlusOnes([...plusOnes, { name: "", diet: "" }])}>
               Add a guest
             </button>

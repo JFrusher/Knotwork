@@ -6,6 +6,7 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { enabledProviders, type Provider } from "@/lib/accounts/providers";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
 import { SignInFailed } from "@/components/shell/SignInFailed";
+import { useFeedbackAsk } from "@/lib/feedback/ask";
 
 function GoogleMark() {
   return (
@@ -31,6 +32,9 @@ function cancelled(error: { name?: string; code?: string; cause?: unknown }): bo
   return error.code === "ERROR_CEREMONY_ABORTED" || error.name === "AbortError" || cause?.name === "NotAllowedError" || cause?.name === "AbortError";
 }
 
+/** How long a sign-in step may take before asking what is wrong. */
+const SLOW_SIGNIN_MS = 10_000;
+
 type For = "couple" | "planner";
 
 /**
@@ -53,6 +57,8 @@ export default function LoginPage() {
   const [given, setGiven] = useState<string | null>(null);
   const [planning, setPlanning] = useState<For>("couple");
   const next = given ?? (planning === "planner" ? "/weddings" : null);
+  const askForFeedback = useFeedbackAsk((s) => s.ask);
+  const refusals = useRef(0);
   // The passkey autofill waiting on the email field, so the button can stop it first.
   const autofill = useRef<AbortController | null>(null);
 
@@ -71,6 +77,21 @@ export default function LoginPage() {
     window.addEventListener("pageshow", release);
     return () => window.removeEventListener("pageshow", release);
   }, []);
+
+  // The third error is more than a typo.
+  useEffect(() => {
+    if (error && ++refusals.current >= 3) askForFeedback("signin-failed");
+  }, [error, askForFeedback]);
+
+  /** A step that goes to the server: if it is still waiting after this long, the page is not working for them. The passkey sheet waits on the person, so it is not one. */
+  async function fromServer<T>(call: Promise<T>): Promise<T> {
+    const timer = setTimeout(() => askForFeedback("signin-slow"), SLOW_SIGNIN_MS);
+    try {
+      return await call;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   useEffect(() => {
     if (!client) return;
@@ -143,7 +164,7 @@ export default function LoginPage() {
   async function sendCode() {
     setError(null);
     setBusy(true);
-    const { error: sendError } = await auth.signInWithOtp({ email });
+    const { error: sendError } = await fromServer(auth.signInWithOtp({ email, options: { emailRedirectTo: callbackUrl(next) } }));
     setBusy(false);
     if (sendError) return setError(sendError.message);
     setSent(true);
@@ -154,7 +175,7 @@ export default function LoginPage() {
   async function verify(token: string) {
     setError(null);
     setBusy(true);
-    const { error: verifyError } = await auth.verifyOtp({ email, token, type: "email" });
+    const { error: verifyError } = await fromServer(auth.verifyOtp({ email, token, type: "email" }));
     setBusy(false);
     if (verifyError) {
       setCode("");
@@ -179,7 +200,7 @@ export default function LoginPage() {
         title="Enter your code"
         lede={
           <>
-            We sent six digits to <span className="font-medium text-charcoal">{email}</span>. It can take a minute to arrive.
+            We emailed <span className="font-medium text-charcoal">{email}</span>. Type the six digits, or if the email has a link instead, open it in this browser. It can take a minute to arrive.
           </>
         }
       >

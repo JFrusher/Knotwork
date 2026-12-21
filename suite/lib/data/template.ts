@@ -33,6 +33,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     ["outbox", blank.outbox],
     ["seatingBrief", blank.seatingBrief],
     ["rsvp", blank.rsvp],
+    ["tally", blank.tally],
     [
       "seating",
       {

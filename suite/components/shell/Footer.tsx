@@ -47,6 +47,7 @@ export function Footer() {
               <li><Link href="/blog" className={LINK}>Guides and stories</Link></li>
               <li><Link href="/support" className={LINK}>Support</Link></li>
               <li><FeedbackButton /></li>
+              <li><a href="https://github.com/JFrusher/Knotwork/blob/main/CHANGELOG.md" className={LINK}>What&apos;s new</a></li>
               <li><a href={tellMe} className={LINK}>Something missing? Tell me.</a></li>
             </ul>
           </div>

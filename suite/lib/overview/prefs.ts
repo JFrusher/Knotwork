@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 const KEY = "knotwork.overview";
 
 export const ACCENTS = {
-  gold: { name: "Champagne", color: "#d4af37" },
+  gold: { name: "Champagne", color: "var(--color-gold)" },
   sage: { name: "Sage", color: "#7d9a78" },
   rose: { name: "Blush", color: "#c98a8a" },
   sea: { name: "Sea glass", color: "#6f95a8" },

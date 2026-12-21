@@ -6,7 +6,9 @@ import { ExampleBanner } from "@/components/shell/ExampleBanner";
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { PartnerNudge } from "@/components/shell/PartnerNudge";
 import { GuestLinkNudge } from "@/components/shell/GuestLinkNudge";
+import { TipCard } from "@/components/shell/TipCard";
 import { FrontPage } from "@/components/shell/FrontPage";
+import { WrappedCard } from "@/components/shell/WrappedCard";
 import { FortnightCard } from "@/components/shell/FortnightCard";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteUrl } from "@/lib/env";
@@ -57,8 +59,10 @@ export default function Home() {
           <KeepItSafe />
           <PartnerNudge />
           <GuestLinkNudge />
+          <TipCard />
           <Countdown />
           <FortnightCard />
+          <WrappedCard />
 
           <Overview />
 

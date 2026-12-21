@@ -170,7 +170,12 @@ real error. Next generates that type into `.next/types` during a build. Run
    new page or dialog must pass it.
 6. **Open against `main`** and describe what a user would notice. Screenshots
    help, with made-up names.
-7. **CI must be green.** If a failure looks unrelated, say so in the PR rather
+7. **Version and changelog.** A change a couple would notice adds one line
+   under "Unreleased" in `CHANGELOG.md`, and bumps `suite/package.json` in the
+   same PR: patch for a fix, minor for something new. Docs, tests and
+   refactors need neither. When a version ships, move its lines under a
+   heading for it and tag the merge `v<version>`.
+8. **CI must be green.** If a failure looks unrelated, say so in the PR rather
    than re-running until it passes.
 
 ### Changing the database

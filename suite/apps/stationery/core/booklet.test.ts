@@ -13,7 +13,7 @@ import { buildJob } from "./job";
 import { defaultSheet } from "./template/defaults";
 import { ELEMENT_KINDS } from "./template/registry";
 import { GALLERY, fromGallery } from "./data/gallery";
-import { bookletFacts } from "../state/fromCeremony";
+import { bookletFacts } from "../state/weddingFacts";
 import { makeResolveOptions } from "./template/resolve";
 import { paginateService, typesetService } from "./template/service";
 import { loadFont, type LoadedFont } from "./text/measure";

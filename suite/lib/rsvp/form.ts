@@ -1,4 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
 import { readEvents, readQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "./settings";
@@ -29,7 +30,7 @@ export interface RsvpForm {
   /** The couple's questions. `everyone`: asked of anyone, including a name not on the list. The group a choice leads to is never sent. */
   questions: Array<Pick<RsvpQuestion, "id" | "text" | "help" | "type" | "options" | "required" | "showIf"> & { everyone: boolean }>;
   /** Empty when the link is open to anyone. `events` is the ids this person is invited to, `questions` the ones asked of them; absent is all. */
-  people: Array<{ name: string; key: string; household?: string; events?: string[]; questions?: string[] }>;
+  people: Array<{ name: string; key: string; household?: string; events?: string[]; questions?: string[]; plusOnes?: number; hint?: string }>;
 }
 
 const base64Url = (bytes: Uint8Array) =>
@@ -73,21 +74,27 @@ function asked(guest: Guest, q: RsvpQuestion, events: RsvpEvent[]): boolean {
 export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: string): Promise<RsvpForm> {
   const events = readEvents(doc);
   const questions = readQuestions(doc);
-  const people =
-    link.mode === "open"
-      ? []
-      : await Promise.all(
-          Object.values(readGuests(doc))
-            .filter((guest) => inScope(guest, link.scope) && guestName(guest))
-            .sort((a, b) => guestName(a).localeCompare(guestName(b)))
-            .map(async (guest) => ({
-              name: guestName(guest),
-              key: await responseKey(linkKey, guest.id),
-              ...(guest.familyId ? { household: guest.familyId } : {}),
-              ...(events.length ? { events: invitedEvents(guest, events).map((e) => e.id) } : {}),
-              ...(questions.length ? { questions: questions.filter((q) => asked(guest, q, events)).map((q) => q.id) } : {}),
-            })),
-        );
+  const everyone = Object.values(readGuests(doc));
+  const listed = link.mode === "open" ? [] : everyone.filter((guest) => inScope(guest, link.scope) && guestName(guest)).sort((a, b) => guestName(a).localeCompare(guestName(b)));
+  const count = new Map<string, number>();
+  for (const guest of listed) count.set(guestName(guest).toLowerCase(), (count.get(guestName(guest).toLowerCase()) ?? 0) + 1);
+  /** Two people with one name are told apart by who they are with, else by whose side they are on. */
+  const hint = (guest: Guest): string => {
+    if ((count.get(guestName(guest).toLowerCase()) ?? 0) < 2) return "";
+    const others = guest.familyId ? everyone.filter((g) => g.familyId === guest.familyId && g.id !== guest.id).map((g) => g.firstName) : [];
+    return others.length ? `with ${others.join(" and ")}` : sideLabel(guest.side, doc.event);
+  };
+  const people = await Promise.all(
+    listed.map(async (guest) => ({
+      name: guestName(guest),
+      ...(hint(guest) ? { hint: hint(guest) } : {}),
+      key: await responseKey(linkKey, guest.id),
+      ...(guest.familyId ? { household: guest.familyId } : {}),
+      ...(guest.plusOneAllowed !== undefined ? { plusOnes: guest.plusOneAllowed } : {}),
+      ...(events.length ? { events: invitedEvents(guest, events).map((e) => e.id) } : {}),
+      ...(questions.length ? { questions: questions.filter((q) => asked(guest, q, events)).map((q) => q.id) } : {}),
+    })),
+  );
   return {
     v: 1,
     linkId: link.id,
