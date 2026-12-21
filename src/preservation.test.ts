@@ -104,3 +104,14 @@ describe("mergeSlice writes the slice it is given", () => {
     expect(merged["version"]).toBe(1);
   });
 });
+
+describe("the tally slice", () => {
+  it("keeps what it holds, unknown keys included", () => {
+    const tally = { minutes: { seating: 12.5 }, future: 1 };
+    expect(migrate({ tally }).tally).toEqual(tally);
+  });
+
+  it("is empty in a document that has none", () => {
+    expect(migrate({}).tally).toEqual({});
+  });
+});

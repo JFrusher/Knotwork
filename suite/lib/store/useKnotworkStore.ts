@@ -20,7 +20,7 @@ import {
   type PushResult,
 } from "@/lib/documents/cloudSync";
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { fingerprintParts, mergeCloudDocument, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
+import { EXAMPLE_MARK, fingerprintParts, mergeCloudDocument, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
 import { partInfo, partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { fingerprint } from "@/lib/documents/fingerprint";
@@ -29,6 +29,7 @@ import { hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "./copies";
 import { useWeddings } from "./weddings";
 import { readOpenChoice } from "./openWedding";
+import { noteEdit, noteUndo } from "@/lib/tally/tracker";
 
 /**
  * The one store the whole suite reads.
@@ -250,6 +251,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       (acc, [slice, value]) => mergeSlice(acc, slice, value),
       state.raw,
     );
+    if (!options.silent && !options.fromCloud && !state.raw[EXAMPLE_MARK] === true) noteEdit(entries.map(([slice]) => slice), state.raw, raw);
     set({
       raw,
       doc: migrate(raw),
@@ -300,6 +302,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     try {
       const raw = carried(state.raw, previous.raw);
       const doc = migrate(raw);
+      if (!state.raw[EXAMPLE_MARK] === true) noteUndo();
       set({
         raw,
         doc,

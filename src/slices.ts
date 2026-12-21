@@ -40,6 +40,12 @@ export const outboxSchema = z.looseObject({}).default(() => ({}));
 /** What the couple told Charis about their seating, the rules made of it, and who is pinned where. The suite's own. */
 export const seatingBriefSchema = z.looseObject({}).default(() => ({}));
 /**
+ * What the couple's own use of Knotwork adds up to, for their Wrapped: minutes and
+ * edits per tool, undos, how often seated guests changed table (by id, never a
+ * name). Counts only. The suite's own.
+ */
+export const tallySchema = z.looseObject({}).default(() => ({}));
+/**
  * Which tools the wedding shows. Owned by the launcher rather than any tool,
  * as `event` is, and its own slice so that adding a tool never conflicts with
  * a partner changing the date.
@@ -59,4 +65,5 @@ export type BarSlice = z.infer<typeof barSchema>;
 export type CharisSlice = z.infer<typeof charisSchema>;
 export type OutboxSlice = z.infer<typeof outboxSchema>;
 export type SeatingBriefSlice = z.infer<typeof seatingBriefSchema>;
+export type TallySlice = z.infer<typeof tallySchema>;
 export type Tools = z.infer<typeof toolsSchema>;

@@ -24,8 +24,8 @@ export interface Context {
   now: string;
 }
 
-/** Slices Claude may replace. `day` is worked out from the others; the tray only takes drafts. */
-const EDITABLE = SLICE_NAMES.filter((slice) => slice !== "day" && slice !== "outbox") as [string, ...string[]];
+/** Slices Claude may replace. `day` is worked out from the others; the tray only takes drafts; the tally is the couple's own use, counted by the app. */
+const EDITABLE = SLICE_NAMES.filter((slice) => slice !== "day" && slice !== "outbox" && slice !== "tally") as [string, ...string[]];
 
 const wedding = z.string().uuid().describe("A wedding id from list_weddings.");
 
