@@ -19,11 +19,22 @@ const base64Url = (bytes: Uint8Array) =>
 
 /** Kept on this phone so the same person answering again replaces their answer rather than adding one. */
 const meKey = (token: string) => `knotwork.rsvp.${token}.me`;
+// shortcut: with storage blocked (private browsing) a reload makes a second answer instead of replacing the first; upgrade only if couples report doubles.
+const thisVisit = new Map<string, string>();
 function myKey(token: string): string {
-  const held = localStorage.getItem(meKey(token));
-  if (held) return held;
-  const made = base64Url(crypto.getRandomValues(new Uint8Array(16)));
-  localStorage.setItem(meKey(token), made);
+  try {
+    const held = localStorage.getItem(meKey(token));
+    if (held) return held;
+  } catch {
+    // Storage blocked: the key lasts for this visit.
+  }
+  const made = thisVisit.get(token) ?? base64Url(crypto.getRandomValues(new Uint8Array(16)));
+  thisVisit.set(token, made);
+  try {
+    localStorage.setItem(meKey(token), made);
+  } catch {
+    // As above.
+  }
   return made;
 }
 
@@ -122,9 +133,7 @@ const FIELD = "w-full rounded border border-charcoal/20 bg-white px-3 py-2 text-
 function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: RsvpFormView; linkKey: string; onSent: (name: string) => void }) {
   const id = useId();
   const opened = useRef(0);
-  useEffect(() => {
-    opened.current = Date.now();
-  }, []);
+  // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
   const [search, setSearch] = useState("");
   const [who, setWho] = useState<{ name: string; key: string; asked: boolean } | null>(null);
   const [typed, setTyped] = useState("");
@@ -135,6 +144,9 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    opened.current = Date.now();
+  }, [who]);
 
   const listed = form.mode !== "open";
   const matches = useMemo(() => {
@@ -147,8 +159,11 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
   const send = async () => {
     if (!who || !status) return;
     setProblem(null);
-    // A bot that fills the hidden box, or answers in a blink, is told thanks and nothing is sent.
-    if (trap || Date.now() - opened.current < MIN_FILL_MS) return onSent(who.name);
+    // A script fills the hidden box, or answers in a blink. A person with autofill can hit it too, so it is told, never thanked.
+    if (trap || Date.now() - opened.current < MIN_FILL_MS) {
+      setTrap("");
+      return setProblem("That went too fast to send. Check your answer and press Send again.");
+    }
     setBusy(true);
     try {
       const answer = answerSchema.parse({

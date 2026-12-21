@@ -49,13 +49,17 @@ test("a guest finds their name and sends a sealed answer under their own key", a
   expect(vi.mocked(seal).mock.calls[0]![1]).toMatchObject({ v: 1, name: "Ada Example", status: "yes" });
 });
 
-test("an answer sent in a blink, or with the hidden box filled, is thanked and not sent", async () => {
+test("an answer sent in a blink is refused with a reason, then goes when sent again", async () => {
   const post = open();
   render(<RsvpPage token="t" />);
   await answer("Bo Example");
   fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
-  await screen.findByText(/Thank you/);
+  expect((await screen.findByRole("alert")).textContent).toContain("too fast");
   expect(post).not.toHaveBeenCalled();
+  vi.setSystemTime(Date.now() + 10_000);
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  await screen.findByText(/Thank you/);
+  expect(post).toHaveBeenCalledTimes(1);
 });
 
 test("a failed send says so and keeps the form", async () => {
