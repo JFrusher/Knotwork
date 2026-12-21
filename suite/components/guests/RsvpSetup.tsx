@@ -16,13 +16,17 @@ const HOW: Array<[title: string, text: string]> = [
   ["Pick who it is for", "Everyone, or one side. Each guest finds their own name."],
   ["Choose what to ask", "Coming or not, what they eat, a message, and plus-ones if you allow them."],
   ["Set a reply-by date", "After it you either stop answers or keep them, marked late."],
-  ["Share one link", "Send it in a message or on a card. Answers are sealed, so Knotwork cannot read them. They land in Guests, and you check them first if you like."],
+  ["Share one link", "Send it in a message or on a card. Answers are sealed on their way to you. They land in Guests, and you check them first if you like."],
 ];
 
 const STEPS = ["Who", "Names", "Questions", "Reply by", "Answers"] as const;
 
 /** The reply-by moment as the date box shows it, and back: the end of that day, where the couple is. */
-const dayOf = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+const dayOf = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 const endOfDay = (day: string) => (day ? new Date(`${day}T23:59:59`).toISOString() : null);
 
 /**
@@ -60,6 +64,8 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     setSlices([["rsvp", withLink(raw["rsvp"], draft)]], { label: "RSVP link settings" });
     await useRsvpLinks.getState().publish(draft.id);
     setBusy(false);
+    // A failed publish stays on the last step with its reason; the settings are saved, so Make my link tries again.
+    if (useRsvpLinks.getState().problem) return;
     setDraft(null);
     setStep(-1);
   };

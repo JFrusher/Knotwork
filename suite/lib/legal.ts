@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-21",
-  digest: "14a7dc35db521853",
+  digest: "034bd43c388ae037",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -154,7 +154,7 @@ export const PRIVACY: Policy = {
       heading: "What an RSVP link contains",
       paragraphs: [
         "An RSVP link lets your guests tell you whether they are coming. You choose what it asks: whether each person is coming, a dietary need, a main course, a note to you, and any questions you add. If you use a list of names, the link carries the names of the guests it is for, so each can find themselves. It never carries anyone's email address, your notes, or the seating plan.",
-        "What a guest sends is sealed in their browser, under the key in the link's fragment, before it leaves their phone. The server keeps it but cannot read it: it can see only when it was sent and which of your links it came through. Your own browser opens it and puts it in your guest list when you or your partner next open Knotwork, either straight away or after you have checked it, as you choose. A dietary need can be medical, and is sealed like everything else.",
+        "What a guest sends is sealed in their browser, under the key in the link's fragment, before it leaves their phone. The server keeps it sealed, and what it can see in the open is only when it was sent and which of your links it came through. The key is also kept with your wedding, as for the other links, so your own devices can open the answers: anyone who can read your wedding on the server can read them too. Your own browser opens it and puts it in your guest list when you or your partner next open Knotwork, either straight away or after you have checked it, as you choose. A dietary need can be medical, and is sealed like everything else.",
         "Anyone who has the link can answer for any name on it. There is no sign-in for guests, and no email is sent to a guest or to you. A guest's later answer replaces their earlier one, and the last few are kept so you can see what changed. A link can have a reply-by date, after which it refuses answers or accepts them marked as late, as you choose.",
         "An answer is deleted from the server 30 days after it has been added to your guest list, and 180 days after it was sent if it never was. Every link, and every answer still waiting, is also deleted when the link runs out, at the end of the day after your wedding, everywhere in the world, or with the wedding. Taking a link down stops it at once.",
         "To stop a leaked link being used to flood you, each link accepts a limited number of answers a minute and in all, and answers are counted against the sender's IP address, in the server's memory, for an hour. It is not written down anywhere, and it is forgotten when the server restarts.",
