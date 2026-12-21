@@ -16,6 +16,8 @@ test("a tool the wedding has not added is offered, and Add shows it", async ({ p
 
   await tip.getByRole("button", { name: "Add Ceremony" }).click();
   await expect(page.getByRole("region", { name: /^Tip:/ })).toHaveCount(0);
+  // Today's one thing was the tip: a spotlight does not take its place.
+  await expect(page.getByRole("region", { name: /^Spotlight:/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ceremony" }).first()).toBeVisible();
 });
 

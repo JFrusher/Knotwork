@@ -41,6 +41,8 @@ export function TipCard() {
     const tip = chooseTip(summarise(raw), hidden, tips, today);
     if (tip.state !== tips) localStorage.setItem(keyOf("tips", weddingId), JSON.stringify(tip.state));
     if (tip.tip) return setShown({ kind: "tips", tip: tip.tip, state: tip.state });
+    // Today's slot went to a tip (now added or muted): a spotlight must not take its place.
+    if (tip.state.today?.on === today) return setShown(null);
     const spotlights = readTipState(localStorage.getItem(keyOf("spotlight", weddingId)));
     const spot = chooseSpotlight(new Set(TOOLS.map((t) => t.id).filter((id) => !hidden.has(id))), spotlights, today);
     if (spot.state !== spotlights) localStorage.setItem(keyOf("spotlight", weddingId), JSON.stringify(spot.state));
