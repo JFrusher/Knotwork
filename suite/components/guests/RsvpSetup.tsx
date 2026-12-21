@@ -172,7 +172,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
               ]}
             />
             <p className="text-xs text-slate">
-              {d.mode === "named" ? "Only people on your list can answer. They search for their name." : d.mode === "open" ? "Anyone can answer and type their own name. Use this when you have no list yet." : "People on your list pick their name. Anyone else can ask to be added, and you check them first."}
+              {d.mode === "named" ? "Only people on your list can answer. They search for their name. Anyone with the link could pick someone else’s name, so a changed answer always waits for your check." : d.mode === "open" ? "Anyone can answer and type their own name. Use this when you have no list yet." : "People on your list pick their name. Anyone else can ask to be added, and you check them first."}
             </p>
           </fieldset>
         ) : null}

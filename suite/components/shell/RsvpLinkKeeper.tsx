@@ -1,20 +1,48 @@
 "use client";
 
 import { useEffect } from "react";
+import { acceptAnswers, openAnswers } from "@/lib/rsvp/inbox";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 /** After the last edit, so an evening on the guest list republishes a few times, not hundreds. */
 const REPUBLISH_DELAY_MS = 3000;
 
-/** Keeps RSVP links current from whichever page is open. Nothing happens while there are none. */
+/** How often new answers are looked for, while the page is on screen and there are links. */
+const ANSWERS_MS = 60_000;
+
+let applying = false;
+
+/** Answers that go straight in, on links set to: a named guest's first answer, and nothing else. */
+async function applyStraight(): Promise<void> {
+  const { links, answers } = useRsvpLinks.getState();
+  if (applying || !links?.length || answers.length === 0) return;
+  applying = true;
+  try {
+    const { items } = await openAnswers(useKnotworkStore.getState().doc, links, answers);
+    await acceptAnswers(items.filter((item) => item.straight));
+  } catch (cause) {
+    useRsvpLinks.setState({ problem: cause instanceof Error ? cause.message : String(cause) });
+  } finally {
+    applying = false;
+  }
+}
+
+/** Keeps RSVP links current from whichever page is open, and looks for new answers. Nothing happens while there are no links. */
 export function RsvpLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useRsvpLinks((s) => s.load);
 
   useEffect(() => {
-    if (weddingId) void load(weddingId);
+    if (!weddingId) return;
+    void load(weddingId);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible" && useRsvpLinks.getState().links?.length) void load(weddingId);
+    }, ANSWERS_MS);
+    return () => clearInterval(timer);
   }, [weddingId, load]);
+
+  useEffect(() => useRsvpLinks.subscribe((state, prev) => state.answers !== prev.answers && void applyStraight()), []);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
