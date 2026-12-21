@@ -10,12 +10,14 @@ import type { ToolId } from "@/lib/tools";
 export interface Spotlight {
   /** Stored when a couple says "Not interested", so never renamed. */
   id: string;
-  tool: ToolId;
+  /** The tool it belongs to; absent for a feature of the whole app. */
+  tool?: ToolId;
   title: string;
   body: string;
   /** Under /spotlight: `<clip>.mp4`, with a still of it at `<clip>.webp`. */
   clip: string;
-  href: string;
+  /** Where "Try it" goes; absent when the feature is a key press, not a page. */
+  href?: string;
 }
 
 export const SPOTLIGHTS: readonly Spotlight[] = [
@@ -35,10 +37,16 @@ export const SPOTLIGHTS: readonly Spotlight[] = [
     clip: "ceremony-moves",
     href: "/timeline",
   },
+  {
+    id: "find-anything",
+    title: "Find anything in your wedding in a keystroke",
+    body: "Press Ctrl+K (⌘K on a Mac), type a guest, a table or a job, and go straight to it, from any page.",
+    clip: "find-anything",
+  },
 ];
 
 /** The spotlight for today, from the tools the wedding shows, and the state to keep. */
 export function chooseSpotlight(shown: ReadonlySet<string>, state: TipState, today: string): { spotlight: Spotlight | null; state: TipState } {
-  const { item, state: next } = rotate(SPOTLIGHTS, (spotlight) => shown.has(spotlight.tool), state, today);
+  const { item, state: next } = rotate(SPOTLIGHTS, (spotlight) => !spotlight.tool || shown.has(spotlight.tool), state, today);
   return { spotlight: item, state: next };
 }

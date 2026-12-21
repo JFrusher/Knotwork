@@ -8,7 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.4.0
 
-- Overview now shows a short looping clip of one feature at work, a day at a time, for the tools you have (the tips card still comes first when there is a tool worth adding). "Try it" opens it, "Not interested" skips that one for good, and with reduced motion on it is a still with a play button.
+- Overview now shows a short looping clip of one feature at work, a day at a time: seating to place cards, the timeline following a moved moment, and finding anything with Ctrl+K (the tips card still comes first when there is a tool worth adding). "Try it" opens it, "Not interested" skips that one for good, and with reduced motion on it is a still with a play button.
 
 ## 0.3.1
 

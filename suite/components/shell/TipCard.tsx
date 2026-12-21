@@ -104,9 +104,11 @@ function SpotlightView({ spotlight, onNotInterested }: { spotlight: Spotlight; o
         <p className="mt-1 text-lg font-medium">{spotlight.title}</p>
         <p className="mt-1 text-slate">{spotlight.body}</p>
         <div className="mt-3 flex items-center gap-3">
-          <Link href={spotlight.href} className={BUTTON}>
-            Try it
-          </Link>
+          {spotlight.href && (
+            <Link href={spotlight.href} className={BUTTON}>
+              Try it
+            </Link>
+          )}
           <button type="button" onClick={onNotInterested} className={QUIET}>
             Not interested
           </button>
