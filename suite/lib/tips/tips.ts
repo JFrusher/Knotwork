@@ -99,16 +99,22 @@ export function readTipState(text: string | null): TipState {
 }
 
 /**
- * The tip to show, and the state to keep. Null tip: nothing to say today.
- * `hidden` is the tools the wedding does not show.
+ * The one of `all` to show today, and the state to keep: today's stays all day,
+ * and a new day moves on to one not yet shown this round. Null: nothing fits.
  */
+export function rotate<T extends { id: string }>(all: readonly T[], fits: (item: T) => boolean, state: TipState, today: string): { item: T | null; state: TipState } {
+  const usable = (item: T) => !state.muted.includes(item.id) && fits(item);
+  if (state.today?.on === today) return { item: all.find((item) => item.id === state.today!.id && usable(item)) ?? null, state };
+  const open = all.filter(usable);
+  const fresh = open.filter((item) => !state.seen.includes(item.id));
+  const [item] = fresh.length > 0 ? fresh : open;
+  if (!item) return { item: null, state };
+  const seen = fresh.length > 0 ? [...state.seen, item.id] : [item.id];
+  return { item, state: { ...state, seen, today: { id: item.id, on: today } } };
+}
+
+/** The tip to show, and the state to keep. `hidden` is the tools the wedding does not show. */
 export function chooseTip(wedding: Summary, hidden: ReadonlySet<string>, state: TipState, today: string): { tip: Tip | null; state: TipState } {
-  const fits = (tip: Tip) => hidden.has(tip.tool) && !state.muted.includes(tip.id) && tip.when(wedding, today);
-  if (state.today?.on === today) return { tip: TIPS.find((tip) => tip.id === state.today!.id && fits(tip)) ?? null, state };
-  const open = TIPS.filter(fits);
-  const fresh = open.filter((tip) => !state.seen.includes(tip.id));
-  const [tip] = fresh.length > 0 ? fresh : open;
-  if (!tip) return { tip: null, state };
-  const seen = fresh.length > 0 ? [...state.seen, tip.id] : [tip.id];
-  return { tip, state: { ...state, seen, today: { id: tip.id, on: today } } };
+  const { item, state: next } = rotate(TIPS, (tip) => hidden.has(tip.tool) && tip.when(wedding, today), state, today);
+  return { tip: item, state: next };
 }
