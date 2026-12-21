@@ -22,6 +22,37 @@ export interface Spotlight {
 
 export const SPOTLIGHTS: readonly Spotlight[] = [
   {
+    id: "choose-a-seat",
+    tool: "place-cards",
+    title: "Name a card by clicking the chair",
+    body: "In Stationery, Pick a chair shows the table as a small map. Click one and the card names whoever sits there, even after you move people.",
+    clip: "choose-a-seat",
+    href: "/stationery",
+  },
+  {
+    id: "guest-link",
+    title: "Let guests find their own seat",
+    body: "Publish one link and guests type a few letters of their name to see their table, with the room flying to it. It updates itself as seats change. You make it in Settings, under account.",
+    clip: "guest-link",
+    href: "/settings?tab=account",
+  },
+  {
+    id: "helper-link",
+    tool: "delegation",
+    title: "Give each helper a page of their own jobs",
+    body: "Make a link for anyone on your crew. They see their jobs and the whole day, tick jobs off, and you see who ticked what.",
+    clip: "helper-link",
+    href: "/delegation",
+  },
+  {
+    id: "supplier-link",
+    tool: "delegation",
+    title: "Let a supplier confirm their own times",
+    body: "A link for each supplier shows when to arrive and what to do. They tap Confirm, and you see that they have, and when.",
+    clip: "supplier-link",
+    href: "/delegation",
+  },
+  {
     id: "seat-to-card",
     tool: "place-cards",
     title: "Seat a guest, and their place card is made",
