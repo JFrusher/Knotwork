@@ -1,0 +1,310 @@
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { longDate } from "@/lib/dates";
+import { answerSchema, formSchema, type RsvpFormView } from "@/lib/rsvp/answer";
+import { importShareKey, seal, unseal } from "@/lib/share/crypto";
+
+const couldNotOpen = "This link could not be opened. Copy the whole link and try again.";
+/** A form filled in faster than this was not filled in by a person. */
+const MIN_FILL_MS = 2500;
+
+interface Opened {
+  form: RsvpFormView;
+  closed: boolean;
+}
+
+const base64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+/** Kept on this phone so the same person answering again replaces their answer rather than adding one. */
+const meKey = (token: string) => `knotwork.rsvp.${token}.me`;
+// shortcut: with storage blocked (private browsing) a reload makes a second answer instead of replacing the first; upgrade only if couples report doubles.
+const thisVisit = new Map<string, string>();
+function myKey(token: string): string {
+  try {
+    const held = localStorage.getItem(meKey(token));
+    if (held) return held;
+  } catch {
+    // Storage blocked: the key lasts for this visit.
+  }
+  const made = thisVisit.get(token) ?? base64Url(crypto.getRandomValues(new Uint8Array(16)));
+  thisVisit.set(token, made);
+  try {
+    localStorage.setItem(meKey(token), made);
+  } catch {
+    // As above.
+  }
+  return made;
+}
+
+/**
+ * What a guest's RSVP link opens: find your name, say whether you are
+ * coming, add what you eat. The answer is sealed here, in the browser, under
+ * the key after the `#`, before it is sent: the server keeps it but cannot
+ * read it, and the couple's own browser opens it.
+ */
+export function RsvpPage({ token }: { token: string }) {
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const linkKey = useRef("");
+
+  useEffect(() => {
+    let live = true;
+    // Read before anything else touches the URL: the fragment is the only place the key exists.
+    const key = new URLSearchParams(window.location.hash.slice(1)).get("k");
+    if (!key) {
+      setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
+      return;
+    }
+    linkKey.current = key;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/rsvp/${token}`);
+        if (!response.ok) {
+          if (live) setProblem("This link is not live. Ask whoever sent it for a new one.");
+          return;
+        }
+        const sealed = (await response.json()) as { ciphertext: string; iv: string; closed: boolean };
+        const form = formSchema.parse(await unseal(await importShareKey(key), sealed));
+        if (live) setOpened({ form, closed: sealed.closed });
+      } catch {
+        if (live) setProblem(couldNotOpen);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [token]);
+
+  if (problem) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-24 text-center">
+        <h1 className="mb-3 text-2xl">Not this link</h1>
+        <p className="text-slate">{problem}</p>
+      </main>
+    );
+  }
+  if (!opened) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-24 text-center">
+        <p className="text-slate">Opening…</p>
+      </main>
+    );
+  }
+  const { form, closed } = opened;
+
+  return (
+    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+      <header className="mb-8">
+        <p className="text-sm text-slate">You are invited to</p>
+        <h1 className="font-display text-3xl text-charcoal sm:text-4xl">{form.names || "the wedding"}</h1>
+        <p className="mt-1 text-slate">{[form.venue, form.date ? longDate(form.date) : ""].filter(Boolean).join(" · ")}</p>
+        {form.intro ? <p className="mt-3 whitespace-pre-line text-charcoal">{form.intro}</p> : null}
+      </header>
+      {sent ? (
+        <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
+          <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
+          <p className="mt-1 text-sm text-slate">Your answer is sent. Open this link again to change it.</p>
+        </section>
+      ) : closed && !form.acceptsLate ? (
+        <p role="status" className="rounded border border-charcoal/10 bg-stone/60 p-4 text-charcoal">
+          Replies have closed. Please ask the couple.
+        </p>
+      ) : (
+        <>
+          {closed ? (
+            <p role="status" className="mb-4 rounded border border-charcoal/10 bg-stone/60 p-3 text-sm text-charcoal">
+              The reply-by date has passed. You can still answer, and it will be marked late.
+            </p>
+          ) : form.closesAt ? (
+            <p className="mb-4 text-sm text-slate">Please reply by {longDate(form.closesAt.slice(0, 10))}.</p>
+          ) : null}
+          <AnswerForm token={token} form={form} linkKey={linkKey.current} onSent={setSent} />
+        </>
+      )}
+    </main>
+  );
+}
+
+const FIELD = "w-full rounded border border-charcoal/20 bg-white px-3 py-2 text-charcoal focus:border-gold";
+
+function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: RsvpFormView; linkKey: string; onSent: (name: string) => void }) {
+  const id = useId();
+  const opened = useRef(0);
+  // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
+  const [search, setSearch] = useState("");
+  const [who, setWho] = useState<{ name: string; key: string; asked: boolean } | null>(null);
+  const [typed, setTyped] = useState("");
+  const [status, setStatus] = useState<"yes" | "no" | "maybe" | null>(null);
+  const [diet, setDiet] = useState("");
+  const [message, setMessage] = useState("");
+  const [plusOnes, setPlusOnes] = useState<Array<{ name: string; diet: string }>>([]);
+  const [trap, setTrap] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    opened.current = Date.now();
+  }, [who]);
+
+  const listed = form.mode !== "open";
+  const matches = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q.length < 2 ? [] : form.people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 8);
+  }, [search, form.people]);
+
+  const pickOpen = () => setWho({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
+
+  const send = async () => {
+    if (!who || !status) return;
+    setProblem(null);
+    // A script fills the hidden box, or answers in a blink. A person with autofill can hit it too, so it is told, never thanked.
+    if (trap || Date.now() - opened.current < MIN_FILL_MS) {
+      setTrap("");
+      return setProblem("That went too fast to send. Check your answer and press Send again.");
+    }
+    setBusy(true);
+    try {
+      const answer = answerSchema.parse({
+        v: 1,
+        name: who.name,
+        status,
+        ...(form.fields.diet && diet.trim() ? { diet } : {}),
+        ...(form.fields.message && message.trim() ? { message } : {}),
+        ...(plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
+        ...(who.asked ? { asked: true } : {}),
+        at: new Date().toISOString(),
+      });
+      const sealed = await seal(await importShareKey(linkKey), answer);
+      const response = await fetch(`/api/rsvp/${token}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ responseKey: who.key, ...sealed }),
+      });
+      if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "Your answer did not send. Please try again.");
+      onSent(who.name);
+    } catch (cause) {
+      setProblem(cause instanceof Error ? cause.message : "Your answer did not send. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!who) {
+    return (
+      <section aria-labelledby={`${id}-who`} className="space-y-3">
+        <h2 id={`${id}-who`} className="text-lg text-charcoal">{listed ? "Who is answering?" : "Your name"}</h2>
+        {listed ? (
+          <>
+            <label className="block text-sm text-slate">
+              Start typing your name
+              <input type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={`${FIELD} mt-1`} />
+            </label>
+            {matches.length > 0 ? (
+              <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
+                {matches.map((p) => (
+                  <li key={p.key}>
+                    <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                      {p.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : search.trim().length >= 2 && form.mode === "named" ? (
+              <p className="text-sm text-slate">No one by that name. Try the name on your invitation, or ask the couple.</p>
+            ) : null}
+          </>
+        ) : null}
+        {form.mode !== "named" ? (
+          <div className="space-y-2">
+            {form.mode === "named-or-ask" ? <p className="text-sm text-slate">Not on the list? Type your name and the couple will check it.</p> : null}
+            <label className="block text-sm text-slate">
+              {form.mode === "open" ? "Your full name" : "Your name, if not listed"}
+              <input value={typed} onChange={(e) => setTyped(e.target.value)} className={`${FIELD} mt-1`} />
+            </label>
+            <button type="button" disabled={typed.trim().length < 2} onClick={pickOpen} className="rounded border border-charcoal bg-charcoal px-4 py-2 text-parchment disabled:opacity-40">
+              Continue
+            </button>
+          </div>
+        ) : null}
+      </section>
+    );
+  }
+
+  const choices: Array<{ value: "yes" | "no" | "maybe"; label: string }> = [
+    { value: "yes", label: "Yes, I will be there" },
+    { value: "no", label: "No, I can’t make it" },
+    ...(form.fields.cantSay ? [{ value: "maybe" as const, label: "I can’t say yet" }] : []),
+  ];
+
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
+      <p className="text-charcoal">
+        Answering as <strong>{who.name}</strong>{" "}
+        <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={() => setWho(null)}>Not you?</button>
+      </p>
+      <fieldset className="space-y-2">
+        <legend className="text-lg text-charcoal">Will you be there?</legend>
+        {choices.map((c) => (
+          <label key={c.value} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+            <input type="radio" name={`${id}-status`} value={c.value} checked={status === c.value} onChange={() => setStatus(c.value)} required className="size-5 accent-charcoal" />
+            {c.label}
+          </label>
+        ))}
+      </fieldset>
+      {status === "yes" && form.fields.diet ? (
+        <label className="block text-sm text-slate">
+          Anything we should know about what you eat? (optional)
+          <textarea rows={2} value={diet} onChange={(e) => setDiet(e.target.value)} className={`${FIELD} mt-1`} />
+        </label>
+      ) : null}
+      {status === "yes" && form.plusOnes.allowed > 0 ? (
+        <fieldset className="space-y-3">
+          <legend className="text-charcoal">{form.adultsOnly ? "Bringing an adult guest?" : "Bringing someone?"}</legend>
+          {plusOnes.map((p, i) => (
+            <div key={i} className="space-y-2 rounded border border-charcoal/10 p-3">
+              <label className="block text-sm text-slate">
+                Their name
+                <input value={p.name} onChange={(e) => setPlusOnes(plusOnes.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)))} className={`${FIELD} mt-1`} />
+              </label>
+              {form.fields.diet ? (
+                <label className="block text-sm text-slate">
+                  What they eat (optional)
+                  <input value={p.diet} onChange={(e) => setPlusOnes(plusOnes.map((q, j) => (j === i ? { ...q, diet: e.target.value } : q)))} className={`${FIELD} mt-1`} />
+                </label>
+              ) : null}
+              <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={() => setPlusOnes(plusOnes.filter((_, j) => j !== i))}>Remove</button>
+            </div>
+          ))}
+          {plusOnes.length < form.plusOnes.allowed ? (
+            <button type="button" className="rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => setPlusOnes([...plusOnes, { name: "", diet: "" }])}>
+              Add a guest
+            </button>
+          ) : null}
+        </fieldset>
+      ) : null}
+      {form.fields.message ? (
+        <label className="block text-sm text-slate">
+          A message for the couple (optional)
+          <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} className={`${FIELD} mt-1`} />
+        </label>
+      ) : null}
+      {/* Off screen and out of the tab order: a person never sees it, a script fills every box. */}
+      <div aria-hidden className="absolute -left-[9999px]">
+        <label>Leave this empty<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
+      </div>
+      {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
+      <p className="text-xs text-slate">Your answer is sealed on this device before it is sent, so only the couple can read it.</p>
+      <button type="submit" disabled={busy || !status || (status === "yes" && plusOnes.some((p) => p.name.trim().length === 0))} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
+        {busy ? "Sending…" : "Send my answer"}
+      </button>
+    </form>
+  );
+}
