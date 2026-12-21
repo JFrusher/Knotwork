@@ -155,6 +155,16 @@ export function readEvents(doc: Knotwork): RsvpEvent[] {
   });
 }
 
+/** Why the couple's events and questions, as typed, would not all be kept when saved; null when they would. */
+export function draftProblem(events: RsvpEvent[], questions: RsvpQuestion[]): string | null {
+  const event = events.find((e) => !eventSchema.safeParse(e).success);
+  if (event) return "A part of the day has a name longer than 80 characters, or none.";
+  const question = questions.find((q) => !questionSchema.safeParse(q).success);
+  if (question) return "A question is longer than 200 characters, has no words, or has a choice longer than 100 characters.";
+  if (questions.length > MAX_QUESTIONS) return `Ask at most ${MAX_QUESTIONS} questions.`;
+  return null;
+}
+
 /** The slice with the events set. Everything else in it, known or not, is copied as it was. */
 export function withEvents(slice: unknown, events: RsvpEvent[]): Record<string, unknown> {
   return { ...(isRecord(slice) ? slice : {}), events };

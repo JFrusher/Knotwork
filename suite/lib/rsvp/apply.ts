@@ -135,7 +135,7 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
       next = changeGuests(next, [same.id], { rsvpStatus: answer.status === "yes" ? "confirmed" : "pending" });
       continue;
     }
-    const host = next.guests[hostId] as { side?: Guest["side"]; groupId?: string | null; subgroupId?: string | null };
+    const host = next.guests[hostId] as { side?: Guest["side"]; groupId?: string | null; subgroupId?: string | null; familyId?: string | null };
     const made = newGuest({
       ...splitName(plus.name),
       rsvpStatus: answer.status === "yes" ? "confirmed" : "pending",
@@ -148,8 +148,9 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
     });
     next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
     if (plus.diet) next = changeGuests(next, [made.id], { dietaryRaw: plus.diet });
-    // In their host's group, which counts them as a member.
+    // In their host's group and household, which count them as a member.
     if (host.groupId) next = joinGroup(next, made.id, host.groupId, host.subgroupId ?? null);
+    if (host.familyId) next = joinFamily(next, made.id, host.familyId);
   }
   // An answer that does not mention plus-ones, from a host saying no, leaves the ones already confirmed to be checked, not dropped.
   const gone = answer.status === "no" && !answer.plusOnes ? [] : before.filter((g) => !kept.has(g.id)).map((g) => g.id);
@@ -187,6 +188,17 @@ function joinGroup(slices: GuestSlices, guestId: string, groupId: string, subgro
   return {
     guests: { ...slices.guests, [guestId]: { ...(slices.guests[guestId] as Record<string, unknown>), groupId, subgroupId: sub ? subgroupId : null } },
     seating: { ...slices.seating, groups: { ...groups, [groupId]: listed(group) }, ...(sub && subgroupId ? { subgroups: { ...subgroups, [subgroupId]: listed(sub) } } : {}) },
+  };
+}
+
+/** In the host's household, which lists them too. A household since deleted is ignored; none is ever made. */
+function joinFamily(slices: GuestSlices, guestId: string, familyId: string): GuestSlices {
+  const families = (slices.seating["families"] ?? {}) as Record<string, { memberIds?: string[] }>;
+  const family = families[familyId];
+  if (!family) return slices;
+  return {
+    guests: { ...slices.guests, [guestId]: { ...(slices.guests[guestId] as Record<string, unknown>), familyId } },
+    seating: { ...slices.seating, families: { ...families, [familyId]: { ...family, memberIds: [...new Set([...(family.memberIds ?? []), guestId])] } } },
   };
 }
 

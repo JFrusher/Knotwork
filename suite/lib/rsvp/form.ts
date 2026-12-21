@@ -81,7 +81,8 @@ export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: s
   /** Two people with one name are told apart by who they are with, else by whose side they are on. */
   const hint = (guest: Guest): string => {
     if ((count.get(guestName(guest).toLowerCase()) ?? 0) < 2) return "";
-    const others = guest.familyId ? everyone.filter((g) => g.familyId === guest.familyId && g.id !== guest.id).map((g) => g.firstName) : [];
+    // Only people this link lists: a household member it is not for must not be named to someone it is for.
+    const others = guest.familyId ? listed.filter((g) => g.familyId === guest.familyId && g.id !== guest.id).map((g) => g.firstName) : [];
     return others.length ? `with ${others.join(" and ")}` : sideLabel(guest.side, doc.event);
   };
   const people = await Promise.all(

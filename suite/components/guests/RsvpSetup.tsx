@@ -12,7 +12,7 @@ import { readSeating } from "@/lib/model/slices";
 import { RsvpLinkCard } from "./RsvpLinkCard";
 import { RsvpQuestionsEditor } from "./RsvpQuestionsEditor";
 import { useRsvpLinks } from "@/lib/rsvp/links";
-import { newLink, readEvents, readQuestions, readRsvp, withEvents, withLink, withQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "@/lib/rsvp/settings";
+import { draftProblem, newLink, readEvents, readQuestions, readRsvp, withEvents, withLink, withQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 const HOW: Array<[title: string, text: string]> = [
@@ -63,6 +63,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const [questions, setQuestions] = useState<RsvpQuestion[]>([]);
   const [step, setStep] = useState(-1);
   const [busy, setBusy] = useState(false);
+  const [invalid, setInvalid] = useState<string | null>(null);
 
   const [a, b] = partnerNames(doc.event);
   const { groups, subgroups } = readSeating(doc);
@@ -77,6 +78,10 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
 
   const finish = async () => {
     if (!draft) return;
+    // What would be dropped on saving is said now, with the editor still open.
+    const bad = draftProblem(events, questions);
+    setInvalid(bad);
+    if (bad) return;
     setBusy(true);
     const { raw, setSlices } = useKnotworkStore.getState();
     setSlices([["rsvp", withQuestions(withEvents(withLink(raw["rsvp"], draft), events), questions)]], { label: "RSVP link settings" });
@@ -264,7 +269,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
             <p className="text-xs text-slate">{d.apply === "check" ? "Nothing changes in Guests until you accept it." : "A first answer from someone on your list goes straight in. Anyone with the link could answer for a guest, so changes, strangers and plus-ones still wait for you."}</p>
           </fieldset>
         ) : null}
-        {problem ? <p role="alert" className="text-xs text-danger">{problem}</p> : null}
+        {problem || invalid ? <p role="alert" className="text-xs text-danger">{invalid ?? problem}</p> : null}
         <div className="flex justify-between gap-2">
           <Button onClick={() => (step === 0 ? (setDraft(null), setStep(-1)) : setStep(step - 1))}>{step === 0 ? "Cancel" : "Back"}</Button>
           {step < STEPS.length - 1 ? (

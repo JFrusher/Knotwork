@@ -228,3 +228,10 @@ describe("RSVP fields on a guest", () => {
     expect(coerceGuests(stored)["g-1"]).toMatchObject(stored["g-1"]);
   });
 });
+
+it("an imported invitedTo that is not a list of words is made one", () => {
+  const out = coerceGuests({ a: { id: "a", invitedTo: { length: 1 } }, b: { id: "b", invitedTo: ["cer", 3] }, c: { id: "c" } });
+  expect(out["a"]!.invitedTo).toEqual([]);
+  expect(out["b"]!.invitedTo).toEqual(["cer"]);
+  expect("invitedTo" in out["c"]!).toBe(false);
+});

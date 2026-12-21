@@ -83,6 +83,13 @@ export function RsvpInbox() {
                 <span key={why} className="ml-2 rounded bg-stone px-1.5 py-0.5 text-xs text-slate">{why}</span>
               ))}
             </span>
+            {item.answer.diet || item.answer.message || item.answer.plusOnes?.length ? (
+              <dl className="basis-full text-xs text-slate">
+                {item.answer.diet ? <div><dt className="inline">Eats: </dt><dd className="inline text-charcoal">{item.answer.diet}</dd></div> : null}
+                {item.answer.plusOnes?.map((p) => <div key={p.name}><dt className="inline">Brings: </dt><dd className="inline text-charcoal">{p.name}{p.diet ? ` (${p.diet})` : ""}</dd></div>)}
+                {item.answer.message ? <div><dt className="inline">Message: </dt><dd className="inline whitespace-pre-line text-charcoal">{item.answer.message}</dd></div> : null}
+              </dl>
+            ) : null}
             {item.answer.answers ? (
               <dl className="basis-full text-xs text-slate">
                 {questions.flatMap((q) => {

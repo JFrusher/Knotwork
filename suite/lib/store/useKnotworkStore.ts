@@ -816,6 +816,16 @@ function unavailableMessage(status: number): string {
 }
 
 /**
+ * Resolves once the wedding as it now stands is in this device's storage, and
+ * rejects if it cannot be. For a caller about to tell the server something
+ * that is only true once the edit is kept.
+ */
+export async function confirmSaved(): Promise<void> {
+  if (typeof window === "undefined") return;
+  await idbSet(STORAGE_KEY, useKnotworkStore.getState().raw);
+}
+
+/**
  * For tests: settle the local write and cancel the pending cloud push, so a
  * push scheduled in one test cannot fire against the next test's mocks.
  */

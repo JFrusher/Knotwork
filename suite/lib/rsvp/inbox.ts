@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { Knotwork } from "@jfrusher/knotwork";
 import type { GuestSlices } from "@/lib/guests/edit";
 import { importShareKey, unseal } from "@/lib/share/crypto";
-import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { confirmSaved, useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { answerSchema } from "./answer";
 import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
 import { useRsvpLinks } from "./links";
@@ -62,6 +62,8 @@ export async function acceptAnswers(items: Item[]): Promise<void> {
     ],
     { label: items.length === 1 ? "RSVP answer" : `${items.length} RSVP answers` },
   );
+  // Marked applied only once the edit is kept: an answer the server has been told is in, whose edit was lost, would never come back.
+  await confirmSaved();
   await send("PATCH", { weddingId, answers: items.map(({ responseKey, submittedAt }) => ({ responseKey, submittedAt })) });
   await useRsvpLinks.getState().load(weddingId);
 }

@@ -63,6 +63,16 @@ describe("applying an answer", () => {
     expect(out["dietary"]).toBeTruthy();
     expect((done.seating["groups"] as Record<string, { memberIds: string[] }>)["g1"]!.memberIds).toEqual([out["id"]]);
   });
+  it("a plus-one joins their host's household when it exists, and none is made when it does not", () => {
+    const host = { ...ada, familyId: "f1" };
+    const withFamily: GuestSlices = { guests: { ada: host }, seating: { families: { f1: { id: "f1", memberIds: ["ada"] } } } };
+    const done = applyItem(withFamily, sort(opened({ plusOnes: [{ name: "Sam Guest" }] }), "straight", host as typeof ada), newLink("l"));
+    const sam = guestsOf(done).find((g) => g["firstName"] === "Sam")!;
+    expect(sam["familyId"]).toBe("f1");
+    expect((done.seating["families"] as Record<string, { memberIds: string[] }>)["f1"]!.memberIds).toEqual(["ada", sam["id"]]);
+    const none = applyItem(slices(), sort(opened({ plusOnes: [{ name: "Sam Guest" }] })), newLink("l"));
+    expect(none.seating["families"]).toBeUndefined();
+  });
   it("a replaced answer is checked even when the guest was never marked as having replied", () => {
     expect(sort({ ...opened({}), replaced: true })).toMatchObject({ kind: "changed", straight: false });
   });
