@@ -4,7 +4,7 @@ import { readSeats } from "@/lib/model/seats";
 import { dietaryText } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import type { RowIssue, GuestRow } from "../core/data/rows";
-import { bookletFacts } from "./fromCeremony";
+import { bookletFacts } from "./weddingFacts";
 import { chairName } from "../core/template/chairs";
 import type { Template } from "../core/types";
 

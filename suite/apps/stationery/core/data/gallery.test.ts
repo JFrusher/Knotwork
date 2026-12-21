@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { ROOM_COLUMNS } from "../../state/fromRoom";
-import { BOOKLET_COLUMNS } from "../../state/fromCeremony";
+import { BOOKLET_COLUMNS } from "../../state/weddingFacts";
 import { INSIDE_PAGE_COLUMN, PAGE_COLUMN, PAGE_ROLE_COLUMN } from "./booklet";
 import { describe, expect, it } from "vitest";
 import { BUNDLED_FONTS } from "../../assets/fonts";
