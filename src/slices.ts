@@ -37,6 +37,12 @@ export const barSchema = z.looseObject({}).default(() => ({}));
 export const charisSchema = z.looseObject({}).default(() => ({}));
 /** Messages waiting for the couple to send: drafted by them, Charis or Claude, never sent without them. The suite's own. */
 export const outboxSchema = z.looseObject({}).default(() => ({}));
+/**
+ * How the couple asked guests to reply: the RSVP links and what each asks. The
+ * suite's own. Holds settings only; a link's key lives with its link on the
+ * server, and a guest's answer is applied to `guests`, never kept here.
+ */
+export const rsvpSchema = z.looseObject({}).default(() => ({}));
 /** What the couple told Charis about their seating, the rules made of it, and who is pinned where. The suite's own. */
 export const seatingBriefSchema = z.looseObject({}).default(() => ({}));
 /**
@@ -59,4 +65,5 @@ export type BarSlice = z.infer<typeof barSchema>;
 export type CharisSlice = z.infer<typeof charisSchema>;
 export type OutboxSlice = z.infer<typeof outboxSchema>;
 export type SeatingBriefSlice = z.infer<typeof seatingBriefSchema>;
+export type RsvpSlice = z.infer<typeof rsvpSchema>;
 export type Tools = z.infer<typeof toolsSchema>;

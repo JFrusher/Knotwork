@@ -28,6 +28,7 @@ const WHOLE: Partial<Record<SliceName, string>> = {
   bar: "The bar",
   charis: "What Charis remembers",
   outbox: "Messages to send",
+  rsvp: "RSVP links",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {
