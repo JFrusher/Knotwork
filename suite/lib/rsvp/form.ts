@@ -59,7 +59,7 @@ function matches(guest: Guest, scope: RsvpLinkSettings["scope"]): boolean {
 }
 
 /** Whether a guest is one this link is for. Plus-ones answer through their host. */
-const inScope = (guest: Guest, scope: RsvpLinkSettings["scope"]) => !guest.plusOneOf && matches(guest, scope);
+export const inScope = (guest: Guest, scope: RsvpLinkSettings["scope"]) => !guest.plusOneOf && matches(guest, scope);
 
 /** The events a guest is invited to: the ones ticked on them, else each event's own default. */
 export function invitedEvents(guest: Guest, events: RsvpEvent[]): RsvpEvent[] {

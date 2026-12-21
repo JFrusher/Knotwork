@@ -61,7 +61,7 @@ export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { setting
           {showHouseholds ? (
             <ul className="mt-2 divide-y divide-charcoal/10">
               {households.map((family) => {
-                const personal = rsvpUrl(link, origin, family.id);
+                const personal = rsvpUrl(link, origin, { household: family.id });
                 return (
                   <li key={family.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                     <span className="text-charcoal">{family.name}</span>

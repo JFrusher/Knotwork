@@ -169,3 +169,13 @@ test("a household's own link lists that household's people, and lets the next on
   expect(screen.queryByRole("button", { name: "Cy Other" })).toBeNull();
   expect(post).toHaveBeenCalledTimes(1);
 });
+
+test("a personal link opens on that guest, who can still say it is not them", async () => {
+  window.location.hash = "#k=key&h=fam&p=key-bo";
+  open();
+  render(<RsvpPage token={TOKEN} />);
+  expect(await screen.findByText("Bo Example")).toBeTruthy();
+  expect(screen.queryByLabelText("Start typing your name")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Not you?" }));
+  expect(await screen.findByLabelText("Start typing your name")).toBeTruthy();
+});

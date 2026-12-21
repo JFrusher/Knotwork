@@ -213,7 +213,7 @@ export function InspectorPanel() {
           />
           <Hint>
             {"{{Guest Link}}"} is the wedding's guest link — names and tables only — once it is published from
-            the Data menu. {"{{RSVP Link}}"} is the reply link from Guests, where guests answer the invitation. Anything else typed here, a website or a gift list, works as well. Keep it dark on a
+            the Data menu. {"{{RSVP Link}}"} is each guest's own reply link from Guests, opening on their household and name. Anything else typed here, a website or a gift list, works as well. Keep it dark on a
             light card, and at least 2cm across.
           </Hint>
           <ColorField label="Colour" value={element.colorHex} onChange={(c) => patch({ colorHex: c ?? "#000000" })} />
