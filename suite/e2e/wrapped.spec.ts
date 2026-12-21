@@ -23,6 +23,19 @@ test("after the day, the front page offers the wrapped, and its pictures can be 
   expect((await download).suggestedFilename()).toBe("wedding-wrapped-1.png");
 });
 
+test("everything fits on one picture, in the shape chosen", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/wrapped");
+  const all = page.getByRole("img", { name: /^All the figures, as a story/ });
+  await expect(all).toBeVisible();
+  await page.getByLabel("Square post").check();
+  await expect(page.getByRole("img", { name: /^All the figures, as a square post/ })).toHaveJSProperty("height", 1080);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Save .*everything on one picture/ }).click();
+  expect((await download).suggestedFilename()).toBe("wedding-wrapped-all-square.png");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("before the day, the front page does not offer it", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2028-05-01T10:00:00Z"));
   await seedExampleWedding(page);

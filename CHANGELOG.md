@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- The wedding Wrapped page now has one picture with every figure on it, in story, portrait or square shape, and suggests tagging @Jacobfrusher on Instagram.
+
 ## 0.5.0
 
 - After the day, the front page offers "See your wedding, wrapped": a few story-sized pictures of the wedding in big numbers (guests who said yes, seats, moments in the day, photos, helpers, thank-yous) to save or share. Drawn on the device from your own wedding, counts only; your names and date go on only if you tick the box.
