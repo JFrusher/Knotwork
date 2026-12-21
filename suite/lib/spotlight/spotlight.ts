@@ -1,0 +1,44 @@
+import { rotate, type TipState } from "@/lib/tips/tips";
+import type { ToolId } from "@/lib/tools";
+
+/**
+ * Spotlights: one feature shown at work in a short silent clip, a day at a
+ * time, round and round. Only tools the wedding shows, so "Try it" opens
+ * something that is there; the tools it has not added are the tips' to offer.
+ * The clips are made from the example wedding, so no real names are in them.
+ */
+export interface Spotlight {
+  /** Stored when a couple says "Not interested", so never renamed. */
+  id: string;
+  tool: ToolId;
+  title: string;
+  body: string;
+  /** Under /spotlight: `<clip>.mp4`, with a still of it at `<clip>.webp`. */
+  clip: string;
+  href: string;
+}
+
+export const SPOTLIGHTS: readonly Spotlight[] = [
+  {
+    id: "seat-to-card",
+    tool: "place-cards",
+    title: "Seat a guest, and their place card is made",
+    body: "Stationery draws every place card from the seating plan, so a change of seat never means retyping a name.",
+    clip: "seat-to-card",
+    href: "/stationery",
+  },
+  {
+    id: "day-follows",
+    tool: "timeline",
+    title: "Move one moment and the rest of the day follows",
+    body: "Drag the ceremony later and everything after it shifts with it. Timeline tells you at once if anything collides.",
+    clip: "ceremony-moves",
+    href: "/timeline",
+  },
+];
+
+/** The spotlight for today, from the tools the wedding shows, and the state to keep. */
+export function chooseSpotlight(shown: ReadonlySet<string>, state: TipState, today: string): { spotlight: Spotlight | null; state: TipState } {
+  const { item, state: next } = rotate(SPOTLIGHTS, (spotlight) => shown.has(spotlight.tool), state, today);
+  return { spotlight: item, state: next };
+}
