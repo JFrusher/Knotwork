@@ -6,10 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.8.1
+## 0.9.1
 
 - Changing one guest no longer counts as changing every guest, so a wedding open on two devices stops asking you about each guest on the list.
 - When there are several things to choose between in "Sync & history", you can keep all of yours or use all of theirs at once.
+
+## 0.9.0
+
+- Families, groups and subgroups now live on the Guests page too. Every guest's row says which they are in and lets you change it, you can make a new one there for one guest or everyone ticked, filter to one, or gather the whole list by family or by group. The Add guest box can put a run of guests in a family, or make it as you go.
+- The rest of Knotwork knows them as well: Ctrl+K finds a family or group, Seating's guest panel on the right can move someone into a subgroup or family without dragging, Charis can pin a subgroup and names a table after one, the phone seating list shows them, thank-yous can be ticked off for a whole family, and a card can print a guest's group, subgroup or family, or be one card for each.
 
 ## 0.8.0
 

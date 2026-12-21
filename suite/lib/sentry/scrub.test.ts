@@ -111,3 +111,15 @@ test("a click says which element, not its label, and a thrown object is not writ
   expect(JSON.stringify(event)).not.toMatch(/rowan/i);
   expect(event.breadcrumbs![0]!.message).toContain("button.quiet");
 });
+
+test("a problem reported in this app's own fixed words keeps them", () => {
+  // The browser SDK also writes a message out as an exception with no type.
+  const event = scrubEvent({ message: "reply link not live: 404", tags: { problem: "reply link not live: 404" }, exception: { values: [{ value: "reply link not live: 404" }] } });
+  expect(event.message).toBe("reply link not live: 404");
+  expect(event.exception).toBeUndefined();
+});
+
+test("a thrown string is held back, in the message as well", () => {
+  const event = scrubEvent({ message: "Rowan Ashdown has no table", exception: { values: [{ value: "Rowan Ashdown has no table" }] } });
+  expect(JSON.stringify(event)).not.toContain("Rowan");
+});

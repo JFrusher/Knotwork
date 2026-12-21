@@ -132,6 +132,9 @@ export interface NamedGroup {
   id: string;
   name: string;
   colour?: string;
+  /** The group a subgroup or family sits in, and the subgroup a family sits in, when it does. */
+  parentGroupId?: string;
+  parentSubgroupId?: string;
 }
 
 /**

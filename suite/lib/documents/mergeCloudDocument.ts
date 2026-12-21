@@ -74,7 +74,7 @@ function withoutEmpty(value: unknown): unknown {
 
 const fp = (parts: ReadonlyMap<string, unknown>, key: string) => (parts.has(key) ? partFingerprint(parts.get(key)) : ABSENT);
 
-/** Whether a part is as last agreed. Agreements stored before 0.8.1 fingerprinted the empty fields too. */
+/** Whether a part is as last agreed. Agreements stored before 0.9.1 fingerprinted the empty fields too. */
 const isAsAgreed = (parts: ReadonlyMap<string, unknown>, key: string, base: string) =>
   fp(parts, key) === base || (parts.has(key) && fingerprint(parts.get(key)) === base);
 

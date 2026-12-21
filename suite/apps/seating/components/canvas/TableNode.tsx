@@ -92,6 +92,7 @@ function TableNodeBase({
   const order = useCharis((s) => Object.values(s.preview).flatMap((lit) => Object.keys(lit ?? {})).indexOf(tableId))
   const people = useStore((s) => s.guests)
   const families = useStore((s) => s.families)
+  const subgroups = useStore((s) => s.subgroups)
   const groups = useStore((s) => s.groups)
   const warnings = useTableWarnings(tableId)
   const { menu, openAt, close } = useContextMenu()
@@ -422,11 +423,11 @@ function TableNodeBase({
           className={styles.charisBadge}
           style={{ transform: `translate(-50%, -50%) rotate(${-rot}deg)`, '--i': order } as CSSProperties}
           tabIndex={0}
-          aria-label={`Charis would seat ${incoming.length} here: ${tableTitle(incoming, { guests: people, families, groups })}`}
+          aria-label={`Charis would seat ${incoming.length} here: ${tableTitle(incoming, { guests: people, families, subgroups, groups })}`}
         >
-          <span className={styles.charisBadgeInner} style={{ '--w': `${Math.abs(W * Math.cos((rot * Math.PI) / 180)) + Math.abs(H * Math.sin((rot * Math.PI) / 180))}px` } as CSSProperties}>{tableTitle(incoming, { guests: people, families, groups })}</span>
+          <span className={styles.charisBadgeInner} style={{ '--w': `${Math.abs(W * Math.cos((rot * Math.PI) / 180)) + Math.abs(H * Math.sin((rot * Math.PI) / 180))}px` } as CSSProperties}>{tableTitle(incoming, { guests: people, families, subgroups, groups })}</span>
           <span className={styles.charisCard} role="tooltip">
-            <strong>{tableTitle(incoming, { guests: people, families, groups })}</strong>
+            <strong>{tableTitle(incoming, { guests: people, families, subgroups, groups })}</strong>
             <ul>
               {incoming.slice(0, 12).map((id) => (
                 <li key={id}>{people[id]?.fullName || 'A guest'}</li>

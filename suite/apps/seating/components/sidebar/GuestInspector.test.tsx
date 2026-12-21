@@ -11,23 +11,41 @@ const guest = (id: string, where: Partial<Guest>): Guest =>
   ({ ...newGuest({ id, firstName: 'Ada', lastName: 'Okafor', rsvpStatus: 'confirmed' }), fullName: 'Ada Okafor', assignedSeatId: null, ...where }) as Guest
 
 describe('GuestInspector', () => {
-  it("shows the guest's subgroup and family, which only the sidebar tree showed", () => {
+  const plan = (at: object) =>
     openPlan({
-      guests: { g1: guest('g1', { groupId: 'grp', subgroupId: 'sub', familyId: 'fam' }) },
+      guests: { g1: guest('g1', at) },
       groups: { grp: { id: 'grp', name: 'Work', colour: '#000', memberIds: ['g1'] } },
       subgroups: { sub: { id: 'sub', name: 'Analysts', colour: '#000', parentGroupId: 'grp', memberIds: ['g1'] } },
-      families: { fam: { id: 'fam', name: 'Okafor', colour: '#000', parentGroupId: null, parentSubgroupId: 'sub', memberIds: ['g1'] } },
+      families: { fam: { id: 'fam', name: 'Okafor', colour: '#000', parentGroupId: 'grp', parentSubgroupId: 'sub', memberIds: [] } },
     })
+  const choice = () => screen.getByRole('combobox', { name: 'Group or family' })
+
+  it('shows the closest place a guest is in, with what it sits in', () => {
+    plan({ groupId: 'grp', subgroupId: 'sub', familyId: 'fam' })
     render(<GuestInspector guestId="g1" />)
-    expect(screen.getByRole('group', { name: 'Subgroup' })).toHaveTextContent('Analysts')
-    expect(screen.getByRole('group', { name: 'Family' })).toHaveTextContent('Okafor')
+    expect(choice()).toHaveDisplayValue('Work › Analysts › Okafor')
   })
 
-  it('shows neither for a guest in no subgroup or family', () => {
-    openPlan({ guests: { g1: guest('g1', {}) } })
+  it('puts a guest in a new group, and out of the family they were in', async () => {
+    plan({ groupId: 'grp', subgroupId: 'sub', familyId: 'fam' })
     render(<GuestInspector guestId="g1" />)
-    expect(screen.queryByRole('group', { name: 'Subgroup' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Family' })).toBeNull()
+    await userEvent.setup().selectOptions(choice(), '+ New group…')
+    expect(choice()).toHaveDisplayValue('New group')
+    expect(useStore.getState().guests.g1).toMatchObject({ subgroupId: null, familyId: null })
+    expect(useStore.getState().groups.grp.memberIds).toEqual([])
+  })
+
+  it('moves a guest into a subgroup, a family and out again, without dragging', async () => {
+    plan({})
+    render(<GuestInspector guestId="g1" />)
+    const user = userEvent.setup()
+    await user.selectOptions(choice(), 'Work › Analysts')
+    expect(useStore.getState().guests.g1).toMatchObject({ groupId: 'grp', subgroupId: 'sub', familyId: null })
+    await user.selectOptions(choice(), 'Work › Analysts › Okafor')
+    expect(useStore.getState().guests.g1.familyId).toBe('fam')
+    await user.selectOptions(choice(), 'None')
+    expect(useStore.getState().guests.g1).toMatchObject({ groupId: null, subgroupId: null, familyId: null })
+    expect(useStore.getState().families.fam.memberIds).toEqual([])
   })
 })
 

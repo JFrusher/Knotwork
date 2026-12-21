@@ -17,13 +17,15 @@ export interface GuestRow {
   plusOne: string;
   /** "Uni friends", or "Uni friends · Flatmates" with a subgroup, or "" for none. */
   group: string;
+  /** Their family's name, or "" for none. */
+  family: string;
   /** Answered through an RSVP link, not set by the couple. */
   online: boolean;
 }
 
 export function guestRows(doc: Knotwork): GuestRow[] {
   const guests = readGuests(doc);
-  const { tables, groups, subgroups } = readSeating(doc);
+  const { tables, groups, subgroups, families } = readSeating(doc);
   const brings = new Map<string, string[]>();
   for (const guest of Object.values(guests)) {
     if (guest.plusOneOf && guests[guest.plusOneOf]) {
@@ -40,6 +42,7 @@ export function guestRows(doc: Knotwork): GuestRow[] {
       dietary: dietaryText(guest),
       plusOne: host ? `Guest of ${guestName(host)}` : guestsOf ? `Brings ${guestsOf.join(", ")}` : "",
       group: [guest.groupId && groups[guest.groupId]?.name, guest.subgroupId && subgroups[guest.subgroupId]?.name].filter(Boolean).join(" · "),
+      family: guest.familyId ? (families[guest.familyId]?.name ?? "") : "",
       online: guest.rsvpAt !== undefined,
     };
   });
@@ -54,7 +57,7 @@ export function guestsCsv(rows: GuestRow[], doc: Knotwork): string {
   const events = readEvents(doc);
   const questions = readQuestions(doc);
   return toCsv(
-    ["Name", "Reply", "Table", "Diet", "Plus-one", "Group", "Tags", ...events.map((e) => e.name), ...questions.map((q) => q.text)],
+    ["Name", "Reply", "Table", "Diet", "Plus-one", "Group", "Family", "Tags", ...events.map((e) => e.name), ...questions.map((q) => q.text)],
     rows.map((row) => [
       row.name,
       row.guest.rsvpStatus,
@@ -62,6 +65,7 @@ export function guestsCsv(rows: GuestRow[], doc: Knotwork): string {
       row.dietary,
       row.plusOne,
       row.group,
+      row.family,
       row.guest.tags.join("; "),
       ...events.map((e) => row.guest.rsvpEvents?.[e.id] ?? ""),
       ...questions.map((q) => [row.guest.rsvpAnswers?.[q.id] ?? ""].flat().join("; ")),
@@ -78,7 +82,7 @@ export interface ListFilter {
   table: string;
   /** A requirement, "any" for anyone with one, or "all". */
   dietary: DietaryKey | "any" | "all";
-  /** A group's id, "none" for guests in no group, or "all". */
+  /** The id of a group, subgroup or family, "none" for guests in none of them, or "all". */
   group: string;
 }
 
@@ -102,13 +106,13 @@ function matches(row: GuestRow, filter: ListFilter): boolean {
   if (filter.side !== "all" && guest.side !== filter.side) return false;
   if (filter.table === "none" && guest.assignedTableId !== null) return false;
   if (filter.table !== "all" && filter.table !== "none" && guest.assignedTableId !== filter.table) return false;
-  if (filter.group === "none" && guest.groupId !== null) return false;
-  if (filter.group !== "all" && filter.group !== "none" && guest.groupId !== filter.group) return false;
+  if (filter.group === "none" && (row.group !== "" || row.family !== "")) return false;
+  if (filter.group !== "all" && filter.group !== "none" && ![guest.groupId, guest.subgroupId, guest.familyId].includes(filter.group)) return false;
   if (filter.dietary === "any" && guest.dietary === "") return false;
   if (filter.dietary !== "all" && filter.dietary !== "any" && guest.dietary !== filter.dietary) return false;
   const text = filter.text.trim().toLowerCase();
   if (text === "") return true;
-  return [row.name, row.table, row.dietary, row.group, ...guest.tags].some((field) => field.toLowerCase().includes(text));
+  return [row.name, row.table, row.dietary, row.group, row.family, ...guest.tags].some((field) => field.toLowerCase().includes(text));
 }
 
 function byKey(key: SortKey): (a: GuestRow, b: GuestRow) => number {
@@ -124,7 +128,7 @@ function byKey(key: SortKey): (a: GuestRow, b: GuestRow) => number {
     case "table":
       return (a, b) => compare(a.table, b.table);
     case "group":
-      return (a, b) => compare(a.group, b.group);
+      return (a, b) => compare(a.group, b.group) || compare(a.family, b.family);
   }
 }
 
@@ -137,7 +141,7 @@ export function shownRows(rows: readonly GuestRow[], filter: ListFilter, sort: L
   const sign = sort.direction === "ascending" ? 1 : -1;
   const primary = byKey(sort.key);
   const blank = (row: GuestRow) =>
-    sort.key === "table" ? row.table === "" : sort.key === "dietary" ? row.dietary === "" : sort.key === "side" ? row.guest.side === "" : sort.key === "group" ? row.group === "" : false;
+    sort.key === "table" ? row.table === "" : sort.key === "dietary" ? row.dietary === "" : sort.key === "side" ? row.guest.side === "" : sort.key === "group" ? row.group === "" && row.family === "" : false;
   return rows
     .filter((row) => matches(row, filter))
     .sort((a, b) => {
@@ -145,6 +149,35 @@ export function shownRows(rows: readonly GuestRow[], filter: ListFilter, sort: L
       if (blanks !== 0) return blanks;
       return sign * primary(a, b) || compare(a.name, b.name);
     });
+}
+
+/** What the list can be gathered under. */
+export type GatherBy = "family" | "group";
+
+/** Rows under one heading: a family, or a group or subgroup. `id` is "" for guests in none. */
+export interface Gathered {
+  id: string;
+  name: string;
+  rows: GuestRow[];
+  /** Out of `asked`, as `replyProgress` counts: a plus-one answers through their host. */
+  replied: number;
+  asked: number;
+}
+
+/** The rows under their families, or their groups and subgroups, by name; whoever has none comes last. The rows keep their order. */
+export function gather(rows: readonly GuestRow[], by: GatherBy): Gathered[] {
+  const held = new Map<string, Gathered>();
+  for (const row of rows) {
+    const name = by === "family" ? row.family : row.group;
+    // Keyed on the family or group itself: two can share a name.
+    const id = name === "" ? "" : ((by === "family" ? row.guest.familyId : (row.guest.subgroupId ?? row.guest.groupId)) ?? "");
+    const section = held.get(id) ?? { id, name, rows: [], replied: 0, asked: 0 };
+    section.rows.push(row);
+    if (!row.guest.plusOneOf) section.asked++;
+    if (!row.guest.plusOneOf && row.guest.rsvpStatus !== "pending") section.replied++;
+    held.set(id, section);
+  }
+  return [...held.values()].sort((a, b) => Number(a.id === "") - Number(b.id === "") || compare(a.name, b.name));
 }
 
 /** How many have replied, in all and by group. A "can't say yet" is still waiting; a plus-one answers through their host and is not counted on their own. */
