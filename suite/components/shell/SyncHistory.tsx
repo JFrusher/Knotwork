@@ -62,20 +62,54 @@ function Now() {
 
 function Conflicts() {
   const conflicts = useKnotworkStore((s) => s.cloudConflicts);
-  const resolve = useKnotworkStore((s) => s.resolveConflict);
+  const resolve = useKnotworkStore((s) => s.resolveConflicts);
+  const [problem, setProblem] = useState<string | null>(null);
   if (conflicts.length === 0) return null;
+
+  async function resolveAll(choice: "mine" | "theirs") {
+    setProblem(null);
+    const { cloudConflicts, raw } = useKnotworkStore.getState();
+    // The account's history holds its own side; only this device holds this one.
+    if (choice === "theirs") {
+      try {
+        await useCopies.getState().keep(raw, "This device’s wedding, before you used all of the other side’s changes.");
+      } catch (cause) {
+        reportError(cause, "keeping a copy before using all theirs");
+        setProblem("A copy of this wedding could not be kept on this device, so nothing has changed.");
+        return;
+      }
+    }
+    resolve(cloudConflicts.map((conflict) => conflict.key), choice);
+  }
+
   return (
     <section aria-labelledby="conflicts-title">
       <h3 id="conflicts-title" className={`text-slate ${EYEBROW}`}>
         Changed on both sides
       </h3>
       <p className="mt-2 text-sm text-slate">
-        You and someone else changed the same thing before either saw the other’s change. For each, keep one; everything
-        else was merged already.
+        The same thing was changed here and on another device before either saw the other’s change. For each, keep one;
+        everything else was merged already. Nothing here saves to your account until these are settled.
       </p>
+      {conflicts.length > 1 ? (
+        <div className="mt-3">
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => void resolveAll("mine")}>Keep all {conflicts.length} of yours</Button>
+            <Button onClick={() => void resolveAll("theirs")}>Use all {conflicts.length} of theirs</Button>
+          </div>
+          <p className="mt-2 text-xs text-slate">
+            Using all of theirs keeps a copy of this device’s wedding first, which you can put back from Data.
+          </p>
+          {problem ? (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              {problem}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <ul className="mt-3 space-y-3">
         {conflicts.map((conflict) => (
-          <ConflictRow key={conflict.key} conflict={conflict} onChoose={(choice) => resolve(conflict.key, choice)} />
+          <ConflictRow key={conflict.key} conflict={conflict} onChoose={(choice) => resolve([conflict.key], choice)} />
         ))}
       </ul>
     </section>

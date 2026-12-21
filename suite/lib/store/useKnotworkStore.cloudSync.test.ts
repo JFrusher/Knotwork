@@ -35,7 +35,7 @@ const { fingerprint } = await import("@/lib/documents/fingerprint");
 const PAST_THE_PERSIST_DELAY_MS = 400;
 const settle = () => new Promise((resolve) => setTimeout(resolve, PAST_THE_PERSIST_DELAY_MS));
 
-// resolveConflict and replaceDocument both schedule a real, un-awaited
+// resolveConflicts and replaceDocument both schedule a real, un-awaited
 // cloud-push timer. Left pending, it fires mid-way through a later test with
 // whatever mock the *next* test happened to configure - flushing it here
 // cancels that timer before it can fire against a stale mock.
@@ -152,7 +152,7 @@ test("a rejected write with no actual slice overlap resolves itself and re-pushe
   expect(pushDocumentMock).toHaveBeenCalledTimes(2);
 });
 
-test("resolveConflict(theirs) applies the server's slice and clears that conflict", async () => {
+test("resolveConflicts(theirs) applies the server's slice and clears that conflict", async () => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   useKnotworkStore.setState({
     cloudStatus: "conflict",
@@ -162,14 +162,14 @@ test("resolveConflict(theirs) applies the server's slice and clears that conflic
     raw: { ...base, event: { coupleNames: "mine" } },
   });
 
-  useKnotworkStore.getState().resolveConflict("event", "theirs");
+  useKnotworkStore.getState().resolveConflicts(["event"], "theirs");
 
   const state = useKnotworkStore.getState();
   expect(state.cloudConflicts).toEqual([]);
   expect((state.raw as Record<string, unknown>).event).toEqual({ coupleNames: "theirs" });
 });
 
-test("resolveConflict(mine) drops the conflict and keeps the local slice", async () => {
+test("resolveConflicts(mine) drops the conflict and keeps the local slice", async () => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   useKnotworkStore.setState({
     cloudStatus: "conflict",
@@ -179,7 +179,7 @@ test("resolveConflict(mine) drops the conflict and keeps the local slice", async
     raw: { ...base, event: { coupleNames: "mine" } },
   });
 
-  useKnotworkStore.getState().resolveConflict("event", "mine");
+  useKnotworkStore.getState().resolveConflicts(["event"], "mine");
 
   const state = useKnotworkStore.getState();
   expect(state.cloudConflicts).toEqual([]);
@@ -336,7 +336,7 @@ test("a surfaced conflict pushes nothing until it is resolved, then pushes the r
   });
 
   pushDocumentMock.mockResolvedValue({ ok: true, version: 3, warnings: [] });
-  useKnotworkStore.getState().resolveConflict("event", "theirs");
+  useKnotworkStore.getState().resolveConflicts(["event"], "theirs");
 
   await settle();
 

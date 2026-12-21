@@ -240,3 +240,39 @@ test("the server storing a part with its keys in another order is not a change",
   expect(result.conflicts).toEqual([]);
   expect(result.raw.event).toEqual({ coupleNames: "ab", date: "d" });
 });
+
+/** What any tool's save does to every guest: the fields newer than the record are filled in, empty. */
+const filledIn = (guest: Record<string, unknown>) => ({ ...guest, knownAs: "", gift: "", thankedOn: "", plusOneOf: null });
+const sam = { id: "g1", firstName: "Sam", tags: [] };
+const priya = { id: "g2", firstName: "Priya", tags: [] };
+
+test("a guest list replaced on the account is taken whole, though this device had filled in every guest's empty fields", () => {
+  const before = { guests: { g1: sam, g2: priya } };
+  const mine = { guests: { g1: filledIn(sam), g2: filledIn(priya) } };
+  const theirs = { guests: { n1: { ...sam, id: "n1" }, n2: { ...priya, id: "n2" } } };
+  const merged = mergeCloudDocument(mine, theirs, fingerprintParts(before), () => undefined);
+  expect(merged.conflicts).toEqual([]);
+  expect(merged.raw["guests"]).toEqual(theirs.guests);
+});
+
+test("a guest really edited here and removed there is still asked about", () => {
+  const before = { guests: { g1: sam, g2: priya } };
+  const mine = { guests: { g1: { ...filledIn(sam), notes: "Near the door" }, g2: filledIn(priya) } };
+  const merged = mergeCloudDocument(mine, { guests: {} }, fingerprintParts(before), () => undefined);
+  expect(merged.conflicts.map((c) => c.key)).toEqual(["guests/g1"]);
+});
+
+test("clearing a field is a change, and so is being invited to nothing", () => {
+  const guest = { ...sam, notes: "Near the door" };
+  const agreed = fingerprintParts({ guests: { g1: guest } });
+  expect(fingerprintParts({ guests: { g1: { ...guest, notes: "" } } })).not.toEqual(agreed);
+  expect(fingerprintParts({ guests: { g1: { ...guest, invitedTo: [] } } })).not.toEqual(agreed);
+});
+
+test("an agreement stored before empty fields were ignored still counts", () => {
+  const guest = filledIn(sam);
+  const agreed = { ...fingerprintParts({ guests: { g1: guest } }), "guests/g1": fingerprint(guest) };
+  const merged = mergeCloudDocument({ guests: { g1: guest } }, { guests: { g1: { ...guest, notes: "Vegan" } } }, agreed, () => undefined);
+  expect(merged.conflicts).toEqual([]);
+  expect((merged.raw["guests"] as Record<string, { notes?: string }>)["g1"]?.notes).toBe("Vegan");
+});

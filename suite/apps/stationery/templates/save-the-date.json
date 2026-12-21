@@ -11,6 +11,9 @@
     "foldPositionMm": 52.5,
     "bleedMm": 0
   },
+  "sheet": {
+    "orientation": "portrait"
+  },
   "template": {
     "backgroundHex": "#fbf8f2",
     "rowScope": {

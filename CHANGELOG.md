@@ -6,6 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.9.2
+
+- Changing one guest no longer counts as changing every guest, so a wedding open on two devices stops asking you about each guest on the list.
+- When there are several things to choose between in "Sync & history", you can keep all of yours or use all of theirs at once.
+
+## 0.9.1
+
+- Stationery centres cards on the sheet instead of starting them in the top-left corner, and the Invitation is now 5 × 7 in, so two print on each sheet of A4.
+
 ## 0.9.0
 
 - Families, groups and subgroups now live on the Guests page too. Every guest's row says which they are in and lets you change it, you can make a new one there for one guest or everyone ticked, filter to one, or gather the whole list by family or by group. The Add guest box can put a run of guests in a family, or make it as you go.

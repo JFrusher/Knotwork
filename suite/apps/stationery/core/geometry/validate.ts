@@ -98,12 +98,16 @@ export function validateGeometry(
     }
   }
 
-  const minMargin = Math.min(
-    sheet.marginTopMm,
-    sheet.marginRightMm,
-    sheet.marginBottomMm,
-    sheet.marginLeftMm,
-  );
+  // How far the outer cards really sit from each paper edge: they are centred, so often further in than the margin.
+  const spareX = Math.max(0, layout.origin.x - sheet.marginLeftMm);
+  const spareY = Math.max(0, layout.origin.y - sheet.marginTopMm);
+  const edge = {
+    top: sheet.marginTopMm + spareY,
+    right: sheet.marginRightMm + spareX,
+    bottom: sheet.marginBottomMm + spareY,
+    left: sheet.marginLeftMm + spareX,
+  };
+  const minMargin = Math.min(edge.top, edge.right, edge.bottom, edge.left);
   const measured =
     typeof printer.unprintableMarginMm === "number" && Number.isFinite(printer.unprintableMarginMm)
       ? printer.unprintableMarginMm
@@ -126,8 +130,8 @@ export function validateGeometry(
   if (sheet.foldGuides && card.fold !== "none" && layout.perSheet > 0) {
     const foldFromEdge =
       card.fold === "horizontal"
-        ? Math.min(sheet.marginTopMm + card.foldPositionMm, sheet.marginBottomMm + (card.heightMm - card.foldPositionMm))
-        : Math.min(sheet.marginLeftMm + card.foldPositionMm, sheet.marginRightMm + (card.widthMm - card.foldPositionMm));
+        ? Math.min(edge.top + card.foldPositionMm, edge.bottom + (card.heightMm - card.foldPositionMm))
+        : Math.min(edge.left + card.foldPositionMm, edge.right + (card.widthMm - card.foldPositionMm));
     if (foldFromEdge < unprintable) {
       issues.push({
         id: "fold-guide-clipped",

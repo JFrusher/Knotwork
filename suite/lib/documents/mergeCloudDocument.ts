@@ -50,7 +50,33 @@ interface MergeResult {
 /** Stands for a part one side does not have, so absence can be compared like a value. */
 const ABSENT = "absent";
 
-const fp = (parts: ReadonlyMap<string, unknown>, key: string) => (parts.has(key) ? fingerprint(parts.get(key)) : ABSENT);
+/**
+ * A part's fingerprint, reading an empty field and a missing one as the same.
+ *
+ * Saving one guest writes every guest back with the fields they were missing
+ * filled in, empty. Counted as an edit, that made each guest on the list a
+ * conflict once another device had touched them. An empty list still counts:
+ * `invitedTo: []` is invited to nothing, and missing is invited to everything.
+ */
+export function partFingerprint(value: unknown): string {
+  return fingerprint(withoutEmpty(value));
+}
+
+function withoutEmpty(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutEmpty);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, field]) => field !== "" && field !== null)
+      .map(([name, field]) => [name, withoutEmpty(field)]),
+  );
+}
+
+const fp = (parts: ReadonlyMap<string, unknown>, key: string) => (parts.has(key) ? partFingerprint(parts.get(key)) : ABSENT);
+
+/** Whether a part is as last agreed. Agreements stored before 0.9.2 fingerprinted the empty fields too. */
+const isAsAgreed = (parts: ReadonlyMap<string, unknown>, key: string, base: string) =>
+  fp(parts, key) === base || (parts.has(key) && fingerprint(parts.get(key)) === base);
 
 /**
  * The top-level key that marks a document as the example wedding. It is no
@@ -61,7 +87,7 @@ export const EXAMPLE_MARK = "exampleWedding";
 
 export function fingerprintParts(raw: Record<string, unknown>): Agreed {
   const agreed: Agreed = {};
-  for (const [key, value] of partsOf(raw)) agreed[key] = fingerprint(value);
+  for (const [key, value] of partsOf(raw)) agreed[key] = partFingerprint(value);
   if (raw[EXAMPLE_MARK] === true) agreed[EXAMPLE_MARK] = fingerprint(true);
   return agreed;
 }
@@ -131,8 +157,8 @@ export function mergeCloudDocument(
     }
     // A part missing from the agreement was not there when the two last agreed.
     const base = agreedBefore[key] ?? ABSENT;
-    const changedHere = mineFp !== base;
-    const changedThere = theirFp !== base;
+    const changedHere = !isAsAgreed(mine, key, base);
+    const changedThere = !isAsAgreed(theirs, key, base);
     if (changedHere && changedThere) {
       conflicts.push({ key, slice: partInfo(key).slice, mine: mine.get(key), theirs: theirs.get(key) });
       if (mine.has(key)) merged.set(key, mine.get(key));
