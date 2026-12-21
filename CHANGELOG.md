@@ -6,6 +6,9 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.7.1
+
+- Pressing Start in "Ask guests to reply" opens the first question instead of stopping the page.
 - The Add guest box takes the rest of a guest's fields under More: known as, main course, tags and notes. Tags carry on to the next guest you add.
 
 ## 0.7.0

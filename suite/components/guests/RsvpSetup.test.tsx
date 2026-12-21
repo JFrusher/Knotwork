@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { migrate } from "@jfrusher/knotwork";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ConfirmProvider } from "@/components/ui/Confirm";
+import { newGuest } from "@/lib/model/factories";
+import { useRsvpLinks } from "@/lib/rsvp/links";
+import { readEvents, readQuestions, readRsvp } from "@/lib/rsvp/settings";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { RsvpSetup } from "./RsvpSetup";
+
+vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({}) }));
+
+const doc = migrate({ guests: { ada: newGuest({ id: "ada", firstName: "Ada", lastName: "Example" }) } });
+const put = vi.fn();
+
+beforeEach(() => {
+  // jsdom has no dialogs; an open one is all this needs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  useKnotworkStore.setState({ status: "ready", weddingId: "w1", doc, raw: doc as unknown as Record<string, unknown> });
+  useRsvpLinks.setState({ weddingId: "w1", links: [], answers: [], problem: null });
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    put(JSON.parse(String(init!.body)));
+    return Response.json({ token: "0".repeat(32), publishedAt: "2026-12-21T22:00:00Z" });
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+test("the couple can go from Start to a live link, then change it", async () => {
+  render(<ConfirmProvider><RsvpSetup open onClose={() => {}} /></ConfirmProvider>);
+  press("Start");
+  fireEvent.change(screen.getByLabelText("Who is it for"), { target: { value: "a" } });
+  press("Next");
+  press("Name, or ask to be added");
+  press("Next");
+  fireEvent.click(screen.getByLabelText("Allow a plus-one"));
+  press("Next");
+  press("Add an event");
+  fireEvent.change(screen.getByLabelText("Event"), { target: { value: "Evening" } });
+  press("Next");
+  press("Next");
+  fireEvent.change(screen.getByLabelText("Reply by (optional)"), { target: { value: "2099-05-01" } });
+  press("Next");
+  press("Add them for me");
+  press("Make my link");
+
+  expect(await screen.findByRole("button", { name: "Make another link" })).toBeTruthy();
+  const saved = useKnotworkStore.getState().doc;
+  const [link] = Object.values(readRsvp(saved).links);
+  expect(link).toMatchObject({ scope: { kind: "side", side: "a" }, mode: "named-or-ask", apply: "straight", plusOnes: { allowed: 1 } });
+  expect(readEvents(saved)).toMatchObject([{ name: "Evening" }]);
+  expect(readQuestions(saved)).toEqual([]);
+  expect(put.mock.calls[0]![0]).toMatchObject({ weddingId: "w1", linkId: link!.id });
+
+  press("Change my answers");
+  expect((screen.getByLabelText("Who is it for") as HTMLSelectElement).value).toBe("a");
+});
