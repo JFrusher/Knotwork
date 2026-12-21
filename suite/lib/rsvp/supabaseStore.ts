@@ -66,6 +66,7 @@ export function rsvpStore(client: SupabaseClient): RsvpStore {
         p_response_key: input.responseKey,
         p_ciphertext: input.ciphertext,
         p_iv: input.iv,
+        p_proof: input.proof,
       });
       if (!error) return "taken";
       const refused = refusal(error);

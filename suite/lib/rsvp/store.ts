@@ -7,6 +7,8 @@
  * migrations.test.ts.
  */
 
+import { proofOf } from "./schemas";
+
 export interface RsvpLink {
   linkId: string;
   token: string;
@@ -60,7 +62,7 @@ export interface RsvpStore {
   takeDown(weddingId: string, linkId: string): Promise<void>;
   /** Null for no such link, or one that has run out. */
   read(token: string): Promise<SealedForm | null>;
-  submit(token: string, input: { responseKey: string; ciphertext: string; iv: string }): Promise<SubmitResult>;
+  submit(token: string, input: { responseKey: string; ciphertext: string; iv: string; proof: string }): Promise<SubmitResult>;
   /** For members. */
   answersOf(weddingId: string): Promise<SealedAnswer[]>;
   /** How many were marked: fewer than sent means some were replaced meanwhile, or are gone. */
@@ -100,6 +102,7 @@ export function memoryStore(): RsvpStore {
     async submit(token, input) {
       const link = byToken(token);
       if (!link) return "gone";
+      if (input.proof !== (await proofOf(link.key, token))) return "gone";
       const late = link.closesAt !== null && Date.now() >= Date.parse(link.closesAt);
       if (late && !link.acceptsLate) return "closed";
       const key = id(link.weddingId, input.responseKey);

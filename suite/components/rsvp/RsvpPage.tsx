@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { longDate } from "@/lib/dates";
 import { answerSchema, formSchema, overall, type RsvpFormView } from "@/lib/rsvp/answer";
-import { MAX_ANSWER } from "@/lib/rsvp/schemas";
+import { MAX_ANSWER, proofOf } from "@/lib/rsvp/schemas";
 import { importShareKey, seal, unseal } from "@/lib/share/crypto";
 
 const couldNotOpen = "This link could not be opened. Copy the whole link and try again.";
@@ -257,7 +257,7 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
       const response = await fetch(`/api/rsvp/${token}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ responseKey: who.key, ...sealed }),
+        body: JSON.stringify({ responseKey: who.key, ...sealed, proof: await proofOf(linkKey, token) }),
       });
       if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "Your answer did not send. Please try again.");
       onSent(who.name);

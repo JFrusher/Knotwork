@@ -33,6 +33,8 @@ export const submitSchema = z.strictObject({
   responseKey,
   ciphertext: z.string().min(1).max(MAX_ANSWER).regex(base64, "That is not sealed."),
   iv: z.string().min(1).max(32).regex(base64, "That is not sealed."),
+  /** sha256(key:token) in hex: shows the sender holds the whole link, not just its path. */
+  proof: z.string().regex(/^[0-9a-f]{64}$/, "That is not this link."),
 });
 
 /** Answers named with the moment the couple read them, so one replaced since is left alone. */
@@ -43,3 +45,9 @@ export const appliedSchema = z.strictObject({ weddingId, answers: versions });
 
 /** Answers the couple deleted. */
 export const clearSchema = z.strictObject({ weddingId, answers: versions });
+
+/** What a sender shows to prove they hold the whole link: sha256(key:token) in hex. The server holds the key and checks it. */
+export async function proofOf(key: string, token: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${key}:${token}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}

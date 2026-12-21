@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { actAs, everyMigration, userExists } from "@/lib/testing/database";
@@ -33,10 +34,15 @@ async function weddingOn(date: string, email = "alice@example.com"): Promise<str
 
 const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
-const publish = (wedding: string, link: string, key: string, sealed: string, closesAt: string | null = null, acceptsLate = false) =>
-  db.query<{ token: string }>("select * from publish_rsvp_link($1, $2, $3, $4, 'iv', 'fp', $5, $6)", [wedding, link, key, sealed, closesAt, acceptsLate]);
+const linkKeys = new Map<string, string>();
+const proofOf = (token: string, key = linkKeys.get(token)!) => createHash("sha256").update(`${key}:${token}`).digest("hex");
+const publish = async (wedding: string, link: string, key: string, sealed: string, closesAt: string | null = null, acceptsLate = false) => {
+  const out = await db.query<{ token: string }>("select * from publish_rsvp_link($1, $2, $3, $4, 'iv', 'fp', $5, $6)", [wedding, link, key, sealed, closesAt, acceptsLate]);
+  if (out.rows[0]) linkKeys.set(out.rows[0].token, key);
+  return out;
+};
 const readLink = (token: string) => db.query<{ ciphertext: string; closed: boolean }>("select * from read_rsvp_link($1)", [token]);
-const submit = (token: string, key: string, sealed: string) => db.query("select submit_rsvp($1, $2, $3, 'iv')", [token, key, sealed]);
+const submit = (token: string, key: string, sealed: string) => db.query("select submit_rsvp($1, $2, $3, 'iv', $4)", [token, key, sealed, proofOf(token)]);
 const answers = (wedding: string) =>
   db.query<{ response_key: string; ciphertext: string; applied_at: Date | null; late: boolean; previous: Array<{ ciphertext: string }> }>(
     "select response_key, ciphertext, applied_at, late, previous from rsvp_responses where wedding_id = $1 order by response_key",
@@ -280,9 +286,32 @@ test("the table checks the shape of what guests write, so calling the function d
   const wedding = await weddingOn(day(30));
   const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
   await actAs(db, null);
-  await expect(db.query("select submit_rsvp($1, 'g', 'eWVz', $2)", [token, "A".repeat(33)])).rejects.toThrow();
-  await expect(db.query("select submit_rsvp($1, 'g', 'not base64!', 'aXY=')", [token])).rejects.toThrow();
-  await expect(db.query("select submit_rsvp($1, 'g', $2, 'aXY=')", [token, "A".repeat(60_001)])).rejects.toThrow();
+  await expect(db.query("select submit_rsvp($1, 'g', 'eWVz', $2, $3)", [token, "A".repeat(33), proofOf(token)])).rejects.toThrow();
+  await expect(db.query("select submit_rsvp($1, 'g', 'not base64!', 'aXY=', $2)", [token, proofOf(token)])).rejects.toThrow();
+  await expect(db.query("select submit_rsvp($1, 'g', $2, 'aXY=', $3)", [token, "A".repeat(60_001), proofOf(token)])).rejects.toThrow();
+});
+
+test("an answer needs proof of the link's key, not just its token", async () => {
+  const wedding = await weddingOn(day(30));
+  const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
+  await actAs(db, null);
+  await expect(db.query("select submit_rsvp($1, 'g', 'eWVz', 'aXY=', $2)", [token, proofOf(token, "other-key")])).rejects.toThrow(/not live/);
+  await expect(db.query("select submit_rsvp($1, 'g', 'eWVz', 'aXY=', null)", [token])).rejects.toThrow(/not live/);
+  await db.query("select submit_rsvp($1, 'g', 'eWVz', 'aXY=', $2)", [token, proofOf(token)]);
+});
+
+test("one link cannot fill the inbox: 600 answers, then only people already in it can change theirs", async () => {
+  const wedding = await weddingOn(day(30));
+  const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
+  await actAs(db, null);
+  await db.exec("reset role");
+  await db.exec(`
+    insert into rsvp_responses (wedding_id, response_key, link_id, ciphertext, iv, submitted_at)
+    select '${wedding}', 'bulk-' || n, 'work', 'x', 'iv', now() - interval '1 hour' from generate_series(1, 600) n
+  `);
+  await actAs(db, null);
+  await expect(submit(token, "newcomer", "yes")).rejects.toThrow(/too many answers/);
+  await submit(token, "bulk-1", "changed");
 });
 
 test("marking applied counts what it marked, and tolerates a browser's millisecond clock", async () => {
@@ -303,7 +332,7 @@ test("marking applied counts what it marked, and tolerates a browser's milliseco
 test("only the guest-facing functions are open to anonymous callers", async () => {
   const { rows } = await db.query(`
     select has_function_privilege('anon', 'read_rsvp_link(text)', 'execute') as read,
-           has_function_privilege('anon', 'submit_rsvp(text, text, text, text)', 'execute') as submit,
+           has_function_privilege('anon', 'submit_rsvp(text, text, text, text, text)', 'execute') as submit,
            has_function_privilege('anon', 'mark_rsvp_applied(uuid, text[], timestamptz[])', 'execute') as mark,
            has_function_privilege('anon', 'clear_rsvp_answers(uuid, text[], timestamptz[])', 'execute') as clear,
            has_function_privilege('anon', 'publish_rsvp_link(uuid, text, text, text, text, text, timestamptz, boolean)', 'execute') as publish,

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, expect, test, vi } from "vitest";
+import { proofOf } from "@/lib/rsvp/schemas";
 import { memoryStore } from "@/lib/rsvp/store";
 
 /** The routes' wiring, with only the Supabase seams faked. The rules are the database's. */
@@ -26,8 +27,8 @@ const publishing = (linkId = "work", key = KEY, extra: Record<string, unknown> =
   weddingId: WEDDING, linkId, key, ciphertext: "c2VhbGVk", iv: "aXY=", fingerprint: "fp", closesAt: null, acceptsLate: false, ...extra,
 });
 const at = (token: string) => ({ params: Promise.resolve({ token }) });
-const answer = (token: string, responseKey: string, ciphertext = "eWVz") =>
-  byToken.POST(new Request("http://localhost", { method: "POST", body: JSON.stringify({ responseKey, ciphertext, iv: "aXY=" }) }), at(token));
+const answer = async (token: string, responseKey: string, ciphertext = "eWVz") =>
+  byToken.POST(new Request("http://localhost", { method: "POST", body: JSON.stringify({ responseKey, ciphertext, iv: "aXY=", proof: await proofOf(KEY, token) }) }), at(token));
 
 beforeEach(async () => {
   user = { id: "alice", email: "alice@example.com" };
@@ -40,6 +41,12 @@ test("a member publishes, and a guest reads the sealed form by token and nothing
   const { token } = (await (await put(publishing())).json()) as { token: string };
   const read = (await (await byToken.GET(new Request("http://localhost"), at(token))).json()) as Record<string, unknown>;
   expect(Object.keys(read).sort()).toEqual(["acceptsLate", "ciphertext", "closed", "closesAt", "iv", "publishedAt"]);
+});
+
+test("an answer without the link's proof is refused as if the link were gone", async () => {
+  const { token } = (await (await put(publishing())).json()) as { token: string };
+  const wrong = await byToken.POST(new Request("http://localhost", { method: "POST", body: JSON.stringify({ responseKey: "g", ciphertext: "eWVz", iv: "aXY=", proof: await proofOf("other", token) }) }), at(token));
+  expect(wrong.status).toBe(404);
 });
 
 test("a guest answers; the couple's members read it sealed, and mark it applied", async () => {
@@ -96,7 +103,7 @@ test("opening a link's form is limited per device, before the token is even look
   expect((await byToken.GET(from("203.0.113.7"), at(token))).status).toBe(429);
   expect((await byToken.GET(from("203.0.113.8"), at(token))).status).toBe(200);
 
-  const post = () => byToken.POST(from("203.0.113.9", { method: "POST", body: JSON.stringify({ responseKey: "g", ciphertext: "eWVz", iv: "aXY=" }) }), at(token));
+  const post = async () => byToken.POST(from("203.0.113.9", { method: "POST", body: JSON.stringify({ responseKey: "g", ciphertext: "eWVz", iv: "aXY=", proof: await proofOf(KEY, token) }) }), at(token));
   for (let i = 0; i < 60; i++) expect((await post()).status).toBe(200);
   expect((await post()).status).toBe(429);
 });

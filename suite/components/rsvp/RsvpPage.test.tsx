@@ -45,7 +45,7 @@ test("a guest finds their name and sends a sealed answer under their own key", a
   vi.setSystemTime(Date.now() + 10_000);
   fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
   await screen.findByText(/Thank you, Ada Example/);
-  expect(JSON.parse(post.mock.calls[0]![0].body)).toEqual({ responseKey: "key-ada", ciphertext: "c1", iv: "i1" });
+  expect(JSON.parse(post.mock.calls[0]![0].body)).toMatchObject({ responseKey: "key-ada", ciphertext: "c1", iv: "i1", proof: expect.stringMatching(/^[0-9a-f]{64}$/) });
   // What was sealed is the answer, and the name is theirs.
   expect(vi.mocked(seal).mock.calls[0]![1]).toMatchObject({ v: 1, name: "Ada Example", status: "yes" });
 });
