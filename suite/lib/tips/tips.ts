@@ -28,7 +28,7 @@ export const TIPS: readonly Tip[] = [
     id: "stationery",
     tool: "place-cards",
     title: "Place cards from the seating plan",
-    body: "Everyone is seated. Stationery makes place cards, signs and the order of service from it.",
+    body: "You have a seating plan. Stationery makes place cards, signs and the order of service from it.",
     when: (w) => w.tables > 0 && w.guests >= 10,
   },
   {
@@ -89,7 +89,9 @@ export const NO_TIPS_YET: TipState = { muted: [], seen: [], today: null };
 export function readTipState(text: string | null): TipState {
   if (text === null) return NO_TIPS_YET;
   try {
-    return { ...NO_TIPS_YET, ...(JSON.parse(text) as Partial<TipState>) };
+    const saved = JSON.parse(text) as Partial<TipState>;
+    const ids = (list: unknown) => (Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : []);
+    return { muted: ids(saved.muted), seen: ids(saved.seen), today: saved.today && typeof saved.today.id === "string" && typeof saved.today.on === "string" ? saved.today : null };
   } catch {
     // shortcut: unreadable text starts the tips again; there is nothing in it worth a crash.
     return NO_TIPS_YET;

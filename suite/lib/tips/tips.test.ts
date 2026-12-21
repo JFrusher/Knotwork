@@ -49,5 +49,6 @@ describe("tips", () => {
 
   it("starts again from unreadable saved text", () => {
     expect(readTipState("{nope")).toEqual(NO_TIPS_YET);
+    expect(readTipState('{"muted":null,"seen":"x","today":5}')).toEqual(NO_TIPS_YET);
   });
 });
