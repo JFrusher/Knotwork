@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { longDate } from "@/lib/dates";
 import { answerSchema, formSchema, overall, type RsvpFormView } from "@/lib/rsvp/answer";
+import { MAX_ANSWER } from "@/lib/rsvp/schemas";
 import { importShareKey, seal, unseal } from "@/lib/share/crypto";
 
 const couldNotOpen = "This link could not be opened. Copy the whole link and try again.";
@@ -252,6 +253,7 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
         at: new Date().toISOString(),
       });
       const sealed = await seal(await importShareKey(linkKey), answer);
+      if (sealed.ciphertext.length > MAX_ANSWER) throw new Error("Your answer is too long to send. Shorten the longer answers and send again.");
       const response = await fetch(`/api/rsvp/${token}`, {
         method: "POST",
         headers: { "content-type": "application/json" },

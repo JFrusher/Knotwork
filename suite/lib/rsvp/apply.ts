@@ -5,7 +5,7 @@ import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest, RsvpStatus } from "@/lib/model/types";
 import type { RsvpAnswer } from "./answer";
 import { responseKey } from "./form";
-import type { RsvpLinkSettings, RsvpQuestion } from "./settings";
+import { readSecret, type RsvpLinkSettings, type RsvpQuestion } from "./settings";
 
 /**
  * Putting a guest's answer into the guest list, using Seating's own commands
@@ -43,9 +43,10 @@ export interface Item extends Opened {
 
 const STATUS: Record<RsvpAnswer["status"], RsvpStatus> = { yes: "confirmed", no: "declined", maybe: "pending" };
 
-/** Which of the wedding's guests each answer key is, for one link: the key is a hash, so it is found by hashing. */
-export async function guestsByKey(doc: Knotwork, linkKey: string): Promise<Map<string, Guest>> {
-  const entries = await Promise.all(Object.values(readGuests(doc)).map(async (guest) => [await responseKey(linkKey, guest.id), guest] as const));
+/** Which of the wedding's guests each answer key is: the key is a hash, so it is found by hashing. */
+export async function guestsByKey(doc: Knotwork): Promise<Map<string, Guest>> {
+  const secret = readSecret(doc);
+  const entries = secret ? await Promise.all(Object.values(readGuests(doc)).map(async (guest) => [await responseKey(secret, guest.id), guest] as const)) : [];
   const map = new Map(entries);
   // Someone added from an answer is found again by the key they answered with.
   for (const guest of Object.values(readGuests(doc))) if (guest.rsvpKey) map.set(guest.rsvpKey, guest);

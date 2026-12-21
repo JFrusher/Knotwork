@@ -25,7 +25,7 @@ async function publishNow(weddingId: string, linkId: string, held: RsvpLink | nu
   const settings = readRsvp(useKnotworkStore.getState().doc).links[linkId];
   if (!settings) throw new Error("That link is no longer in your settings.");
   const key = held?.key ?? (await newShareKey()).encoded;
-  const form = await rsvpForm(useKnotworkStore.getState().doc, settings, key);
+  const form = await rsvpForm(useKnotworkStore.getState().doc, settings);
   const seen = fingerprint(form);
   const sealed = await seal(await importShareKey(key), form);
   const published = await readJson<{ token: string; publishedAt: string }>(
@@ -112,7 +112,7 @@ export const useRsvpLinks = create<RsvpLinksState>()((set, get) => {
           const entry = settings[link.linkId];
           // A link its settings no longer hold is the couple's to take down; it is left as it is.
           if (!entry) links.push(link);
-          else if (fingerprint(await rsvpForm(doc, entry, link.key)) === link.fingerprint && entry.closesAt === link.closesAt && entry.acceptsLate === link.acceptsLate) links.push(link);
+          else if (fingerprint(await rsvpForm(doc, entry)) === link.fingerprint && entry.closesAt === link.closesAt && entry.acceptsLate === link.acceptsLate) links.push(link);
           else links.push(await publishNow(weddingId, link.linkId, link));
         }
         return { links };

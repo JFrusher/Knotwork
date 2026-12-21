@@ -51,8 +51,8 @@ export async function DELETE(request: Request) {
     const client = await serverClient();
     if (!client) return unconfigured();
     if (!(await isOnWedding(client, user.id, input.value.weddingId))) return notYours();
-    await rsvpStore(client).clear(input.value.weddingId, input.value.responseKeys);
-    return NextResponse.json({});
+    const deleted = await rsvpStore(client).clear(input.value.weddingId, input.value.answers);
+    return NextResponse.json({ deleted });
   } catch (error) {
     return failed(request, "DELETE /api/rsvp/answers", error);
   }

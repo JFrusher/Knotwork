@@ -65,7 +65,8 @@ export interface RsvpStore {
   answersOf(weddingId: string): Promise<SealedAnswer[]>;
   /** How many were marked: fewer than sent means some were replaced meanwhile, or are gone. */
   markApplied(weddingId: string, answers: Array<{ responseKey: string; submittedAt: string }>): Promise<number>;
-  clear(weddingId: string, responseKeys: string[]): Promise<void>;
+  /** How many were deleted: fewer than sent means some were replaced meanwhile, or are gone. */
+  clear(weddingId: string, answers: Array<{ responseKey: string; submittedAt: string }>): Promise<number>;
 }
 
 export function memoryStore(): RsvpStore {
@@ -130,8 +131,16 @@ export function memoryStore(): RsvpStore {
       }
       return marked;
     },
-    async clear(weddingId, responseKeys) {
-      for (const responseKey of responseKeys) answers.delete(id(weddingId, responseKey));
+    async clear(weddingId, cleared) {
+      let deleted = 0;
+      for (const { responseKey, submittedAt } of cleared) {
+        const held = answers.get(id(weddingId, responseKey));
+        if (held && Date.parse(held.submittedAt) === Date.parse(submittedAt)) {
+          answers.delete(id(weddingId, responseKey));
+          deleted++;
+        }
+      }
+      return deleted;
     },
   };
 }

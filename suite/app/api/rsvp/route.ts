@@ -76,6 +76,9 @@ export async function DELETE(request: Request) {
     await rsvpStore(client).takeDown(input.value.weddingId, input.value.linkId);
     return NextResponse.json({});
   } catch (error) {
+    if (error instanceof Error && error.message === "answers are waiting") {
+      return NextResponse.json({ error: "Some answers sent through this link are not in your guest list yet. Add or delete them first, then take it down." }, { status: 409 });
+    }
     return failed(request, "DELETE /api/rsvp", error);
   }
 }

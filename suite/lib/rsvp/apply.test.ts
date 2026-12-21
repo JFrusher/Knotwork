@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newGuest } from "@/lib/model/factories";
 import type { GuestSlices } from "@/lib/guests/edit";
 import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
-import { newLink, type RsvpQuestion } from "./settings";
+import { newLink, withSecret, type RsvpQuestion } from "./settings";
 import { migrate } from "@jfrusher/knotwork";
 
 const ada = newGuest({ id: "ada", firstName: "Ada", lastName: "Example", assignedTableId: "t1", side: "a" });
@@ -100,8 +100,8 @@ describe("applying an answer", () => {
 describe("answering again", () => {
   it("someone added from an answer is found by their key, so the second answer updates them", async () => {
     const first = applyItem(slices(), sort(opened({ name: "Cy New" }, "dev-key")), newLink("l"));
-    const doc = migrate({ guests: first.guests });
-    const found = (await guestsByKey(doc, "any")).get("dev-key");
+    const doc = migrate({ guests: first.guests, rsvp: withSecret({}) });
+    const found = (await guestsByKey(doc)).get("dev-key");
     expect(found).toMatchObject({ firstName: "Cy", rsvpKey: "dev-key" });
     expect(sortAnswers([opened({ name: "Cy New", status: "no" }, "dev-key")], () => new Map([["dev-key", found!]]), () => newLink("l"))[0]!.kind).toBe("changed");
   });

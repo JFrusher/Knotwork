@@ -33,7 +33,7 @@ beforeEach(async () => {
   user = { id: "alice", email: "alice@example.com" };
   members = ["alice"];
   for (const link of await store.linksOf(WEDDING)) await store.takeDown(WEDDING, link.linkId);
-  await store.clear(WEDDING, (await store.answersOf(WEDDING)).map((a) => a.responseKey));
+  await store.clear(WEDDING, await store.answersOf(WEDDING));
 });
 
 test("a member publishes, and a guest reads the sealed form by token and nothing else", async () => {
@@ -75,7 +75,7 @@ test("a guest's answer must be sealed and sized; the server refuses anything els
   const { token } = (await (await put(publishing())).json()) as { token: string };
   const bad = (body: unknown) => byToken.POST(new Request("http://localhost", { method: "POST", body: JSON.stringify(body) }), at(token));
   expect((await bad({ responseKey: "g", ciphertext: "not base64!", iv: "aXY=" })).status).toBe(400);
-  expect((await bad({ responseKey: "g", ciphertext: "A".repeat(20_001), iv: "aXY=" })).status).toBe(400);
+  expect((await bad({ responseKey: "g", ciphertext: "A".repeat(60_001), iv: "aXY=" })).status).toBe(400);
   expect((await bad({ responseKey: "g", ciphertext: "eWVz", iv: "aXY=", extra: 1 })).status).toBe(400);
   expect((await byToken.GET(new Request("http://localhost"), at("nope"))).status).toBe(404);
 });
@@ -84,7 +84,7 @@ test("anyone not on the wedding is told it is not theirs", async () => {
   members = [];
   expect((await route.GET(new Request(`http://localhost/api/rsvp?wedding=${WEDDING}`))).status).toBe(404);
   expect((await put(publishing())).status).toBe(404);
-  expect((await answersRoute.DELETE(new Request("http://localhost", { method: "DELETE", body: JSON.stringify({ weddingId: WEDDING, responseKeys: ["g"] }) }))).status).toBe(404);
+  expect((await answersRoute.DELETE(new Request("http://localhost", { method: "DELETE", body: JSON.stringify({ weddingId: WEDDING, answers: [{ responseKey: "g", submittedAt: "2026-12-21T10:00:00.000Z" }] }) }))).status).toBe(404);
   user = null;
   expect((await put(publishing())).status).toBe(401);
 });

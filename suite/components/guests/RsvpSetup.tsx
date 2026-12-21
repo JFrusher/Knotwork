@@ -12,7 +12,7 @@ import { readSeating } from "@/lib/model/slices";
 import { RsvpLinkCard } from "./RsvpLinkCard";
 import { RsvpQuestionsEditor } from "./RsvpQuestionsEditor";
 import { useRsvpLinks } from "@/lib/rsvp/links";
-import { draftProblem, newLink, readEvents, readQuestions, readRsvp, withEvents, withLink, withQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "@/lib/rsvp/settings";
+import { draftProblem, newLink, readEvents, readQuestions, readRsvp, withEvents, withLink, withQuestions, withSecret, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 const HOW: Array<[title: string, text: string]> = [
@@ -84,7 +84,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     if (bad) return;
     setBusy(true);
     const { raw, setSlices } = useKnotworkStore.getState();
-    setSlices([["rsvp", withQuestions(withEvents(withLink(raw["rsvp"], draft), events), questions)]], { label: "RSVP link settings" });
+    setSlices([["rsvp", withSecret(withQuestions(withEvents(withLink(raw["rsvp"], draft), events), questions))]], { label: "RSVP link settings" });
     await useRsvpLinks.getState().publish(draft.id);
     setBusy(false);
     // A failed publish stays on the last step with its reason; the settings are saved, so Make my link tries again.
@@ -116,9 +116,13 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     const takeDown = (linkId: string) => {
       // Taking a link down removes its key, and with it the answers nobody has opened yet.
       const waiting = useRsvpLinks.getState().answers.filter((a) => a.linkId === linkId && a.appliedAt === null).length;
+      if (waiting > 0) {
+        useRsvpLinks.setState({ problem: `${waiting} answer${waiting === 1 ? " sent" : "s sent"} through this link ${waiting === 1 ? "is" : "are"} not in your guest list yet. Add or delete ${waiting === 1 ? "it" : "them"} first, then take the link down.` });
+        return;
+      }
       return void confirm({
         title: "Take the RSVP link down?",
-        body: waiting > 0 ? `${waiting} answer${waiting === 1 ? " has" : "s have"} not been added to Guests yet, and would be lost with the link. Add or discard them first.` : "Whoever opens it next sees “This link is not live”. Answers already added to Guests stay.",
+        body: "Whoever opens it next sees “This link is not live”. Answers already added to Guests stay.",
         action: "Take it down",
         tone: "danger",
       }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(linkId) : undefined));

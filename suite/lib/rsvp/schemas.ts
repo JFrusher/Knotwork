@@ -8,7 +8,7 @@ const responseKey = z.string().min(1).max(100);
 /** The sealed form is the largest thing here; a ceiling, not a target. */
 const MAX_FORM = 400_000;
 /** One household's answers; the migration holds the same ceiling. */
-const MAX_ANSWER = 20_000;
+export const MAX_ANSWER = 60_000;
 
 export const publishSchema = z.strictObject({
   weddingId,
@@ -35,10 +35,11 @@ export const submitSchema = z.strictObject({
   iv: z.string().min(1).max(32).regex(base64, "That is not sealed."),
 });
 
-/** Answers now in the document, each with the moment it was read, so a replaced one stays unapplied. */
-export const appliedSchema = z.strictObject({
-  weddingId,
-  answers: z.array(z.strictObject({ responseKey, submittedAt: z.iso.datetime({ offset: true }) })).min(1).max(1500),
-});
+/** Answers named with the moment the couple read them, so one replaced since is left alone. */
+const versions = z.array(z.strictObject({ responseKey, submittedAt: z.iso.datetime({ offset: true }) })).min(1).max(1500);
 
-export const clearSchema = z.strictObject({ weddingId, responseKeys: z.array(responseKey).min(1).max(1500) });
+/** Answers now in the document. */
+export const appliedSchema = z.strictObject({ weddingId, answers: versions });
+
+/** Answers the couple deleted. */
+export const clearSchema = z.strictObject({ weddingId, answers: versions });

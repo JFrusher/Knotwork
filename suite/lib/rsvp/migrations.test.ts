@@ -118,12 +118,44 @@ test("after the reply-by moment the server refuses answers, unless the couple ac
   expect((await answers(wedding)).rows.map((r) => [r.response_key, r.late])).toEqual([["guest-2", true], ["guest-3", false]]);
 });
 
+test("a link with answers not yet added to the guest list cannot be taken down", async () => {
+  const wedding = await weddingOn(day(30));
+  const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
+  await actAs(db, null);
+  await submit(token, "guest-1", "yes");
+  await asAlice();
+  await expect(db.query("select take_down_rsvp_link($1, 'work')", [wedding])).rejects.toThrow(/waiting/);
+  const { submitted_at } = (await db.query<{ submitted_at: Date }>("select submitted_at from rsvp_responses")).rows[0]!;
+  await db.query("select mark_rsvp_applied($1, array['guest-1'], $2)", [wedding, [submitted_at]]);
+  await db.query("select take_down_rsvp_link($1, 'work')", [wedding]);
+  expect((await db.query("select 1 from rsvp_links")).rows).toHaveLength(0);
+});
+
+test("deleting an answer names the version seen: a newer one that arrived meanwhile stays", async () => {
+  const wedding = await weddingOn(day(30));
+  const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
+  await actAs(db, null);
+  await submit(token, "guest-1", "yes");
+  await asAlice();
+  const seen = (await db.query<{ submitted_at: Date }>("select submitted_at from rsvp_responses")).rows[0]!.submitted_at;
+  await actAs(db, null);
+  await db.exec("select pg_sleep(0.01)");
+  await submit(token, "guest-1", "no");
+  await asAlice();
+  expect((await db.query<{ n: number }>("select clear_rsvp_answers($1, array['guest-1'], $2) as n", [wedding, [seen]])).rows).toEqual([{ n: 0 }]);
+  expect((await answers(wedding)).rows).toHaveLength(1);
+  const now = (await db.query<{ submitted_at: Date }>("select submitted_at from rsvp_responses")).rows[0]!.submitted_at;
+  expect((await db.query<{ n: number }>("select clear_rsvp_answers($1, array['guest-1'], $2) as n", [wedding, [now]])).rows).toEqual([{ n: 1 }]);
+});
+
 test("a taken-down link stops taking answers but keeps the ones it has", async () => {
   const wedding = await weddingOn(day(30));
   const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
   await actAs(db, null);
   await submit(token, "guest-1", "yes");
   await asAlice();
+  const { submitted_at } = (await db.query<{ submitted_at: Date }>("select submitted_at from rsvp_responses")).rows[0]!;
+  await db.query("select mark_rsvp_applied($1, array['guest-1'], $2)", [wedding, [submitted_at]]);
   await db.query("select take_down_rsvp_link($1, 'work')", [wedding]);
 
   await actAs(db, null);
@@ -141,7 +173,7 @@ test("answers are read only by the wedding's members", async () => {
   await actAs(db, await who("mallory@example.com"));
   expect((await answers(wedding)).rows).toEqual([]);
   await expect(db.query("select mark_rsvp_applied($1, array['guest-1'], array[now()])", [wedding])).rejects.toThrow();
-  await expect(db.query("select clear_rsvp_answers($1, array['guest-1'])", [wedding])).rejects.toThrow();
+  await expect(db.query("select clear_rsvp_answers($1, array['guest-1'], array[now()])", [wedding])).rejects.toThrow();
 });
 
 test("marking an answer applied skips one that was replaced after it was read", async () => {
@@ -250,7 +282,7 @@ test("the table checks the shape of what guests write, so calling the function d
   await actAs(db, null);
   await expect(db.query("select submit_rsvp($1, 'g', 'eWVz', $2)", [token, "A".repeat(33)])).rejects.toThrow();
   await expect(db.query("select submit_rsvp($1, 'g', 'not base64!', 'aXY=')", [token])).rejects.toThrow();
-  await expect(db.query("select submit_rsvp($1, 'g', $2, 'aXY=')", [token, "A".repeat(20_001)])).rejects.toThrow();
+  await expect(db.query("select submit_rsvp($1, 'g', $2, 'aXY=')", [token, "A".repeat(60_001)])).rejects.toThrow();
 });
 
 test("marking applied counts what it marked, and tolerates a browser's millisecond clock", async () => {
@@ -273,7 +305,7 @@ test("only the guest-facing functions are open to anonymous callers", async () =
     select has_function_privilege('anon', 'read_rsvp_link(text)', 'execute') as read,
            has_function_privilege('anon', 'submit_rsvp(text, text, text, text)', 'execute') as submit,
            has_function_privilege('anon', 'mark_rsvp_applied(uuid, text[], timestamptz[])', 'execute') as mark,
-           has_function_privilege('anon', 'clear_rsvp_answers(uuid, text[])', 'execute') as clear,
+           has_function_privilege('anon', 'clear_rsvp_answers(uuid, text[], timestamptz[])', 'execute') as clear,
            has_function_privilege('anon', 'publish_rsvp_link(uuid, text, text, text, text, text, timestamptz, boolean)', 'execute') as publish,
            has_function_privilege('authenticated', 'sweep_rsvp()', 'execute') as sweep
   `);

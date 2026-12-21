@@ -139,6 +139,23 @@ export function withLink(slice: unknown, link: RsvpLinkSettings): Record<string,
   return { ...raw, links: { ...links, [link.id]: link } };
 }
 
+/**
+ * What a guest's answer key is made from, one per wedding. Every link names a
+ * guest by the same key, so a guest who answers through two links is one answer,
+ * the last. It never leaves the couple's document: the guest page holds only the
+ * keys made from it.
+ */
+export function readSecret(doc: Knotwork): string | null {
+  const secret = isRecord(doc.rsvp) ? doc.rsvp["secret"] : null;
+  return typeof secret === "string" && secret.length >= 16 ? secret : null;
+}
+
+/** The slice with its secret, made if it had none. Everything else in it is copied as it was. */
+export function withSecret(slice: unknown): Record<string, unknown> {
+  const raw = isRecord(slice) ? slice : {};
+  return typeof raw["secret"] === "string" && raw["secret"].length >= 16 ? raw : { ...raw, secret: `${crypto.randomUUID()}${crypto.randomUUID()}` };
+}
+
 /** The slice without one link. Everything else in it is copied as it was. */
 export function withoutLink(slice: unknown, id: string): Record<string, unknown> {
   const raw = isRecord(slice) ? slice : {};

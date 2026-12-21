@@ -2,7 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
-import { readEvents, readQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "./settings";
+import { readEvents, readQuestions, readSecret, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "./settings";
 
 /**
  * What an RSVP link's form shows a guest, sealed under the link's key.
@@ -36,9 +36,9 @@ export interface RsvpForm {
 const base64Url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-/** 128 bits, base64url: the same guest has the same key on every device that holds the link's key. */
-export async function responseKey(linkKey: string, guestId: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${linkKey}:${guestId}`));
+/** 128 bits, base64url: the same guest has the same key on every link of the wedding, made from the wedding's RSVP secret. */
+export async function responseKey(secret: string, guestId: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${secret}:${guestId}`));
   return base64Url(new Uint8Array(digest).slice(0, 16));
 }
 
@@ -71,7 +71,9 @@ function asked(guest: Guest, q: RsvpQuestion, events: RsvpEvent[]): boolean {
   return q.for.kind === "event" ? invitedEvents(guest, events).some((e) => e.id === (q.for as { id: string }).id) : matches(guest, q.for);
 }
 
-export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: string): Promise<RsvpForm> {
+export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings): Promise<RsvpForm> {
+  const secret = readSecret(doc);
+  if (!secret) throw new Error("This wedding has no RSVP secret yet. Make the link again from Ask guests to reply.");
   const events = readEvents(doc);
   const questions = readQuestions(doc);
   const everyone = Object.values(readGuests(doc));
@@ -89,7 +91,7 @@ export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: s
     listed.map(async (guest) => ({
       name: guestName(guest),
       ...(hint(guest) ? { hint: hint(guest) } : {}),
-      key: await responseKey(linkKey, guest.id),
+      key: await responseKey(secret, guest.id),
       ...(guest.familyId ? { household: guest.familyId } : {}),
       ...(guest.plusOneAllowed !== undefined ? { plusOnes: guest.plusOneAllowed } : {}),
       ...(events.length ? { events: invitedEvents(guest, events).map((e) => e.id) } : {}),

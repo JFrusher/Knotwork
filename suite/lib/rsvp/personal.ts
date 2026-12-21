@@ -2,11 +2,11 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { readGuests } from "@/lib/model/slices";
 import { inScope } from "./form";
 import { rsvpUrl } from "./links";
-import { readRsvp } from "./settings";
+import { readRsvp, readSecret } from "./settings";
 import type { RsvpLink } from "./store";
 
-/** Where a guest's answer key is kept once worked out: one per link key and guest, so a link made again never reuses an old one. */
-export const keyId = (linkKey: string, guestId: string) => `${linkKey}:${guestId}`;
+/** Where a guest's answer key is kept once worked out: one per wedding secret and guest. */
+export const keyId = (secret: string, guestId: string) => `${secret}:${guestId}`;
 
 /**
  * The reply link to print for these guests (one, or a card's several): the
@@ -29,6 +29,6 @@ export function personalLink(doc: Knotwork, guestIds: string[], links: RsvpLink[
   if (!link) return "";
   const households = new Set(guests.map((g) => g.familyId));
   const household = households.size === 1 ? [...households][0] : null;
-  const person = named.length === 1 && guests[0] === named[0] ? keys.get(keyId(link.key, guests[0]!.id)) : undefined;
+  const person = named.length === 1 && guests[0] === named[0] ? keys.get(keyId(readSecret(doc) ?? "", guests[0]!.id)) : undefined;
   return rsvpUrl(link, origin, { ...(household ? { household } : {}), ...(person ? { person } : {}) });
 }

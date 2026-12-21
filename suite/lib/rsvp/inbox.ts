@@ -21,11 +21,11 @@ function onlyAsked(answer: z.infer<typeof answerSchema>, doc: Knotwork): z.infer
 }
 
 /** The answers not yet in the guest list, opened with each link's key. One that will not open is counted, never skipped quietly. */
-export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: SealedAnswer[]): Promise<{ items: Item[]; unreadable: string[] }> {
+export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: SealedAnswer[]): Promise<{ items: Item[]; unreadable: Array<{ responseKey: string; submittedAt: string }> }> {
   const keyOf = new Map(links.map((link) => [link.linkId, link.key]));
   const crypto = new Map<string, CryptoKey>();
   const opened: Opened[] = [];
-  const unreadable: string[] = [];
+  const unreadable: Array<{ responseKey: string; submittedAt: string }> = [];
   for (const sealed of answers.filter((a) => a.appliedAt === null)) {
     try {
       const linkKey = keyOf.get(sealed.linkId);
@@ -34,12 +34,12 @@ export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: Sea
       const answer = onlyAsked(answerSchema.parse(await unseal(crypto.get(linkKey)!, sealed)), doc);
       opened.push({ responseKey: sealed.responseKey, linkId: sealed.linkId, submittedAt: sealed.submittedAt, late: sealed.late, replaced: sealed.previous.length > 0, answer });
     } catch {
-      unreadable.push(sealed.responseKey);
+      unreadable.push({ responseKey: sealed.responseKey, submittedAt: sealed.submittedAt });
     }
   }
-  const byLink = new Map(await Promise.all(links.map(async (link) => [link.linkId, await guestsByKey(doc, link.key)] as const)));
+  const byKey = await guestsByKey(doc);
   const settings = readRsvp(doc).links;
-  return { items: sortAnswers(opened, (id) => byLink.get(id), (id) => settings[id]), unreadable };
+  return { items: sortAnswers(opened, () => byKey, (id) => settings[id]), unreadable };
 }
 
 async function send(method: "PATCH" | "DELETE", body: unknown): Promise<void> {
@@ -69,9 +69,9 @@ export async function acceptAnswers(items: Item[]): Promise<void> {
 }
 
 /** Delete answers the couple does not want. */
-export async function discardAnswers(responseKeys: string[]): Promise<void> {
+export async function discardAnswers(answers: Array<{ responseKey: string; submittedAt: string }>): Promise<void> {
   const { weddingId } = useKnotworkStore.getState();
-  if (!weddingId || responseKeys.length === 0) return;
-  await send("DELETE", { weddingId, responseKeys });
+  if (!weddingId || answers.length === 0) return;
+  await send("DELETE", { weddingId, answers });
   await useRsvpLinks.getState().load(weddingId);
 }

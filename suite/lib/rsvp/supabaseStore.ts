@@ -106,9 +106,14 @@ export function rsvpStore(client: SupabaseClient): RsvpStore {
       return data as number;
     },
 
-    async clear(weddingId, responseKeys) {
-      const { error } = await client.rpc("clear_rsvp_answers", { p_wedding_id: weddingId, p_keys: responseKeys });
+    async clear(weddingId, answers) {
+      const { data, error } = await client.rpc("clear_rsvp_answers", {
+        p_wedding_id: weddingId,
+        p_keys: answers.map((a) => a.responseKey),
+        p_submitted: answers.map((a) => a.submittedAt),
+      });
       if (error) throw new Error(error.message);
+      return data as number;
     },
   };
 }

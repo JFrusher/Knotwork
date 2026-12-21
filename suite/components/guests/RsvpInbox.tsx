@@ -23,7 +23,7 @@ export function RsvpInbox() {
   const links = useRsvpLinks((s) => s.links);
   const answers = useRsvpLinks((s) => s.answers);
   const confirm = useConfirm();
-  const [opened, setOpened] = useState<{ items: Item[]; unreadable: string[] }>({ items: [], unreadable: [] });
+  const [opened, setOpened] = useState<Awaited<ReturnType<typeof openAnswers>>>({ items: [], unreadable: [] });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -52,7 +52,7 @@ export function RsvpInbox() {
       setBusy(false);
     }
   };
-  const discard = (which: string[]) =>
+  const discard = (which: Array<{ responseKey: string; submittedAt: string }>) =>
     void confirm({
       title: which.length === 1 ? "Delete this answer?" : `Delete ${which.length} answers?`,
       body: "They are removed for good. The guest can answer again from the link.",
@@ -100,7 +100,7 @@ export function RsvpInbox() {
             ) : null}
             <span className="flex gap-2">
               <Button disabled={busy} onClick={() => void run(() => acceptAnswers([item]))}>Add to my list</Button>
-              <Button tone="danger" disabled={busy} onClick={() => discard([item.responseKey])}>Delete</Button>
+              <Button tone="danger" disabled={busy} onClick={() => discard([item])}>Delete</Button>
             </span>
           </li>
         ))}

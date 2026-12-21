@@ -2,7 +2,7 @@ import { migrate } from "@jfrusher/knotwork";
 import { expect, test } from "vitest";
 import { newGuest } from "@/lib/model/factories";
 import { keyId, personalLink } from "./personal";
-import { newLink, withLink } from "./settings";
+import { newLink, readSecret, withLink, withSecret } from "./settings";
 import type { RsvpLink } from "./store";
 
 const published = (linkId: string, publishedAt: string): RsvpLink => ({ linkId, token: `tok-${linkId}`, key: `key-${linkId}`, fingerprint: "f", closesAt: null, acceptsLate: false, publishedAt });
@@ -13,9 +13,10 @@ const guests = {
 };
 const sideA = { ...newLink("a"), scope: { kind: "side" as const, side: "a" as const } };
 const everyone = { ...newLink("all"), scope: { kind: "all" as const } };
-const doc = migrate({ guests, rsvp: withLink(withLink({}, sideA), everyone) });
+const doc = migrate({ guests, rsvp: withLink(withLink(withSecret({}), sideA), everyone) });
 const links = [published("all", "2026-12-02T00:00:00Z"), published("a", "2026-12-01T00:00:00Z")];
-const keys = new Map([[keyId("key-a", "ada"), "adakey"], [keyId("key-all", "cy"), "cykey"]]);
+const secret = readSecret(doc)!;
+const keys = new Map([[keyId(secret, "ada"), "adakey"], [keyId(secret, "cy"), "cykey"]]);
 
 test("a guest gets the oldest link that is for them, opening on their household and name", () => {
   expect(personalLink(doc, ["ada"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-a#k=key-a&h=fam&p=adakey");
@@ -41,5 +42,5 @@ test("a plus-one's card carries their host's household link, and does not open o
 
 test("a link that has stopped taking answers is passed over for one that still does", () => {
   const closed = { ...links[1]!, closesAt: "2020-01-01T00:00:00Z" };
-  expect(personalLink(doc, ["ada"], [closed, links[0]!], keys, "https://k.test")).toBe("https://k.test/rsvp/tok-all#k=key-all&h=fam");
+  expect(personalLink(doc, ["ada"], [closed, links[0]!], keys, "https://k.test")).toBe("https://k.test/rsvp/tok-all#k=key-all&h=fam&p=adakey");
 });
