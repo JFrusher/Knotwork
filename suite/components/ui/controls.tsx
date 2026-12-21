@@ -191,7 +191,7 @@ export function Button({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => onClick()}
       disabled={disabled}
       title={title}
       className={`inline-flex items-center gap-1.5 rounded border px-2 py-1.5 text-sm transition disabled:pointer-events-none disabled:opacity-40 ${tones[tone]}`}
@@ -216,7 +216,7 @@ export function IconButton({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => onClick()}
       aria-label={label}
       title={label}
       className={`shrink-0 rounded p-1 text-slate transition ${
