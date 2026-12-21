@@ -77,6 +77,15 @@ describe("what the assistant is told", () => {
     expect(context.wedding.daysUntil).toBe(162);
   });
 
+  it("counts the reply link's answers, per event, without a name in them", () => {
+    const doc = {
+      ...full,
+      guests: { ...full.guests, g1: { ...full.guests.g1, rsvpAt: "2026-12-21T10:00:00Z", rsvpEvents: { cer: "yes" } } },
+      rsvp: { links: { l: { scope: { kind: "all" }, closesAt: null } }, events: [{ id: "cer", name: "Ceremony" }] },
+    };
+    expect(assistantContext(migrate(doc), doc, "2027-01-01").wedding.counts.rsvp).toEqual({ links: 1, answeredOnline: 1, events: [{ name: "Ceremony", yes: 1, no: 0 }] });
+  });
+
   it("tells her who the helpers are and which boxes have nobody bringing them", () => {
     const doc = { ...full, boxes: { boxes: [{ id: "b1", number: 1, name: "Lawn", items: [{ id: "i1", label: "Place cards", quantity: 1, packed: false }, { id: "i2", label: "Tobias Okafor's speech", quantity: 1, packed: false }], blockId: null, personIds: [], notes: "" }, { id: "b2", number: 2, name: "", items: [], blockId: null, personIds: ["p1"], notes: "" }] } };
     const { helpers, boxes } = assistantContext(migrate(doc), doc, "2027-01-01").wedding;

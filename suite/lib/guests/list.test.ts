@@ -76,10 +76,19 @@ describe("groups and progress", () => {
 
 describe("the guest list as a CSV", () => {
   it("has every guest with their table and food, and quotes what needs it", () => {
-    const lines = guestsCsv(rows).trim().split("\r\n");
+    const lines = guestsCsv(rows, doc).trim().split("\r\n");
     expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Group,Tags");
     expect(lines).toHaveLength(5);
     expect(lines).toContain("Ada Byron,confirmed,Table 10,Vegan,Brings Alan Turing,Uni friends · Flatmates,uni");
     expect(lines).toContain("Alan Turing,pending,,,Guest of Ada Byron,,");
+  });
+  it("adds a column for each event and each question the couple set, and none otherwise", () => {
+    const asked = migrate({
+      guests: { g1: { id: "g1", firstName: "Ada", lastName: "Byron", rsvpStatus: "confirmed", rsvpEvents: { cer: "yes", eve: "no" }, rsvpAnswers: { song: "Dancing Queen", bus: ["Yes", "No"] } } },
+      rsvp: { events: [{ id: "cer", name: "Ceremony" }, { id: "eve", name: "Evening" }], questions: [{ id: "song", text: "Song" }, { id: "bus", text: "Coach" }] },
+    });
+    const lines = guestsCsv(guestRows(asked), asked).trim().split("\r\n");
+    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Group,Tags,Ceremony,Evening,Song,Coach");
+    expect(lines[1]).toBe("Ada Byron,confirmed,,,,,,yes,no,Dancing Queen,Yes; No");
   });
 });
