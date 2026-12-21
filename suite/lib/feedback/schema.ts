@@ -8,6 +8,7 @@ export const TOPICS = {
   stationery: "Stationery",
   delegation: "Delegation",
   charis: "Charis",
+  problem: "Something went wrong",
   other: "Something else",
 } as const;
 

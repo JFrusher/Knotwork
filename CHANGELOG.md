@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.3.0
+
+- If signing in is slow (over 10 seconds), is refused three times, or your wedding keeps failing to save, Knotwork now opens the feedback box to ask what happened. It asks at most once every 30 days, and "Something went wrong" is now a topic in the feedback box.
+
 ## 0.2.0
 
 - Overview now suggests, at most once a day, a tool you have not added when your wedding is at the point it would help (for example Ceremony once the day has a shape). Add it in one tap, or say Not for me and this browser never offers it again.
