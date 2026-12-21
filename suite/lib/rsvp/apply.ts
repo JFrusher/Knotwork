@@ -92,6 +92,7 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
         [hostId]: {
           ...held,
           rsvpAt: answer.at,
+          ...(answer.events ? { rsvpEvents: answer.events } : {}),
           ...(answer.message ? { notes: [held["notes"], `RSVP message: ${answer.message}`].filter(Boolean).join("\n") } : {}),
         },
       },
@@ -104,6 +105,7 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
       dietaryRaw: answer.diet ?? "",
       notes: answer.message ? `RSVP message: ${answer.message}` : "",
       rsvpAt: answer.at,
+      ...(answer.events ? { rsvpEvents: answer.events } : {}),
       rsvpKey: item.responseKey,
       side: preset?.side || "",
       groupId: preset?.groupId ?? null,

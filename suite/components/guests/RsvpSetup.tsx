@@ -10,7 +10,7 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { qrPath } from "@/apps/stationery/core/template/qr";
 import { partnerNames, sideLabel } from "@/lib/model/partners";
 import { useRsvpLinks, rsvpUrl } from "@/lib/rsvp/links";
-import { newLink, readRsvp, withLink, type RsvpLinkSettings } from "@/lib/rsvp/settings";
+import { newLink, readEvents, readRsvp, withEvents, withLink, type RsvpEvent, type RsvpLinkSettings } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 const HOW: Array<[title: string, text: string]> = [
@@ -20,7 +20,7 @@ const HOW: Array<[title: string, text: string]> = [
   ["Share one link", "Send it in a message or on a card. Answers are sealed on their way to you. They land in Guests, and you check them first if you like."],
 ];
 
-const STEPS = ["Who", "Names", "Questions", "Reply by", "Answers"] as const;
+const STEPS = ["Who", "Names", "Questions", "Events", "Reply by", "Answers"] as const;
 
 /** The reply-by moment as the date box shows it, and back: the end of that day, where the couple is. */
 const dayOf = (iso: string | null) => {
@@ -44,6 +44,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const confirm = useConfirm();
   const existing = Object.values(readRsvp(doc).links)[0];
   const [draft, setDraft] = useState<RsvpLinkSettings | null>(null);
+  const [events, setEvents] = useState<RsvpEvent[]>([]);
   const [step, setStep] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -55,6 +56,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const set = (change: Partial<RsvpLinkSettings>) => setDraft((d) => (d ? { ...d, ...change } : d));
   const start = () => {
     setDraft(existing ?? newLink(crypto.randomUUID()));
+    setEvents(readEvents(doc));
     setStep(0);
   };
 
@@ -62,7 +64,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     if (!draft) return;
     setBusy(true);
     const { raw, setSlices } = useKnotworkStore.getState();
-    setSlices([["rsvp", withLink(raw["rsvp"], draft)]], { label: "RSVP link settings" });
+    setSlices([["rsvp", withEvents(withLink(raw["rsvp"], draft), events)]], { label: "RSVP link settings" });
     await useRsvpLinks.getState().publish(draft.id);
     setBusy(false);
     // A failed publish stays on the last step with its reason; the settings are saved, so Make my link tries again.
@@ -187,6 +189,29 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
           </fieldset>
         ) : null}
         {step === 3 ? (
+          <fieldset className="space-y-3">
+            <legend className="font-medium text-charcoal">Is it more than one part of the day?</legend>
+            <p className="text-xs text-slate">Skip this for a single day. Add events, like the ceremony and the evening, and each guest answers for the ones they are invited to. Set who is invited to each here; you can change one guest’s on their own card.</p>
+            {events.map((event, i) => (
+              <div key={event.id} className="space-y-2 rounded border border-charcoal/10 p-3">
+                <TextField label="Event" value={event.name} onChange={(name) => setEvents(events.map((e, j) => (j === i ? { ...e, name } : e)))} />
+                <TextField label="When and where (optional)" value={event.when} onChange={(when) => setEvents(events.map((e, j) => (j === i ? { ...e, when } : e)))} />
+                <Segmented
+                  value={event.invited.kind === "side" ? event.invited.side : "all"}
+                  onChange={(v) => setEvents(events.map((e, j) => (j === i ? { ...e, invited: v === "all" ? { kind: "all" } : { kind: "side", side: v } } : e)))}
+                  options={[
+                    { value: "all", label: "Everyone" },
+                    { value: "a", label: sideLabel("a", doc.event) },
+                    { value: "b", label: sideLabel("b", doc.event) },
+                  ]}
+                />
+                <Button tone="danger" onClick={() => setEvents(events.filter((_, j) => j !== i))}>Remove {event.name || "event"}</Button>
+              </div>
+            ))}
+            <Button onClick={() => setEvents([...events, { id: crypto.randomUUID(), name: "", when: "", invited: { kind: "all" } }])}>Add an event</Button>
+          </fieldset>
+        ) : null}
+        {step === 4 ? (
           <fieldset className="space-y-2">
             <legend className="font-medium text-charcoal">When do you need replies by?</legend>
             <TextField label="Reply by (optional)" type="date" value={dayOf(d.closesAt)} onChange={(day) => set({ closesAt: endOfDay(day) })} />
@@ -195,7 +220,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
             ) : null}
           </fieldset>
         ) : null}
-        {step === 4 ? (
+        {step === 5 ? (
           <fieldset className="space-y-2">
             <legend className="font-medium text-charcoal">When answers arrive</legend>
             <Segmented
@@ -213,7 +238,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
         <div className="flex justify-between gap-2">
           <Button onClick={() => (step === 0 ? (setDraft(null), setStep(-1)) : setStep(step - 1))}>{step === 0 ? "Cancel" : "Back"}</Button>
           {step < STEPS.length - 1 ? (
-            <Button tone="primary" onClick={() => setStep(step + 1)}>Next</Button>
+            <Button tone="primary" disabled={step === 3 && events.some((e) => !e.name.trim())} onClick={() => setStep(step + 1)}>Next</Button>
           ) : (
             <Button tone="primary" disabled={busy} onClick={() => void finish()}>{busy ? "Making…" : "Make my link"}</Button>
           )}

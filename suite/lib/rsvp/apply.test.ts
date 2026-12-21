@@ -35,6 +35,10 @@ describe("applying an answer", () => {
     const out = guestsOf(applyItem(slices(), sort(opened({ diet: "vegan", message: "Can't wait" })), newLink("l")))[0]!;
     expect(out).toMatchObject({ rsvpStatus: "confirmed", dietaryRaw: "vegan", rsvpAt: "2026-12-21T10:00:00.000Z", notes: "RSVP message: Can't wait" });
   });
+  it("keeps the answer for each event on the guest", () => {
+    const events = { cer: "yes", eve: "no" };
+    expect(guestsOf(applyItem(slices(), sort(opened({ events })), newLink("l")))[0]).toMatchObject({ rsvpStatus: "confirmed", rsvpEvents: events });
+  });
   it("a no keeps the seat", () => {
     expect(guestsOf(applyItem(slices(), sort(opened({ status: "no" })), newLink("l")))[0]).toMatchObject({ rsvpStatus: "declined", assignedTableId: "t1" });
   });

@@ -6,6 +6,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { describe, type Item } from "@/lib/rsvp/apply";
 import { acceptAnswers, discardAnswers, openAnswers } from "@/lib/rsvp/inbox";
 import { useRsvpLinks } from "@/lib/rsvp/links";
+import { readEvents } from "@/lib/rsvp/settings";
 import { readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -37,6 +38,7 @@ export function RsvpInbox() {
   const { items, unreadable } = opened;
   if (items.length === 0 && unreadable.length === 0) return null;
   const guests = readGuests(doc);
+  const events = readEvents(doc);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -74,6 +76,7 @@ export function RsvpInbox() {
           <li key={`${item.responseKey}-${item.submittedAt}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span className="text-charcoal">
               {describe(item, guests)}
+              {item.answer.events ? ` (${events.flatMap((e) => (item.answer.events?.[e.id] ? [`${e.name}: ${item.answer.events[e.id]}`] : [])).join(", ")})` : ""}
               {item.answer.plusOnes?.length ? ` and ${item.answer.plusOnes.length === 1 ? "1 guest" : `${item.answer.plusOnes.length} guests`}` : ""}
               {[WHY[item.kind], item.late ? "Late" : "", item.seated ? "Still has a table" : ""].filter(Boolean).map((why) => (
                 <span key={why} className="ml-2 rounded bg-stone px-1.5 py-0.5 text-xs text-slate">{why}</span>

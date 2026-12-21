@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { RsvpPage } from "./RsvpPage";
 import { seal, unseal } from "@/lib/share/crypto";
@@ -105,4 +105,25 @@ test("a link without its key, or with a key that does not open it, says so", asy
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ciphertext: "x", iv: "y", closed: false })));
   render(<RsvpPage token="t" />);
   await waitFor(() => expect(screen.getByText(/could not be opened/)).toBeTruthy());
+});
+
+test("with events, a guest answers each one they are invited to and the whole is worked out", async () => {
+  const post = open({
+    events: [{ id: "cer", name: "Ceremony", when: "2pm" }, { id: "eve", name: "Evening", when: "" }, { id: "rehearsal", name: "Rehearsal dinner", when: "" }],
+    people: [{ name: "Ada Example", key: "key-ada", events: ["cer", "eve"] }],
+  });
+  render(<RsvpPage token="t" />);
+  fireEvent.change(await screen.findByLabelText("Start typing your name"), { target: { value: "Ada" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Ada Example" }));
+  // Only the two she is invited to.
+  expect(screen.queryByText("Rehearsal dinner")).toBeNull();
+  const ceremony = screen.getByRole("group", { name: /Ceremony/ });
+  const evening = screen.getByRole("group", { name: "Evening" });
+  fireEvent.click(within(ceremony).getByLabelText("Yes, I will be there"));
+  fireEvent.click(within(evening).getByLabelText("No, I can’t make it"));
+  vi.setSystemTime(Date.now() + 10_000);
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  await screen.findByText(/Thank you/);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(seal).mock.calls[0]![1]).toMatchObject({ status: "yes", events: { cer: "yes", eve: "no" } });
 });
