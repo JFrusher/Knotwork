@@ -51,6 +51,7 @@ import { makeResolveOptions } from "../core/template/resolve";
 import { centredOn, chairCells, chairNameSize, placeChairs, planLayout, stampableChairs } from "../core/template/room";
 import { chairToken } from "../core/template/chairs";
 import { linkUrl, useGuestLink } from "@/lib/share/guestLink";
+import { rsvpUrl, useRsvpLinks } from "@/lib/rsvp/links";
 
 export interface PieceSummary {
   id: string;
@@ -265,14 +266,15 @@ function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "bo
   const { merged } = design;
   const chairName = design.template.chairName;
   const link = guestLinkUrl();
-  const inputs = [wedding.raw["guests"], wedding.raw["seating"], wedding.raw["event"], merged, link, chairName];
+  const reply = rsvpLinkUrl();
+  const inputs = [wedding.raw["guests"], wedding.raw["seating"], wedding.raw["event"], merged, link, reply, chairName];
   if (lastLive && inputs.every((input, i) => input === lastLive!.inputs[i])) return lastLive.data;
   const room = roomRows(wedding.doc);
   const merges = withMerges(room, merged, { chairName });
   const data = {
     headers: room.headers,
     rowIds: merges.rowIds,
-    rows: link ? merges.rows.map((row) => ({ ...row, "Guest Link": link })) : merges.rows,
+    rows: link || reply ? merges.rows.map((row) => ({ ...row, ...(link ? { "Guest Link": link } : {}), ...(reply ? { "RSVP Link": reply } : {}) })) : merges.rows,
     rowIssues: room.issues,
     room: roomScene(wedding.doc),
     service: null,
@@ -885,6 +887,18 @@ useKnotworkStore.subscribe((state, prev) => {
 useGuestLink.subscribe((state, prev) => {
   if (state.link !== prev.link) follow(useKnotworkStore.getState());
 });
+
+// A reply link published, or taken down, is on the invitations at once.
+useRsvpLinks.subscribe((state, prev) => {
+  if (state.links !== prev.links) follow(useKnotworkStore.getState());
+});
+
+/** The oldest published reply link's address, or empty: what `{{RSVP Link}}` says. It is the same on every card. */
+function rsvpLinkUrl(): string {
+  // Undefined until the links are read: no address yet.
+  const [first] = [...(useRsvpLinks.getState().links ?? [])].sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+  return first && typeof window !== "undefined" ? rsvpUrl(first, window.location.origin) : "";
+}
 
 /** The published guest link's address, or empty: what `{{Guest Link}}` says. */
 function guestLinkUrl(): string {

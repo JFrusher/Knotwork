@@ -4,6 +4,8 @@ import type { RsvpStatus, Side } from '@/lib/model/types'
 import { useStore } from '../../store/useStore'
 import { DIETARY_META, normaliseDietary } from '@/lib/model/dietary'
 import { partnerNames } from '@/lib/model/partners'
+import { repliesOf } from '@/lib/rsvp/settings'
+import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
 import Icon from '../ui/Icon'
 import IconButton from '../ui/IconButton'
 import Button from '../ui/Button'
@@ -16,6 +18,7 @@ const RSVPS: RsvpStatus[] = ['confirmed', 'pending', 'declined']
 
 export default function GuestInspector({ guestId }: { guestId: string }) {
   const guest = useStore((s) => s.guests[guestId])
+  const doc = useKnotworkStore((s) => s.doc)
   const groups = useStore((s) => s.groups)
   const subgroup = useStore((s) => (guest?.subgroupId ? s.subgroups[guest.subgroupId] : null))
   const family = useStore((s) => (guest?.familyId ? s.families[guest.familyId] : null))
@@ -170,6 +173,7 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
           </select>
           {/* Shown, not edited: this came from the guest's own answer through a reply link. */}
           {guest.rsvpAt && <p className={styles.note}>Answered through the reply link on {new Date(guest.rsvpAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.</p>}
+          {guest.rsvpAt && repliesOf(doc, guest).map((line) => <p key={line} className={styles.note}>{line}</p>)}
         </div>
 
         <div className={f.field}>

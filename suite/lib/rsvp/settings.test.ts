@@ -1,6 +1,6 @@
 import { emptyKnotwork, knotworkSchema, migrate } from "@jfrusher/knotwork";
 import { expect, test } from "vitest";
-import { newLink, readRsvp, withLink, withoutLink } from "./settings";
+import { newLink, readRsvp, repliesOf, withEvents, withLink, withoutLink, withQuestions } from "./settings";
 
 test("a wedding with no RSVP slice reads as no links, and an old file loads with the slice added", () => {
   expect(readRsvp(emptyKnotwork()).links).toEqual({});
@@ -72,4 +72,9 @@ test("setting or removing a link keeps every other key in the slice, known or no
 test("a link's own unknown fields survive being read", () => {
   const doc = knotworkSchema.parse({ rsvp: { links: { a: { id: "a", scope: { kind: "all" }, closesAt: null, futureField: "kept" } } } });
   expect(readRsvp(doc).links["a"]).toMatchObject({ futureField: "kept" });
+});
+
+test("a guest's online answers read back in the couple's own words", () => {
+  const doc = migrate({ rsvp: withQuestions(withEvents({}, [{ id: "e1", name: "Ceremony", when: "", invited: { kind: "everyone" } }] as never), [{ id: "q1", text: "Song request", help: "", type: "text", options: [], required: false, for: { kind: "everyone" } }] as never) });
+  expect(repliesOf(doc, { rsvpEvents: { e1: "yes", gone: "no" }, rsvpAnswers: { q1: "Dancing Queen", other: "x" } })).toEqual(["Ceremony: coming", "Song request: Dancing Queen"]);
 });
