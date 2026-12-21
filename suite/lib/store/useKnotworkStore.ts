@@ -20,10 +20,9 @@ import {
   type PushResult,
 } from "@/lib/documents/cloudSync";
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { EXAMPLE_MARK, fingerprintParts, mergeCloudDocument, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
-import { partInfo, partsOf, withPart } from "@/lib/documents/parts";
+import { EXAMPLE_MARK, fingerprintParts, mergeCloudDocument, partFingerprint, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
+import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
-import { fingerprint } from "@/lib/documents/fingerprint";
 import { syncAssets } from "@/lib/documents/assets";
 import { hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "./copies";
@@ -168,8 +167,8 @@ export interface KnotworkState {
   syncToCloud: () => Promise<void>;
   /** Pull the server's current document and merge it in, part by part. Called on an interval and on focus. */
   pullFromCloud: () => Promise<void>;
-  /** Settle one part's conflict: take the server's value, or keep the local one. */
-  resolveConflict: (key: string, choice: "theirs" | "mine") => void;
+  /** Settle these parts' conflicts the same way: take the server's values, or keep the local ones. */
+  resolveConflicts: (keys: readonly string[], choice: "theirs" | "mine") => void;
 }
 
 /** The day as published from a document's own timeline and event. */
@@ -484,7 +483,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // just reported. The compare-and-set would succeed, the partner's edit
     // would be gone, and the conflict UI would clear itself having chosen
     // "keep mine" on the user's behalf. Nothing is pushed until the last
-    // conflict is resolved; `resolveConflict` then schedules its own push.
+    // conflict is resolved; `resolveConflicts` then schedules its own push.
     // "choosing" refuses too: until the person picks, this device's document
     // is not the account's to overwrite. So does not knowing which wedding
     // this is — a start that never reached the account.
@@ -581,20 +580,24 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     if (weddingId) void syncAssets(weddingId);
   },
 
-  resolveConflict: (key, choice) => {
+  resolveConflicts: (keys, choice) => {
     const state = get();
-    const conflict = state.cloudConflicts.find((c) => c.key === key);
-    if (!conflict) return;
-    const remaining = state.cloudConflicts.filter((c) => c.key !== key);
-    let raw = choice === "theirs" ? withPart(state.raw, key, conflict.theirs) : state.raw;
-    // The published day follows the timeline and the event it is made from.
-    const { slice } = partInfo(key);
-    if (choice === "theirs" && (slice === "timeline" || slice === "event")) raw = { ...raw, day: dayOf(raw) };
-    const resolved = partsOf(raw).get(key);
+    const settled = state.cloudConflicts.filter((c) => keys.includes(c.key));
+    if (settled.length === 0) return;
+    const remaining = state.cloudConflicts.filter((c) => !keys.includes(c.key));
+    let raw = state.raw;
+    if (choice === "theirs") {
+      for (const { key, theirs } of settled) raw = withPart(raw, key, theirs);
+      // The published day follows the timeline and the event it is made from.
+      if (settled.some(({ slice }) => slice === "timeline" || slice === "event")) raw = { ...raw, day: dayOf(raw) };
+    }
+    const parts = partsOf(raw);
     const cloudAgreed = { ...state.cloudAgreed };
-    // A part taken out on the side chosen is agreed as not there.
-    if (resolved === undefined) delete cloudAgreed[key];
-    else cloudAgreed[key] = fingerprint(resolved);
+    for (const { key } of settled) {
+      // A part taken out on the side chosen is agreed as not there.
+      if (parts.has(key)) cloudAgreed[key] = partFingerprint(parts.get(key));
+      else delete cloudAgreed[key];
+    }
 
     set({
       raw,

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seedExampleWedding } from "./wedding";
 
 /*
@@ -20,13 +20,8 @@ for (const path of ["/timeline", "/seating", "/ceremony"]) {
   });
 }
 
-test("a moment's time typed on a phone moves it, and it stays moved", async ({ page }) => {
-  await seedExampleWedding(page);
-  await page.goto("/timeline");
-  const first = page.getByLabel(/^When .* starts$/).first();
-  const name = (await first.getAttribute("aria-label"))!;
-  await first.fill("10:05");
-  // Reload only once the edit is in IndexedDB: reloading mid-write lost it about one run in five.
+/** Reload only once the edit is in IndexedDB: reloading mid-write lost it about one run in five. */
+async function storedOnDevice(page: Page, text: string) {
   await expect
     .poll(() =>
       page.evaluate(
@@ -42,7 +37,16 @@ test("a moment's time typed on a phone moves it, and it stays moved", async ({ p
           }),
       ),
     )
-    .toContain('"anchorMin":605');
+    .toContain(text);
+}
+
+test("a moment's time typed on a phone moves it, and it stays moved", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+  const first = page.getByLabel(/^When .* starts$/).first();
+  const name = (await first.getAttribute("aria-label"))!;
+  await first.fill("10:05");
+  await storedOnDevice(page, '"anchorMin":605');
   await page.reload();
   await expect(page.getByLabel(name)).toHaveValue("10:05");
 });
@@ -63,6 +67,7 @@ test("ceremony words written on a phone are kept", async ({ page }) => {
   await page.goto("/ceremony");
   const words = page.getByLabel(/^The words of /).first();
   await words.fill("Love is patient, love is kind.");
+  await storedOnDevice(page, "Love is patient, love is kind.");
   await page.reload();
   await expect(page.getByLabel(/^The words of /).first()).toHaveValue("Love is patient, love is kind.");
 });
