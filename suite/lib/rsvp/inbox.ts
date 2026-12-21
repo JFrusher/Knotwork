@@ -1,0 +1,64 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import type { GuestSlices } from "@/lib/guests/edit";
+import { importShareKey, unseal } from "@/lib/share/crypto";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { answerSchema } from "./answer";
+import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
+import { useRsvpLinks } from "./links";
+import { readRsvp } from "./settings";
+import type { RsvpLink, SealedAnswer } from "./store";
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The answers not yet in the guest list, opened with each link's key. One that will not open is counted, never skipped quietly. */
+export async function openAnswers(doc: Knotwork, links: RsvpLink[], answers: SealedAnswer[]): Promise<{ items: Item[]; unreadable: number }> {
+  const keyOf = new Map(links.map((link) => [link.linkId, link.key]));
+  const crypto = new Map<string, CryptoKey>();
+  const opened: Opened[] = [];
+  let unreadable = 0;
+  for (const sealed of answers.filter((a) => a.appliedAt === null)) {
+    try {
+      const linkKey = keyOf.get(sealed.linkId);
+      if (!linkKey) throw new Error("its link is gone");
+      if (!crypto.has(linkKey)) crypto.set(linkKey, await importShareKey(linkKey));
+      const answer = answerSchema.parse(await unseal(crypto.get(linkKey)!, sealed));
+      opened.push({ responseKey: sealed.responseKey, linkId: sealed.linkId, submittedAt: sealed.submittedAt, late: sealed.late, answer });
+    } catch {
+      unreadable++;
+    }
+  }
+  const byLink = new Map(await Promise.all(links.map(async (link) => [link.linkId, await guestsByKey(doc, link.key)] as const)));
+  const settings = readRsvp(doc).links;
+  return { items: sortAnswers(opened, (id) => byLink.get(id), (id) => settings[id]), unreadable };
+}
+
+async function send(method: "PATCH" | "DELETE", body: unknown): Promise<void> {
+  const response = await fetch("/api/rsvp/answers", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "The answers could not be updated.");
+}
+
+/** Put these answers in the guest list as one undoable change, then mark them so no other device does it again. */
+export async function acceptAnswers(items: Item[]): Promise<void> {
+  const { weddingId, raw, doc, setSlices } = useKnotworkStore.getState();
+  if (!weddingId || items.length === 0) return;
+  const settings = readRsvp(doc).links;
+  let slices: GuestSlices = { guests: isRecord(raw["guests"]) ? raw["guests"] : {}, seating: isRecord(raw["seating"]) ? raw["seating"] : {} };
+  for (const item of items) slices = applyItem(slices, item, settings[item.linkId]);
+  setSlices(
+    [
+      ["guests", slices.guests],
+      ["seating", slices.seating],
+    ],
+    { label: items.length === 1 ? "RSVP answer" : `${items.length} RSVP answers` },
+  );
+  await send("PATCH", { weddingId, answers: items.map(({ responseKey, submittedAt }) => ({ responseKey, submittedAt })) });
+  await useRsvpLinks.getState().load(weddingId);
+}
+
+/** Delete answers the couple does not want. */
+export async function discardAnswers(items: Item[]): Promise<void> {
+  const { weddingId } = useKnotworkStore.getState();
+  if (!weddingId || items.length === 0) return;
+  await send("DELETE", { weddingId, responseKeys: items.map((item) => item.responseKey) });
+  await useRsvpLinks.getState().load(weddingId);
+}

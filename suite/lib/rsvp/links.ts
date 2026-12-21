@@ -4,7 +4,7 @@ import { importShareKey, newShareKey, seal } from "@/lib/share/crypto";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { rsvpForm } from "./form";
 import { readRsvp } from "./settings";
-import type { RsvpLink } from "./store";
+import type { RsvpLink, SealedAnswer } from "./store";
 
 export function rsvpUrl(link: RsvpLink, origin: string): string {
   return `${origin}/rsvp/${link.token}#k=${link.key}`;
@@ -17,7 +17,7 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 const fetchLinks = async (weddingId: string) =>
-  readJson<{ links: RsvpLink[]; answers: unknown[] }>(await fetch(`/api/rsvp?wedding=${encodeURIComponent(weddingId)}`));
+  readJson<{ links: RsvpLink[]; answers: SealedAnswer[] }>(await fetch(`/api/rsvp?wedding=${encodeURIComponent(weddingId)}`));
 
 /** Seal the form as it stands and publish it, under the link's own key once it has one. */
 async function publishNow(weddingId: string, linkId: string, held: RsvpLink | null): Promise<RsvpLink> {
@@ -46,6 +46,8 @@ interface RsvpLinksState {
   weddingId: string | null;
   /** Undefined until read. */
   links: RsvpLink[] | undefined;
+  /** Sealed answers the server holds, applied or not. */
+  answers: SealedAnswer[];
   problem: string | null;
   load: (weddingId: string) => Promise<void>;
   publish: (linkId: string) => Promise<void>;
@@ -72,16 +74,20 @@ export const useRsvpLinks = create<RsvpLinksState>()((set, get) => {
   const without = (linkId: string) => (get().links ?? []).filter((link) => link.linkId !== linkId);
 
   useKnotworkStore.subscribe((state, previous) => {
-    if (state.weddingId !== previous.weddingId) set({ weddingId: null, links: undefined, problem: null });
+    if (state.weddingId !== previous.weddingId) set({ weddingId: null, links: undefined, answers: [], problem: null });
   });
 
   return {
     weddingId: null,
     links: undefined,
+    answers: [],
     problem: null,
     load: (weddingId) => {
-      if (get().weddingId !== weddingId) set({ weddingId, links: undefined, problem: null });
-      return run(async (id) => ({ links: (await fetchLinks(id)).links }));
+      if (get().weddingId !== weddingId) set({ weddingId, links: undefined, answers: [], problem: null });
+      return run(async (id) => {
+        const { links, answers } = await fetchLinks(id);
+        return { links, answers };
+      });
     },
     publish: (linkId) =>
       run(async (weddingId) => {

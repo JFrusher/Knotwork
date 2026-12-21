@@ -19,6 +19,7 @@ import { ToolUndo } from "@/components/shell/ToolUndo";
 import { useGuestImport } from "@/components/shell/guestImportPanel";
 import { ThankYous } from "./ThankYous";
 import { RsvpButton, RsvpSetup } from "./RsvpSetup";
+import { RsvpInbox } from "./RsvpInbox";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -141,6 +142,8 @@ export function GuestsPage() {
           </Button>
         </div>
       </div>
+
+      <RsvpInbox />
 
       {rows.length === 0 ? (
         <div className="mt-10">

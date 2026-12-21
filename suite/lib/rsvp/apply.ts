@@ -1,0 +1,139 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { changeGuests, type GuestSlices } from "@/lib/guests/edit";
+import { newGuest } from "@/lib/model/factories";
+import { guestName, readGuests } from "@/lib/model/slices";
+import type { Guest, RsvpStatus } from "@/lib/model/types";
+import type { RsvpAnswer } from "./answer";
+import { responseKey } from "./form";
+import type { RsvpLinkSettings } from "./settings";
+
+/**
+ * Putting a guest's answer into the guest list, using Seating's own commands
+ * for what they touch. The server never does this: the couple's browser opens
+ * the answer and makes these changes, so they are on the one undo stack.
+ *
+ * An answer sorts into one of four kinds, and only one is ever applied
+ * without the couple looking:
+ *  - `reply`: a named guest's first answer. Straight in, when the couple chose that.
+ *  - `changed`: a guest who already answered, answering again. Always checked.
+ *  - `new`: someone not on the list. Always checked.
+ *  - `plus-ones`: an answer that brings others. Always checked.
+ */
+export interface Opened {
+  responseKey: string;
+  linkId: string;
+  submittedAt: string;
+  late: boolean;
+  answer: RsvpAnswer;
+}
+
+export type Kind = "reply" | "changed" | "new" | "plus-ones";
+
+export interface Item extends Opened {
+  kind: Kind;
+  /** The guest it is from, when they are on the list. */
+  guestId: string | null;
+  /** Said no, and still has a table. Kept, and the couple is told. */
+  seated: boolean;
+  /** Applies with no one looking: a first answer from a named guest, on a link set to add them. */
+  straight: boolean;
+}
+
+const STATUS: Record<RsvpAnswer["status"], RsvpStatus> = { yes: "confirmed", no: "declined", maybe: "pending" };
+
+/** Which of the wedding's guests each answer key is, for one link: the key is a hash, so it is found by hashing. */
+export async function guestsByKey(doc: Knotwork, linkKey: string): Promise<Map<string, Guest>> {
+  const entries = await Promise.all(Object.values(readGuests(doc)).map(async (guest) => [await responseKey(linkKey, guest.id), guest] as const));
+  return new Map(entries);
+}
+
+export function sortAnswers(
+  opened: Opened[],
+  byKey: (linkId: string) => Map<string, Guest> | undefined,
+  link: (linkId: string) => RsvpLinkSettings | undefined,
+): Item[] {
+  return opened.map((answer) => {
+    const guest = byKey(answer.linkId)?.get(answer.responseKey) ?? null;
+    const kind: Kind = !guest ? "new" : answer.answer.plusOnes?.length ? "plus-ones" : guest.rsvpAt ? "changed" : "reply";
+    return {
+      ...answer,
+      kind,
+      guestId: guest?.id ?? null,
+      seated: Boolean(guest?.assignedTableId) && answer.answer.status === "no",
+      straight: kind === "reply" && link(answer.linkId)?.apply === "straight",
+    };
+  });
+}
+
+const splitName = (name: string) => {
+  const [first = "", ...rest] = name.trim().split(/\s+/);
+  return { firstName: first, lastName: rest.join(" ") };
+};
+
+/** The slices with one answer put in. A late answer, a new face and a declined host are tagged, so they can be found. */
+export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSettings | undefined): GuestSlices {
+  const { answer } = item;
+  let next = slices;
+  let hostId = item.guestId;
+  const tag = (id: string, label: string) => (next = changeGuests(next, [id], { addTag: label }));
+
+  if (hostId) {
+    next = changeGuests(next, [hostId], { rsvpStatus: STATUS[answer.status] });
+    if (answer.diet) next = changeGuests(next, [hostId], { dietaryRaw: answer.diet });
+    const held = next.guests[hostId] as Record<string, unknown>;
+    next = {
+      ...next,
+      guests: {
+        ...next.guests,
+        [hostId]: {
+          ...held,
+          rsvpAt: answer.at,
+          ...(answer.message ? { notes: [held["notes"], `RSVP message: ${answer.message}`].filter(Boolean).join("\n") } : {}),
+        },
+      },
+    };
+  } else {
+    const preset = link?.preset;
+    const made = newGuest({
+      ...splitName(answer.name),
+      rsvpStatus: STATUS[answer.status],
+      dietaryRaw: answer.diet ?? "",
+      notes: answer.message ? `RSVP message: ${answer.message}` : "",
+      rsvpAt: answer.at,
+      side: preset?.side || "",
+      groupId: preset?.groupId ?? null,
+      subgroupId: preset?.subgroupId ?? null,
+      tags: [...(preset?.tags ?? []), "RSVP: new, check"],
+    });
+    hostId = made.id;
+    next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
+  }
+
+  if (item.late) tag(hostId, "RSVP: late");
+  for (const plus of answer.plusOnes ?? []) {
+    const made = newGuest({
+      ...splitName(plus.name),
+      rsvpStatus: answer.status === "yes" ? "confirmed" : "pending",
+      dietaryRaw: plus.diet ?? "",
+      plusOneOf: hostId,
+      side: (next.guests[hostId] as { side?: Guest["side"] }).side ?? "",
+      groupId: (next.guests[hostId] as { groupId?: string | null }).groupId ?? null,
+      rsvpAt: answer.at,
+      tags: ["RSVP: new, check"],
+    });
+    next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
+  }
+  // A host who says no while a plus-one of theirs is still down as coming: flagged, never changed.
+  if (answer.status === "no") {
+    for (const guest of Object.values(next.guests) as Guest[]) {
+      if (guest.plusOneOf === hostId && guest.rsvpStatus === "confirmed") tag(guest.id, "RSVP: host declined, check");
+    }
+  }
+  return next;
+}
+
+export const describe = (item: Item, guestsNow: Record<string, Guest>): string => {
+  const name = item.guestId ? guestName(guestsNow[item.guestId] ?? ({ firstName: item.answer.name, lastName: "" } as Guest)) : item.answer.name;
+  const said = item.answer.status === "yes" ? "is coming" : item.answer.status === "no" ? "can’t come" : "can’t say yet";
+  return `${name} ${said}`;
+};
