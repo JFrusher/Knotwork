@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { Link2, Mail } from "lucide-react";
 import { NoSignUp } from "@/components/shell/NoSignUp";
@@ -7,6 +8,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { Button, Check, Segmented, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { browserClient } from "@/lib/accounts/browserClient";
+import { linksRunOut, longDate } from "@/lib/dates";
 import { partnerNames, sideLabel } from "@/lib/model/partners";
 import { readSeating } from "@/lib/model/slices";
 import { RsvpLinkCard } from "./RsvpLinkCard";
@@ -127,9 +129,17 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
         tone: "danger",
       }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(linkId) : undefined));
     };
+    // Said before a link is made and beside any there are: past this, every link of theirs opens to "not live".
+    const ranOut = linksRunOut(doc.event.date) ? (
+      <p role="alert" className="text-sm text-danger">
+        Your wedding date is {longDate(doc.event.date)}, which has passed. Reply links stop working after the day, so guests cannot open one.{" "}
+        <Link href="/settings?tab=wedding" className="underline">Change the date in Settings</Link> if it is wrong.
+      </p>
+    ) : null;
     if (!editing && (live.length > 0 || orphans.length > 0)) {
       return (
         <div className="space-y-3 text-sm">
+          {ranOut}
           <p className="text-slate">Your guests can reply here. Each link keeps itself current as your list changes.</p>
           {live.map(({ settings, link }) => (
             <RsvpLinkCard
@@ -146,10 +156,12 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
               <Button onClick={() => takeDown(l.linkId)}>Take it down</Button>
             </div>
           ))}
-          <Button onClick={() => start()}>Make another link</Button>
+          {ranOut ? null : <Button onClick={() => start()}>Make another link</Button>}
         </div>
       );
     }
+
+    if (ranOut) return ranOut;
 
     if (!editing) {
       return (

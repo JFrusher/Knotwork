@@ -63,3 +63,12 @@ test("the couple can go from Start to a live link, then change it", async () => 
   press("Change my answers");
   expect((screen.getByLabelText("Who is it for") as HTMLSelectElement).value).toBe("a");
 });
+
+test("a wedding date that has passed is said before a link is made, since the link would open to nobody", () => {
+  const past = { ...doc, event: { ...doc.event, date: "2020-06-01" } };
+  useKnotworkStore.setState({ doc: past, raw: past as unknown as Record<string, unknown> });
+  render(<ConfirmProvider><RsvpSetup open onClose={() => {}} /></ConfirmProvider>);
+  expect(screen.getByRole("alert").textContent).toContain("1 June 2020, which has passed");
+  expect(screen.getByRole("link", { name: "Change the date in Settings" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+});
