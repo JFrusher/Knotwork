@@ -62,3 +62,9 @@ test("an event with nothing to scrub passes through unharmed", () => {
   const event = scrubEvent({ breadcrumbs: [{}], request: { url: "/seating" } });
   expect(event.request?.url).toBe("/seating");
 });
+
+test("an RSVP token leaves the request URL, other paths stay", () => {
+  expect(scrubEvent({ request: { url: "https://knotwork.example/api/rsvp/0123abcd?x=1#k=s" } }).request?.url).toBe("https://knotwork.example/api/rsvp/redacted?x=1#redacted");
+  expect(scrubEvent({ request: { url: "https://knotwork.example/rsvp/0123abcd" } }).request?.url).toBe("https://knotwork.example/rsvp/redacted");
+  expect(scrubEvent({ request: { url: "https://knotwork.example/api/rsvp" } }).request?.url).toBe("https://knotwork.example/api/rsvp");
+});

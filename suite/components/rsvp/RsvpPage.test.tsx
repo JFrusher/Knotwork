@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { RsvpPage } from "./RsvpPage";
 import { seal, unseal } from "@/lib/share/crypto";
+const TOKEN = "0123456789abcdef0123456789abcdef";
 
 vi.mock("@/lib/share/crypto", () => ({ importShareKey: vi.fn(async () => "k"), unseal: vi.fn(), seal: vi.fn(async () => ({ ciphertext: "c1", iv: "i1" })) }));
 
@@ -39,7 +40,7 @@ const answer = async (name: string, then: () => void = () => {}) => {
 
 test("a guest finds their name and sends a sealed answer under their own key", async () => {
   const post = open();
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   await answer("Ada Example");
   vi.setSystemTime(Date.now() + 10_000);
   fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
@@ -51,7 +52,7 @@ test("a guest finds their name and sends a sealed answer under their own key", a
 
 test("an answer sent in a blink is refused with a reason, then goes when sent again", async () => {
   const post = open();
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   await answer("Bo Example");
   fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
   expect((await screen.findByRole("alert")).textContent).toContain("too fast");
@@ -65,7 +66,7 @@ test("an answer sent in a blink is refused with a reason, then goes when sent ag
 test("a failed send says so and keeps the form", async () => {
   const post = open();
   post.mockResolvedValue(Response.json({ error: "This RSVP has closed. Please ask the couple." }, { status: 403 }));
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   await answer("Ada Example");
   vi.setSystemTime(Date.now() + 10_000);
   fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
@@ -75,21 +76,21 @@ test("a failed send says so and keeps the form", async () => {
 
 test("after a hard close the form is replaced by a plain message", async () => {
   open({ closesAt: "2020-01-01T00:00:00Z" }, true);
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   expect(await screen.findByText("Replies have closed. Please ask the couple.")).toBeTruthy();
   expect(screen.queryByLabelText("Start typing your name")).toBeNull();
 });
 
 test("after a soft close the form stays, marked late", async () => {
   open({ acceptsLate: true, closesAt: "2020-01-01T00:00:00Z" }, false);
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   expect(await screen.findByText(/it will be marked late/)).toBeTruthy();
   expect(screen.getByLabelText("Start typing your name")).toBeTruthy();
 });
 
 test("an open link asks for a name and does not list anyone", async () => {
   open({ mode: "open", people: [] });
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   fireEvent.change(await screen.findByLabelText("Your full name"), { target: { value: "Cy Example" } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(await screen.findByText("Cy Example")).toBeTruthy();
@@ -97,13 +98,13 @@ test("an open link asks for a name and does not list anyone", async () => {
 
 test("a link without its key, or with a key that does not open it, says so", async () => {
   window.location.hash = "";
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   expect(await screen.findByText(/missing the part after the #/)).toBeTruthy();
   cleanup();
   window.location.hash = "#k=key";
   vi.mocked(unseal).mockRejectedValue(new Error("bad"));
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ciphertext: "x", iv: "y", closed: false })));
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   await waitFor(() => expect(screen.getByText(/could not be opened/)).toBeTruthy());
 });
 
@@ -112,7 +113,7 @@ test("with events, a guest answers each one they are invited to and the whole is
     events: [{ id: "cer", name: "Ceremony", when: "2pm" }, { id: "eve", name: "Evening", when: "" }, { id: "rehearsal", name: "Rehearsal dinner", when: "" }],
     people: [{ name: "Ada Example", key: "key-ada", events: ["cer", "eve"] }],
   });
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   fireEvent.change(await screen.findByLabelText("Start typing your name"), { target: { value: "Ada" } });
   fireEvent.click(await screen.findByRole("button", { name: "Ada Example" }));
   // Only the two she is invited to.
@@ -135,7 +136,7 @@ test("the couple's questions: a follow-up shows only after its trigger, a requir
       { id: "park", text: "Which car park?", help: "", type: "text", options: [], required: true, showIf: { questionId: "how", equals: "Yes" }, everyone: true },
     ],
   });
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   await answer("Ada Example");
   expect(screen.queryByLabelText(/Which car park/)).toBeNull();
   vi.setSystemTime(Date.now() + 10_000);
@@ -157,7 +158,7 @@ test("a household's own link lists that household's people, and lets the next on
       { name: "Cy Other", key: "key-cy", household: "f2" },
     ],
   });
-  render(<RsvpPage token="t" />);
+  render(<RsvpPage token={TOKEN} />);
   fireEvent.click(await screen.findByRole("button", { name: "Ada Example" }));
   expect(screen.queryByLabelText("Start typing your name")).toBeNull();
   fireEvent.click(screen.getByLabelText("Yes, I will be there"));

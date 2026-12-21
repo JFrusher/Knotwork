@@ -3,7 +3,7 @@ import { accountsConfigured } from "@/lib/env";
 import { serverClient } from "@/lib/accounts/serverClient";
 import { check } from "@/lib/server/check";
 import { submitSchema, tokenSchema } from "@/lib/rsvp/schemas";
-import { allow, RSVP_GUEST_LIMIT, RSVP_LINK_LIMIT, RSVP_READ_LIMIT } from "@/lib/server/rateLimit";
+import { allow, RSVP_DEVICE_LIMIT, RSVP_GUEST_LIMIT, RSVP_LINK_LIMIT, RSVP_READ_LIMIT } from "@/lib/server/rateLimit";
 import { rsvpStore } from "@/lib/rsvp/supabaseStore";
 import { requestLog } from "@/lib/server/log";
 
@@ -36,13 +36,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   }
 }
 
-/** A guest's answer, sealed in their browser. The server cannot read it, so it checks only size, deadline and caps. */
+/** A guest's answer, sealed in their browser. It is sealed with a key the server also holds, but it never opens it, so it checks only size, deadline and caps. */
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     if (!accountsConfigured()) return unconfigured();
+    const caller = callerOf(request);
+    // Before the token is looked at: a made-up token must still cost the caller.
+    if (!allow(`rsvp:submit-device:${caller}`, RSVP_DEVICE_LIMIT)) {
+      return NextResponse.json({ error: "That is a lot of answers. Wait a little and try again." }, { status: 429 });
+    }
     const token = check(tokenSchema, (await params).token);
     if (!token.ok) return gone();
-    const caller = callerOf(request);
     // The device first: one device over its own limit must not spend the link's budget for everyone else.
     if (!allow(`rsvp:submit:${token.value}:${caller}`, RSVP_GUEST_LIMIT) || !allow(`rsvp:submit:${token.value}`, RSVP_LINK_LIMIT)) {
       return NextResponse.json({ error: "That is a lot of answers. Wait a little and try again." }, { status: 429 });

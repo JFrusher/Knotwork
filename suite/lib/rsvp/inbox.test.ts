@@ -63,3 +63,10 @@ test("applied answers are not offered again, and deleting asks the server to", a
   await discardAnswers([item!.responseKey]);
   expect(calls.find(([, method]) => method === "DELETE")![2]).toEqual({ weddingId: "w1", responseKeys: [item!.responseKey] });
 });
+
+test("answers to questions and events the couple does not have are dropped", async () => {
+  const answer = await sealed("Ada Example", "ada", { status: "yes", answers: { junk: "x" }, events: { nope: "yes" } });
+  const { items } = await openAnswers(base, [link()], [answer]);
+  expect(items[0]!.answer.answers).toEqual({});
+  expect(items[0]!.answer.events).toEqual({});
+});
