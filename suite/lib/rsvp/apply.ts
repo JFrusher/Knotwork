@@ -60,7 +60,9 @@ export function sortAnswers(
 ): Item[] {
   return opened.map((answer) => {
     const guest = byKey(answer.linkId)?.get(answer.responseKey) ?? null;
-    const kind: Kind = !guest ? "new" : answer.answer.plusOnes?.length ? "plus-ones" : guest.rsvpAt || answer.replaced ? "changed" : "reply";
+    // A status the couple set by hand is theirs: an answer that differs from it waits for them.
+    const differs = guest !== null && guest.rsvpStatus !== "pending" && guest.rsvpStatus !== STATUS[answer.answer.status];
+    const kind: Kind = !guest ? "new" : answer.answer.plusOnes?.length ? "plus-ones" : guest.rsvpAt || answer.replaced || differs ? "changed" : "reply";
     return {
       ...answer,
       kind,

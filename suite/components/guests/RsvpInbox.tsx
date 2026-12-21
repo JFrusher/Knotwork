@@ -12,7 +12,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 const WHY: Record<Item["kind"], string> = {
   reply: "",
-  changed: "Changed their answer",
+  changed: "Already had an answer",
   new: "Not on your list",
   "plus-ones": "Brings guests",
 };
@@ -86,7 +86,7 @@ export function RsvpInbox() {
             {item.answer.diet || item.answer.message || item.answer.plusOnes?.length ? (
               <dl className="basis-full text-xs text-slate">
                 {item.answer.diet ? <div><dt className="inline">Eats: </dt><dd className="inline text-charcoal">{item.answer.diet}</dd></div> : null}
-                {item.answer.plusOnes?.map((p) => <div key={p.name}><dt className="inline">Brings: </dt><dd className="inline text-charcoal">{p.name}{p.diet ? ` (${p.diet})` : ""}</dd></div>)}
+                {item.answer.plusOnes?.map((p, i) => <div key={i}><dt className="inline">Brings: </dt><dd className="inline text-charcoal">{p.name}{p.diet ? ` (${p.diet})` : ""}</dd></div>)}
                 {item.answer.message ? <div><dt className="inline">Message: </dt><dd className="inline whitespace-pre-line text-charcoal">{item.answer.message}</dd></div> : null}
               </dl>
             ) : null}

@@ -44,6 +44,17 @@ describe("the connector's tools", () => {
     expect(saved.rsvp.links.l1).toMatchObject({ intro: "Hello", mine: "kept" });
   });
 
+  it("never shows the secret the guests' answer keys are made from, and an edit cannot drop or set it", async () => {
+    const secret = "a-secret-of-this-wedding";
+    await ctx.documents.saveDocument(weddingId, { guests, rsvp: { links: {}, secret } }, 1);
+    expect((await call("read_wedding", { wedding_id: weddingId })).text).not.toContain(secret);
+    expect((await call("read_wedding", { wedding_id: weddingId, part: "rsvp" })).text).not.toContain(secret);
+    for (const [version, value] of [[2, { links: {} }], [3, { links: {}, secret: "one-made-up-by-the-edit" }]] as const) {
+      expect((await call("edit_wedding", { wedding_id: weddingId, part: "rsvp", version, value })).isError).toBe(false);
+      expect((await ctx.documents.getDocument(weddingId))!.document).toMatchObject({ rsvp: { secret } });
+    }
+  });
+
   it("edits around contact details, and refuses a stale version", async () => {
     const edit = await call("edit_wedding", { wedding_id: weddingId, part: "guests", version: 1, value: { g1: { id: "g1", first: "Ana", last: "Lee-Hart", notes: HIDDEN } } });
     expect(edit.value).toMatchObject({ saved: true, version: 2 });

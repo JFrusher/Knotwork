@@ -74,6 +74,26 @@ test("a failed send says so and keeps the form", async () => {
   expect(screen.getByRole("button", { name: "Send my answer" })).toBeTruthy();
 });
 
+test("the reply-by date is the day it closes where the guest is, not the UTC day", async () => {
+  vi.stubEnv("TZ", "America/New_York");
+  open({ closesAt: "2099-05-02T03:59:59.000Z" });
+  render(<RsvpPage token={TOKEN} />);
+  expect(await screen.findByText("Please reply by 1 May 2099.")).toBeTruthy();
+  vi.unstubAllEnvs();
+});
+
+test("a dietary need typed before changing to no is not sent", async () => {
+  open();
+  render(<RsvpPage token={TOKEN} />);
+  await answer("Ada Example", () => fireEvent.change(screen.getByLabelText(/what you eat/), { target: { value: "vegan" } }));
+  fireEvent.click(screen.getByLabelText("No, I can’t make it"));
+  vi.setSystemTime(Date.now() + 10_000);
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  await screen.findByText(/Thank you, Ada Example/);
+  expect(vi.mocked(seal).mock.calls[0]![1]).toMatchObject({ status: "no" });
+  expect(vi.mocked(seal).mock.calls[0]![1]).not.toHaveProperty("diet");
+});
+
 test("after a hard close the form is replaced by a plain message", async () => {
   open({ closesAt: "2020-01-01T00:00:00Z" }, true);
   render(<RsvpPage token={TOKEN} />);

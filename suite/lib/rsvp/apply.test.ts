@@ -25,6 +25,11 @@ describe("sorting answers", () => {
     expect(sort(opened({ plusOnes: [{ name: "Sam Guest" }] }))).toMatchObject({ kind: "plus-ones", straight: false });
     expect(sort(opened({}, "other"))).toMatchObject({ kind: "new", guestId: null, straight: false });
   });
+  it("an answer that differs from what the couple set by hand waits for them, one that agrees does not", () => {
+    expect(sort(opened({ status: "no" }), "straight", { ...ada, rsvpStatus: "confirmed" })).toMatchObject({ kind: "changed", straight: false });
+    expect(sort(opened({ status: "maybe" }), "straight", { ...ada, rsvpStatus: "declined" }).straight).toBe(false);
+    expect(sort(opened({}), "straight", { ...ada, rsvpStatus: "confirmed" }).straight).toBe(true);
+  });
   it("a no from a seated guest is marked, so the couple is told they still have a table", () => {
     expect(sort(opened({ status: "no" })).seated).toBe(true);
   });
@@ -62,6 +67,12 @@ describe("applying an answer", () => {
     expect(out).toMatchObject({ lastName: "New Person", side: "b", groupId: "g1", tags: ["Work", "RSVP: new, check"], rsvpStatus: "confirmed", dietaryRaw: "vegan" });
     expect(out["dietary"]).toBeTruthy();
     expect((done.seating["groups"] as Record<string, { memberIds: string[] }>)["g1"]!.memberIds).toEqual([out["id"]]);
+  });
+  it("a stranger on a link set only to a subgroup joins its parent group too", () => {
+    const link = { ...newLink("l"), preset: { side: "" as const, groupId: null, subgroupId: "s1", tags: [] } };
+    const seated = { ...slices(), seating: { groups: { g1: { id: "g1", name: "Work", memberIds: [] } }, subgroups: { s1: { id: "s1", name: "Office", parentGroupId: "g1", memberIds: [] } } } };
+    const out = guestsOf(applyItem(seated, sort(opened({ name: "Cy New" }, "other")), link)).find((g) => g["firstName"] === "Cy")!;
+    expect(out).toMatchObject({ groupId: "g1", subgroupId: "s1" });
   });
   it("a plus-one joins their host's household when it exists, and none is made when it does not", () => {
     const host = { ...ada, familyId: "f1" };

@@ -173,7 +173,7 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
           </select>
           {/* Shown, not edited: this came from the guest's own answer through a reply link. */}
           {guest.rsvpAt && <p className={styles.note}>Answered through the reply link on {new Date(guest.rsvpAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.</p>}
-          {guest.rsvpAt && repliesOf(doc, guest).map((line) => <p key={line} className={styles.note}>{line}</p>)}
+          {guest.rsvpAt && repliesOf(doc, guest).map((line, i) => <p key={i} className={styles.note}>{line}</p>)}
         </div>
 
         <div className={f.field}>

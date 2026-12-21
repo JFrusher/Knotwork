@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { longDate } from "@/lib/dates";
+import { localDay, longDate } from "@/lib/dates";
 import { answerSchema, formSchema, overall, type RsvpFormView } from "@/lib/rsvp/answer";
 import { MAX_ANSWER, proofOf } from "@/lib/rsvp/schemas";
 import { importShareKey, seal, unseal } from "@/lib/share/crypto";
@@ -144,7 +144,7 @@ export function RsvpPage({ token }: { token: string }) {
               The reply-by date has passed. You can still answer, and it will be marked late.
             </p>
           ) : form.closesAt ? (
-            <p className="mb-4 text-sm text-slate">Please reply by {longDate(form.closesAt.slice(0, 10))}.</p>
+            <p className="mb-4 text-sm text-slate">Please reply by {longDate(localDay(new Date(form.closesAt)))}.</p>
           ) : null}
           <AnswerForm token={token} form={form} linkKey={linkKey.current} household={household} person={person} onSent={setSent} />
         </>
@@ -246,9 +246,10 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
         status: answered,
         ...(sent ? { events: sent } : {}),
         ...(answered !== "no" && visible.length ? { answers: Object.fromEntries(visible.flatMap((q) => (replies[q.id] && replies[q.id]!.length ? [[q.id, replies[q.id]!]] : []))) } : {}),
-        ...(form.fields.diet && diet.trim() ? { diet } : {}),
+        // Only what is on screen for a yes: a need or a guest typed before changing their mind is not sent.
+        ...(answered === "yes" && form.fields.diet && diet.trim() ? { diet } : {}),
         ...(form.fields.message && message.trim() ? { message } : {}),
-        ...(answered !== "no" && plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
+        ...(answered === "yes" && plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
         ...(who.asked ? { asked: true } : {}),
         at: new Date().toISOString(),
       });
