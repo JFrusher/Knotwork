@@ -86,8 +86,8 @@ describe("paginate", () => {
 
   it("moves elements into sheet coordinates", () => {
     const { sheets } = paginate(template, guests(1), card(), sheet(), opts);
-    // Card 0 sits at (10,10); the element is at (5,20) within it.
-    expect(sheets[0]?.cards[0]?.scene.elements[0]).toMatchObject({ x: 15, y: 30 });
+    // Card 0 of the centred block sits at (17.5,31); the element is at (5,20) within it.
+    expect(sheets[0]?.cards[0]?.scene.elements[0]).toMatchObject({ x: 22.5, y: 51 });
   });
 
   it("adds the sheet's card rotation to each element's own", () => {
