@@ -11,7 +11,6 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.6.0
 
 - The wedding Wrapped now has personal figures: hours in your favourite tool, days spent planning, how many times a guest changed table, seating versions saved, night owl or early bird, undos, and things ticked off. Knotwork now keeps a small tally of your own use in the wedding file for this (minutes, edits and undos; never a name), counted from now on. The Privacy Policy says so.
-
 - The wedding Wrapped page now has one picture with every figure on it, in story, portrait or square shape, and suggests tagging @Jacobfrusher on Instagram.
 
 ## 0.5.0
