@@ -61,6 +61,10 @@ export function computeLayout(card: CardSpec, sheet: SheetSpec): PageLayout {
   const cols = fitCount(usable.w, footprint.w, sheet.gapXMm);
   const rows = fitCount(usable.h, footprint.h, sheet.gapYMm);
 
+  // What the cards leave of the usable area, split evenly. Pre-cut stock leaves none, so it does not move.
+  const spareW = usable.w - (cols * footprint.w + (cols - 1) * sheet.gapXMm);
+  const spareH = usable.h - (rows * footprint.h + (rows - 1) * sheet.gapYMm);
+
   return {
     pageWidthMm: page.w,
     pageHeightMm: page.h,
@@ -69,7 +73,7 @@ export function computeLayout(card: CardSpec, sheet: SheetSpec): PageLayout {
     cols,
     rows,
     perSheet: cols * rows,
-    origin: { x: sheet.marginLeftMm, y: sheet.marginTopMm },
+    origin: { x: sheet.marginLeftMm + spareW / 2, y: sheet.marginTopMm + spareH / 2 },
     gapXMm: sheet.gapXMm,
     gapYMm: sheet.gapYMm,
   };

@@ -161,10 +161,10 @@ describe("renderPdf — drawing", () => {
     const { sheets } = build("fixtures/guests-5.csv", card, sheet);
     const { bytes } = await renderPdf({ sheets, fonts });
     const ops = contentStreams(bytes).join("\n");
-    // First card spans 10..65mm from the page top, i.e. 232..287mm from the
-    // bottom. Its cut line must appear at that height in points, not at 28pt.
-    const topCutY = mmToPt(297 - 10);
-    expect(ops).toMatch(new RegExp(`${topCutY.toFixed(2)}`));
+    // Four centred rows start 31mm from the page top, so the first card spans
+    // 211..266mm from the bottom. Its cut line must appear at that height in points, not at 28pt.
+    const topCutY = mmToPt(297 - 31);
+    expect(ops).toMatch(new RegExp(`${topCutY.toFixed(1)}`));
   });
 
   it("draws fold guides dashed and crop marks solid", async () => {

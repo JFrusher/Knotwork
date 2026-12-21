@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { applyPreset, STOCK_PRESETS } from "../data/stockPresets";
 import type { CardSpec, SheetSpec } from "../types";
 import { cardOriginOnSheet, computeLayout, fitCount, sheetPageMm, usableSize } from "./pageLayout";
 
@@ -78,10 +79,25 @@ describe("computeLayout", () => {
     expect(layout.perSheet).toBe(8);
   });
 
-  it("places card index 5 at (100, 130)", () => {
+  it("places card index 5 at (107.5, 151)", () => {
     const layout = computeLayout(card(), sheet());
-    // col 1, row 2: x = 10 + 1*(85+5), y = 10 + 2*(55+5)
-    expect(cardOriginOnSheet(5, layout)).toEqual({ x: 100, y: 130 });
+    // Two columns use 175 of 190 and four rows 235 of 277, so the block starts at (17.5, 31).
+    // col 1, row 2: x = 17.5 + 1*(85+5), y = 31 + 2*(55+5)
+    expect(cardOriginOnSheet(5, layout)).toEqual({ x: 107.5, y: 151 });
+  });
+
+  it("centres a lone card between the margins", () => {
+    const a5 = card({ widthMm: 148, heightMm: 210 });
+    expect(computeLayout(a5, sheet())).toMatchObject({ perSheet: 1, origin: { x: 31, y: 43.5 } });
+    expect(computeLayout(a5, sheet({ marginLeftMm: 30 })).origin.x).toBe(41);
+  });
+
+  it("leaves every pre-cut sheet on its own grid", () => {
+    for (const preset of STOCK_PRESETS) {
+      const stock = applyPreset(preset);
+      const { origin } = computeLayout(card(stock.card), sheet(stock.sheet));
+      expect([preset.id, Math.abs(origin.x - stock.sheet.marginLeftMm) < 0.02, Math.abs(origin.y - stock.sheet.marginTopMm) < 0.02]).toEqual([preset.id, true, true]);
+    }
   });
 
   it("keeps every card inside the usable area", () => {

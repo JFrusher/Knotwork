@@ -5,6 +5,7 @@ import { INSIDE_PAGE_COLUMN, PAGE_COLUMN, PAGE_ROLE_COLUMN } from "./booklet";
 import { describe, expect, it } from "vitest";
 import { BUNDLED_FONTS } from "../../assets/fonts";
 import { parseCsv } from "@/lib/data/csv";
+import { computeLayout } from "../geometry/pageLayout";
 import { hasErrors, validateGeometry } from "../geometry/validate";
 import { paginate } from "../imposition/paginate";
 import { defaultCard, defaultSheet } from "../template/defaults";
@@ -87,6 +88,11 @@ describe("the template gallery", () => {
         false,
       ]);
     }
+  });
+
+  it("prints two invitations to a sheet", () => {
+    const entry = GALLERY.find((t) => t.id === "invitation-classic")!;
+    expect(computeLayout({ ...defaultCard(), ...entry.card }, { ...defaultSheet(), ...entry.sheet }).perSheet).toBe(2);
   });
 
   it("renders real cards from the fixture data", () => {

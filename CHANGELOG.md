@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.7.3
+
+- Stationery centres cards on the sheet instead of starting them in the top-left corner, and the Invitation is now 5 × 7 in, so two print on each sheet of A4.
+
 ## 0.7.2
 
 - "Ask guests to reply" says so when your wedding date has passed, or your wedding is not saving to your account, instead of making a reply link that nobody can open.
