@@ -11,13 +11,15 @@ import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import type { RsvpStatus, Side } from "@/lib/model/types";
 import { addOneGuest, changeGuests, dropGuests, seatGuests, type GuestChange, type GuestSlices } from "@/lib/guests/edit";
 import { download } from "@/lib/data/file";
-import { guestRows, guestsCsv, NO_FILTER, shownRows, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
+import { guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
 import { Button, Empty } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Rolling } from "@/components/ui/Rolling";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { useGuestImport } from "@/components/shell/guestImportPanel";
 import { ThankYous } from "./ThankYous";
+import { RsvpButton, RsvpSetup } from "./RsvpSetup";
+import { RsvpInbox } from "./RsvpInbox";
 import { AddGuestDialog } from "./AddGuestDialog";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
@@ -52,6 +54,7 @@ export function GuestsPage() {
   const showImport = useGuestImport((s) => s.show);
   const confirm = useConfirm();
 
+  const [rsvpOpen, setRsvpOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   // A link to one guest — the command palette's — opens the list found to
@@ -66,6 +69,8 @@ export function GuestsPage() {
 
   const rows = useMemo(() => guestRows(doc), [doc]);
   const shown = useMemo(() => shownRows(rows, filter, sort), [rows, filter, sort]);
+  const progress = useMemo(() => replyProgress(rows), [rows]);
+  const groups = useMemo(() => Object.values(readSeating(doc).groups).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })), [doc]);
   const tables = useMemo(() => {
     const all = Object.values(readSeating(doc).tables);
     return all
@@ -125,6 +130,7 @@ export function GuestsPage() {
     <div className="mx-auto max-w-7xl px-4 py-8">
       <ToolUndo />
       <KeepItSafe />
+      <RsvpSetup open={rsvpOpen} onClose={() => setRsvpOpen(false)} />
       <AddGuestDialog open={adding} onClose={() => setAdding(false)} sides={sides} tables={tables} onAdd={add} />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -135,8 +141,9 @@ export function GuestsPage() {
             {filtering ? ` · showing ${shown.length}` : ""} · <Rolling value={rows.filter((row) => row.guest.rsvpStatus === "confirmed").length} /> said yes
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows), "text/csv")}>
+        <div className="flex flex-wrap gap-2">
+          <RsvpButton onOpen={() => setRsvpOpen(true)} />
+          <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows, doc), "text/csv")}>
             Download CSV
           </Button>
           <Button icon={FileUp} onClick={showImport}>
@@ -148,12 +155,15 @@ export function GuestsPage() {
         </div>
       </div>
 
+      <RsvpInbox />
+
       {rows.length === 0 ? (
         <div className="mt-10">
           <Empty>No guest list yet. Import one, or paste names in setup — everything else is built on it.</Empty>
         </div>
       ) : (
         <>
+          <ReplyProgress progress={progress} />
           <div data-tour="guests.filters" role="search" className="mt-6 flex flex-wrap items-end gap-3">
             <Labelled label="Find">
               <input
@@ -195,6 +205,19 @@ export function GuestsPage() {
                 ))}
               </select>
             </Labelled>
+            {groups.length > 0 ? (
+              <Labelled label="Group">
+                <select value={filter.group} onChange={(event) => setFilter({ ...filter, group: event.target.value })} className={CONTROL}>
+                  <option value="all">Any</option>
+                  <option value="none">No group</option>
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+              </Labelled>
+            ) : null}
             <Labelled label="Food">
               <select value={filter.dietary} onChange={(event) => setFilter({ ...filter, dietary: event.target.value as ListFilter["dietary"] })} className={CONTROL}>
                 <option value="all">Anything</option>
@@ -281,6 +304,7 @@ export function GuestsPage() {
                   </th>
                   <SortHeader label="Reply" by="reply" sort={sort} onSort={setSort} />
                   <SortHeader label="Side" by="side" sort={sort} onSort={setSort} />
+                  <SortHeader label="Group" by="group" sort={sort} onSort={setSort} />
                   <SortHeader label="Food" by="dietary" sort={sort} onSort={setSort} />
                   <SortHeader label="Table" by="table" sort={sort} onSort={setSort} />
                   <th scope="col" className="px-3 py-2 font-normal">
@@ -309,6 +333,28 @@ export function GuestsPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Who has answered, in all and by group, so a chase can start with the group furthest behind. */
+function ReplyProgress({ progress }: { progress: ReturnType<typeof replyProgress> }) {
+  const { replied, total, groups } = progress;
+  if (total === 0) return null;
+  return (
+    <section aria-label="Replies so far" className="mt-6 text-sm text-slate">
+      <p>
+        <span className="text-charcoal">{replied} of {total}</span> have replied
+        {groups.length > 1 ? (
+          <>
+            {" "}·{" "}
+            {groups.map((group) => `${group.name} ${group.replied}/${group.total}`).join(" · ")}
+          </>
+        ) : null}
+      </p>
+      <div role="img" aria-label={`${Math.round((replied / total) * 100)} percent replied`} className="mt-1 h-1.5 w-full max-w-md overflow-hidden rounded bg-stone">
+        <div className="h-full bg-gold" style={{ width: `${(replied / total) * 100}%` }} />
+      </div>
+    </section>
   );
 }
 
@@ -392,6 +438,7 @@ function GuestLine({
             ))}
           </select>
           <ReplyTick status={guest.rsvpStatus} />
+          {row.online ? <span className="text-xs text-slate" title="Answered through the RSVP link">online</span> : null}
         </span>
       </td>
       <td className="px-3 py-1.5">
@@ -403,6 +450,7 @@ function GuestLine({
           ))}
         </select>
       </td>
+      <td className="px-3 py-1.5 text-xs text-slate">{row.group}</td>
       <td className="px-3 py-1.5">
         {/* Keyed on the stored words, so an undo shows through. */}
         <input

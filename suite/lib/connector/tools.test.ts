@@ -33,6 +33,28 @@ describe("the connector's tools", () => {
     expect((await call("read_wedding", { wedding_id: weddingId })).isError).toBe(true);
   });
 
+  it("reads and edits the RSVP link settings like any other part, keeping what it does not know", async () => {
+    const link = { scope: { kind: "all" }, closesAt: null, mine: "kept" };
+    await ctx.documents.saveDocument(weddingId, { guests, rsvp: { links: { l1: link } } }, 1);
+    const read = await call("read_wedding", { wedding_id: weddingId, part: "rsvp" });
+    expect(read.value).toMatchObject({ rsvp: { links: { l1: link } } });
+    const edit = await call("edit_wedding", { wedding_id: weddingId, part: "rsvp", version: 2, value: { links: { l1: { ...link, intro: "Hello" } } } });
+    expect(edit.value).toMatchObject({ saved: true });
+    const saved = (await ctx.documents.getDocument(weddingId))!.document as { rsvp: { links: { l1: unknown } } };
+    expect(saved.rsvp.links.l1).toMatchObject({ intro: "Hello", mine: "kept" });
+  });
+
+  it("never shows the secret the guests' answer keys are made from, and an edit cannot drop or set it", async () => {
+    const secret = "a-secret-of-this-wedding";
+    await ctx.documents.saveDocument(weddingId, { guests, rsvp: { links: {}, secret } }, 1);
+    expect((await call("read_wedding", { wedding_id: weddingId })).text).not.toContain(secret);
+    expect((await call("read_wedding", { wedding_id: weddingId, part: "rsvp" })).text).not.toContain(secret);
+    for (const [version, value] of [[2, { links: {} }], [3, { links: {}, secret: "one-made-up-by-the-edit" }]] as const) {
+      expect((await call("edit_wedding", { wedding_id: weddingId, part: "rsvp", version, value })).isError).toBe(false);
+      expect((await ctx.documents.getDocument(weddingId))!.document).toMatchObject({ rsvp: { secret } });
+    }
+  });
+
   it("edits around contact details, and refuses a stale version", async () => {
     const edit = await call("edit_wedding", { wedding_id: weddingId, part: "guests", version: 1, value: { g1: { id: "g1", first: "Ana", last: "Lee-Hart", notes: HIDDEN } } });
     expect(edit.value).toMatchObject({ saved: true, version: 2 });

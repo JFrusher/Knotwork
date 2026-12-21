@@ -28,6 +28,7 @@ const WHOLE: Partial<Record<SliceName, string>> = {
   bar: "The bar",
   charis: "What Charis remembers",
   outbox: "Messages to send",
+  rsvp: "RSVP links",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {
@@ -67,6 +68,12 @@ const FIELD: Record<string, string> = {
   firstName: "First name",
   lastName: "Last name",
   rsvpStatus: "Reply",
+  rsvpAt: "Replied online",
+  rsvpEvents: "Reply by event",
+  rsvpAnswers: "Answers to your questions",
+  invitedTo: "Invited to",
+  plusOneAllowed: "Plus-ones allowed",
+  partyName: "Household name",
   dietaryRaw: "Food",
   dietary: "Dietary requirement",
   assignedTableId: "Table",

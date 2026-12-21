@@ -51,4 +51,9 @@ describe("a QR code", () => {
     expect(scene.elements).toEqual([]);
     expect(warnings).toContainEqual(expect.objectContaining({ kind: "empty-qr", detail: expect.stringMatching(/Publish one from the Data menu/) }));
   });
+
+  it("says how to get a reply link when there is none yet", () => {
+    const { warnings } = resolve(qr({ data: "{{RSVP Link}}" }), { "RSVP Link": "" });
+    expect(warnings).toContainEqual(expect.objectContaining({ kind: "empty-qr", detail: expect.stringMatching(/Ask guests to reply/) }));
+  });
 });

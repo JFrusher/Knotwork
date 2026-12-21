@@ -27,6 +27,13 @@ describe("the brief", () => {
     expect(moments[1]).toMatchObject({ tone: "nudge", text: "1 guest yet to reply.", skill: "chase" });
   });
 
+  it("points to the reply link only while there is none", () => {
+    const base = { event: { ...emptyKnotwork().event, date: "2027-06-12" }, guests: { b: { id: "b", firstName: "Bea", rsvpStatus: "pending" } } };
+    const text = (rsvp: unknown) => brief(wedding({ ...base, rsvp }), "2027-01-04").moments.map((m) => m.text);
+    expect(text({})).toContain("No reply link yet, so replies are typed in by hand.");
+    expect(text({ links: { l: { scope: { kind: "all" }, closesAt: null } } })).not.toContain("No reply link yet, so replies are typed in by hand.");
+  });
+
   it("nags about guests who are in no group, without naming them", () => {
     const guests = Object.fromEntries(["a", "b", "c", "d"].map((id) => [id, { id, firstName: `Name${id}`, rsvpStatus: "confirmed" }]));
     const { moments } = brief(wedding({ event: { ...emptyKnotwork().event, date: "2027-06-12" }, guests }), "2027-01-04");

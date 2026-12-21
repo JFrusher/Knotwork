@@ -51,6 +51,11 @@ import { makeResolveOptions } from "../core/template/resolve";
 import { centredOn, chairCells, chairNameSize, placeChairs, planLayout, stampableChairs } from "../core/template/room";
 import { chairToken } from "../core/template/chairs";
 import { linkUrl, useGuestLink } from "@/lib/share/guestLink";
+import { useRsvpLinks } from "@/lib/rsvp/links";
+import { responseKey } from "@/lib/rsvp/form";
+import { readGuests } from "@/lib/model/slices";
+import { keyId, personalLink } from "@/lib/rsvp/personal";
+import { readSecret } from "@/lib/rsvp/settings";
 
 export interface PieceSummary {
   id: string;
@@ -245,6 +250,9 @@ type Wedding = { raw: Record<string, unknown>; doc: Knotwork };
 /** The last room read, so a design edit does not rebuild every row. */
 let lastLive: { inputs: unknown[]; data: RoomData } | null = null;
 
+/** Each guest's answer key on each reply link, hashed once: the hash is asynchronous, so the cards are read again when it lands. */
+const replyKeys = new Map<string, string>();
+
 /** The last booklet read, so a design edit that moves nothing does not lay the service out again. */
 let lastBooklet: { inputs: unknown[]; data: RoomData } | null = null;
 
@@ -265,14 +273,16 @@ function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "bo
   const { merged } = design;
   const chairName = design.template.chairName;
   const link = guestLinkUrl();
-  const inputs = [wedding.raw["guests"], wedding.raw["seating"], wedding.raw["event"], merged, link, chairName];
+  const replyLinks = useRsvpLinks.getState().links;
+  const inputs = [wedding.raw["guests"], wedding.raw["seating"], wedding.raw["event"], wedding.raw["rsvp"], merged, link, replyLinks, replyKeys.size, chairName];
   if (lastLive && inputs.every((input, i) => input === lastLive!.inputs[i])) return lastLive.data;
   const room = roomRows(wedding.doc);
   const merges = withMerges(room, merged, { chairName });
+  const replies = replyLinksFor(wedding.doc, merges.rowIds, merged);
   const data = {
     headers: room.headers,
     rowIds: merges.rowIds,
-    rows: link ? merges.rows.map((row) => ({ ...row, "Guest Link": link })) : merges.rows,
+    rows: merges.rows.map((row, i) => ({ ...row, ...(link ? { "Guest Link": link } : {}), "RSVP Link": replies[i] ?? "" })),
     rowIssues: room.issues,
     room: roomScene(wedding.doc),
     service: null,
@@ -885,6 +895,28 @@ useKnotworkStore.subscribe((state, prev) => {
 useGuestLink.subscribe((state, prev) => {
   if (state.link !== prev.link) follow(useKnotworkStore.getState());
 });
+
+// A reply link published, or taken down, is on the invitations at once.
+useRsvpLinks.subscribe((state, prev) => {
+  if (state.links !== prev.links) follow(useKnotworkStore.getState());
+});
+
+/**
+ * What `{{RSVP Link}}` says on each card: the link for that guest, or for that
+ * household when a card has several, so a code always opens on the right name.
+ */
+function replyLinksFor(doc: Knotwork, rowIds: string[], merged: Record<string, string[]>): string[] {
+  const links = useRsvpLinks.getState().links;
+  const secret = readSecret(doc);
+  if (!links?.length || !secret || typeof window === "undefined") return rowIds.map(() => "");
+  const missing = rowIds.filter((id) => !merged[id] && !replyKeys.has(keyId(secret, id)));
+  if (missing.length > 0) {
+    void Promise.all(missing.map(async (id) => replyKeys.set(keyId(secret, id), await responseKey(secret, id)))).then(() => follow(useKnotworkStore.getState()));
+  }
+  // A combined card may name guests since removed: it carries a link for the ones still on the list.
+  const here = readGuests(doc);
+  return rowIds.map((id) => personalLink(doc, (merged[id] ?? [id]).filter((g) => here[g]), links, replyKeys, window.location.origin));
+}
 
 /** The published guest link's address, or empty: what `{{Guest Link}}` says. */
 function guestLinkUrl(): string {

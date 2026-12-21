@@ -318,7 +318,9 @@ export function resolveCard(
           warnings.push({
             elementId: el.id,
             kind: "empty-qr",
-            detail: el.data.includes("Guest Link")
+            detail: el.data.includes("RSVP Link")
+              ? "There is no reply link for this guest yet. Make one that includes them with Ask guests to reply on the Guests page (it needs an account), or type a web address into the code's \"Points at\" box."
+              : el.data.includes("Guest Link")
               ? "There is no guest link to point at yet. Publish one from the Data menu (it needs an account), or type a web address into the code's \"Points at\" box."
               : "This code has nothing to say.",
           });

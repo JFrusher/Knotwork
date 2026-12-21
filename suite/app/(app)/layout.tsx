@@ -5,6 +5,7 @@ import { LiveWedding } from "@/components/shell/LiveWedding";
 import { GuestLinkKeeper } from "@/components/shell/GuestLinkKeeper";
 import { SupplierLinkKeeper } from "@/components/shell/SupplierLinkKeeper";
 import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
+import { RsvpLinkKeeper } from "@/components/shell/RsvpLinkKeeper";
 import { TourProvider } from "@/lib/tour/useTour";
 import { TourOverlay } from "@/components/tour/TourOverlay";
 import { ConfirmProvider } from "@/components/ui/Confirm";
@@ -31,6 +32,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <GuestLinkKeeper />
       <SupplierLinkKeeper />
       <HelperLinkKeeper />
+      <RsvpLinkKeeper />
       <TallyKeeper />
       {/* One confirmation dialog for the whole app — see `components/ui/Confirm`. */}
       <ConfirmProvider>

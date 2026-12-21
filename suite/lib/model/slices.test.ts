@@ -210,3 +210,28 @@ describe("personName", () => {
     expect(personName({ name: "Kept", guestId: "g-deleted" }, guests)).toBe("Kept");
   });
 });
+
+describe("RSVP fields on a guest", () => {
+  it("are kept as stored, with the guest's other keys, when guests are read and written back", () => {
+    const stored = {
+      "g-1": {
+        firstName: "Sam",
+        rsvpAt: "2026-12-21T10:00:00.000Z",
+        rsvpAnswers: { q1: "Pie", q2: ["a", "b"] },
+        rsvpEvents: { dinner: "yes" },
+        invitedTo: ["dinner"],
+        plusOneAllowed: 1,
+        partyName: "The Okafors",
+        someFutureKey: 42,
+      },
+    };
+    expect(coerceGuests(stored)["g-1"]).toMatchObject(stored["g-1"]);
+  });
+});
+
+it("an imported invitedTo that is not a list of words is made one", () => {
+  const out = coerceGuests({ a: { id: "a", invitedTo: { length: 1 } }, b: { id: "b", invitedTo: ["cer", 3] }, c: { id: "c" } });
+  expect(out["a"]!.invitedTo).toEqual([]);
+  expect(out["b"]!.invitedTo).toEqual(["cer"]);
+  expect("invitedTo" in out["c"]!).toBe(false);
+});
