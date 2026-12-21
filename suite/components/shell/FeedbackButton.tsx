@@ -31,12 +31,12 @@ export function FeedbackButton() {
   );
 }
 
-function FeedbackForm({ onDone }: { onDone: () => void }) {
+export function FeedbackForm({ onDone, heading = "How is Knotwork for you?", firstTopic = "other" }: { onDone: () => void; heading?: string; firstTopic?: Feedback["topic"] }) {
   const here = usePathname();
   const noteId = useId();
   const [rating, setRating] = useState(0);
   const [preview, setPreview] = useState(0);
-  const [topic, setTopic] = useState<Feedback["topic"]>("other");
+  const [topic, setTopic] = useState<Feedback["topic"]>(firstTopic);
   const [message, setMessage] = useState("");
   const [state, setState] = useState<"editing" | "sending" | "sent">("editing");
   const [error, setError] = useState("");
@@ -86,7 +86,7 @@ function FeedbackForm({ onDone }: { onDone: () => void }) {
         void send();
       }}
     >
-      <h2 id="feedback-title" className="text-xl">How is Knotwork for you?</h2>
+      <h2 id="feedback-title" className="text-xl">{heading}</h2>
       <fieldset>
         <legend className="sr-only">Rating</legend>
         <div className="flex items-center gap-1" onMouseLeave={() => setPreview(0)}>

@@ -6,6 +6,7 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { enabledProviders, type Provider } from "@/lib/accounts/providers";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
 import { SignInFailed } from "@/components/shell/SignInFailed";
+import { useFeedbackAsk } from "@/lib/feedback/ask";
 
 function GoogleMark() {
   return (
@@ -31,6 +32,9 @@ function cancelled(error: { name?: string; code?: string; cause?: unknown }): bo
   return error.code === "ERROR_CEREMONY_ABORTED" || error.name === "AbortError" || cause?.name === "NotAllowedError" || cause?.name === "AbortError";
 }
 
+/** How long a sign-in step may take before asking what is wrong. */
+const SLOW_SIGNIN_MS = 10_000;
+
 type For = "couple" | "planner";
 
 /**
@@ -53,6 +57,8 @@ export default function LoginPage() {
   const [given, setGiven] = useState<string | null>(null);
   const [planning, setPlanning] = useState<For>("couple");
   const next = given ?? (planning === "planner" ? "/weddings" : null);
+  const askForFeedback = useFeedbackAsk((s) => s.ask);
+  const refusals = useRef(0);
   // The passkey autofill waiting on the email field, so the button can stop it first.
   const autofill = useRef<AbortController | null>(null);
 
@@ -71,6 +77,18 @@ export default function LoginPage() {
     window.addEventListener("pageshow", release);
     return () => window.removeEventListener("pageshow", release);
   }, []);
+
+  // Waiting this long on a sign-in step, the page is not working for them.
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => askForFeedback("signin-slow"), SLOW_SIGNIN_MS);
+    return () => clearTimeout(timer);
+  }, [busy, askForFeedback]);
+
+  // The second refusal is more than a typo.
+  useEffect(() => {
+    if (error && ++refusals.current >= 2) askForFeedback("signin-failed");
+  }, [error, askForFeedback]);
 
   useEffect(() => {
     if (!client) return;
