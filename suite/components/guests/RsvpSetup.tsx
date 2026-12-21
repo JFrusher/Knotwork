@@ -4,13 +4,14 @@ import { useId, useState } from "react";
 import { Link2, Mail } from "lucide-react";
 import { NoSignUp } from "@/components/shell/NoSignUp";
 import { useConfirm } from "@/components/ui/Confirm";
-import { Button, Check, Segmented, TextArea, TextField } from "@/components/ui/controls";
+import { Button, Check, Segmented, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { browserClient } from "@/lib/accounts/browserClient";
-import { qrPath } from "@/apps/stationery/core/template/qr";
 import { partnerNames, sideLabel } from "@/lib/model/partners";
+import { readSeating } from "@/lib/model/slices";
+import { RsvpLinkCard } from "./RsvpLinkCard";
 import { RsvpQuestionsEditor } from "./RsvpQuestionsEditor";
-import { useRsvpLinks, rsvpUrl } from "@/lib/rsvp/links";
+import { useRsvpLinks } from "@/lib/rsvp/links";
 import { newLink, readEvents, readQuestions, readRsvp, withEvents, withLink, withQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -22,6 +23,19 @@ const HOW: Array<[title: string, text: string]> = [
 ];
 
 const STEPS = ["Who", "Names", "Questions", "Events", "Your questions", "Reply by", "Answers"] as const;
+
+const scopeValue = (scope: RsvpLinkSettings["scope"]) => (scope.kind === "all" ? "all" : scope.kind === "side" ? scope.side : `${scope.kind}:${scope.id}`);
+
+/** A chosen scope, and what strangers arriving through it are given: a group link puts them in that group. */
+function withScope(value: string, groups: Record<string, unknown>, subgroups: Record<string, unknown>): Partial<RsvpLinkSettings> {
+  const preset = { side: "" as const, groupId: null, subgroupId: null, tags: [] };
+  if (value === "all") return { scope: { kind: "all" }, preset };
+  if (value === "a" || value === "b") return { scope: { kind: "side", side: value }, preset: { ...preset, side: value } };
+  const [kind, id = ""] = value.split(":");
+  if (kind === "group" && id in groups) return { scope: { kind: "group", id }, preset: { ...preset, groupId: id } };
+  if (kind === "subgroup" && id in subgroups) return { scope: { kind: "subgroup", id }, preset: { ...preset, subgroupId: id } };
+  throw new Error(`Unknown link scope: ${value}`);
+}
 
 /** The reply-by moment as the date box shows it, and back: the end of that day, where the couple is. */
 const dayOf = (iso: string | null) => {
@@ -43,21 +57,19 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const links = useRsvpLinks((s) => s.links);
   const problem = useRsvpLinks((s) => s.problem);
   const confirm = useConfirm();
-  const existing = Object.values(readRsvp(doc).links)[0];
+  const all = Object.values(readRsvp(doc).links);
   const [draft, setDraft] = useState<RsvpLinkSettings | null>(null);
   const [events, setEvents] = useState<RsvpEvent[]>([]);
   const [questions, setQuestions] = useState<RsvpQuestion[]>([]);
   const [step, setStep] = useState(-1);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [copyProblem, setCopyProblem] = useState<string | null>(null);
 
   const [a, b] = partnerNames(doc.event);
-  const published = existing ? links?.find((link) => link.linkId === existing.id) : undefined;
+  const { groups, subgroups } = readSeating(doc);
   const editing = draft !== null;
   const set = (change: Partial<RsvpLinkSettings>) => setDraft((d) => (d ? { ...d, ...change } : d));
-  const start = () => {
-    setDraft(existing ?? newLink(crypto.randomUUID()));
+  const start = (link?: RsvpLinkSettings) => {
+    setDraft(link ?? { ...newLink(crypto.randomUUID()), name: all.length ? `Link ${all.length + 1}` : "" });
     setEvents(readEvents(doc));
     setQuestions(readQuestions(doc));
     setStep(0);
@@ -81,49 +93,31 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     if (weddingId === null) return <NoSignUp to="ask your guests to reply with a link" />;
     if (links === undefined) return <p className="text-sm text-slate">Loading…</p>;
 
-    if (!editing && published && existing) {
-      const url = rsvpUrl(published, window.location.origin);
+    const live = all.flatMap((settings) => {
+      const link = links.find((l) => l.linkId === settings.id);
+      return link ? [{ settings, link }] : [];
+    });
+    if (!editing && live.length > 0) {
       return (
         <div className="space-y-3 text-sm">
-          <p className="text-slate">Your guests can reply here. It keeps itself current as your list changes.</p>
-          <div className="flex gap-2">
-            <input readOnly value={url} aria-label="RSVP link" onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded border border-charcoal/15 bg-parchment px-2 py-1 text-xs" />
-            <Button
-              onClick={() =>
-                void navigator.clipboard.writeText(url).then(
-                  () => {
-                    setCopyProblem(null);
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1500);
-                  },
-                  () => setCopyProblem("The link could not be copied. Select it and copy it yourself."),
-                )
-              }
-            >
-              {copied ? "Copied" : "Copy"}
-            </Button>
-          </div>
-          <QrCode url={url} />
-          {copyProblem ? <p role="alert" className="text-xs text-danger">{copyProblem}</p> : null}
-          <p className="text-xs text-slate">
-            {existing.closesAt ? `Replies close ${new Date(existing.closesAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}${existing.acceptsLate ? ", then are kept marked late" : ""}.` : "No reply-by date."}
-          </p>
-          <div className="flex gap-2">
-            <Button onClick={start}>Change my answers</Button>
-            <Button
-              tone="danger"
-              onClick={() =>
+          <p className="text-slate">Your guests can reply here. Each link keeps itself current as your list changes.</p>
+          {live.map(({ settings, link }) => (
+            <RsvpLinkCard
+              key={settings.id}
+              settings={settings}
+              link={link}
+              onChange={() => start(settings)}
+              onTakeDown={() =>
                 void confirm({
                   title: "Take the RSVP link down?",
                   body: "Whoever opens it next sees “This link is not live”. Answers already sent stay.",
                   action: "Take it down",
                   tone: "danger",
-                }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(existing.id) : undefined))
+                }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(settings.id) : undefined))
               }
-            >
-              Take it down
-            </Button>
-          </div>
+            />
+          ))}
+          <Button onClick={() => start()}>Make another link</Button>
         </div>
       );
     }
@@ -152,16 +146,23 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
         {step === 0 ? (
           <fieldset className="space-y-2">
             <legend className="font-medium text-charcoal">Who is this link for?</legend>
-            <Segmented
-              value={d.scope.kind === "side" ? d.scope.side : "all"}
-              onChange={(v) => set({ scope: v === "all" ? { kind: "all" } : { kind: "side", side: v } })}
+            <SelectField
+              label="Who is it for"
+              value={scopeValue(d.scope)}
+              onChange={(v) => set(withScope(v, groups, subgroups))}
               options={[
                 { value: "all", label: "Everyone" },
                 { value: "a", label: sideLabel("a", doc.event) },
                 { value: "b", label: sideLabel("b", doc.event) },
+                ...Object.values(groups).map((g) => ({ value: `group:${g.id}`, label: `Group: ${g.name}` })),
+                ...Object.values(subgroups).map((g) => ({ value: `subgroup:${g.id}`, label: `Subgroup: ${g.name}` })),
               ]}
             />
-            <p className="text-xs text-slate">Make one link for each side if you want, or one for everyone. {a} and {b} can each send their own.</p>
+            <TextField label="A name for this link (only you see it)" value={d.name} onChange={(name) => set({ name })} />
+            <p className="text-xs text-slate">
+              Make one link for everyone, or one for each side or group. {a} and {b} can each send their own.
+              {d.scope.kind === "group" || d.scope.kind === "subgroup" ? " Anyone not on your list who answers through it is put in that group." : ""}
+            </p>
           </fieldset>
         ) : null}
         {step === 1 ? (
@@ -272,14 +273,4 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
 /** The Guests page's door to it. */
 export function RsvpButton({ onOpen }: { onOpen: () => void }) {
   return <Button icon={Link2} onClick={onOpen}>Ask guests to reply</Button>;
-}
-
-/** The link as a code to scan, for a card or a screen; drawn here, nothing is sent anywhere. */
-function QrCode({ url }: { url: string }) {
-  const { pathD, view } = qrPath(url);
-  return (
-    <svg role="img" aria-label="QR code for the RSVP link" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="size-32 rounded bg-white">
-      <path d={pathD} fill="#000" />
-    </svg>
-  );
 }

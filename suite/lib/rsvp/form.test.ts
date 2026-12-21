@@ -76,3 +76,11 @@ describe("questions", () => {
     expect(form.questions).toHaveLength(10);
   });
 });
+
+describe("households", () => {
+  it("marks each person with their household, so a personal link can open straight to it", async () => {
+    const homes = migrate({ guests: { a: guest("a", { familyId: "f1" }), b: guest("b", { familyId: "f1" }), c: guest("c") } });
+    const people = (await rsvpForm(homes, newLink("l1"), "key")).people;
+    expect(Object.fromEntries(people.map((p) => [p.name, p.household]))).toEqual({ "a Test": "f1", "b Test": "f1", "c Test": undefined });
+  });
+});
