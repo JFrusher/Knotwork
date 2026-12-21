@@ -1,0 +1,116 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { z } from "zod";
+import { cached } from "@/lib/model/slices";
+
+/**
+ * How the couple asked guests to reply, in the wedding file's `rsvp` slice:
+ * one entry per RSVP link, saying who it is for and what it asks.
+ *
+ * Settings only. A link's token and key live with the link on the server, and
+ * a guest's answer is applied to `guests`, never kept here. The slice is loose,
+ * as the others are: what a file holds is read as far as it makes sense, and a
+ * link entry that does not is left out of what is shown, never thrown at.
+ *
+ * Two fields are never defaulted: who a link is for (`scope`) and when it
+ * closes (`closesAt`). A bad value there would widen the link to everyone or
+ * reopen a closed one, so such a link is left out instead.
+ * Events and questions are added to this slice by their own phases.
+ */
+export const LINK_MODES = ["named", "open", "named-or-ask"] as const;
+export const APPLY_MODES = ["straight", "check"] as const;
+export const NAMED_PLUS_ONES = ["required", "optional", "later"] as const;
+
+const side = z.enum(["a", "b", "both", ""]);
+
+/** Who a link is for: everyone, a side, a group, a subgroup, or one household. */
+const scope = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("all") }),
+  z.strictObject({ kind: z.literal("side"), side: z.enum(["a", "b"]) }),
+  z.strictObject({ kind: z.enum(["group", "subgroup", "household"]), id: z.string().min(1) }),
+]);
+
+const linkSchema = z.looseObject({
+  id: z.string().min(1).max(100),
+  name: z.string().catch(""),
+  scope,
+  /** A named list, or open to anyone with the link, or named with a way to ask to be added. */
+  mode: z.enum(LINK_MODES).catch("named"),
+  /** Whether answers go into Guests as they arrive, or wait for the couple to check them. */
+  apply: z.enum(APPLY_MODES).catch("check"),
+  /** What anyone arriving through this link is given, when the couple has not placed them already. */
+  preset: z
+    .looseObject({
+      side: side.catch(""),
+      groupId: z.string().nullable().catch(null),
+      subgroupId: z.string().nullable().catch(null),
+      tags: z.array(z.string()).catch([]),
+    })
+    .catch({ side: "", groupId: null, subgroupId: null, tags: [] }),
+  /** The reply-by moment, or null for none. */
+  closesAt: z.iso.datetime({ offset: true }).nullable(),
+  /** After `closesAt`: refuse answers, or accept them marked late. */
+  acceptsLate: z.boolean().catch(false),
+  intro: z.string().catch(""),
+  /** Personal links only show a guest their own household; this also hides the list from the shared one. */
+  hideNames: z.boolean().catch(false),
+  fields: z
+    .looseObject({
+      diet: z.boolean().catch(true),
+      entree: z.boolean().catch(false),
+      access: z.boolean().catch(false),
+      song: z.boolean().catch(false),
+      message: z.boolean().catch(true),
+      /** A "can't say yet" button: replied, still pending. */
+      cantSay: z.boolean().catch(true),
+    })
+    .catch({ diet: true, entree: false, access: false, song: false, message: true, cantSay: true }),
+  plusOnes: z
+    .looseObject({
+      /** How many each guest may bring, unless the guest says otherwise. */
+      allowed: z.number().int().min(0).max(10).catch(0),
+      named: z.enum(NAMED_PLUS_ONES).catch("later"),
+    })
+    .catch({ allowed: 0, named: "later" }),
+  /** No child slots, and a plus-one is an adult guest. */
+  adultsOnly: z.boolean().catch(false),
+});
+
+export type RsvpLinkSettings = z.infer<typeof linkSchema>;
+export interface RsvpSettings {
+  links: Record<string, RsvpLinkSettings>;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A new link: asks about diet and a message, no plus-ones, answers wait to be checked. */
+export function newLink(id: string): RsvpLinkSettings {
+  return linkSchema.parse({ id, scope: { kind: "all" }, closesAt: null });
+}
+
+export function readRsvp(doc: Knotwork): RsvpSettings {
+  return cached(doc, "rsvp", () => {
+    const raw = isRecord(doc.rsvp) && isRecord(doc.rsvp["links"]) ? doc.rsvp["links"] : {};
+    // `fromEntries`, not assignment: a key called `__proto__` is an entry, not a prototype.
+    const links = Object.fromEntries(
+      Object.entries(raw).flatMap(([key, entry]) => {
+        const parsed = linkSchema.safeParse(isRecord(entry) ? { ...entry, id: key } : null);
+        return parsed.success ? [[key, parsed.data] as const] : [];
+      }),
+    );
+    return { links };
+  });
+}
+
+/** The slice with one link set. Everything else in it, known or not, is copied as it was. */
+export function withLink(slice: unknown, link: RsvpLinkSettings): Record<string, unknown> {
+  const raw = isRecord(slice) ? slice : {};
+  const links = isRecord(raw["links"]) ? raw["links"] : {};
+  return { ...raw, links: { ...links, [link.id]: link } };
+}
+
+/** The slice without one link. Everything else in it is copied as it was. */
+export function withoutLink(slice: unknown, id: string): Record<string, unknown> {
+  const raw = isRecord(slice) ? slice : {};
+  const links = isRecord(raw["links"]) ? raw["links"] : {};
+  return { ...raw, links: Object.fromEntries(Object.entries(links).filter(([key]) => key !== id)) };
+}

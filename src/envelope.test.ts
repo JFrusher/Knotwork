@@ -43,6 +43,7 @@ describe("SLICE_NAMES", () => {
       "charis",
       "outbox",
       "seatingBrief",
+      "rsvp",
     ]);
   });
 
