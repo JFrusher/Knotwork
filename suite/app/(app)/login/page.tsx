@@ -143,7 +143,7 @@ export default function LoginPage() {
   async function sendCode() {
     setError(null);
     setBusy(true);
-    const { error: sendError } = await auth.signInWithOtp({ email });
+    const { error: sendError } = await auth.signInWithOtp({ email, options: { emailRedirectTo: callbackUrl(next) } });
     setBusy(false);
     if (sendError) return setError(sendError.message);
     setSent(true);
@@ -179,7 +179,7 @@ export default function LoginPage() {
         title="Enter your code"
         lede={
           <>
-            We sent six digits to <span className="font-medium text-charcoal">{email}</span>. It can take a minute to arrive.
+            We emailed <span className="font-medium text-charcoal">{email}</span>. Type the six digits, or if the email has a link instead, open it in this browser. It can take a minute to arrive.
           </>
         }
       >
