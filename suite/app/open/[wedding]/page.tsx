@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import { openWedding } from "@/lib/store/openWedding";
 import { sameOriginPath } from "@/lib/accounts/sameOriginPath";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * Opening another of the account's weddings on this device.
@@ -20,7 +21,10 @@ export default function OpenWeddingPage({ params }: { params: Promise<{ wedding:
   useEffect(() => {
     openWedding(wedding)
       .then(() => window.location.replace(sameOriginPath(new URLSearchParams(window.location.search).get("next"), window.location.origin)))
-      .catch((cause: unknown) => setProblem(cause instanceof Error ? cause.message : String(cause)));
+      .catch((cause: unknown) => {
+        reportError(cause, "opening a wedding");
+        setProblem(cause instanceof Error ? cause.message : String(cause));
+      });
   }, [wedding]);
 
   return (

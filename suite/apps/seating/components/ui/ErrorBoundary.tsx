@@ -1,7 +1,8 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, type ReactNode } from 'react'
 import { downloadWedding } from '@/lib/data/backup'
 import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
 import styles from './ErrorBoundary.module.css'
+import { reportError } from '@/lib/sentry/report'
 
 /**
  * Error boundaries are the one place React still requires a class component
@@ -20,8 +21,8 @@ export default class ErrorBoundary extends Component<{ label?: string; children:
     return { error }
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[Seating] panel error:', error, info)
+  componentDidCatch(error: Error) {
+    reportError(error, 'a Seating panel stopped')
   }
 
   reset = () => this.setState({ error: null })

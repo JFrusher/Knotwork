@@ -11,6 +11,7 @@ import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
 import { offerIn } from "@/lib/assistant/actions";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * Charis's state: whether she is open, where, and the conversation.
@@ -206,6 +207,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
       if (!failed && !reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
+        reportError(error, "asking Charis");
         update({ error: "Charis could not be reached. Check your connection and try again." });
       } else if (!get().turns.find((turn) => turn.id === answer.id)?.text) {
         // Stopped before a word arrived: an empty answer would be sent back next time, and refused.

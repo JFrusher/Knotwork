@@ -6,6 +6,7 @@ import { fetchHistory, fetchHistoryDocument } from "@/lib/documents/cloudSync";
 import { changes } from "@/lib/assistant/since";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { browserClient } from "@/lib/accounts/browserClient";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * What changed since this person last opened Charis, partner's changes and all:
@@ -34,7 +35,7 @@ export function SinceLast() {
       if (at <= 0) return;
       const before = migrate(await fetchHistoryDocument(weddingId, entries[at]!.id));
       if (!gone) setSince({ lines: changes(before, useKnotworkStore.getState().doc), partner: entries.slice(0, at).some((entry) => !entry.yours) });
-    })().catch((error: unknown) => console.warn("Since you were last here:", error));
+    })().catch((error: unknown) => reportError(error, "since you were last here"));
     return () => {
       gone = true;
     };

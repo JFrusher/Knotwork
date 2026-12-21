@@ -5,6 +5,7 @@ import { localDay, longDate } from "@/lib/dates";
 import { answerSchema, formSchema, overall, type RsvpFormView } from "@/lib/rsvp/answer";
 import { MAX_ANSWER, proofOf } from "@/lib/rsvp/schemas";
 import { importShareKey, seal, unseal } from "@/lib/share/crypto";
+import { reportError, reportProblem } from "@/lib/sentry/report";
 
 const couldNotOpen = "This link could not be opened. Copy the whole link and try again.";
 /** A form filled in faster than this was not filled in by a person. */
@@ -78,6 +79,7 @@ export function RsvpPage({ token }: { token: string }) {
       try {
         const response = await fetch(`/api/rsvp/${token}`);
         if (!response.ok) {
+          reportProblem(`reply link not live: ${response.status}`);
           if (live) setProblem("This link is not live. Ask whoever sent it for a new one.");
           return;
         }
@@ -86,7 +88,8 @@ export function RsvpPage({ token }: { token: string }) {
         // The server says "closed" only when it has stopped taking answers; a late one it still takes is worked out here.
         const late = !sealed.closed && form.acceptsLate && form.closesAt !== null && Date.parse(form.closesAt) < Date.now();
         if (live) setOpened({ form, closed: sealed.closed, late });
-      } catch {
+      } catch (cause) {
+        reportError(cause, "opening a reply link");
         if (live) setProblem(couldNotOpen);
       }
     })();
@@ -263,6 +266,7 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
       if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "Your answer did not send. Please try again.");
       onSent(who.name);
     } catch (cause) {
+      reportError(cause, "sending a reply");
       setProblem(cause instanceof Error ? cause.message : "Your answer did not send. Please try again.");
     } finally {
       setBusy(false);

@@ -76,3 +76,38 @@ test("an RSVP token leaves breadcrumbs and the referer, not only the request URL
   expect(event.request?.headers?.["Referer"]).toBe("https://knotwork.example/rsvp/redacted#redacted");
   expect(event.extra?.["href"]).toBe("https://knotwork.example/rsvp/redacted#redacted");
 });
+
+const messageOf = (type: string, value: string, tags?: Record<string, unknown>) =>
+  scrubEvent({ tags, exception: { values: [{ type, value }] } }).exception.values[0]!.value;
+
+test("the browser's own words are kept, since they say what broke", () => {
+  expect(messageOf("TypeError", "Cannot read properties of undefined (reading 'kind')")).toBe("Cannot read properties of undefined (reading 'kind')");
+  expect(messageOf("Error", "Minified React error #310; visit https://react.dev/errors/310")).toBe("Minified React error #310");
+});
+
+test.each([
+  ["Error", "Rowan Ashdown is assigned to table 4, which does not exist"],
+  ["SyntaxError", `Unexpected token 'R', "Rowan Ashdown" is not valid JSON`],
+  ["TypeError", "Cannot create property 'x' on string 'Rowan Ashdown'"],
+  ["TypeError", "Cannot use 'in' operator to search for 'x' in Rowan Ashdown"],
+  ["TypeError", `right-hand side of 'in' should be an object, got "Rowan Ashdown"`],
+  ["TypeError", `"Rowan Ashdown" is not a function`],
+])("a guest's name in a %s never leaves: %s", (type, value) => {
+  expect(messageOf(type, value)).not.toContain("Rowan");
+});
+
+test("a message held back still says which part failed", () => {
+  expect(messageOf("Error", "Rowan Ashdown", { where: "stationery PDF" })).toContain("stationery PDF");
+});
+
+test("a click says which element, not its label, and a thrown object is not written out", () => {
+  const event = scrubEvent({
+    breadcrumbs: [
+      { category: "ui.click", message: 'div.row > button.quiet[aria-label="Remove Rowan [Ro] Ashdown"][type="button"]' },
+      { category: "http", data: { url: "https://db.example/rest", "http.query": "email=eq.rowan@example.com" } },
+    ],
+    extra: { __serialized__: { details: "Rowan Ashdown" } },
+  });
+  expect(JSON.stringify(event)).not.toMatch(/rowan/i);
+  expect(event.breadcrumbs![0]!.message).toContain("button.quiet");
+});

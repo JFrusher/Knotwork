@@ -6,6 +6,7 @@ const checkIns: { status: string }[] = [];
 let sweep: () => Promise<{ deleted: string[]; failures: unknown[] }>;
 
 vi.mock("@sentry/nextjs", () => ({
+  withScope: () => {},
   captureCheckIn: (checkIn: { status: string }) => (checkIns.push(checkIn), "id"),
   flush: async () => true,
 }));

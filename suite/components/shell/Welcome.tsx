@@ -18,6 +18,7 @@ import { SignInFailed } from "./SignInFailed";
 import { Testimonials } from "./Testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * The front page for someone with nothing in their wedding yet.
@@ -158,6 +159,7 @@ function ExploreTheExample() {
     try {
       if ((await loadExampleWedding(confirm)) === "loaded") start("shell");
     } catch (cause) {
+      reportError(cause, "loading the example wedding");
       setError(cause instanceof Error ? cause.message : "The example wedding could not be loaded.");
     } finally {
       setBusy(false);

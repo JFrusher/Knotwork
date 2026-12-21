@@ -9,6 +9,7 @@ import { localDay, longDate } from "@/lib/dates";
 import { importShareKey, unseal } from "@/lib/share/crypto";
 import type { CallSheet } from "@/lib/suppliers/callSheet";
 import type { SealedSheet } from "@/lib/suppliers/store";
+import { reportError, reportProblem } from "@/lib/sentry/report";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
@@ -41,6 +42,7 @@ export function SupplierSheet({ token }: { token: string }) {
       try {
         const response = await fetch(`/api/suppliers/${token}`);
         if (!response.ok) {
+          reportProblem(`supplier link not live: ${response.status}`);
           setProblem("This link is not live. Ask whoever sent it for a new one.");
           return;
         }
@@ -50,7 +52,8 @@ export function SupplierSheet({ token }: { token: string }) {
         setSheet(opened);
         setPublishedAt(sealed.publishedAt);
         setConfirmedAt(sealed.confirmedAt);
-      } catch {
+      } catch (cause) {
+        reportError(cause, "opening a supplier link");
         if (live) setProblem("This link could not be opened. Copy the whole link and try again.");
       }
     })();

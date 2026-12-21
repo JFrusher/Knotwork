@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { reportError } from "@/lib/sentry/report";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -177,6 +178,7 @@ function Versions({ onRestored }: { onRestored: () => void }) {
       const lines = before === null ? ["The earliest version kept."] : describeChanges(before, after);
       setChanges((was) => ({ ...was, [entry.id]: { status: "ready", lines: lines.length > 0 ? lines : ["Nothing a person would notice."] } }));
     } catch (error) {
+      reportError(error, "reading a saved version");
       setChanges((was) => ({ ...was, [entry.id]: { status: "failed", message: error instanceof Error ? error.message : "It could not be loaded." } }));
     }
   };
