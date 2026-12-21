@@ -31,6 +31,7 @@ const forFrom = (v: string): RsvpQuestion["for"] => {
 function ChoicesField({ options, onChange }: { options: string[]; onChange: (next: string[]) => void }) {
   const [text, setText] = useState(options.join("\n"));
   return (
+    <>
     <TextArea
       label="The choices, one per line"
       rows={3}
@@ -40,6 +41,8 @@ function ChoicesField({ options, onChange }: { options: string[]; onChange: (nex
         onChange(next.split("\n").map((o) => o.trim()).filter(Boolean).slice(0, 12));
       }}
     />
+    {text.split("\n").filter((o) => o.trim()).length > 12 && <p role="alert" className="text-xs text-red-700">Only the first 12 choices are kept.</p>}
+    </>
   );
 }
 

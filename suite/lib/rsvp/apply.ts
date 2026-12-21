@@ -119,7 +119,8 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
     next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
     // Read from their own words, as the Guests page does.
     if (answer.diet) next = changeGuests(next, [made.id], { dietaryRaw: answer.diet });
-    if (preset?.groupId) next = joinGroup(next, made.id, preset.groupId, preset.subgroupId ?? null);
+    const presetGroup = preset?.groupId || (preset?.subgroupId ? ((next.seating["subgroups"] ?? {}) as Record<string, { parentGroupId?: string | null }>)[preset.subgroupId]?.parentGroupId : null);
+    if (presetGroup) next = joinGroup(next, made.id, presetGroup, preset?.subgroupId ?? null);
   }
 
   const placed = groupFromAnswers(next, hostId, answer.answers, questions);
