@@ -38,7 +38,9 @@ export function RsvpLinkKeeper() {
     // Once on opening, too: a link published by older code is brought up to date without waiting for an edit.
     void load(weddingId).then(() => useRsvpLinks.getState().keepCurrent());
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && useRsvpLinks.getState().links?.length) void load(weddingId);
+      // Not yet loaded (the first read failed) is tried again too; a loaded empty list is left alone.
+      const { links } = useRsvpLinks.getState();
+      if (document.visibilityState === "visible" && (links === undefined || links.length > 0)) void load(weddingId);
     }, ANSWERS_MS);
     return () => clearInterval(timer);
   }, [weddingId, load]);

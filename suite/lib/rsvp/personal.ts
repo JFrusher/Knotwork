@@ -22,6 +22,8 @@ export function personalLink(doc: Knotwork, guestIds: string[], links: RsvpLink[
   const guests = [...new Map(named.map((g) => g!.plusOneOf && all[g!.plusOneOf] ? all[g!.plusOneOf]! : g!).map((g) => [g.id, g])).values()];
   const settings = readRsvp(doc).links;
   const link = [...links]
+    // A link that has stopped taking answers would print a card that opens on "Replies have closed".
+    .filter((l) => !(l.closesAt && !l.acceptsLate && Date.parse(l.closesAt) < Date.now()))
     .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))
     .find((l) => settings[l.linkId] && guests.every((g) => inScope(g, settings[l.linkId]!.scope)));
   if (!link) return "";

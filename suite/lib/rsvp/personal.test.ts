@@ -38,3 +38,8 @@ test("a plus-one's card carries their host's household link, and does not open o
   const withPlus = migrate({ guests: { ...guests, pl: newGuest({ id: "pl", firstName: "Pat", lastName: "Example", side: "a", plusOneOf: "ada" }) }, rsvp: withLink({}, sideA) });
   expect(personalLink(withPlus, ["pl"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-a#k=key-a&h=fam");
 });
+
+test("a link that has stopped taking answers is passed over for one that still does", () => {
+  const closed = { ...links[1]!, closesAt: "2020-01-01T00:00:00Z" };
+  expect(personalLink(doc, ["ada"], [closed, links[0]!], keys, "https://k.test")).toBe("https://k.test/rsvp/tok-all#k=key-all&h=fam");
+});
