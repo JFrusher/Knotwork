@@ -38,8 +38,8 @@ export const RETENTION_MONTHS = 24;
 
 export const PRIVACY: Policy = {
   title: "Privacy",
-  updated: "2026-12-17",
-  digest: "94f8da80f0363828",
+  updated: "2026-12-21",
+  digest: "14a7dc35db521853",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -151,9 +151,19 @@ export const PRIVACY: Policy = {
       ],
     },
     {
+      heading: "What an RSVP link contains",
+      paragraphs: [
+        "An RSVP link lets your guests tell you whether they are coming. You choose what it asks: whether each person is coming, a dietary need, a main course, a note to you, and any questions you add. If you use a list of names, the link carries the names of the guests it is for, so each can find themselves. It never carries anyone's email address, your notes, or the seating plan.",
+        "What a guest sends is sealed in their browser, under the key in the link's fragment, before it leaves their phone. The server keeps it but cannot read it: it can see only when it was sent and which of your links it came through. Your own browser opens it and puts it in your guest list when you or your partner next open Knotwork, either straight away or after you have checked it, as you choose. A dietary need can be medical, and is sealed like everything else.",
+        "Anyone who has the link can answer for any name on it. There is no sign-in for guests, and no email is sent to a guest or to you. A guest's later answer replaces their earlier one, and the last few are kept so you can see what changed. A link can have a reply-by date, after which it refuses answers or accepts them marked as late, as you choose.",
+        "An answer is deleted from the server 30 days after it has been added to your guest list, and 180 days after it was sent if it never was. Every link, and every answer still waiting, is also deleted when the link runs out, at the end of the day after your wedding, everywhere in the world, or with the wedding. Taking a link down stops it at once.",
+        "To stop a leaked link being used to flood you, each link accepts a limited number of answers a minute and in all, and answers are counted against the sender's IP address, in the server's memory, for an hour. It is not written down anywhere, and it is forgotten when the server restarts.",
+      ],
+    },
+    {
       heading: "How long it is kept",
       paragraphs: [
-        `A wedding on an account that is not written to for ${RETENTION_MONTHS} months is deleted automatically, along with its history, its uploaded files, its guest link and its suppliers' and helpers' links. That is long enough to cover an engagement, the wedding, and a year of still wanting the seating plan.`,
+        `A wedding on an account that is not written to for ${RETENTION_MONTHS} months is deleted automatically, along with its history, its uploaded files, its guest link and its suppliers', helpers' and RSVP links. That is long enough to cover an engagement, the wedding, and a year of still wanting the seating plan.`,
         "There is no backup that outlives this. When it is deleted, it is gone.",
         "Your account itself — just your email address — is kept until you delete it, because it is what lets you back in. Error reports are deleted by Sentry after 90 days. Visit counts are totals that identify nobody.",
       ],
@@ -161,7 +171,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Deleting it yourself",
       paragraphs: [
-        "Deleting your account is on the account page — signing in is what proves it is yours. It takes you off every wedding you are on, and deletes each one nobody else is still on, with its history, its files, its guest link and its suppliers' and helpers' links, immediately. A wedding someone else is on stays with them, because it is their wedding too.",
+        "Deleting your account is on the account page — signing in is what proves it is yours. It takes you off every wedding you are on, and deletes each one nobody else is still on, with its history, its files, its guest link and its suppliers', helpers' and RSVP links, immediately. A wedding someone else is on stays with them, because it is their wedding too.",
         "Leaving one wedding works the same way, for that wedding alone. Deleting your account also deletes your library, if you kept one.",
         "Your own browser keeps its copy unless you choose otherwise, because withdrawing from a server is not the same as wanting to lose your seating plan. Signing out asks whether to remove it from the device; clearing this site's data in your browser removes it too.",
       ],
@@ -170,7 +180,7 @@ export const PRIVACY: Policy = {
       heading: "Cookies, tracking and counting visits",
       paragraphs: [
         "No advertising, no tracking pixels, and nothing that follows you from one website to another.",
-        "On the hosted site — this one, not a copy somebody runs elsewhere — visits to each page are counted with Vercel Web Analytics, the host's own counter. For each page it records the page's address, the site the visit came from, the country, and the kind of browser, system and device. Before an address is sent, anything in it that is not simply the page is cut out: the token in a guest link, a supplier's or a helper's link, or an invitation, the id of a wedding, and everything after a ? or a #. Nothing from your wedding is in it — no guest, no name, no table.",
+        "On the hosted site — this one, not a copy somebody runs elsewhere — visits to each page are counted with Vercel Web Analytics, the host's own counter. For each page it records the page's address, the site the visit came from, the country, and the kind of browser, system and device. Before an address is sent, anything in it that is not simply the page is cut out: the token in a guest link, a supplier's, a helper's or an RSVP link, or an invitation, the id of a wedding, and everything after a ? or a #. Nothing from your wedding is in it — no guest, no name, no table.",
         "The hosted site also sends the page's address to Vercel Speed Insights, to measure how quickly pages load. That address is cut the same way first.",
         "It sets no cookie and stores nothing on your device. It tells one visit from another by a code worked out from the request, which changes every day, so a visit cannot be linked to one on another day or on another website. It is done on the basis of legitimate interest: knowing which parts of the site are used.",
         "Cookies are set only once you start to sign in. While a sign-in is under way, a short-lived one proves the request came from this browser; after it, one holds your session, which is what keeps you signed in between visits. Neither is used to track you and there is nothing to opt into, because without signing in no cookie is set at all.",
