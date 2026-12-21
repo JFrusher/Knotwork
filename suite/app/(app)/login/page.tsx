@@ -78,17 +78,20 @@ export default function LoginPage() {
     return () => window.removeEventListener("pageshow", release);
   }, []);
 
-  // Waiting this long on a sign-in step, the page is not working for them.
+  // The third error is more than a typo.
   useEffect(() => {
-    if (!busy) return;
-    const timer = setTimeout(() => askForFeedback("signin-slow"), SLOW_SIGNIN_MS);
-    return () => clearTimeout(timer);
-  }, [busy, askForFeedback]);
-
-  // The second refusal is more than a typo.
-  useEffect(() => {
-    if (error && ++refusals.current >= 2) askForFeedback("signin-failed");
+    if (error && ++refusals.current >= 3) askForFeedback("signin-failed");
   }, [error, askForFeedback]);
+
+  /** A step that goes to the server: if it is still waiting after this long, the page is not working for them. The passkey sheet waits on the person, so it is not one. */
+  async function fromServer<T>(call: Promise<T>): Promise<T> {
+    const timer = setTimeout(() => askForFeedback("signin-slow"), SLOW_SIGNIN_MS);
+    try {
+      return await call;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   useEffect(() => {
     if (!client) return;
@@ -161,7 +164,7 @@ export default function LoginPage() {
   async function sendCode() {
     setError(null);
     setBusy(true);
-    const { error: sendError } = await auth.signInWithOtp({ email, options: { emailRedirectTo: callbackUrl(next) } });
+    const { error: sendError } = await fromServer(auth.signInWithOtp({ email, options: { emailRedirectTo: callbackUrl(next) } }));
     setBusy(false);
     if (sendError) return setError(sendError.message);
     setSent(true);
@@ -172,7 +175,7 @@ export default function LoginPage() {
   async function verify(token: string) {
     setError(null);
     setBusy(true);
-    const { error: verifyError } = await auth.verifyOtp({ email, token, type: "email" });
+    const { error: verifyError } = await fromServer(auth.verifyOtp({ email, token, type: "email" }));
     setBusy(false);
     if (verifyError) {
       setCode("");

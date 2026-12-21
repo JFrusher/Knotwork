@@ -38,7 +38,8 @@ interface FeedbackAsk {
 export const useFeedbackAsk = create<FeedbackAsk>()((set, get) => ({
   asking: null,
   ask: (reason) => {
-    if (get().asking || !mayAsk(localStorage.getItem(ASKED_KEY), Date.now())) return;
+    // The footer's box may already be open, and a second would repeat its heading's id.
+    if (get().asking || document.getElementById("feedback-title") || !mayAsk(localStorage.getItem(ASKED_KEY), Date.now())) return;
     localStorage.setItem(ASKED_KEY, new Date().toISOString());
     set({ asking: ASKS[reason] });
   },

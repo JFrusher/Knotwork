@@ -16,6 +16,14 @@ describe("asking for feedback", () => {
     expect(mayAsk(new Date(now - 30 * DAY).toISOString(), now)).toBe(true);
   });
 
+  it("does not ask over the feedback box already open", () => {
+    document.body.insertAdjacentHTML("beforeend", '<h2 id="feedback-title"></h2>');
+    useFeedbackAsk.getState().ask("save-failed");
+    expect(useFeedbackAsk.getState().asking).toBeNull();
+    expect(localStorage.getItem("knotwork.feedback.askedAt")).toBeNull();
+    document.getElementById("feedback-title")!.remove();
+  });
+
   it("asks once, and a closed ask is not asked again", () => {
     useFeedbackAsk.getState().ask("signin-failed");
     expect(useFeedbackAsk.getState().asking?.heading).toBe("Trouble signing in?");
