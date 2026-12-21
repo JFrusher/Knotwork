@@ -18,6 +18,7 @@ import { Rolling } from "@/components/ui/Rolling";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { useGuestImport } from "@/components/shell/guestImportPanel";
 import { ThankYous } from "./ThankYous";
+import { RsvpButton, RsvpSetup } from "./RsvpSetup";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -51,6 +52,7 @@ export function GuestsPage() {
   const showImport = useGuestImport((s) => s.show);
   const confirm = useConfirm();
 
+  const [rsvpOpen, setRsvpOpen] = useState(false);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   // A link to one guest — the command palette's — opens the list found to
   // them. By id: their name is looked up here, never carried in the address.
@@ -119,6 +121,7 @@ export function GuestsPage() {
     <div className="mx-auto max-w-7xl px-4 py-8">
       <ToolUndo />
       <KeepItSafe />
+      <RsvpSetup open={rsvpOpen} onClose={() => setRsvpOpen(false)} />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -129,6 +132,7 @@ export function GuestsPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <RsvpButton onOpen={() => setRsvpOpen(true)} />
           <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows), "text/csv")}>
             Download CSV
           </Button>

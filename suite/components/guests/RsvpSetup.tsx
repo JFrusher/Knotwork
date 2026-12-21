@@ -1,0 +1,251 @@
+"use client";
+
+import { useId, useState } from "react";
+import { Link2, Mail } from "lucide-react";
+import { NoSignUp } from "@/components/shell/NoSignUp";
+import { useConfirm } from "@/components/ui/Confirm";
+import { Button, Check, Segmented, TextArea, TextField } from "@/components/ui/controls";
+import { SlideOver } from "@/components/ui/SlideOver";
+import { browserClient } from "@/lib/accounts/browserClient";
+import { qrPath } from "@/apps/stationery/core/template/qr";
+import { partnerNames, sideLabel } from "@/lib/model/partners";
+import { useRsvpLinks, rsvpUrl } from "@/lib/rsvp/links";
+import { newLink, readRsvp, withLink, type RsvpLinkSettings } from "@/lib/rsvp/settings";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+
+const HOW: Array<[title: string, text: string]> = [
+  ["Pick who it is for", "Everyone, or one side. Each guest finds their own name."],
+  ["Choose what to ask", "Coming or not, what they eat, a message, and plus-ones if you allow them."],
+  ["Set a reply-by date", "After it you either stop answers or keep them, marked late."],
+  ["Share one link", "Send it in a message or on a card. Answers are sealed on their way to you. They land in Guests, and you check them first if you like."],
+];
+
+const STEPS = ["Who", "Names", "Questions", "Reply by", "Answers"] as const;
+
+/** The reply-by moment as the date box shows it, and back: the end of that day, where the couple is. */
+const dayOf = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const endOfDay = (day: string) => (day ? new Date(`${day}T23:59:59`).toISOString() : null);
+
+/**
+ * Asking guests to reply, as a short process like Seating's: what will happen,
+ * then one question at a time, then the link. The settings go in the wedding
+ * (`rsvp` slice); the link itself is published by the keeper's store.
+ */
+export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const title = useId();
+  const doc = useKnotworkStore((s) => s.doc);
+  const weddingId = useKnotworkStore((s) => s.weddingId);
+  const links = useRsvpLinks((s) => s.links);
+  const problem = useRsvpLinks((s) => s.problem);
+  const confirm = useConfirm();
+  const existing = Object.values(readRsvp(doc).links)[0];
+  const [draft, setDraft] = useState<RsvpLinkSettings | null>(null);
+  const [step, setStep] = useState(-1);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [copyProblem, setCopyProblem] = useState<string | null>(null);
+
+  const [a, b] = partnerNames(doc.event);
+  const published = existing ? links?.find((link) => link.linkId === existing.id) : undefined;
+  const editing = draft !== null;
+  const set = (change: Partial<RsvpLinkSettings>) => setDraft((d) => (d ? { ...d, ...change } : d));
+  const start = () => {
+    setDraft(existing ?? newLink(crypto.randomUUID()));
+    setStep(0);
+  };
+
+  const finish = async () => {
+    if (!draft) return;
+    setBusy(true);
+    const { raw, setSlices } = useKnotworkStore.getState();
+    setSlices([["rsvp", withLink(raw["rsvp"], draft)]], { label: "RSVP link settings" });
+    await useRsvpLinks.getState().publish(draft.id);
+    setBusy(false);
+    // A failed publish stays on the last step with its reason; the settings are saved, so Make my link tries again.
+    if (useRsvpLinks.getState().problem) return;
+    setDraft(null);
+    setStep(-1);
+  };
+
+  const body = () => {
+    if (!browserClient()) return <p className="text-sm text-slate">RSVP links need accounts, which this deployment does not have.</p>;
+    if (weddingId === null) return <NoSignUp to="ask your guests to reply with a link" />;
+    if (links === undefined) return <p className="text-sm text-slate">Loading…</p>;
+
+    if (!editing && published && existing) {
+      const url = rsvpUrl(published, window.location.origin);
+      return (
+        <div className="space-y-3 text-sm">
+          <p className="text-slate">Your guests can reply here. It keeps itself current as your list changes.</p>
+          <div className="flex gap-2">
+            <input readOnly value={url} aria-label="RSVP link" onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded border border-charcoal/15 bg-parchment px-2 py-1 text-xs" />
+            <Button
+              onClick={() =>
+                void navigator.clipboard.writeText(url).then(
+                  () => {
+                    setCopyProblem(null);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  },
+                  () => setCopyProblem("The link could not be copied. Select it and copy it yourself."),
+                )
+              }
+            >
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+          <QrCode url={url} />
+          {copyProblem ? <p role="alert" className="text-xs text-danger">{copyProblem}</p> : null}
+          <p className="text-xs text-slate">
+            {existing.closesAt ? `Replies close ${new Date(existing.closesAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}${existing.acceptsLate ? ", then are kept marked late" : ""}.` : "No reply-by date."}
+          </p>
+          <div className="flex gap-2">
+            <Button onClick={start}>Change my answers</Button>
+            <Button
+              tone="danger"
+              onClick={() =>
+                void confirm({
+                  title: "Take the RSVP link down?",
+                  body: "Whoever opens it next sees “This link is not live”. Answers already sent stay.",
+                  action: "Take it down",
+                  tone: "danger",
+                }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(existing.id) : undefined))
+              }
+            >
+              Take it down
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
+    if (!editing) {
+      return (
+        <div className="text-sm">
+          <p className="text-slate">I will set up a reply link for your guests in four steps. It takes a couple of minutes, and nothing is shared until you copy the link.</p>
+          <ol className="mt-3 space-y-2.5">
+            {HOW.map(([t, text], i) => (
+              <li key={t} className="flex gap-2.5">
+                <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-gold/20 text-xs">{i + 1}</span>
+                <span><span className="font-medium text-charcoal">{t}.</span> <span className="text-slate">{text}</span></span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4"><Button tone="primary" onClick={start}>Start</Button></div>
+        </div>
+      );
+    }
+
+    const d = draft!;
+    return (
+      <div className="space-y-4 text-sm">
+        <p className="text-xs text-slate" aria-live="polite">Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
+        {step === 0 ? (
+          <fieldset className="space-y-2">
+            <legend className="font-medium text-charcoal">Who is this link for?</legend>
+            <Segmented
+              value={d.scope.kind === "side" ? d.scope.side : "all"}
+              onChange={(v) => set({ scope: v === "all" ? { kind: "all" } : { kind: "side", side: v } })}
+              options={[
+                { value: "all", label: "Everyone" },
+                { value: "a", label: sideLabel("a", doc.event) },
+                { value: "b", label: sideLabel("b", doc.event) },
+              ]}
+            />
+            <p className="text-xs text-slate">Make one link for each side if you want, or one for everyone. {a} and {b} can each send their own.</p>
+          </fieldset>
+        ) : null}
+        {step === 1 ? (
+          <fieldset className="space-y-2">
+            <legend className="font-medium text-charcoal">How do guests find themselves?</legend>
+            <Segmented
+              value={d.mode}
+              onChange={(mode) => set({ mode })}
+              options={[
+                { value: "named", label: "Pick their name" },
+                { value: "named-or-ask", label: "Name, or ask to be added" },
+                { value: "open", label: "Anyone with the link" },
+              ]}
+            />
+            <p className="text-xs text-slate">
+              {d.mode === "named" ? "Only people on your list can answer. They search for their name." : d.mode === "open" ? "Anyone can answer and type their own name. Use this when you have no list yet." : "People on your list pick their name. Anyone else can ask to be added, and you check them first."}
+            </p>
+          </fieldset>
+        ) : null}
+        {step === 2 ? (
+          <fieldset className="space-y-2">
+            <legend className="font-medium text-charcoal">What do you want to ask?</legend>
+            <Check label="What they eat or can’t eat" checked={d.fields.diet} onChange={(diet) => set({ fields: { ...d.fields, diet } })} />
+            <Check label="A message to you" checked={d.fields.message} onChange={(message) => set({ fields: { ...d.fields, message } })} />
+            <Check label="A “can’t say yet” button" checked={d.fields.cantSay} onChange={(cantSay) => set({ fields: { ...d.fields, cantSay } })} />
+            <Check label="Allow a plus-one" checked={d.plusOnes.allowed > 0} onChange={(on) => set({ plusOnes: { ...d.plusOnes, allowed: on ? 1 : 0 } })} />
+            <TextArea label="A line to open with (optional)" rows={2} value={d.intro} onChange={(intro) => set({ intro })} />
+          </fieldset>
+        ) : null}
+        {step === 3 ? (
+          <fieldset className="space-y-2">
+            <legend className="font-medium text-charcoal">When do you need replies by?</legend>
+            <TextField label="Reply by (optional)" type="date" value={dayOf(d.closesAt)} onChange={(day) => set({ closesAt: endOfDay(day) })} />
+            {d.closesAt ? (
+              <Check label="After that, still accept answers and mark them late" checked={d.acceptsLate} onChange={(acceptsLate) => set({ acceptsLate })} />
+            ) : null}
+          </fieldset>
+        ) : null}
+        {step === 4 ? (
+          <fieldset className="space-y-2">
+            <legend className="font-medium text-charcoal">When answers arrive</legend>
+            <Segmented
+              value={d.apply}
+              onChange={(apply) => set({ apply })}
+              options={[
+                { value: "check", label: "I check each first" },
+                { value: "straight", label: "Add them for me" },
+              ]}
+            />
+            <p className="text-xs text-slate">{d.apply === "check" ? "Nothing changes in Guests until you accept it." : "Answers from people on your list go straight in. Strangers and plus-ones still wait for you."}</p>
+          </fieldset>
+        ) : null}
+        {problem ? <p role="alert" className="text-xs text-danger">{problem}</p> : null}
+        <div className="flex justify-between gap-2">
+          <Button onClick={() => (step === 0 ? (setDraft(null), setStep(-1)) : setStep(step - 1))}>{step === 0 ? "Cancel" : "Back"}</Button>
+          {step < STEPS.length - 1 ? (
+            <Button tone="primary" onClick={() => setStep(step + 1)}>Next</Button>
+          ) : (
+            <Button tone="primary" disabled={busy} onClick={() => void finish()}>{busy ? "Making…" : "Make my link"}</Button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <SlideOver open={open} onClose={onClose} labelledBy={title}>
+      <div className="flex h-full flex-col overflow-y-auto p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id={title} className="flex items-center gap-1.5 font-display text-xl text-charcoal"><Mail size={16} className="text-gold" aria-hidden /> Ask guests to reply</h2>
+          <Button onClick={onClose}>Close</Button>
+        </div>
+        <div className="mt-4">{body()}</div>
+      </div>
+    </SlideOver>
+  );
+}
+
+/** The Guests page's door to it. */
+export function RsvpButton({ onOpen }: { onOpen: () => void }) {
+  return <Button icon={Link2} onClick={onOpen}>Ask guests to reply</Button>;
+}
+
+/** The link as a code to scan, for a card or a screen; drawn here, nothing is sent anywhere. */
+function QrCode({ url }: { url: string }) {
+  const { pathD, view } = qrPath(url);
+  return (
+    <svg role="img" aria-label="QR code for the RSVP link" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="size-32 rounded bg-white">
+      <path d={pathD} fill="#000" />
+    </svg>
+  );
+}

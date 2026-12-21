@@ -4,6 +4,7 @@ import { checklist } from "@/lib/checklist/checklist";
 import { money } from "@/lib/money/money";
 import { isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
 import { groupingReport } from "@/lib/seating/grouping";
+import { readRsvp } from "@/lib/rsvp/settings";
 import { aloneAtTables, planAction } from "./actions";
 import type { SkillId } from "./skills";
 
@@ -108,6 +109,9 @@ export function brief(doc: Knotwork, today: string): Brief {
   }
   if (waiting > 0) {
     todo.push({ tone: "nudge", text: `${plural(waiting, "guest")} yet to reply.`, ask: "Write a nudge for the guests who haven't replied", skill: "chase" });
+    if (Object.keys(readRsvp(doc).links).length === 0) {
+      todo.push({ tone: "nudge", text: "No reply link yet, so replies are typed in by hand.", ask: "How can my guests reply online?", skill: "guests" });
+    }
   }
   // Last: it matters, but not more than what is due, unseated or unanswered.
   const ungrouped = groupingReport(doc).find((finding) => finding.kind === "ungrouped");
