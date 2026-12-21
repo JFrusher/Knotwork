@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { wrapped } from "@/lib/wrapped/wrapped";
+import { drawSlide } from "@/lib/wrapped/draw";
+
+const BUTTON = "inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25";
+
+/**
+ * The wedding as a few pictures made to be posted: big numbers from the
+ * couple's own document, drawn on this device. Nothing is uploaded, and the
+ * couple's names and date are on the pictures only when they tick the box.
+ */
+export function WrappedPage() {
+  const doc = useKnotworkStore((s) => s.doc);
+  const status = useKnotworkStore((s) => s.status);
+  const [names, setNames] = useState(false);
+  const [problem, setProblem] = useState("");
+  const slides = useMemo(() => wrapped(doc, names), [doc, names]);
+  const canvases = useRef<Array<HTMLCanvasElement | null>>([]);
+  const canShare = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    let live = true;
+    // The variable lists the face and a metrics-matched fallback face; loading the fallback one fails, so use the first alone.
+    const family = getComputedStyle(document.documentElement).getPropertyValue("--font-marcellus").split(",")[0].trim();
+    document.fonts
+      .load(`100px ${family}`)
+      .then(() => {
+        if (live) slides.forEach((slide, i) => drawSlide(canvases.current[i]!, slide, i, family, window.location.host));
+      })
+      .catch((e: unknown) => setProblem(`The pictures could not be drawn: ${e instanceof Error ? e.message : String(e)}`));
+    return () => {
+      live = false;
+    };
+  }, [slides, status]);
+
+  async function send(i: number) {
+    const blob = await new Promise<Blob | null>((done) => canvases.current[i]!.toBlob(done, "image/png"));
+    if (!blob) throw new Error("The picture could not be made");
+    const file = new File([blob], `wedding-wrapped-${i + 1}.png`, { type: "image/png" });
+    if (canShare && navigator.canShare({ files: [file] })) {
+      // A closed share sheet rejects with AbortError: not a failure.
+      await navigator.share({ files: [file] }).catch((e: unknown) => {
+        if (!(e instanceof DOMException && e.name === "AbortError")) throw e;
+      });
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    // Revoked later: Firefox and Safari start the download after the click returns.
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  }
+
+  if (status !== "ready") return <div className="mt-10 h-40 animate-pulse rounded-lg bg-stone" />;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <h1 className="text-3xl text-charcoal">Your wedding, wrapped</h1>
+      <p className="mt-2 max-w-prose text-slate">
+        Made from your own wedding, on this device. Only counts: no guest is named. Save a picture or share it straight to your story.
+      </p>
+      <label className="mt-6 flex min-h-11 items-center gap-3 text-charcoal">
+        <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} className="size-5" />
+        Put our names and the date on the first picture
+      </label>
+      <p role="alert" className="mt-4 text-danger empty:hidden">
+        {problem}
+      </p>
+      <ul className="mt-6 flex snap-x gap-6 overflow-x-auto pb-4" aria-label="Pictures">
+        {slides.map((slide, i) => (
+          <li key={slide.kicker} className="w-64 shrink-0 snap-start">
+            <canvas
+              ref={(el) => {
+                canvases.current[i] = el;
+              }}
+              role="img"
+              aria-label={`${slide.kicker}: ${slide.big} ${slide.line}`.trim()}
+              className="aspect-[9/16] w-full rounded-lg border border-charcoal/15"
+            />
+            <button type="button" className={`${BUTTON} mt-3 w-full justify-center`} onClick={() => {
+                setProblem("");
+                send(i).catch((e: unknown) => setProblem(`That picture could not be ${canShare ? "shared" : "saved"}: ${e instanceof Error ? e.message : String(e)}`));
+              }}>
+              {canShare ? "Share" : "Save"}
+              <span className="sr-only">: {slide.kicker}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

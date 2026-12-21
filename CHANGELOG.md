@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.5.0
+
+- After the day, the front page offers "See your wedding, wrapped": a few story-sized pictures of the wedding in big numbers (guests who said yes, seats, moments in the day, photos, helpers, thank-yous) to save or share. Drawn on the device from your own wedding, counts only; your names and date go on only if you tick the box.
+
 ## 0.4.1
 
 - The Overview clips now lead with the features people miss: naming a place card by clicking the chair, the link guests use to find their seat, helper pages and supplier pages with their Confirm button. Adding a suggested tool no longer brings a clip up in the same spot the same day.
