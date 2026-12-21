@@ -19,7 +19,11 @@ export function WrappedPage() {
   const [shape, setShape] = useState<Shape>("story");
   const [problem, setProblem] = useState("");
   const slides = useMemo(() => wrapped(doc, names), [doc, names]);
-  const counted = useMemo(() => slides.filter((s) => s.short !== ""), [slides]);
+  // Four of the personal figures and then the rest, so neither crowds the other out of the eight.
+  const counted = useMemo(() => {
+    const all = slides.filter((s) => s.short !== "");
+    return [...all.filter((s) => s.personal).slice(0, 4), ...all.filter((s) => !s.personal)].slice(0, 8);
+  }, [slides]);
   const canvases = useRef<Array<HTMLCanvasElement | null>>([]);
   const summary = useRef<HTMLCanvasElement | null>(null);
   const canShare = typeof navigator !== "undefined" && typeof navigator.canShare === "function";

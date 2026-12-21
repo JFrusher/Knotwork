@@ -10,6 +10,7 @@ import { TourOverlay } from "@/components/tour/TourOverlay";
 import { ConfirmProvider } from "@/components/ui/Confirm";
 import { Charis } from "@/components/charis/Charis";
 import { charisAvailable } from "@/lib/env";
+import { TallyKeeper } from "@/components/shell/TallyKeeper";
 import { FeedbackPrompt } from "@/components/shell/FeedbackPrompt";
 
 /**
@@ -30,6 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <GuestLinkKeeper />
       <SupplierLinkKeeper />
       <HelperLinkKeeper />
+      <TallyKeeper />
       {/* One confirmation dialog for the whole app — see `components/ui/Confirm`. */}
       <ConfirmProvider>
         {/* Above the route content, so a chapter that walks from Seating to
