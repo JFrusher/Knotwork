@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { Link2, Mail } from "lucide-react";
 import { NoSignUp } from "@/components/shell/NoSignUp";
@@ -7,13 +8,16 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { Button, Check, Segmented, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { browserClient } from "@/lib/accounts/browserClient";
+import { linksRunOut, longDate } from "@/lib/dates";
 import { partnerNames, sideLabel } from "@/lib/model/partners";
 import { readSeating } from "@/lib/model/slices";
 import { RsvpLinkCard } from "./RsvpLinkCard";
 import { RsvpQuestionsEditor } from "./RsvpQuestionsEditor";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { draftProblem, newLink, readEvents, readQuestions, readRsvp, withEvents, withLink, withQuestions, withSecret, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "@/lib/rsvp/settings";
+import { saveState } from "@/lib/store/saveState";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useShallow } from "zustand/shallow";
 
 const HOW: Array<[title: string, text: string]> = [
   ["Pick who it is for", "Everyone, or one side. Each guest finds their own name."],
@@ -54,6 +58,9 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const title = useId();
   const doc = useKnotworkStore((s) => s.doc);
   const weddingId = useKnotworkStore((s) => s.weddingId);
+  const saved = useKnotworkStore(
+    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError })),
+  );
   const links = useRsvpLinks((s) => s.links);
   const problem = useRsvpLinks((s) => s.problem);
   const confirm = useConfirm();
@@ -127,9 +134,22 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
         tone: "danger",
       }).then((yes) => (yes ? useRsvpLinks.getState().takeDown(linkId) : undefined));
     };
+    // Said before a link is made and beside any there are. A link lives by the date the account holds, so a
+    // wedding that is not reaching the account, or whose day has gone, would hand out one that opens to "not live".
+    const blocked = saved.tone === "warn" || saved.tone === "danger" ? (
+      <p role="alert" className="text-sm text-danger">
+        Your wedding is not saving to your account, so guests may not be able to open a reply link. {saved.detail} Open Data, at the top of the page, to put it right.
+      </p>
+    ) : linksRunOut(doc.event.date) ? (
+      <p role="alert" className="text-sm text-danger">
+        Your wedding date is {longDate(doc.event.date)}, which has passed. Reply links stop working after the day, so guests cannot open one.{" "}
+        <Link href="/settings?tab=wedding" className="underline">Change the date in Settings</Link> if it is wrong.
+      </p>
+    ) : null;
     if (!editing && (live.length > 0 || orphans.length > 0)) {
       return (
         <div className="space-y-3 text-sm">
+          {blocked}
           <p className="text-slate">Your guests can reply here. Each link keeps itself current as your list changes.</p>
           {live.map(({ settings, link }) => (
             <RsvpLinkCard
@@ -146,10 +166,12 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
               <Button onClick={() => takeDown(l.linkId)}>Take it down</Button>
             </div>
           ))}
-          <Button onClick={() => start()}>Make another link</Button>
+          {blocked ? null : <Button onClick={() => start()}>Make another link</Button>}
         </div>
       );
     }
+
+    if (!editing && blocked) return blocked;
 
     if (!editing) {
       return (
@@ -273,13 +295,14 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
             <p className="text-xs text-slate">{d.apply === "check" ? "Nothing changes in Guests until you accept it." : "A first answer from someone on your list goes straight in. Anyone with the link could answer for a guest, so changes, strangers and plus-ones still wait for you."}</p>
           </fieldset>
         ) : null}
+        {blocked}
         {problem || invalid ? <p role="alert" className="text-xs text-danger">{invalid ?? problem}</p> : null}
         <div className="flex justify-between gap-2">
           <Button onClick={() => (step === 0 ? (setDraft(null), setStep(-1)) : setStep(step - 1))}>{step === 0 ? "Cancel" : "Back"}</Button>
           {step < STEPS.length - 1 ? (
             <Button tone="primary" disabled={(step === 3 && events.some((e) => !e.name.trim())) || (step === 4 && questions.some((q) => !q.text.trim() || ((q.type === "one" || q.type === "many") && q.options.length < 2)))} onClick={() => setStep(step + 1)}>Next</Button>
           ) : (
-            <Button tone="primary" disabled={busy} onClick={() => void finish()}>{busy ? "Making…" : "Make my link"}</Button>
+            <Button tone="primary" disabled={busy || blocked !== null} onClick={() => void finish()}>{busy ? "Making…" : "Make my link"}</Button>
           )}
         </div>
       </div>
