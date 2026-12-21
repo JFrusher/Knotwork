@@ -29,6 +29,7 @@ const WHOLE: Partial<Record<SliceName, string>> = {
   charis: "What Charis remembers",
   outbox: "Messages to send",
   rsvp: "RSVP links",
+  site: "The website",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {
@@ -39,6 +40,7 @@ const COLLECTION: Record<string, { one: string; many: string }> = {
   boxes: { one: "box", many: "boxes" },
   order: { one: "part of the ceremony", many: "parts of the ceremony" },
   notes: { one: "note for Charis", many: "notes for Charis" },
+  sections: { one: "section of the website", many: "sections of the website" },
   messages: { one: "message to send", many: "messages to send" },
 };
 

@@ -23,6 +23,7 @@ import { SLICE_NAMES, type SliceName } from "@jfrusher/knotwork";
  *   ceremony, ceremony/order/<id>, ceremony/order#order
  *   charis, charis/notes/<id>, charis/notes#order
  *   outbox, outbox/messages/<id>, outbox/messages#order
+ *   site, site/sections/<id>, site/sections#order
  *   event, shots, stationery, tools, cast, bar
  *
  * `day` is not a part: it is published from the timeline and the event, and
@@ -53,6 +54,8 @@ const KEYED: Partial<Record<SliceName, Keyed>> = {
   charis: { field: "notes", shape: "list" },
   // One of them sends a message while the other drafts another.
   outbox: { field: "messages", shape: "list" },
+  // One writes the travel notes while the other writes about gifts.
+  site: { field: "sections", shape: "map" },
 };
 
 /** Published from the timeline and the event; worked out again, never merged. */
