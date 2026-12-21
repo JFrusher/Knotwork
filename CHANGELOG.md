@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Guests has an Add guest button: a box for a name, email, reply, side, food and table that stays open so you can add a whole run of people one after another.
+- The front page's "Set up your wedding" is now a button beside the other two, not a line of small text.
 - Stationery has a Save the date card and a classic Invitation, filled in with your names, date, time and venue.
 
 ## 0.6.0
