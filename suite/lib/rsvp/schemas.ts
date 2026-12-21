@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+const base64 = /^[A-Za-z0-9+/]*={0,2}$/;
+const weddingId = z.uuid("That is not a wedding.");
+const linkId = z.string().min(1).max(100);
+const responseKey = z.string().min(1).max(100);
+
+/** The sealed form is the largest thing here; a ceiling, not a target. */
+const MAX_FORM = 400_000;
+/** One household's answers; the migration holds the same ceiling. */
+const MAX_ANSWER = 20_000;
+
+export const publishSchema = z.strictObject({
+  weddingId,
+  linkId,
+  // 32 bytes, base64url, unpadded — as the guest link's.
+  key: z.string().regex(/^[A-Za-z0-9_-]{43}$/, "That is not a link key."),
+  ciphertext: z.string().min(1).max(MAX_FORM).regex(base64, "That is not sealed."),
+  iv: z.string().min(1).max(32).regex(base64, "That is not sealed."),
+  fingerprint: z.string().min(1).max(64),
+  /** The reply-by moment, or null for none. */
+  closesAt: z.iso.datetime({ offset: true }).nullable(),
+  acceptsLate: z.boolean(),
+});
+
+export const takeDownSchema = z.strictObject({ weddingId, linkId });
+
+/** 128 bits, hex: what `publish_rsvp_link` makes. */
+export const tokenSchema = z.string().regex(/^[0-9a-f]{32}$/, "That is not an RSVP link.");
+
+/** A guest's answer, sealed in their browser with the link's key. */
+export const submitSchema = z.strictObject({
+  responseKey,
+  ciphertext: z.string().min(1).max(MAX_ANSWER).regex(base64, "That is not sealed."),
+  iv: z.string().min(1).max(32).regex(base64, "That is not sealed."),
+});
+
+/** Answers now in the document, each with the moment it was read, so a replaced one stays unapplied. */
+export const appliedSchema = z.strictObject({
+  weddingId,
+  answers: z.array(z.strictObject({ responseKey, submittedAt: z.iso.datetime({ offset: true }) })).min(1).max(1500),
+});
+
+export const clearSchema = z.strictObject({ weddingId, responseKeys: z.array(responseKey).min(1).max(1500) });

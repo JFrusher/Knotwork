@@ -5,11 +5,12 @@ import { env } from "@/lib/env";
 import { sweepAbandonedDocuments } from "@/lib/documents/handlers";
 import { adminDocumentsClient, documentStore } from "@/lib/documents/supabaseStore";
 import { sweepHelperLinks } from "@/lib/helpers/supabaseStore";
+import { sweepRsvp } from "@/lib/rsvp/supabaseStore";
 import { requestLog } from "@/lib/server/log";
 
 /**
  * Retention, once a day: account weddings nobody has written to inside the
- * period the Privacy Policy states, and helpers' links that have run out (the
+ * period the Privacy Policy states, and helpers' and RSVP links (and the answers) that have run out (the
  * read already refuses them; this tidies the rows away). It deletes
  * unattended, so everything about it is written to fail closed.
  *
@@ -54,13 +55,14 @@ async function sweep(request: Request, adminClient: NonNullable<ReturnType<typeo
   try {
     const { deleted, failures } = await sweepAbandonedDocuments(documentStore(adminClient));
     const helperLinks = await sweepHelperLinks(adminClient);
+    const rsvpLinks = await sweepRsvp(adminClient);
     // Counts only: ids identify rows, and a log is no place for them.
-    requestLog(request).info({ deleted: deleted.length, failed: failures.length, helperLinks }, "[Knotwork] retention sweep");
+    requestLog(request).info({ deleted: deleted.length, failed: failures.length, helperLinks, rsvpLinks }, "[Knotwork] retention sweep");
     if (failures.length > 0) {
       for (const err of failures) requestLog(request).error({ err }, "[Knotwork] retention sweep: a wedding was not deleted");
-      return NextResponse.json({ error: "Some weddings were not deleted.", deleted: deleted.length, failed: failures.length, helperLinks }, { status: 503 });
+      return NextResponse.json({ error: "Some weddings were not deleted.", deleted: deleted.length, failed: failures.length, helperLinks, rsvpLinks }, { status: 503 });
     }
-    return NextResponse.json({ deleted: deleted.length, helperLinks });
+    return NextResponse.json({ deleted: deleted.length, helperLinks, rsvpLinks });
   } catch (cause) {
     // A failed sweep must be loud: it deletes, it runs unattended, and silence
     // here means data kept past the period the Privacy Policy states.
