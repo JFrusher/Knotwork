@@ -35,6 +35,12 @@ describe("finding anything by name", () => {
     expect(pages).toEqual(["Overview", "Guests", "Seating", "Add or remove tools"]);
   });
 
+  it("finds a family, opening the list found to it by id", () => {
+    const family = search(all, "okonkwo").find((entry) => entry.kind === "Family");
+    expect(family).toMatchObject({ name: "Okonkwo", detail: "5 guests" });
+    expect(family!.href).not.toContain("Okonkwo");
+  });
+
   it("finds a guest and says where they sit, opening the list found to them by id", () => {
     const [zainab] = search(all, "zainab thist");
     expect(zainab).toMatchObject({ kind: "Guest", name: "Zainab Thistlewood", detail: "No table yet" });

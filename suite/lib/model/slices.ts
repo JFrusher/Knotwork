@@ -456,6 +456,8 @@ function readFamilies(raw: unknown): Record<string, Family> {
       memberIds: list(f["memberIds"], (m) => (typeof m === "string" ? m : null)),
     };
     if (typeof f["colour"] === "string") family.colour = f["colour"];
+    if (typeof f["parentGroupId"] === "string") family.parentGroupId = f["parentGroupId"];
+    if (typeof f["parentSubgroupId"] === "string") family.parentSubgroupId = f["parentSubgroupId"];
     out[id] = family;
   }
   return out;
@@ -468,6 +470,7 @@ function namedGroups(raw: unknown): Record<string, NamedGroup> {
     if (!isRecord(g)) continue;
     const group: NamedGroup = { id: str(g["id"], id), name: str(g["name"], id) };
     if (typeof g["colour"] === "string") group.colour = g["colour"];
+    if (typeof g["parentGroupId"] === "string") group.parentGroupId = g["parentGroupId"];
     out[id] = group;
   }
   return out;

@@ -54,6 +54,7 @@ interface Breadcrumb {
 }
 
 interface ScrubbableEvent {
+  message?: string | undefined;
   request?: { url?: string | undefined; headers?: Record<string, string> | undefined } | undefined;
   breadcrumbs?: Breadcrumb[] | undefined;
   extra?: Record<string, unknown> | undefined;
@@ -93,6 +94,12 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
     // label is often "Remove Alex". Which element it was is enough.
     if (crumb.category?.startsWith("ui.") && crumb.message) crumb.message = crumb.message.replace(/\[[\s\S]*\]/, "[…]");
   }
+
+  // `reportProblem` sends fixed words, which the SDK repeats as an exception
+  // with no type, and Sentry then titles the report "<anonymous>". Any other
+  // message is something thrown that was not an Error, and could name a guest.
+  if (event.tags?.["problem"] !== undefined) delete event.exception;
+  else if (event.message) event.message = safeMessage(undefined, event.message, event.tags?.["where"]);
 
   for (const error of event.exception?.values ?? []) {
     if (error.value) error.value = safeMessage(error.type, error.value, event.tags?.["where"]);

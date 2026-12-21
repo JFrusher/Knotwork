@@ -34,7 +34,7 @@ export function PinBox() {
 
   const pin = () => {
     const [kind, id] = who.split(":");
-    const ids = kind === "group" ? coming.filter((g) => g.groupId === id) : kind === "family" ? coming.filter((g) => g.familyId === id) : coming.filter((g) => g.id === id);
+    const ids = kind === "group" ? coming.filter((g) => g.groupId === id) : kind === "subgroup" ? coming.filter((g) => g.subgroupId === id) : kind === "family" ? coming.filter((g) => g.familyId === id) : coming.filter((g) => g.id === id);
     if (!id || !table || ids.length === 0) return setError("Choose who to pin and the table.");
     const result = pinGuests(doc, ids.map((g) => g.id), table);
     if (!result.ok) return setError(result.reason);
@@ -77,6 +77,9 @@ export function PinBox() {
               <option value="">Who…</option>
               <optgroup label="Groups">
                 {Object.values(seating.groups).filter((g) => coming.some((x) => x.groupId === g.id)).map((g) => <option key={g.id} value={`group:${g.id}`}>{g.name}</option>)}
+              </optgroup>
+              <optgroup label="Subgroups">
+                {Object.values(seating.subgroups).filter((s) => coming.some((x) => x.subgroupId === s.id)).map((s) => <option key={s.id} value={`subgroup:${s.id}`}>{s.name}</option>)}
               </optgroup>
               <optgroup label="Families">
                 {Object.values(seating.families).filter((f) => coming.some((x) => x.familyId === f.id)).map((f) => <option key={f.id} value={`family:${f.id}`}>{f.name}</option>)}

@@ -11,10 +11,13 @@ const company: Company = {
     u2: g("Uli", { groupId: "uni" }),
     w1: g("Wes", { groupId: "work" }),
     w2: g("Wyn", { groupId: "work" }),
+    f1: g("Flo", { groupId: "uni", subgroupId: "flat" }),
+    f2: g("Fay", { groupId: "uni", subgroupId: "flat" }),
     n1: g("Nia"),
     n2: g("Noa"),
   },
   families: { f1: { name: "Frusher" }, f2: { name: "Cox family" } },
+  subgroups: { flat: { name: "Flatmates" } },
   groups: { fam: { name: "Family" }, uni: { name: "Uni friends" }, work: { name: "Work" } },
 };
 
@@ -22,6 +25,11 @@ describe("tableTitle", () => {
   it("names a household for a table that is mostly one family", () => {
     expect(tableTitle(["a", "b", "c"], company)).toBe("The Frushers");
     expect(tableTitle(["a", "b", "u1"], company)).toBe("The Frushers");
+  });
+
+  it("names a subgroup before the group it is in", () => {
+    expect(tableTitle(["f1", "f2"], company)).toBe("Flatmates");
+    expect(tableTitle(["f1", "f2", "u1", "u2"], company)).toBe("Uni friends");
   });
 
   it("names a group when most are in it, and two groups together", () => {

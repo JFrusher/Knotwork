@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { addOneGuest, changeGuests, dropGuests, pairGuests, seatGuests, type GuestSlices } from "./edit";
+import { addOneGuest, changeGuests, dropGuests, makePlace, pairGuests, placeGuests, seatGuests, type GuestSlices } from "./edit";
 
 const slices = (): GuestSlices => ({
   guests: {
@@ -149,5 +149,46 @@ describe("adding a guest by hand", () => {
     const next = addOneGuest(slices(), { firstName: "Joan" }, null);
     expect(Object.keys(next.guests)).toHaveLength(4);
     expect(next.seating).toEqual(slices().seating);
+  });
+});
+
+describe("groups, subgroups and families from the list", () => {
+  const at = (s: GuestSlices, id: string) => s.guests[id] as Record<string, unknown>;
+  const members = (s: GuestSlices, key: string, id: string) => (s.seating[key] as Record<string, { memberIds: string[] }>)[id]!.memberIds;
+
+  it("makes a subgroup and a family in it, and joining the family joins all three", () => {
+    const sub = makePlace(slices(), { kind: "subgroup", name: " Flatmates ", inside: "gr" });
+    const fam = makePlace(sub.slices, { kind: "family", name: "Byron", inside: sub.id });
+    const next = placeGuests(fam.slices, ["g1", "g3"], fam.id);
+    expect(at(next, "g1")).toMatchObject({ groupId: "gr", subgroupId: sub.id, familyId: fam.id, assignedTableId: "t1", seatingOnly: "kept" });
+    expect((next.seating["subgroups"] as Record<string, unknown>)[sub.id]).toMatchObject({ name: "Flatmates", parentGroupId: "gr" });
+    for (const [key, id] of [["subgroups", sub.id], ["families", fam.id]] as const) expect(members(next, key, id)).toEqual(["g1", "g3"]);
+    expect(next.seating["room"]).toEqual({ width: 20 });
+
+    const out = placeGuests(next, ["g1"], "");
+    expect(at(out, "g1")).toMatchObject({ groupId: null, subgroupId: null, familyId: null });
+    expect(members(out, "families", fam.id)).toEqual(["g3"]);
+    expect(members(out, "groups", "gr")).not.toContain("g1");
+  });
+
+  it("takes only the guest named out of a group, not their plus-one", () => {
+    const fam = makePlace(slices(), { kind: "family", name: "Byron", inside: "gr" });
+    const start = placeGuests({ ...fam.slices, guests: { ...fam.slices.guests, g2: { ...at(fam.slices, "g2"), plusOneOf: "g1" } } }, ["g1", "g2"], fam.id);
+    const out = placeGuests(start, ["g1"], "");
+    expect(at(out, "g1")).toMatchObject({ groupId: null, familyId: null });
+    expect(at(out, "g2")).toEqual(at(start, "g2"));
+  });
+
+  it("adds a guest straight into a family on its own", () => {
+    const fam = makePlace(slices(), { kind: "family", name: "Clarke", inside: "" });
+    const next = addOneGuest(fam.slices, { firstName: "Joan" }, "t1", fam.id);
+    const id = members(next, "families", fam.id)[0]!;
+    expect(at(next, id)).toMatchObject({ firstName: "Joan", familyId: fam.id, groupId: null, assignedTableId: "t1" });
+  });
+
+  it("refuses a place that is gone, or one with no name", () => {
+    expect(() => placeGuests(slices(), ["g1"], "gone")).toThrow("is gone");
+    expect(() => makePlace(slices(), { kind: "subgroup", name: "Flatmates", inside: "gone" })).toThrow("is gone");
+    expect(() => makePlace(slices(), { kind: "family", name: " ", inside: "" })).toThrow("name");
   });
 });

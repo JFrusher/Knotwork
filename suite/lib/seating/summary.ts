@@ -1,6 +1,7 @@
 export interface Company {
-  guests: Record<string, { firstName?: string; lastName?: string; familyId?: string | null; groupId?: string | null }>;
+  guests: Record<string, { firstName?: string; lastName?: string; familyId?: string | null; subgroupId?: string | null; groupId?: string | null }>;
   families: Record<string, { name: string }>;
+  subgroups: Record<string, { name: string }>;
   groups: Record<string, { name: string }>;
 }
 
@@ -22,7 +23,7 @@ function most(values: string[]): [value: string, count: number] | null {
 
 /**
  * What to call the people at a table, from who they are to each other: a
- * household ("The Frushers"), a group ("Uni friends"), two groups together
+ * household ("The Frushers"), a subgroup ("Flatmates"), a group ("Uni friends"), two groups together
  * ("Uni & Work"), one guest by name, else how many. Worked out here from the
  * lists, not by a model: the same people always get the same name.
  */
@@ -35,6 +36,9 @@ export function tableTitle(ids: readonly string[], c: Company): string {
 
   const family = most(people.flatMap((p) => (p.familyId && c.families[p.familyId] ? [p.familyId] : [])));
   if (family && family[1] >= Math.max(2, need)) return household(c.families[family[0]]!.name);
+
+  const subgroup = most(people.flatMap((p) => (p.subgroupId && c.subgroups[p.subgroupId] ? [p.subgroupId] : [])));
+  if (subgroup && subgroup[1] >= Math.max(2, need)) return c.subgroups[subgroup[0]]!.name;
 
   const groupIds = people.flatMap((p) => (p.groupId && c.groups[p.groupId] ? [p.groupId] : []));
   const group = most(groupIds);

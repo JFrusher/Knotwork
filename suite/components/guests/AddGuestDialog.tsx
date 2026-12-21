@@ -4,7 +4,10 @@ import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { normaliseDietary } from "@/lib/model/dietary";
+import type { NewPlace } from "@/lib/guests/edit";
+import type { Place } from "@/lib/guests/places";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
+import { draftPlace, newKind, placeReady, NewPlaceFields, PlaceOptions } from "./PlaceFields";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -14,30 +17,34 @@ const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
 
 /**
  * Add guests one after another. "Add and next" keeps the box open and clears
- * what is theirs alone; the reply, side, table and tags stay as they were,
- * since a run of guests usually shares them.
+ * what is theirs alone; the reply, side, table, tags and group or family stay as
+ * they were, since a run of guests usually shares them. A family made here is
+ * made with its first guest, and the next ones join it.
  */
 export function AddGuestDialog({
   open,
   onClose,
   sides,
   tables,
+  places,
   onAdd,
 }: {
   open: boolean;
   onClose: () => void;
   sides: Array<{ value: Side; label: string }>;
   tables: Array<{ id: string; label: string; free: number }>;
-  onAdd: (who: Partial<Guest>, tableId: string | null) => void;
+  places: Place[];
+  /** `place` is the id of a group, subgroup or family, "" for none, or one to make first. Says the id they went in. */
+  onAdd: (who: Partial<Guest>, tableId: string | null, place: string | NewPlace) => string;
 }) {
   return (
     <Dialog open={open} onClose={onClose} labelledBy="add-guest-title" width="max-w-lg">
-      <Form onClose={onClose} sides={sides} tables={tables} onAdd={onAdd} />
+      <Form onClose={onClose} sides={sides} tables={tables} places={places} onAdd={onAdd} />
     </Dialog>
   );
 }
 
-function Form({ onClose, sides, tables, onAdd }: Omit<Parameters<typeof AddGuestDialog>[0], "open">) {
+function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof AddGuestDialog>[0], "open">) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -49,17 +56,31 @@ function Form({ onClose, sides, tables, onAdd }: Omit<Parameters<typeof AddGuest
   const [reply, setReply] = useState<RsvpStatus>("pending");
   const [side, setSide] = useState<Side>("");
   const [tableId, setTableId] = useState("");
+  const [place, setPlace] = useState<string | NewPlace>("");
+  const [problem, setProblem] = useState("");
   const [added, setAdded] = useState<string[]>([]);
   const tagList = [...new Set(tags.split(",").map((tag) => tag.trim()).filter(Boolean))];
-  const named = firstName.trim() !== "" || lastName.trim() !== "";
+  const making = typeof place !== "string";
+  const ready = (firstName.trim() !== "" || lastName.trim() !== "") && (!making || placeReady(place));
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!named) return;
-    onAdd(
-      { firstName, lastName, knownAs, email, rsvpStatus: reply, side, dietary: normaliseDietary(food), dietaryRaw: food.trim(), entree: entree.trim(), notes, tags: tagList },
-      tableId || null,
-    );
+    if (!ready) return;
+    let joined: string;
+    try {
+      joined = onAdd(
+        { firstName, lastName, knownAs, email, rsvpStatus: reply, side, dietary: normaliseDietary(food), dietaryRaw: food.trim(), entree: entree.trim(), notes, tags: tagList },
+        tableId || null,
+        place,
+      );
+    } catch (cause) {
+      // Their group or family went while the box was open: nobody was added.
+      setProblem(`Not added. ${cause instanceof Error ? cause.message : String(cause)} Choose another.`);
+      setPlace("");
+      return;
+    }
+    setProblem("");
+    setPlace(joined);
     setAdded([...added, `${firstName} ${lastName}`.trim()]);
     setFirstName("");
     setLastName("");
@@ -91,6 +112,21 @@ function Form({ onClose, sides, tables, onAdd }: Omit<Parameters<typeof AddGuest
           onChange={setTableId}
           options={[{ value: "", label: "No table yet" }, ...tables.map((t) => ({ value: t.id, label: `${t.label} — ${t.free} free` }))]}
         />
+        <label className="col-span-2 block">
+          <span className="mb-1 block text-xs text-slate">Group or family</span>
+          <select
+            value={making ? `new:${place.kind}` : place}
+            onChange={(event) => {
+              const kind = newKind(event.target.value);
+              setPlace(kind ? draftPlace(kind, making ? place.inside : place, places, kind === "family" ? lastName.trim() : "") : event.target.value);
+            }}
+            className="w-full rounded border border-charcoal/15 bg-parchment px-2 py-1.5 text-sm text-charcoal focus:border-gold"
+          >
+            <option value="">None yet</option>
+            <PlaceOptions places={places} />
+          </select>
+        </label>
+        {making ? <NewPlaceFields draft={place} onChange={setPlace} places={places} /> : null}
       </div>
       <details className="mt-4">
         {/* The tags carry on to the next guest, so they show even when this is closed. */}
@@ -106,6 +142,7 @@ function Form({ onClose, sides, tables, onAdd }: Omit<Parameters<typeof AddGuest
           </div>
         </div>
       </details>
+      {problem ? <p role="alert" className="mt-4 text-sm text-danger">{problem}</p> : null}
       <p role="status" className="mt-4 min-h-5 text-sm text-slate">
         {added.length === 0 ? "" : `Added ${added[added.length - 1]}. ${added.length} so far.`}
       </p>
@@ -113,7 +150,7 @@ function Form({ onClose, sides, tables, onAdd }: Omit<Parameters<typeof AddGuest
         <Button onClick={onClose}>{added.length === 0 ? "Cancel" : "Done"}</Button>
         <button
           type="submit"
-          disabled={!named}
+          disabled={!ready}
           className="inline-flex items-center gap-1.5 rounded border border-gold bg-gold/15 px-3 py-1.5 text-sm text-charcoal transition hover:bg-gold/25 disabled:pointer-events-none disabled:opacity-40"
         >
           Add and next
