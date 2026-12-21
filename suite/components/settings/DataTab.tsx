@@ -14,6 +14,7 @@ import { useSyncPanel } from "@/components/shell/syncPanel";
 import { download, readTextFile } from "@/lib/data/file";
 import { toTemplate } from "@/lib/data/template";
 import { downloadWedding } from "@/lib/data/backup";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * Everything that moves data in or out of the machine, in one place.
@@ -45,6 +46,7 @@ export function DataTab() {
       downloadWedding();
       setNotice("Backup written to your downloads.");
     } catch (cause) {
+      reportError(cause, "backup download");
       setProblem(
         `That could not be exported: ${cause instanceof Error ? cause.message : String(cause)}`,
       );
@@ -65,6 +67,7 @@ export function DataTab() {
         reconcileLoadedDocument();
         setNotice(`Restored from ${file.name}.`);
       } catch (cause) {
+        reportError(cause, "restoring a backup");
         setProblem(cause instanceof Error ? cause.message : String(cause));
       }
     },

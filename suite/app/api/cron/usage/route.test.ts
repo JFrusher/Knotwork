@@ -6,6 +6,7 @@ let rpc: () => Promise<{ data: number | null; error: unknown }>;
 const checkIns: { status: string }[] = [];
 
 vi.mock("@sentry/nextjs", () => ({
+  withScope: () => {},
   captureCheckIn: (checkIn: { status: string }) => (checkIns.push(checkIn), "id"),
   flush: async () => true,
 }));

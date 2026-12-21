@@ -80,7 +80,7 @@ export type PushResult =
   | { ok: true; version: number; warnings: string[] }
   | { ok: false; reason: "queued" }
   | { ok: false; reason: "conflict"; version: number; document: unknown }
-  | { ok: false; reason: "invalid"; errors: string[] }
+  | { ok: false; reason: "invalid"; errors: string[]; codes: string[] }
   | { ok: false; reason: "unavailable"; status: number };
 
 /**
@@ -112,8 +112,8 @@ export async function pushDocument(weddingId: string, document: unknown, expecte
     return { ok: false, reason: "conflict", version: body.version, document: body.document };
   }
   if (response.status === 422) {
-    const body = (await response.json()) as { errors: string[] };
-    return { ok: false, reason: "invalid", errors: body.errors };
+    const body = (await response.json()) as { errors: string[]; codes: string[] };
+    return { ok: false, reason: "invalid", errors: body.errors, codes: body.codes };
   }
   return { ok: false, reason: "unavailable", status: response.status };
 }

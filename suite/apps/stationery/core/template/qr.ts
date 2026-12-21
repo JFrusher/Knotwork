@@ -11,13 +11,17 @@ export const QUIET_MODULES = 4;
  * Text goes in as UTF-8 bytes. The library's own conversion keeps only the
  * low byte of each character, which turns anything past Latin-1 into a
  * different string that still scans.
+ *
+ * `level` is how much of the code can be covered and still read: "M" about 15%,
+ * "H" about 30%, which a code with something in its middle needs.
  */
-export function qrPath(text: string): QrPath {
-  const known = built.get(text);
+export function qrPath(text: string, level: "M" | "H" = "M"): QrPath {
+  const key = `${level}${text}`;
+  const known = built.get(key);
   if (known) return known;
   if (built.size >= MAX_CACHED_CODES) built.clear();
-  const path = buildQrPath(text);
-  built.set(text, path);
+  const path = buildQrPath(text, level);
+  built.set(key, path);
   return path;
 }
 
@@ -32,8 +36,8 @@ type QrPath = { pathD: string; view: { x: number; y: number; w: number; h: numbe
 const built = new Map<string, QrPath>();
 const MAX_CACHED_CODES = 2000;
 
-function buildQrPath(text: string): QrPath {
-  const code = qrcode(0, "M");
+function buildQrPath(text: string, level: "M" | "H"): QrPath {
+  const code = qrcode(0, level);
   code.addData(String.fromCharCode(...new TextEncoder().encode(text)), "Byte");
   code.make();
   const size = code.getModuleCount();

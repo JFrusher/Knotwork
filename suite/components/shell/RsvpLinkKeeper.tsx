@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { acceptAnswers, openAnswers } from "@/lib/rsvp/inbox";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { reportError } from "@/lib/sentry/report";
 
 /** After the last edit, so an evening on the guest list republishes a few times, not hundreds. */
 const REPUBLISH_DELAY_MS = 3000;
@@ -22,6 +23,7 @@ async function applyStraight(): Promise<void> {
     const { items } = await openAnswers(useKnotworkStore.getState().doc, links, answers);
     await acceptAnswers(items.filter((item) => item.straight));
   } catch (cause) {
+    reportError(cause, "putting replies in the guest list");
     useRsvpLinks.setState({ problem: cause instanceof Error ? cause.message : String(cause) });
   } finally {
     applying = false;

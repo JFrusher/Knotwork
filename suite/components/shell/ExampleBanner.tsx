@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight, Compass } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { isExampleWedding, keepAsMyWedding, startYourOwnWedding } from "@/lib/tour/exampleWedding";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * While the example is open: say so, and offer the way out.
@@ -24,6 +25,7 @@ export function ExampleBanner() {
     try {
       await startYourOwnWedding();
     } catch (cause) {
+      reportError(cause, "replacing the example wedding");
       // The copy is kept before anything is replaced, so a failure here has
       // left the example exactly as it was — say why, rather than nothing.
       setProblem(`The example could not be kept, so it is still here. ${cause instanceof Error ? cause.message : ""}`.trim());

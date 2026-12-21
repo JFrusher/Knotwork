@@ -61,6 +61,14 @@ test("the couple can go from Start to a live link, then change it", async () => 
   expect(readQuestions(saved)).toEqual([]);
   expect(put.mock.calls[0]![0]).toMatchObject({ weddingId: "w1", linkId: link!.id });
 
+  // The logo is on the code until it is ticked off, and covers it only when the code can spare the room.
+  const code = () => screen.getByRole("img", { name: "QR code for the RSVP link" });
+  const withLogo = code().querySelector("path")!.getAttribute("d");
+  expect(code().querySelector("[data-logo]")).not.toBeNull();
+  fireEvent.click(screen.getByLabelText("Knotwork logo in the middle"));
+  expect(code().querySelector("[data-logo]")).toBeNull();
+  expect(code().querySelector("path")!.getAttribute("d")).not.toBe(withLogo);
+
   press("Change my answers");
   expect((screen.getByLabelText("Who is it for") as HTMLSelectElement).value).toBe("a");
 });

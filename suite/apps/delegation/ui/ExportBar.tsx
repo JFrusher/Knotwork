@@ -5,6 +5,7 @@ import { download } from "../state/projectIO";
 import { useDelegationDoc, useCover, useStore } from "../state/store";
 import { Button } from "@/components/ui/fields";
 import styles from "./ExportBar.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 type Piece = "job-list" | "person-sheets" | "team-sheets";
 
@@ -52,6 +53,7 @@ export function ExportBar() {
 
       download(bytes, `${slug || "wedding"}-${piece}.pdf`);
     } catch (error) {
+      reportError(error, "job sheets PDF");
       setNotice(
         `The PDF could not be made: ${error instanceof Error ? error.message : "unknown problem"}`,
       );

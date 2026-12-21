@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { wrapped } from "@/lib/wrapped/wrapped";
 import { drawSlide, drawSummary, SHAPES, type Shape } from "@/lib/wrapped/draw";
+import { reportError } from "@/lib/sentry/report";
 
 const BUTTON = "inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25";
 
@@ -41,7 +42,10 @@ export function WrappedPage() {
         slides.forEach((slide, i) => drawSlide(canvases.current[i]!, slide, i, family, host));
         drawSummary(summary.current!, counted, slides[0].line, shape, family, host);
       })
-      .catch((e: unknown) => setProblem(`The pictures could not be drawn: ${e instanceof Error ? e.message : String(e)}`));
+      .catch((e: unknown) => {
+        reportError(e, "drawing Wrapped");
+        setProblem(`The pictures could not be drawn: ${e instanceof Error ? e.message : String(e)}`);
+      });
     return () => {
       live = false;
     };
@@ -68,7 +72,10 @@ export function WrappedPage() {
 
   const go = (canvas: HTMLCanvasElement, name: string) => {
     setProblem("");
-    send(canvas, name).catch((e: unknown) => setProblem(`That picture could not be ${canShare ? "shared" : "saved"}: ${e instanceof Error ? e.message : String(e)}`));
+    send(canvas, name).catch((e: unknown) => {
+      reportError(e, "saving a Wrapped picture");
+      setProblem(`That picture could not be ${canShare ? "shared" : "saved"}: ${e instanceof Error ? e.message : String(e)}`);
+    });
   };
 
   if (status !== "ready") return <div className="mt-10 h-40 animate-pulse rounded-lg bg-stone" />;

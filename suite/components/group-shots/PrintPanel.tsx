@@ -9,6 +9,7 @@ import { shotListCsv } from "@/lib/group-shots/exports";
 import { resolveMembers } from "@/lib/cast/resolve";
 import type { Event as WeddingEvent } from "@jfrusher/knotwork";
 import type { CastSlice, Guest, Seating, Shots } from "@/lib/model/types";
+import { reportError } from "@/lib/sentry/report";
 
 export function PrintPanel({
   shots,
@@ -66,6 +67,7 @@ export function PrintPanel({
       );
       download(`${slug()}-group-shots.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (cause) {
+      reportError(cause, "group shots PDF");
       setError(cause instanceof Error ? cause.message : "The PDF could not be made.");
     } finally {
       setBusy(false);
@@ -81,6 +83,7 @@ export function PrintPanel({
         "text/csv",
       );
     } catch (cause) {
+      reportError(cause, "group shots CSV");
       setError(cause instanceof Error ? cause.message : "The CSV could not be made.");
     }
   };

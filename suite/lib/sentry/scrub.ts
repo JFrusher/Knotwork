@@ -26,7 +26,30 @@ export function redactRsvpToken(url: string): string {
   return url.replace(/(\/(?:api\/)?rsvp\/)[^/?#]+/, "$1redacted");
 }
 
+/** Errors whose message the browser or Node wrote, not this app or a database. */
+const ENGINE_ERRORS = new Set(["TypeError", "ReferenceError", "RangeError", "QuotaExceededError", "InvalidStateError", "NotFoundError", "NotAllowedError", "UnknownError"]);
+
+/**
+ * An error's message, if it cannot name a guest.
+ *
+ * This app's own messages do ("Alex is assigned to table 4"), and so do a
+ * failed parse, which quotes the text, and a database's. What is left is what
+ * the engine wrote, less the places where it quotes a value.
+ */
+function safeMessage(type: string | undefined, message: string, where: unknown): string {
+  const react = /Minified React error #\d+/.exec(message);
+  if (react) return react[0];
+  if (type === undefined || !ENGINE_ERRORS.has(type)) return `${typeof where === "string" ? where : "error"} (message held back: it could name a guest)`;
+  return redactRsvpToken(message)
+    .replace(/#k=\S*/g, "#redacted")
+    .replace(/( on (?:string|number|boolean) | in |got )["'][\s\S]*$/, "$1[value]")
+    .replace(/(operator to search for )[\s\S]*$/, "$1[value]")
+    .replace(/^["'][\s\S]*["']( is not )/, "[value]$1");
+}
+
 interface Breadcrumb {
+  category?: string | undefined;
+  message?: string | undefined;
   data?: Record<string, unknown> | undefined;
 }
 
@@ -34,6 +57,9 @@ interface ScrubbableEvent {
   request?: { url?: string | undefined; headers?: Record<string, string> | undefined } | undefined;
   breadcrumbs?: Breadcrumb[] | undefined;
   extra?: Record<string, unknown> | undefined;
+  exception?: { values?: Array<{ type?: string | undefined; value?: string | undefined }> | undefined } | undefined;
+  tags?: Record<string, unknown> | undefined;
+  contexts?: Record<string, Record<string, unknown> | undefined> | undefined;
 }
 
 const URL_KEYS = ["url", "to", "from", "href", "Referer", "referer"];
@@ -58,10 +84,28 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   // Navigation breadcrumbs carry the previous and next URL, and a guest
   // arriving on a link is precisely a navigation.
   for (const crumb of event.breadcrumbs ?? []) {
-    if (crumb.data) scrubRecord(crumb.data);
+    if (crumb.data) {
+      scrubRecord(crumb.data);
+      // What the server asked the database for, which can be an email address.
+      delete crumb.data["http.query"];
+    }
+    // A click is recorded as the element's selector, labels and all, and a
+    // label is often "Remove Alex". Which element it was is enough.
+    if (crumb.category?.startsWith("ui.") && crumb.message) crumb.message = crumb.message.replace(/\[[\s\S]*\]/, "[…]");
   }
 
-  if (event.extra) scrubRecord(event.extra);
+  for (const error of event.exception?.values ?? []) {
+    if (error.value) error.value = safeMessage(error.type, error.value, event.tags?.["where"]);
+  }
+
+  if (event.extra) {
+    scrubRecord(event.extra);
+    // A thrown object that is not an Error, written out whole.
+    delete event.extra["__serialized__"];
+  }
+
+  const path = event.contexts?.["nextjs"]?.["request_path"];
+  if (typeof path === "string") event.contexts!["nextjs"]!["request_path"] = redactRsvpToken(stripFragment(path));
 
   // The Referer can carry a fragment when a page links to itself, and costs
   // nothing to remove.

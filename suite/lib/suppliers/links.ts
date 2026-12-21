@@ -6,6 +6,7 @@ import { importShareKey, newShareKey, seal } from "@/lib/share/crypto";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { callSheet } from "./callSheet";
 import type { SupplierLink } from "./store";
+import { reportError } from "@/lib/sentry/report";
 
 type Raw = Record<string, unknown>;
 
@@ -115,6 +116,7 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
     try {
       set({ ...(await work()), problem: null });
     } catch (cause) {
+      reportError(cause, "supplier link");
       set({ problem: cause instanceof Error ? cause.message : String(cause) });
     }
   };

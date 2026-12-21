@@ -76,7 +76,7 @@ export async function saveDocumentHandler(
 ): Promise<Reply> {
   const validation = checkCrossSlice(document);
   if (validation.errors.length > 0) {
-    return invalid({ error: "That wedding is not valid.", errors: validation.errors, warnings: validation.warnings });
+    return invalid({ error: "That wedding is not valid.", errors: validation.errors, codes: validation.codes, warnings: validation.warnings });
   }
 
   const result = await store.saveDocument(weddingId, document, expectedVersion, savedBy);

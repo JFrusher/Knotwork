@@ -4,6 +4,7 @@ import { deleteFont } from "../state/blobStore";
 import { deleteImage } from "../state/imageStore";
 import { useStationery } from "../state/store";
 import styles from "./PersistenceBar.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * S-D1.2. Shown for as long as this browser is refusing to save, and not
@@ -30,6 +31,7 @@ export function PersistenceBar({ reason, onRetry }: { reason: string; onRetry: (
     try {
       await work();
     } catch (e) {
+      reportError(e, "stationery files");
       setError(e instanceof Error ? e.message : fallbackMessage);
     } finally {
       setBusy(false);

@@ -6,9 +6,17 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.7.3
+## 0.8.1
 
 - Stationery centres cards on the sheet instead of starting them in the top-left corner, and the Invitation is now 5 × 7 in, so two print on each sheet of A4.
+
+## 0.8.0
+
+- Download your reply link's QR code as a picture to print, with the Knotwork logo in the middle or without it.
+
+## 0.7.3
+
+- When a page stops, a save is refused, or a download or link fails, Knotwork is now told which part broke so it can be fixed. Guests' names are never in the report, and the Privacy Policy says what is.
 
 ## 0.7.2
 

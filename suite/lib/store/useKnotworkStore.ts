@@ -30,6 +30,7 @@ import { useCopies } from "./copies";
 import { useWeddings } from "./weddings";
 import { readOpenChoice } from "./openWedding";
 import { noteEdit, noteUndo } from "@/lib/tally/tracker";
+import { reportError, reportProblem } from "@/lib/sentry/report";
 
 /**
  * The one store the whole suite reads.
@@ -210,6 +211,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     try {
       stored = await idbGet(STORAGE_KEY);
     } catch (cause) {
+      reportError(cause, "reading this device's storage");
       set({ status: "error", error: `Local storage could not be read: ${message(cause)}` });
       return;
     }
@@ -226,6 +228,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       // A load is where history begins; there is nothing before it to undo to.
       set({ status: "ready", error: null, raw, doc: migrate(raw), past: [], future: [] });
     } catch (cause) {
+      reportError(cause, "reading the saved wedding");
       // The bytes stay exactly where they are. Refusing to read is recoverable;
       // writing over an unreadable document is not.
       set({
@@ -643,10 +646,12 @@ export const selectGuestCount = (s: KnotworkState): number => Object.keys(s.doc.
  */
 function persist(raw: Record<string, unknown>, push = true): void {
   if (typeof window === "undefined") return;
-  const noted = (cause: unknown) =>
+  const noted = (cause: unknown) => {
+    reportError(cause, "saving on this device");
     // A save the user believes happened and did not is the worst outcome
-    // here, so it goes on screen rather than into the console.
+    // here, so it goes on screen too.
     useKnotworkStore.setState({ saveError: `The wedding could not be saved: ${message(cause)}` });
+  };
   try {
     // `idbSet` opens the database synchronously, so a browser that refuses
     // one throws here rather than rejecting.
@@ -741,6 +746,12 @@ useKnotworkStore.subscribe((state, prev) => {
   void writeLink({ weddingId: state.weddingId, version: state.cloudVersion, agreed: state.cloudAgreed });
 });
 
+// Nothing reaches the account while either waits for an answer, so a wedding left there is one not being saved.
+useKnotworkStore.subscribe((state, prev) => {
+  if (state.cloudStatus === prev.cloudStatus) return;
+  if (state.cloudStatus === "conflict" || state.cloudStatus === "choosing") reportProblem(`account sync waits for a choice: ${state.cloudStatus}`);
+});
+
 /**
  * Fold a write's answer back into the store.
  *
@@ -799,12 +810,15 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
     return;
   }
   if (result.reason === "invalid") {
+    // The codes only: the errors themselves name guests and tables.
+    reportProblem(`account refused a save: ${result.codes.join(", ")}`);
     useKnotworkStore.setState({
       cloudStatus: "error",
       cloudError: `This wedding could not be saved to the cloud: ${result.errors.join("; ")}`,
     });
     return;
   }
+  reportProblem(`account could not save: ${result.status}`);
   useKnotworkStore.setState({ cloudStatus: "error", cloudError: unavailableMessage(result.status) });
 }
 

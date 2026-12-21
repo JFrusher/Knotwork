@@ -13,6 +13,7 @@ import { savePrinters } from "../../state/printerStore";
 import { useStationery } from "../../state/store";
 import { Hint, SelectField } from "../controls";
 import styles from "./PrintSetupPanel.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 /**
  * S-D2.2 — the two questions a duplex print can get wrong, in the order the
@@ -62,7 +63,8 @@ export function DuplexCard() {
     const s = useStationery.getState();
     try {
       await savePrinters(s.printers, s.activePrinterId);
-    } catch {
+    } catch (cause) {
+      reportError(cause, "saving a printer profile");
       setError("This browser would not store the printer profile.");
     }
   }
@@ -106,6 +108,7 @@ export function DuplexCard() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (e) {
+      reportError(e, "duplex test sheet");
       setError(e instanceof Error ? e.message : "The duplex test sheet could not be built.");
     } finally {
       setBusy(false);
