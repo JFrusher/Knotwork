@@ -9,7 +9,6 @@ Confirm that this PR respects Knotwork's core rules:
 - [ ] **One editor per fact:** No duplicated state or secondary editors introduced.
 - [ ] **Fail loudly:** Missing config or failed saves surface errors explicitly (no silent fallbacks).
 - [ ] **Privacy:** No guest data sent to external analytics/error services; Privacy Policy updated if data handling changed.
-
 - [ ] **Changelog:** a change couples would notice has a line in `CHANGELOG.md` and a version bump in `suite/package.json`.
 
 ## Verification
