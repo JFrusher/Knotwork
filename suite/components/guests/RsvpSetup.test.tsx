@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { migrate } from "@jfrusher/knotwork";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/Confirm";
@@ -9,6 +9,7 @@ import { readEvents, readQuestions, readRsvp } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { RsvpSetup } from "./RsvpSetup";
 
+vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({}) }));
 
 const doc = migrate({ guests: { ada: newGuest({ id: "ada", firstName: "Ada", lastName: "Example" }) } });
@@ -19,7 +20,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
-  useKnotworkStore.setState({ status: "ready", weddingId: "w1", doc, raw: doc as unknown as Record<string, unknown> });
+  useKnotworkStore.setState({ status: "ready", cloudStatus: "idle", cloudError: null, weddingId: "w1", doc, raw: doc as unknown as Record<string, unknown> });
   useRsvpLinks.setState({ weddingId: "w1", links: [], answers: [], problem: null });
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
     put(JSON.parse(String(init!.body)));
@@ -70,5 +71,18 @@ test("a wedding date that has passed is said before a link is made, since the li
   render(<ConfirmProvider><RsvpSetup open onClose={() => {}} /></ConfirmProvider>);
   expect(screen.getByRole("alert").textContent).toContain("1 June 2020, which has passed");
   expect(screen.getByRole("link", { name: "Change the date in Settings" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+});
+
+test("a wedding that is not saving to the account is said before a link is made, and stops one half made", () => {
+  render(<ConfirmProvider><RsvpSetup open onClose={() => {}} /></ConfirmProvider>);
+  press("Start");
+  for (let i = 0; i < 6; i++) press("Next");
+  act(() => useKnotworkStore.setState({ cloudStatus: "conflict" }));
+  expect(screen.getByRole("alert").textContent).toContain("Choose which to keep.");
+  expect((screen.getByRole("button", { name: "Make my link" }) as HTMLButtonElement).disabled).toBe(true);
+  for (let i = 0; i < 6; i++) press("Back");
+  press("Cancel");
+  expect(screen.getByRole("alert").textContent).toContain("not saving to your account");
   expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
 });
