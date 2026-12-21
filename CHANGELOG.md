@@ -10,6 +10,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Guests can reply to a link you send them. You set it up from Guests in a few steps: who it is for, what to ask (food, a message, plus-ones, your own questions, parts of the day), a reply-by date, and whether you check answers first. Replies are sealed on the guest's phone, land in Guests, and need no email. You can make one link for everyone, one for a side or a group, and a personal link for each household.
 - Setting up your wedding now offers "Ask guests to reply" beside importing and pasting names, and opens the reply link once your setup is saved. The invitation card prints a code that opens your reply link on that guest's own name (or their household, on a card for several people), and Seating shows what a guest answered online.
+- Guests has an Add guest button: a box for a name, email, reply, side, food and table that stays open so you can add a whole run of people one after another.
+- The front page's "Set up your wedding" is now a button beside the other two, not a line of small text.
 - Stationery has a Save the date card and a classic Invitation, filled in with your names, date, time and venue.
 
 ## 0.6.0

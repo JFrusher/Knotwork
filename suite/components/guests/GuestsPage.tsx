@@ -2,14 +2,14 @@
 
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Plus, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DIETARY_KEYS, dietaryLabel, type DietaryKey } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import type { RsvpStatus, Side } from "@/lib/model/types";
-import { changeGuests, dropGuests, seatGuests, type GuestChange, type GuestSlices } from "@/lib/guests/edit";
+import { addOneGuest, changeGuests, dropGuests, seatGuests, type GuestChange, type GuestSlices } from "@/lib/guests/edit";
 import { download } from "@/lib/data/file";
 import { guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
 import { Button, Empty } from "@/components/ui/controls";
@@ -20,6 +20,7 @@ import { useGuestImport } from "@/components/shell/guestImportPanel";
 import { ThankYous } from "./ThankYous";
 import { RsvpButton, RsvpSetup } from "./RsvpSetup";
 import { RsvpInbox } from "./RsvpInbox";
+import { AddGuestDialog } from "./AddGuestDialog";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -54,6 +55,7 @@ export function GuestsPage() {
   const confirm = useConfirm();
 
   const [rsvpOpen, setRsvpOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   // A link to one guest — the command palette's — opens the list found to
   // them. By id: their name is looked up here, never carried in the address.
@@ -90,6 +92,10 @@ export function GuestsPage() {
     const next = seatGuests(stored(), ids, tableId);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "seating" });
   };
+  const add = (who: Parameters<typeof addOneGuest>[1], tableId: string | null) => {
+    const next = addOneGuest(stored(), who, tableId);
+    useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "adding a guest" });
+  };
   const remove = async (ids: readonly string[]) => {
     const ok = await confirm({
       title: ids.length === 1 ? "Take this guest off the list?" : `Take ${ids.length} guests off the list?`,
@@ -125,6 +131,7 @@ export function GuestsPage() {
       <ToolUndo />
       <KeepItSafe />
       <RsvpSetup open={rsvpOpen} onClose={() => setRsvpOpen(false)} />
+      <AddGuestDialog open={adding} onClose={() => setAdding(false)} sides={sides} tables={tables} onAdd={add} />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -134,13 +141,16 @@ export function GuestsPage() {
             {filtering ? ` · showing ${shown.length}` : ""} · <Rolling value={rows.filter((row) => row.guest.rsvpStatus === "confirmed").length} /> said yes
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <RsvpButton onOpen={() => setRsvpOpen(true)} />
           <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows, doc), "text/csv")}>
             Download CSV
           </Button>
           <Button icon={FileUp} onClick={showImport}>
             Import guests
+          </Button>
+          <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>
+            Add guest
           </Button>
         </div>
       </div>

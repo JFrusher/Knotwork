@@ -68,3 +68,35 @@ test("a Yes draws its tick, and the count of yeses counts up to the new number",
   await expect(row.locator("path.animate-tick-draw")).toHaveCount(1);
   await expect(yeses).toContainText(`${before + 1} said yes`);
 });
+
+test("guests are added one after another from the + box, and undo takes them back", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+
+  await page.getByRole("button", { name: "Add guest" }).click();
+  const box = page.getByRole("dialog", { name: "Add a guest" });
+  await expect(box.getByRole("button", { name: "Add and next" })).toBeDisabled();
+
+  await box.getByLabel("First name").fill("Testa");
+  await box.getByLabel("Last name").fill("Onesmith");
+  await box.getByLabel("Reply").selectOption({ label: "Yes" });
+  await box.getByLabel("Last name").press("Enter");
+  await expect(box.getByRole("status")).toHaveText("Added Testa Onesmith. 1 so far.");
+  // Cleared for the next, with the first name box ready.
+  await expect(box.getByLabel("First name")).toBeFocused();
+  await expect(box.getByLabel("First name")).toHaveValue("");
+  await expect(box.getByLabel("Reply")).toHaveValue("confirmed");
+
+  await box.getByLabel("First name").fill("Testb");
+  await box.getByLabel("Food").fill("vegetarian");
+  await box.getByRole("button", { name: "Add and next" }).click();
+  await expect(box.getByRole("status")).toContainText("2 so far");
+  await box.getByRole("button", { name: "Done" }).click();
+
+  await page.getByRole("searchbox").fill("Test");
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["Testa Onesmith", "Testb"]);
+
+  await page.getByRole("button", { name: "Undo adding a guest" }).click();
+  // Two adds within a moment share one undo step, as quick edits do everywhere.
+  await expect(page.getByText("Nobody on the list matches.")).toBeVisible();
+});
