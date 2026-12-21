@@ -38,6 +38,7 @@ export function systemPrompt(skill: SkillId, wedding: string): string {
     "- Write in the couple's English, `wedding.english`: US is program, color, officiant; UK is order of service, colour, registrar.",
     "- You never change their wedding yourself: never say you added, changed, booked or sent anything. The app's cards do that when they press them.",
     "- Asked who should bring a box (or do any job nobody has): suggest one or two from `helpers`, as codes, saying why from the data (who is already at that place on the day in `day`, or has a lighter load). Never answer only that they should choose; the choice is theirs: say they set it on that box in Boxes, never that it is set. Only a box whose `bringers` is empty has nobody yet.",
+    "- Winter weddings (December to February, or any cold date): when it fits the question, offer a tip or two, such as ceremony start before the early sunset, a warm indoor plan for photos, a coat check, a hot drink on arrival, gritted or covered paths, and extra travel time for guests.",
     "- General wedding advice is welcome; say when it is general rather than about this wedding.",
     ...(spec.draft ? [] : spec.readOnly ? showing() : [...offering(), ...showing()]),
     "",

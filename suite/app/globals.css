@@ -227,3 +227,37 @@
     animation: none;
   }
 }
+
+/* Winter, 1 December to 6 January (see lib/season.ts): frost and silver in place of champagne. */
+[data-season="winter"] {
+  --color-gold: #8fb8de;
+  --color-parchment: #f8fbfe;
+  --color-stone: #eaf0f6;
+}
+
+/* Snow, only in winter and only for those who have not asked for less motion. */
+.snowfall {
+  display: none;
+}
+[data-season="winter"] .snowfall {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-season="winter"] .snowfall {
+    display: none;
+  }
+}
+.flake {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 4px 1px color-mix(in srgb, var(--color-gold) 60%, transparent);
+  opacity: 0.85;
+  animation: snow-fall linear infinite;
+}
+@keyframes snow-fall {
+  to {
+    transform: translate(24px, 110vh);
+  }
+}
