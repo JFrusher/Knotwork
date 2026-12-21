@@ -34,3 +34,14 @@ test("the welcome stays welcoming after a reload, and a setup replaces it", asyn
   await page.getByRole("link", { name: "Set up your wedding" }).click();
   await expect(page).toHaveURL(/\/setup$/);
 });
+
+test("the front page's three ways in wrap, neither pushing the page sideways nor squeezing the picture", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Set up your wedding" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(640);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const picture = await page.getByRole("img", { name: /The seating plan of the example wedding/ }).boundingBox();
+  expect(picture!.width).toBeGreaterThan(400);
+});

@@ -47,7 +47,7 @@ export function Welcome() {
             In a spreadsheet you cannot picture the room. Put your guests on tables you can move, and
             every place card already knows its table. Free for US and UK weddings, no account needed.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <TrySeating />
             <ExploreTheExample />
             <Link href="/setup" className={QUIET_ACTION}>
