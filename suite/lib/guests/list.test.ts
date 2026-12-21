@@ -1,16 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
-import { guestRows, guestsCsv, NO_FILTER, shownRows } from "./list";
+import { guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows } from "./list";
 
 const doc = migrate({
   guests: {
-    g1: { id: "g1", firstName: "Ada", lastName: "Byron", rsvpStatus: "confirmed", side: "a", assignedTableId: "t10", dietary: "vegan", dietaryRaw: "Vegan", tags: ["uni"] },
+    g1: { id: "g1", firstName: "Ada", lastName: "Byron", groupId: "gr1", subgroupId: "sg1", rsvpAt: "2026-12-21T10:00:00Z", rsvpStatus: "confirmed", side: "a", assignedTableId: "t10", dietary: "vegan", dietaryRaw: "Vegan", tags: ["uni"] },
     g2: { id: "g2", firstName: "Alan", lastName: "Turing", rsvpStatus: "pending", side: "b", assignedTableId: null, plusOneOf: "g1" },
     g3: { id: "g3", firstName: "Grace", lastName: "Hopper", rsvpStatus: "declined", side: "", assignedTableId: "t2" },
-    g4: { id: "g4", firstName: "Edsger", lastName: "Dijkstra", rsvpStatus: "confirmed", side: "both", assignedTableId: "t2" },
+    g4: { id: "g4", firstName: "Edsger", lastName: "Dijkstra", groupId: "gr2", rsvpStatus: "confirmed", side: "both", assignedTableId: "t2" },
   },
   seating: {
+    groups: { gr1: { id: "gr1", name: "Uni friends" }, gr2: { id: "gr2", name: "Work" } },
+    subgroups: { sg1: { id: "sg1", name: "Flatmates", parentGroupId: "gr1" } },
     tables: {
       t2: { id: "t2", label: "Table 2", assignedGuestIds: ["g3", "g4"] },
       t10: { id: "t10", label: "Table 10", assignedGuestIds: ["g1"] },
@@ -51,12 +53,33 @@ describe("the guest list", () => {
   });
 });
 
+describe("groups and progress", () => {
+  it("shows a guest's group and subgroup, and whether they answered online", () => {
+    const ada = rows.find((row) => row.guest.id === "g1")!;
+    expect(ada).toMatchObject({ group: "Uni friends · Flatmates", online: true });
+    expect(rows.find((row) => row.guest.id === "g3")).toMatchObject({ group: "", online: false });
+  });
+  it("filters by group, and by no group", () => {
+    const sort = { key: "name", direction: "ascending" } as const;
+    expect(names(shownRows(rows, { ...NO_FILTER, group: "gr2" }, sort))).toEqual(["Edsger Dijkstra"]);
+    expect(names(shownRows(rows, { ...NO_FILTER, group: "none" }, sort))).toEqual(["Alan Turing", "Grace Hopper"]);
+    expect(names(shownRows(rows, { ...NO_FILTER, text: "flatmates" }, sort))).toEqual(["Ada Byron"]);
+  });
+  it("counts who has replied, in all and by group, leaving a plus-one to their host", () => {
+    expect(replyProgress(rows)).toEqual({
+      replied: 3,
+      total: 3,
+      groups: [{ name: "No group", replied: 1, total: 1 }, { name: "Uni friends", replied: 1, total: 1 }, { name: "Work", replied: 1, total: 1 }],
+    });
+  });
+});
+
 describe("the guest list as a CSV", () => {
   it("has every guest with their table and food, and quotes what needs it", () => {
     const lines = guestsCsv(rows).trim().split("\r\n");
-    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Tags");
+    expect(lines[0]).toBe("Name,Reply,Table,Diet,Plus-one,Group,Tags");
     expect(lines).toHaveLength(5);
-    expect(lines).toContain("Ada Byron,confirmed,Table 10,Vegan,Brings Alan Turing,uni");
-    expect(lines).toContain("Alan Turing,pending,,,Guest of Ada Byron,");
+    expect(lines).toContain("Ada Byron,confirmed,Table 10,Vegan,Brings Alan Turing,Uni friends · Flatmates,uni");
+    expect(lines).toContain("Alan Turing,pending,,,Guest of Ada Byron,,");
   });
 });

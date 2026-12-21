@@ -14,11 +14,15 @@ export interface GuestRow {
   dietary: string;
   /** "Guest of Ada Byron", "Brings Alan Turing", or "". */
   plusOne: string;
+  /** "Uni friends", or "Uni friends · Flatmates" with a subgroup, or "" for none. */
+  group: string;
+  /** Answered through an RSVP link, not set by the couple. */
+  online: boolean;
 }
 
 export function guestRows(doc: Knotwork): GuestRow[] {
   const guests = readGuests(doc);
-  const tables = readSeating(doc).tables;
+  const { tables, groups, subgroups } = readSeating(doc);
   const brings = new Map<string, string[]>();
   for (const guest of Object.values(guests)) {
     if (guest.plusOneOf && guests[guest.plusOneOf]) {
@@ -34,6 +38,8 @@ export function guestRows(doc: Knotwork): GuestRow[] {
       table: guest.assignedTableId ? (tables[guest.assignedTableId]?.label ?? "") : "",
       dietary: dietaryText(guest),
       plusOne: host ? `Guest of ${guestName(host)}` : guestsOf ? `Brings ${guestsOf.join(", ")}` : "",
+      group: [guest.groupId && groups[guest.groupId]?.name, guest.subgroupId && subgroups[guest.subgroupId]?.name].filter(Boolean).join(" · "),
+      online: guest.rsvpAt !== undefined,
     };
   });
 }
@@ -41,8 +47,8 @@ export function guestRows(doc: Knotwork): GuestRow[] {
 /** Every guest, one to a row, for a caterer or a spreadsheet. */
 export function guestsCsv(rows: GuestRow[]): string {
   return toCsv(
-    ["Name", "Reply", "Table", "Diet", "Plus-one", "Tags"],
-    rows.map((row) => [row.name, row.guest.rsvpStatus, row.table, row.dietary, row.plusOne, row.guest.tags.join("; ")]),
+    ["Name", "Reply", "Table", "Diet", "Plus-one", "Group", "Tags"],
+    rows.map((row) => [row.name, row.guest.rsvpStatus, row.table, row.dietary, row.plusOne, row.group, row.guest.tags.join("; ")]),
   );
 }
 
@@ -55,11 +61,13 @@ export interface ListFilter {
   table: string;
   /** A requirement, "any" for anyone with one, or "all". */
   dietary: DietaryKey | "any" | "all";
+  /** A group's id, "none" for guests in no group, or "all". */
+  group: string;
 }
 
-export const NO_FILTER: ListFilter = { text: "", reply: "all", side: "all", table: "all", dietary: "all" };
+export const NO_FILTER: ListFilter = { text: "", reply: "all", side: "all", table: "all", dietary: "all", group: "all" };
 
-export type SortKey = "name" | "reply" | "side" | "dietary" | "table";
+export type SortKey = "name" | "reply" | "side" | "dietary" | "table" | "group";
 
 export interface ListSort {
   key: SortKey;
@@ -77,11 +85,13 @@ function matches(row: GuestRow, filter: ListFilter): boolean {
   if (filter.side !== "all" && guest.side !== filter.side) return false;
   if (filter.table === "none" && guest.assignedTableId !== null) return false;
   if (filter.table !== "all" && filter.table !== "none" && guest.assignedTableId !== filter.table) return false;
+  if (filter.group === "none" && guest.groupId !== null) return false;
+  if (filter.group !== "all" && filter.group !== "none" && guest.groupId !== filter.group) return false;
   if (filter.dietary === "any" && guest.dietary === "") return false;
   if (filter.dietary !== "all" && filter.dietary !== "any" && guest.dietary !== filter.dietary) return false;
   const text = filter.text.trim().toLowerCase();
   if (text === "") return true;
-  return [row.name, row.table, row.dietary, ...guest.tags].some((field) => field.toLowerCase().includes(text));
+  return [row.name, row.table, row.dietary, row.group, ...guest.tags].some((field) => field.toLowerCase().includes(text));
 }
 
 function byKey(key: SortKey): (a: GuestRow, b: GuestRow) => number {
@@ -96,6 +106,8 @@ function byKey(key: SortKey): (a: GuestRow, b: GuestRow) => number {
       return (a, b) => compare(a.dietary, b.dietary);
     case "table":
       return (a, b) => compare(a.table, b.table);
+    case "group":
+      return (a, b) => compare(a.group, b.group);
   }
 }
 
@@ -108,7 +120,7 @@ export function shownRows(rows: readonly GuestRow[], filter: ListFilter, sort: L
   const sign = sort.direction === "ascending" ? 1 : -1;
   const primary = byKey(sort.key);
   const blank = (row: GuestRow) =>
-    sort.key === "table" ? row.table === "" : sort.key === "dietary" ? row.dietary === "" : sort.key === "side" ? row.guest.side === "" : false;
+    sort.key === "table" ? row.table === "" : sort.key === "dietary" ? row.dietary === "" : sort.key === "side" ? row.guest.side === "" : sort.key === "group" ? row.group === "" : false;
   return rows
     .filter((row) => matches(row, filter))
     .sort((a, b) => {
@@ -116,4 +128,19 @@ export function shownRows(rows: readonly GuestRow[], filter: ListFilter, sort: L
       if (blanks !== 0) return blanks;
       return sign * primary(a, b) || compare(a.name, b.name);
     });
+}
+
+/** How many have replied, in all and by group. A "can't say yet" is still waiting; a plus-one answers through their host and is not counted on their own. */
+export function replyProgress(rows: readonly GuestRow[]): { replied: number; total: number; groups: Array<{ name: string; replied: number; total: number }> } {
+  const counted = rows.filter((row) => !row.guest.plusOneOf);
+  const done = (row: GuestRow) => row.guest.rsvpStatus !== "pending";
+  const by = new Map<string, { name: string; replied: number; total: number }>();
+  for (const row of counted) {
+    const name = row.group.split(" · ")[0] || "No group";
+    const entry = by.get(name) ?? { name, replied: 0, total: 0 };
+    entry.total++;
+    if (done(row)) entry.replied++;
+    by.set(name, entry);
+  }
+  return { replied: counted.filter(done).length, total: counted.length, groups: [...by.values()].sort((a, b) => compare(a.name, b.name)) };
 }
