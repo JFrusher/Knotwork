@@ -16,6 +16,8 @@ export const answerSchema = z.strictObject({
   plusOnes: z.array(z.strictObject({ name: z.string().trim().min(1).max(120), diet: z.string().trim().max(500).optional() })).max(10).optional(),
   /** Per event, by event id, when the couple set events and this person is invited to more than one. `status` is then what they add up to. */
   events: z.record(z.string().max(100), z.enum(ANSWER_STATUS)).optional(),
+  /** Answers to the couple's own questions, by question id. */
+  answers: z.record(z.string().max(100), z.union([z.string().max(1000), z.array(z.string().max(200)).max(12)])).optional(),
   /** Someone not on the list who asked to be added. */
   asked: z.boolean().optional(),
   /** When the guest pressed Send, in their clock. */
@@ -42,6 +44,20 @@ export const formSchema = z.object({
   closesAt: z.iso.datetime({ offset: true }).nullable(),
   acceptsLate: z.boolean(),
   events: z.array(z.strictObject({ id: z.string(), name: z.string(), when: z.string() })).default([]),
-  people: z.array(z.strictObject({ name: z.string(), key: z.string().min(1).max(100), events: z.array(z.string()).optional() })),
+  questions: z
+    .array(
+      z.strictObject({
+        id: z.string(),
+        text: z.string(),
+        help: z.string(),
+        type: z.enum(["text", "long", "yesno", "one", "many"]),
+        options: z.array(z.string()),
+        required: z.boolean(),
+        showIf: z.strictObject({ questionId: z.string(), equals: z.string() }).nullable(),
+        everyone: z.boolean(),
+      }),
+    )
+    .default([]),
+  people: z.array(z.strictObject({ name: z.string(), key: z.string().min(1).max(100), events: z.array(z.string()).optional(), questions: z.array(z.string()).optional() })),
 });
 export type RsvpFormView = z.infer<typeof formSchema>;

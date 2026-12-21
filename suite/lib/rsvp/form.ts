@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
-import { readEvents, type RsvpEvent, type RsvpLinkSettings } from "./settings";
+import { readEvents, readQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "./settings";
 
 /**
  * What an RSVP link's form shows a guest, sealed under the link's key.
@@ -26,8 +26,10 @@ export interface RsvpForm {
   acceptsLate: boolean;
   /** The couple's events. Empty: the whole day, one question. */
   events: Array<{ id: string; name: string; when: string }>;
-  /** Empty when the link is open to anyone. `events` is the ids this person is invited to; absent is all of them. */
-  people: Array<{ name: string; key: string; events?: string[] }>;
+  /** The couple's questions. `everyone`: asked of anyone, including a name not on the list. The group a choice leads to is never sent. */
+  questions: Array<Pick<RsvpQuestion, "id" | "text" | "help" | "type" | "options" | "required" | "showIf"> & { everyone: boolean }>;
+  /** Empty when the link is open to anyone. `events` is the ids this person is invited to, `questions` the ones asked of them; absent is all. */
+  people: Array<{ name: string; key: string; events?: string[]; questions?: string[] }>;
 }
 
 const base64Url = (bytes: Uint8Array) =>
@@ -63,8 +65,14 @@ export function invitedEvents(guest: Guest, events: RsvpEvent[]): RsvpEvent[] {
   return guest.invitedTo?.length ? events.filter((e) => guest.invitedTo?.includes(e.id)) : events.filter((e) => matches(guest, e.invited));
 }
 
+/** Whether a question is asked of this guest. */
+function asked(guest: Guest, q: RsvpQuestion, events: RsvpEvent[]): boolean {
+  return q.for.kind === "event" ? invitedEvents(guest, events).some((e) => e.id === (q.for as { id: string }).id) : matches(guest, q.for);
+}
+
 export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: string): Promise<RsvpForm> {
   const events = readEvents(doc);
+  const questions = readQuestions(doc);
   const people =
     link.mode === "open"
       ? []
@@ -76,6 +84,7 @@ export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: s
               name: guestName(guest),
               key: await responseKey(linkKey, guest.id),
               ...(events.length ? { events: invitedEvents(guest, events).map((e) => e.id) } : {}),
+              ...(questions.length ? { questions: questions.filter((q) => asked(guest, q, events)).map((q) => q.id) } : {}),
             })),
         );
   return {
@@ -92,6 +101,7 @@ export async function rsvpForm(doc: Knotwork, link: RsvpLinkSettings, linkKey: s
     closesAt: link.closesAt,
     acceptsLate: link.acceptsLate,
     events: events.map((e) => ({ id: e.id, name: e.name, when: e.when })),
+    questions: questions.map(({ id, text, help, type, options, required, showIf, for: target }) => ({ id, text, help, type, options, required, showIf, everyone: target.kind === "all" })),
     people,
   };
 }

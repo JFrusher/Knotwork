@@ -140,7 +140,8 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
   const opened = useRef(0);
   // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
   const [search, setSearch] = useState("");
-  const [who, setWho] = useState<{ name: string; key: string; asked: boolean; events?: string[] } | null>(null);
+  const [who, setWho] = useState<{ name: string; key: string; asked: boolean; events?: string[]; questions?: string[] } | null>(null);
+  const [replies, setReplies] = useState<Record<string, string | string[]>>({});
   const [byEvent, setByEvent] = useState<Record<string, "yes" | "no" | "maybe">>({});
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<"yes" | "no" | "maybe" | null>(null);
@@ -166,10 +167,17 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
   // One answer for the day, or what the per-event answers add up to once each is given.
   const answered = perEvent ? (mine.every((e) => byEvent[e.id]) ? overall(byEvent) : null) : status;
 
+  // The couple's questions this person is asked, and of those the ones an earlier answer has opened up.
+  const shown = form.questions.filter((q) => (who?.questions ? who.questions.includes(q.id) : q.everyone));
+  // A condition on a question the couple has since removed is dropped, so the question shows instead of hiding for ever.
+  const visible = shown.filter((q) => !q.showIf || !form.questions.some((e) => e.id === q.showIf?.questionId) || [replies[q.showIf.questionId]].flat().includes(q.showIf.equals));
+  const unanswered = visible.filter((q) => q.required && ![replies[q.id]].flat().some((v) => v && v.trim()));
+
   const pickOpen = () => setWho({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
 
   const send = async () => {
     if (!who || !answered) return;
+    if (answered !== "no" && unanswered.length) return setProblem("Please answer the questions marked required.");
     const sent = perEvent ? Object.fromEntries(mine.map((e) => [e.id, byEvent[e.id]!])) : undefined;
     setProblem(null);
     // A script fills the hidden box, or answers in a blink. A person with autofill can hit it too, so it is told, never thanked.
@@ -184,6 +192,7 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
         name: who.name,
         status: answered,
         ...(sent ? { events: sent } : {}),
+        ...(answered !== "no" && visible.length ? { answers: Object.fromEntries(visible.flatMap((q) => (replies[q.id] && replies[q.id]!.length ? [[q.id, replies[q.id]!]] : []))) } : {}),
         ...(form.fields.diet && diet.trim() ? { diet } : {}),
         ...(form.fields.message && message.trim() ? { message } : {}),
         ...(plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
@@ -219,7 +228,7 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
               <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
                 {matches.map((p) => (
                   <li key={p.key}>
-                    <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}) })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                    <button type="button" onClick={() => setWho({ name: p.name, key: p.key, asked: false, ...(p.events ? { events: p.events } : {}), ...(p.questions ? { questions: p.questions } : {}) })} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
                       {p.name}
                     </button>
                   </li>
@@ -321,6 +330,9 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
           ) : null}
         </fieldset>
       ) : null}
+      {answered && answered !== "no"
+        ? visible.map((q) => <Question key={q.id} q={q} value={replies[q.id]} onChange={(v) => setReplies({ ...replies, [q.id]: v })} />)
+        : null}
       {form.fields.message ? (
         <label className="block text-sm text-slate">
           A message for the couple (optional)
@@ -333,9 +345,50 @@ function AnswerForm({ token, form, linkKey, onSent }: { token: string; form: Rsv
       </div>
       {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
       <p className="text-xs text-slate">Your answer is sealed on this device before it is sent, so only the couple can read it.</p>
-      <button type="submit" disabled={busy || !answered || (answered === "yes" && plusOnes.some((p) => p.name.trim().length === 0))} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
+      <button type="submit" disabled={busy || !answered || (answered !== "no" && unanswered.length > 0) || (answered === "yes" && plusOnes.some((p) => p.name.trim().length === 0))} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
         {busy ? "Sending…" : "Send my answer"}
       </button>
     </form>
+  );
+}
+
+
+/** One of the couple's own questions, as the type they chose asks it. */
+function Question({ q, value, onChange }: { q: RsvpFormView["questions"][number]; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
+  const id = useId();
+  const label = `${q.text}${q.required ? "" : " (optional)"}`;
+  const help = q.help ? <span className="block text-xs text-slate">{q.help}</span> : null;
+  if (q.type === "text" || q.type === "long") {
+    const props = { value: typeof value === "string" ? value : "", onChange: (e: { target: { value: string } }) => onChange(e.target.value), required: q.required, className: `${FIELD} mt-1` };
+    return (
+      <label className="block text-sm text-slate">
+        {label}
+        {help}
+        {q.type === "long" ? <textarea rows={3} {...props} /> : <input {...props} />}
+      </label>
+    );
+  }
+  const options = q.type === "yesno" ? ["Yes", "No"] : q.options;
+  const chosen = [value].flat().filter((v): v is string => Boolean(v));
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm text-charcoal">
+        {label}
+        {help}
+      </legend>
+      {options.map((option) => (
+        <label key={option} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-2 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+          <input
+            type={q.type === "many" ? "checkbox" : "radio"}
+            name={`${id}-q`}
+            checked={chosen.includes(option)}
+            required={q.required && q.type !== "many"}
+            onChange={() => onChange(q.type === "many" ? (chosen.includes(option) ? chosen.filter((c) => c !== option) : [...chosen, option]) : option)}
+            className="size-5 accent-charcoal"
+          />
+          {option}
+        </label>
+      ))}
+    </fieldset>
   );
 }

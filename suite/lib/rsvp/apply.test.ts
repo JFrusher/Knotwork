@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newGuest } from "@/lib/model/factories";
 import type { GuestSlices } from "@/lib/guests/edit";
 import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
-import { newLink } from "./settings";
+import { newLink, type RsvpQuestion } from "./settings";
 import { migrate } from "@jfrusher/knotwork";
 
 const ada = newGuest({ id: "ada", firstName: "Ada", lastName: "Example", assignedTableId: "t1", side: "a" });
@@ -38,6 +38,18 @@ describe("applying an answer", () => {
   it("keeps the answer for each event on the guest", () => {
     const events = { cer: "yes", eve: "no" };
     expect(guestsOf(applyItem(slices(), sort(opened({ events })), newLink("l")))[0]).toMatchObject({ rsvpStatus: "confirmed", rsvpEvents: events });
+  });
+  it("keeps the answers to the couple's questions on the guest", () => {
+    const out = guestsOf(applyItem(slices(), sort(opened({ answers: { song: "Dancing Queen", bus: ["Yes"] } })), newLink("l")))[0]!;
+    expect(out).toMatchObject({ rsvpAnswers: { song: "Dancing Queen", bus: ["Yes"] } });
+  });
+  it("puts a guest with no group into the one their answer leads to, but never moves one who has a group", () => {
+    const question = { id: "how", text: "How do you know us?", groups: { School: "g1", Work: "gone" } } as unknown as RsvpQuestion;
+    const withGroups = (guest: object): GuestSlices => ({ guests: { ada: guest }, seating: { groups: { g1: { id: "g1", name: "School" } } } });
+    const go = (guest: object, how: string) => applyItem(withGroups(guest), sort(opened({ answers: { how } })), newLink("l"), [question]);
+    expect(go(ada, "School").guests["ada"]).toMatchObject({ groupId: "g1" });
+    expect(go({ ...ada, groupId: "g9" }, "School").guests["ada"]).toMatchObject({ groupId: "g9" });
+    expect((go(ada, "Work").guests["ada"] as { groupId: unknown }).groupId).toBeNull();
   });
   it("a no keeps the seat", () => {
     expect(guestsOf(applyItem(slices(), sort(opened({ status: "no" })), newLink("l")))[0]).toMatchObject({ rsvpStatus: "declined", assignedTableId: "t1" });

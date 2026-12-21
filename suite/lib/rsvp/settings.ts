@@ -14,7 +14,7 @@ import { cached } from "@/lib/model/slices";
  * Two fields are never defaulted: who a link is for (`scope`) and when it
  * closes (`closesAt`). A bad value there would widen the link to everyone or
  * reopen a closed one, so such a link is left out instead.
- * Questions are added to this slice by their own phase.
+ * Events and questions sit beside the links, for every link to share.
  */
 export const LINK_MODES = ["named", "open", "named-or-ask"] as const;
 export const APPLY_MODES = ["straight", "check"] as const;
@@ -83,6 +83,28 @@ const eventSchema = z.looseObject({
 });
 
 export type RsvpEvent = z.infer<typeof eventSchema>;
+
+export const QUESTION_TYPES = ["text", "long", "yesno", "one", "many"] as const;
+export const MAX_QUESTIONS = 10;
+
+/** One of the couple's own questions. Its id never changes, so answers already given stay with it. */
+const questionSchema = z.looseObject({
+  id: z.string().min(1).max(100),
+  text: z.string().trim().min(1).max(200),
+  help: z.string().max(300).catch(""),
+  type: z.enum(QUESTION_TYPES).catch("text"),
+  /** The choices of "pick one" and "pick many". */
+  options: z.array(z.string().trim().min(1).max(100)).max(12).catch([]),
+  required: z.boolean().catch(false),
+  /** Asked of everyone, one side, a group or a subgroup, or the guests invited to one event. */
+  for: z.union([scope, z.strictObject({ kind: z.literal("event"), id: z.string().min(1) })]).catch({ kind: "all" }),
+  /** Shown only when an earlier question was answered this way. One level, no chains. */
+  showIf: z.strictObject({ questionId: z.string().min(1), equals: z.string() }).nullable().catch(null),
+  /** For "How do you know us?": a choice puts a guest not yet in a group into this one. */
+  groups: z.record(z.string(), z.string().min(1)).catch({}),
+});
+
+export type RsvpQuestion = z.infer<typeof questionSchema>;
 export type RsvpLinkSettings = z.infer<typeof linkSchema>;
 export interface RsvpSettings {
   links: Record<string, RsvpLinkSettings>;
@@ -135,4 +157,20 @@ export function readEvents(doc: Knotwork): RsvpEvent[] {
 /** The slice with the events set. Everything else in it, known or not, is copied as it was. */
 export function withEvents(slice: unknown, events: RsvpEvent[]): Record<string, unknown> {
   return { ...(isRecord(slice) ? slice : {}), events };
+}
+
+/** The couple's questions, in order. Past the tenth they are not asked. */
+export function readQuestions(doc: Knotwork): RsvpQuestion[] {
+  const raw = isRecord(doc.rsvp) && Array.isArray(doc.rsvp["questions"]) ? doc.rsvp["questions"] : [];
+  return raw
+    .flatMap((entry) => {
+      const parsed = questionSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    })
+    .slice(0, MAX_QUESTIONS);
+}
+
+/** The slice with the questions set. Everything else in it is copied as it was. */
+export function withQuestions(slice: unknown, questions: RsvpQuestion[]): Record<string, unknown> {
+  return { ...(isRecord(slice) ? slice : {}), questions };
 }

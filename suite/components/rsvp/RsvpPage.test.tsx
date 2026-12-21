@@ -127,3 +127,23 @@ test("with events, a guest answers each one they are invited to and the whole is
   expect(post).toHaveBeenCalledTimes(1);
   expect(vi.mocked(seal).mock.calls[0]![1]).toMatchObject({ status: "yes", events: { cer: "yes", eve: "no" } });
 });
+
+test("the couple's questions: a follow-up shows only after its trigger, a required one blocks sending, and a no is never asked", async () => {
+  const post = open({
+    questions: [
+      { id: "how", text: "Are you driving?", help: "", type: "yesno", options: [], required: true, showIf: null, everyone: true },
+      { id: "park", text: "Which car park?", help: "", type: "text", options: [], required: true, showIf: { questionId: "how", equals: "Yes" }, everyone: true },
+    ],
+  });
+  render(<RsvpPage token="t" />);
+  await answer("Ada Example");
+  expect(screen.queryByLabelText(/Which car park/)).toBeNull();
+  vi.setSystemTime(Date.now() + 10_000);
+  expect((screen.getByRole("button", { name: "Send my answer" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText("Yes"));
+  fireEvent.change(await screen.findByLabelText(/Which car park/), { target: { value: "North" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
+  await screen.findByText(/Thank you/);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(seal).mock.calls.at(-1)![1]).toMatchObject({ answers: { how: "Yes", park: "North" } });
+});
