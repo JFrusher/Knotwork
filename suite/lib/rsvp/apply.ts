@@ -5,7 +5,7 @@ import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest, RsvpStatus } from "@/lib/model/types";
 import type { RsvpAnswer } from "./answer";
 import { responseKey } from "./form";
-import type { RsvpLinkSettings } from "./settings";
+import type { RsvpLinkSettings, RsvpQuestion } from "./settings";
 
 /**
  * Putting a guest's answer into the guest list, using Seating's own commands
@@ -74,7 +74,7 @@ const splitName = (name: string) => {
 };
 
 /** The slices with one answer put in. A late answer, a new face and a declined host are tagged, so they can be found. */
-export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSettings | undefined): GuestSlices {
+export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSettings | undefined, questions: RsvpQuestion[] = []): GuestSlices {
   const { answer } = item;
   let next = slices;
   // Looked up again: they may have been taken off the list since the answer was sorted.
@@ -93,6 +93,7 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
           ...held,
           rsvpAt: answer.at,
           ...(answer.events ? { rsvpEvents: answer.events } : {}),
+          ...(answer.answers ? { rsvpAnswers: { ...(held["rsvpAnswers"] as object | undefined), ...answer.answers } } : {}),
           ...(answer.message ? { notes: [held["notes"], `RSVP message: ${answer.message}`].filter(Boolean).join("\n") } : {}),
         },
       },
@@ -106,6 +107,7 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
       notes: answer.message ? `RSVP message: ${answer.message}` : "",
       rsvpAt: answer.at,
       ...(answer.events ? { rsvpEvents: answer.events } : {}),
+      ...(answer.answers ? { rsvpAnswers: answer.answers } : {}),
       rsvpKey: item.responseKey,
       side: preset?.side || "",
       groupId: preset?.groupId ?? null,
@@ -116,6 +118,8 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
     next = { ...next, guests: { ...next.guests, [made.id]: made as unknown as Record<string, unknown> } };
   }
 
+  const placed = groupFromAnswers(next, hostId, answer.answers, questions);
+  if (placed) next = placed;
   if (item.late) tag(hostId, "RSVP: late");
   // The plus-ones this person's answer brought before are updated by name, not added again; any it no longer names go.
   const before = (Object.values(next.guests) as Guest[]).filter((g) => g.plusOneOf === hostId && g.rsvpFrom === item.responseKey);
@@ -151,6 +155,19 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
     }
   }
   return next;
+}
+
+/** "How do you know us?": a choice that names a group puts a guest who has none in it. A group since deleted is ignored. */
+function groupFromAnswers(slices: GuestSlices, guestId: string, answers: RsvpAnswer["answers"], questions: RsvpQuestion[]): GuestSlices | null {
+  const guest = slices.guests[guestId] as Record<string, unknown> | undefined;
+  if (!answers || !guest || guest["groupId"]) return null;
+  const groups = (slices.seating["groups"] ?? {}) as Record<string, unknown>;
+  for (const q of questions) {
+    const chosen = answers[q.id];
+    const groupId = typeof chosen === "string" ? q.groups[chosen] : undefined;
+    if (groupId && groupId in groups) return { ...slices, guests: { ...slices.guests, [guestId]: { ...guest, groupId } } };
+  }
+  return null;
 }
 
 export const describe = (item: Item, guestsNow: Record<string, Guest>): string => {

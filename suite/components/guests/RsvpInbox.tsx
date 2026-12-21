@@ -6,7 +6,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { describe, type Item } from "@/lib/rsvp/apply";
 import { acceptAnswers, discardAnswers, openAnswers } from "@/lib/rsvp/inbox";
 import { useRsvpLinks } from "@/lib/rsvp/links";
-import { readEvents } from "@/lib/rsvp/settings";
+import { readEvents, readQuestions } from "@/lib/rsvp/settings";
 import { readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -39,6 +39,7 @@ export function RsvpInbox() {
   if (items.length === 0 && unreadable.length === 0) return null;
   const guests = readGuests(doc);
   const events = readEvents(doc);
+  const questions = readQuestions(doc);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -82,6 +83,14 @@ export function RsvpInbox() {
                 <span key={why} className="ml-2 rounded bg-stone px-1.5 py-0.5 text-xs text-slate">{why}</span>
               ))}
             </span>
+            {item.answer.answers ? (
+              <dl className="basis-full text-xs text-slate">
+                {questions.flatMap((q) => {
+                  const said = item.answer.answers?.[q.id];
+                  return said ? [<div key={q.id}><dt className="inline">{q.text}: </dt><dd className="inline text-charcoal">{[said].flat().join(", ")}</dd></div>] : [];
+                })}
+              </dl>
+            ) : null}
             <span className="flex gap-2">
               <Button disabled={busy} onClick={() => void run(() => acceptAnswers([item]))}>Add to my list</Button>
               <Button tone="danger" disabled={busy} onClick={() => discard([item.responseKey])}>Delete</Button>

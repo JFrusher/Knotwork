@@ -54,3 +54,25 @@ describe("events", () => {
     expect(overall({ cer: "no", eve: "maybe" })).toBe("maybe");
   });
 });
+
+describe("questions", () => {
+  const questions = [
+    { id: "song", text: "A song?", type: "text", for: { kind: "all" } },
+    { id: "bus", text: "Coming on the coach?", type: "yesno", for: { kind: "side", side: "a" } },
+  ];
+  const asked = migrate({ guests: { a: guest("a", { side: "a" }), b: guest("b", { side: "b" }) }, rsvp: { questions } });
+
+  it("sends the questions, and which are asked of whom, without the groups they lead to", async () => {
+    const withGroups = migrate({ guests: {}, rsvp: { questions: [{ id: "q", text: "How do you know us?", type: "one", options: ["School", "Work"], groups: { School: "g1" } }] } });
+    const form = await rsvpForm(withGroups, newLink("l1"), "key");
+    expect(form.questions[0]).toMatchObject({ id: "q", everyone: true, options: ["School", "Work"] });
+    expect(JSON.stringify(form)).not.toContain("g1");
+    const people = (await rsvpForm(asked, newLink("l1"), "key")).people;
+    expect(Object.fromEntries(people.map((p) => [p.name, p.questions]))).toEqual({ "a Test": ["song", "bus"], "b Test": ["song"] });
+  });
+  it("asks no more than ten, and drops one that cannot be read", async () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ id: `q${i}`, text: `Q${i}`, type: "text" }));
+    const form = await rsvpForm(migrate({ guests: {}, rsvp: { questions: [...many, { id: "", text: "" }] } }), newLink("l1"), "key");
+    expect(form.questions).toHaveLength(10);
+  });
+});

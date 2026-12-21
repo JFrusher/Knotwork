@@ -9,8 +9,9 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { qrPath } from "@/apps/stationery/core/template/qr";
 import { partnerNames, sideLabel } from "@/lib/model/partners";
+import { RsvpQuestionsEditor } from "./RsvpQuestionsEditor";
 import { useRsvpLinks, rsvpUrl } from "@/lib/rsvp/links";
-import { newLink, readEvents, readRsvp, withEvents, withLink, type RsvpEvent, type RsvpLinkSettings } from "@/lib/rsvp/settings";
+import { newLink, readEvents, readQuestions, readRsvp, withEvents, withLink, withQuestions, type RsvpEvent, type RsvpLinkSettings, type RsvpQuestion } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 const HOW: Array<[title: string, text: string]> = [
@@ -20,7 +21,7 @@ const HOW: Array<[title: string, text: string]> = [
   ["Share one link", "Send it in a message or on a card. Answers are sealed on their way to you. They land in Guests, and you check them first if you like."],
 ];
 
-const STEPS = ["Who", "Names", "Questions", "Events", "Reply by", "Answers"] as const;
+const STEPS = ["Who", "Names", "Questions", "Events", "Your questions", "Reply by", "Answers"] as const;
 
 /** The reply-by moment as the date box shows it, and back: the end of that day, where the couple is. */
 const dayOf = (iso: string | null) => {
@@ -45,6 +46,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const existing = Object.values(readRsvp(doc).links)[0];
   const [draft, setDraft] = useState<RsvpLinkSettings | null>(null);
   const [events, setEvents] = useState<RsvpEvent[]>([]);
+  const [questions, setQuestions] = useState<RsvpQuestion[]>([]);
   const [step, setStep] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -57,6 +59,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const start = () => {
     setDraft(existing ?? newLink(crypto.randomUUID()));
     setEvents(readEvents(doc));
+    setQuestions(readQuestions(doc));
     setStep(0);
   };
 
@@ -64,7 +67,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     if (!draft) return;
     setBusy(true);
     const { raw, setSlices } = useKnotworkStore.getState();
-    setSlices([["rsvp", withEvents(withLink(raw["rsvp"], draft), events)]], { label: "RSVP link settings" });
+    setSlices([["rsvp", withQuestions(withEvents(withLink(raw["rsvp"], draft), events), questions)]], { label: "RSVP link settings" });
     await useRsvpLinks.getState().publish(draft.id);
     setBusy(false);
     // A failed publish stays on the last step with its reason; the settings are saved, so Make my link tries again.
@@ -213,6 +216,12 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
         ) : null}
         {step === 4 ? (
           <fieldset className="space-y-2">
+            <legend className="font-medium text-charcoal">Any questions of your own?</legend>
+            <RsvpQuestionsEditor questions={questions} events={events} onChange={setQuestions} />
+          </fieldset>
+        ) : null}
+        {step === 5 ? (
+          <fieldset className="space-y-2">
             <legend className="font-medium text-charcoal">When do you need replies by?</legend>
             <TextField label="Reply by (optional)" type="date" value={dayOf(d.closesAt)} onChange={(day) => set({ closesAt: endOfDay(day) })} />
             {d.closesAt ? (
@@ -220,7 +229,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
             ) : null}
           </fieldset>
         ) : null}
-        {step === 5 ? (
+        {step === 6 ? (
           <fieldset className="space-y-2">
             <legend className="font-medium text-charcoal">When answers arrive</legend>
             <Segmented
@@ -238,7 +247,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
         <div className="flex justify-between gap-2">
           <Button onClick={() => (step === 0 ? (setDraft(null), setStep(-1)) : setStep(step - 1))}>{step === 0 ? "Cancel" : "Back"}</Button>
           {step < STEPS.length - 1 ? (
-            <Button tone="primary" disabled={step === 3 && events.some((e) => !e.name.trim())} onClick={() => setStep(step + 1)}>Next</Button>
+            <Button tone="primary" disabled={(step === 3 && events.some((e) => !e.name.trim())) || (step === 4 && questions.some((q) => !q.text.trim() || ((q.type === "one" || q.type === "many") && q.options.length < 2)))} onClick={() => setStep(step + 1)}>Next</Button>
           ) : (
             <Button tone="primary" disabled={busy} onClick={() => void finish()}>{busy ? "Making…" : "Make my link"}</Button>
           )}

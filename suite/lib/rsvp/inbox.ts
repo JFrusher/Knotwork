@@ -5,7 +5,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { answerSchema } from "./answer";
 import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
 import { useRsvpLinks } from "./links";
-import { readRsvp } from "./settings";
+import { readQuestions, readRsvp } from "./settings";
 import type { RsvpLink, SealedAnswer } from "./store";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -42,8 +42,9 @@ export async function acceptAnswers(items: Item[]): Promise<void> {
   const { weddingId, raw, doc, setSlices } = useKnotworkStore.getState();
   if (!weddingId || items.length === 0) return;
   const settings = readRsvp(doc).links;
+  const questions = readQuestions(doc);
   let slices: GuestSlices = { guests: isRecord(raw["guests"]) ? raw["guests"] : {}, seating: isRecord(raw["seating"]) ? raw["seating"] : {} };
-  for (const item of items) slices = applyItem(slices, item, settings[item.linkId]);
+  for (const item of items) slices = applyItem(slices, item, settings[item.linkId], questions);
   setSlices(
     [
       ["guests", slices.guests],
