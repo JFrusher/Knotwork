@@ -6,7 +6,9 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-- Nothing yet.
+## 0.2.0
+
+- Overview now suggests, at most once a day, a tool you have not added when your wedding is at the point it would help (for example Ceremony once the day has a shape). Add it in one tap, or say Not for me and this browser never offers it again.
 
 ## 0.1.0
 
