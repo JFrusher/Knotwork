@@ -13,6 +13,7 @@ import { hasSeatingPlan, keepSeating, SAMPLE_GUESTS } from "@/lib/calculators/se
 import { loadExampleWedding } from "@/lib/tour/exampleWedding";
 import { useConfirm } from "@/components/ui/Confirm";
 import { PRIMARY_ACTION, QUIET_ACTION } from "@/components/ui/actions";
+import { Snowfall } from "./Snowfall";
 import { SignInFailed } from "./SignInFailed";
 import { Testimonials } from "./Testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
@@ -33,7 +34,8 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 export function Welcome() {
   const say = useSay();
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:py-16">
+    <div className="relative mx-auto max-w-5xl px-4 py-10 sm:py-16">
+      <Snowfall />
       <SignInFailed />
 
       <section aria-labelledby="welcome-heading" className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]">

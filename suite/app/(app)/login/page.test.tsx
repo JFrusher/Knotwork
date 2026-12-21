@@ -34,7 +34,7 @@ test("emails a code, then six digits sign in on their own, through the callback"
   await act(async () => render(<LoginPage />));
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sam@example.com" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /email me a code/i })));
-  expect(signInWithOtp).toHaveBeenCalledWith({ email: "sam@example.com" });
+  expect(signInWithOtp).toHaveBeenCalledWith({ email: "sam@example.com", options: { emailRedirectTo: expect.stringContaining("/auth/callback") } });
 
   await act(async () => fireEvent.change(screen.getByLabelText("Verification code"), { target: { value: "123 456" } }));
   expect(verifyOtp).toHaveBeenCalledWith({ email: "sam@example.com", token: "123456", type: "email" });

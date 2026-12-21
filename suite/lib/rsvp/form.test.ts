@@ -84,3 +84,22 @@ describe("households", () => {
     expect(Object.fromEntries(people.map((p) => [p.name, p.household]))).toEqual({ "a Test": "f1", "b Test": "f1", "c Test": undefined });
   });
 });
+
+describe("telling people apart", () => {
+  const twins = migrate({
+    guests: {
+      a: guest("a", { firstName: "Sam", lastName: "Smith", familyId: "f1", side: "a" }),
+      j: guest("j", { firstName: "Jo", lastName: "Smith", familyId: "f1" }),
+      b: guest("b", { firstName: "Sam", lastName: "Smith", side: "b" }),
+      c: guest("c", { firstName: "Cy", lastName: "Other", plusOneAllowed: 2 }),
+    },
+  });
+  it("shows who a repeated name is with, else whose side, and nothing for a name used once", async () => {
+    const people = (await rsvpForm(twins, newLink("l1"), "key")).people;
+    expect(people.filter((p) => p.name === "Sam Smith").map((p) => p.hint).sort()).toEqual(["with Jo", expect.stringContaining("side")].sort());
+    expect(people.find((p) => p.name === "Cy Other")?.hint).toBeUndefined();
+  });
+  it("carries a guest's own plus-one allowance", async () => {
+    expect((await rsvpForm(twins, newLink("l1"), "key")).people.find((p) => p.name === "Cy Other")?.plusOnes).toBe(2);
+  });
+});

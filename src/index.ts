@@ -35,6 +35,7 @@ export {
   seatingSchema,
   shotsSchema,
   stationerySchema,
+  tallySchema,
   timelineSchema,
   toolsSchema,
   type BarSlice,
@@ -50,6 +51,7 @@ export {
   type Seating,
   type Shots,
   type Stationery,
+  type TallySlice,
   type TimelineSlice,
   type Tools,
 } from "./slices.js";

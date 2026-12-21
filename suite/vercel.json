@@ -1,7 +1,8 @@
 {
   "crons": [
     { "path": "/api/cron/sweep", "schedule": "17 3 * * *" },
-    { "path": "/api/cron/countdown", "schedule": "17 8 * * *" }
+    { "path": "/api/cron/countdown", "schedule": "17 8 * * *" },
+    { "path": "/api/cron/usage", "schedule": "23 3 * * *" }
   ],
   "git": { "deploymentEnabled": { "dependabot/**": false } }
 }

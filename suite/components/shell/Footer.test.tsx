@@ -33,7 +33,7 @@ test("names the build, so a bug report can quote it", async () => {
 test("groups the links, with the legal ones always there", () => {
   render(<Footer />);
   const nav = screen.getByRole("navigation", { name: "Footer" });
-  for (const name of ["Calculators", "Charis", "Use with your AI", "Guides and stories", "Privacy", "Terms"]) {
+  for (const name of ["Calculators", "Charis", "Use with your AI", "Guides and stories", "What's new", "Privacy", "Terms"]) {
     expect(within(nav).getByRole("link", { name })).toBeTruthy();
   }
 });

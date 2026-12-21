@@ -58,6 +58,6 @@ export const formSchema = z.object({
       }),
     )
     .default([]),
-  people: z.array(z.strictObject({ name: z.string(), key: z.string().min(1).max(100), household: z.string().optional(), events: z.array(z.string()).optional(), questions: z.array(z.string()).optional() })),
+  people: z.array(z.strictObject({ name: z.string(), key: z.string().min(1).max(100), household: z.string().optional(), plusOnes: z.number().int().min(0).max(10).optional(), hint: z.string().optional(), events: z.array(z.string()).optional(), questions: z.array(z.string()).optional() })),
 });
 export type RsvpFormView = z.infer<typeof formSchema>;

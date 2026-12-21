@@ -11,6 +11,8 @@ import { TourOverlay } from "@/components/tour/TourOverlay";
 import { ConfirmProvider } from "@/components/ui/Confirm";
 import { Charis } from "@/components/charis/Charis";
 import { charisAvailable } from "@/lib/env";
+import { TallyKeeper } from "@/components/shell/TallyKeeper";
+import { FeedbackPrompt } from "@/components/shell/FeedbackPrompt";
 
 /**
  * The planning application: the header, the tools, and the local document.
@@ -31,6 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <SupplierLinkKeeper />
       <HelperLinkKeeper />
       <RsvpLinkKeeper />
+      <TallyKeeper />
       {/* One confirmation dialog for the whole app — see `components/ui/Confirm`. */}
       <ConfirmProvider>
         {/* Above the route content, so a chapter that walks from Seating to
@@ -50,6 +53,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <main id="main">{children}</main>
           <Footer />
           <TourOverlay />
+          <FeedbackPrompt />
           {/* Only where she can answer: a model key, and accounts to limit her by. */}
           {charisAvailable() ? <Charis /> : null}
         </TourProvider>

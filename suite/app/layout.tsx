@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lato, Marcellus } from "next/font/google";
 import { PageCounts } from "@/components/shell/PageCounts";
+import { Season } from "@/components/shell/Season";
 import { ReportUnhandled } from "@/components/shell/ReportUnhandled";
 import { Speed } from "@/components/shell/Speed";
 import { onVercel, siteUrl } from "@/lib/env";
@@ -58,6 +59,7 @@ export default function RootLayout({
       {/* Nothing but the page here. The header and the local document belong to
           the (app) group; /seat deliberately gets neither. */}
       <body>
+        <Season />
         <ReportUnhandled />
         {children}
         {/* Cookieless page counts on the hosted instance. Vercel serves the
