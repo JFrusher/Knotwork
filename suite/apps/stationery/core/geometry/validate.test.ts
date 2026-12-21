@@ -36,6 +36,10 @@ const sheet = (over: Partial<SheetSpec> = {}): SheetSpec => ({
 const ids = (c: CardSpec, s: SheetSpec, printer?: ValidateContext) =>
   validateGeometry(c, s, printer).map((i) => i.id);
 
+/** A card that fills the sheet to its margins, so its edges sit exactly on them. */
+const filling = (s: SheetSpec, over: Partial<CardSpec> = {}) =>
+  card({ widthMm: 210 - s.marginLeftMm - s.marginRightMm, heightMm: 297 - s.marginTopMm - s.marginBottomMm, ...over });
+
 describe("validateGeometry", () => {
   it("says nothing about a sane setup", () => {
     expect(validateGeometry(card(), sheet())).toEqual([]);
@@ -47,7 +51,10 @@ describe("validateGeometry", () => {
   });
 
   it("warns when a margin is inside the printer's dead border", () => {
-    expect(ids(card(), sheet({ marginLeftMm: 3, printerMarginMm: 5 }))).toContain("printer-margin");
+    const tight = sheet({ marginLeftMm: 3, printerMarginMm: 5 });
+    expect(ids(filling(tight), tight)).toContain("printer-margin");
+    // Centred on the page, a smaller card stays clear of the border whatever the margin says.
+    expect(ids(card(), tight)).not.toContain("printer-margin");
   });
 
   it("does not hold a print shop to a home printer's border", () => {
@@ -63,7 +70,8 @@ describe("validateGeometry", () => {
   });
 
   it("warns when crop marks would run off the page", () => {
-    expect(ids(card({ bleedMm: 3 }), sheet({ marginTopMm: 6 }))).toContain("crop-marks-clipped");
+    const tight = sheet({ marginTopMm: 6 });
+    expect(ids(filling(tight, { bleedMm: 3 }), tight)).toContain("crop-marks-clipped");
     expect(ids(card({ bleedMm: 0 }), sheet({ marginTopMm: 10 }))).not.toContain("crop-marks-clipped");
   });
 
@@ -121,12 +129,12 @@ describe("validateGeometry — a measured printer (B4)", () => {
 
   it("uses the measured border rather than the advisory guess", () => {
     // 8mm margins clear a 5mm guess, but not a printer measured at 12mm.
-    expect(ids(card(), wide)).not.toContain("printer-margin");
-    expect(ids(card(), wide, { unprintableMarginMm: 12 })).toContain("printer-margin");
+    expect(ids(filling(wide), wide)).not.toContain("printer-margin");
+    expect(ids(filling(wide), wide, { unprintableMarginMm: 12 })).toContain("printer-margin");
   });
 
   it("names the printer, so the warning is about a real machine", () => {
-    const issues = validateGeometry(card(), wide, {
+    const issues = validateGeometry(filling(wide), wide, {
       printerName: "Kitchen inkjet",
       unprintableMarginMm: 12,
     });
@@ -134,31 +142,32 @@ describe("validateGeometry — a measured printer (B4)", () => {
   });
 
   it("ignores a half-written measurement instead of trusting it", () => {
-    expect(ids(card(), wide, { unprintableMarginMm: Number.NaN })).not.toContain("printer-margin");
-    expect(ids(card(), wide, { unprintableMarginMm: null })).not.toContain("printer-margin");
+    expect(ids(filling(wide), wide, { unprintableMarginMm: Number.NaN })).not.toContain("printer-margin");
+    expect(ids(filling(wide), wide, { unprintableMarginMm: null })).not.toContain("printer-margin");
   });
 
   it("warns when a fold guide lands where the printer cannot draw", () => {
     // A fold 6mm down the card, on a sheet with a 4mm top margin, is 10mm from
     // the paper edge — inside a 12mm unprintable border.
-    const folded = card({ fold: "horizontal", foldPositionMm: 6, heightMm: 55 });
     const tight = sheet({ marginTopMm: 4, foldGuides: true });
+    const folded = filling(tight, { fold: "horizontal", foldPositionMm: 6 });
     expect(ids(folded, tight, { unprintableMarginMm: 12 })).toContain("fold-guide-clipped");
     expect(ids(folded, tight, { unprintableMarginMm: 2 })).not.toContain("fold-guide-clipped");
   });
 
   it("says nothing about fold guides that are switched off", () => {
-    const folded = card({ fold: "horizontal", foldPositionMm: 6 });
+    const off = sheet({ marginTopMm: 4, foldGuides: false });
+    const folded = filling(off, { fold: "horizontal", foldPositionMm: 6 });
     expect(
-      ids(folded, sheet({ marginTopMm: 4, foldGuides: false }), { unprintableMarginMm: 12 }),
+      ids(folded, off, { unprintableMarginMm: 12 }),
     ).not.toContain("fold-guide-clipped");
   });
 
   it("warns when the printer will trim the bleed before the user does", () => {
-    const bled = card({ bleedMm: 3 });
-    expect(ids(bled, sheet({ marginTopMm: 4, marginLeftMm: 4 }), { unprintableMarginMm: 6 })).toContain(
+    const tight = sheet({ marginTopMm: 4, marginLeftMm: 4 });
+    expect(ids(filling(tight, { bleedMm: 3 }), tight, { unprintableMarginMm: 6 })).toContain(
       "bleed-clipped",
     );
-    expect(ids(bled, wide, { unprintableMarginMm: 2 })).not.toContain("bleed-clipped");
+    expect(ids(filling(wide, { bleedMm: 3 }), wide, { unprintableMarginMm: 2 })).not.toContain("bleed-clipped");
   });
 });

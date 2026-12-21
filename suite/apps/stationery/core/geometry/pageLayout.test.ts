@@ -78,10 +78,23 @@ describe("computeLayout", () => {
     expect(layout.perSheet).toBe(8);
   });
 
-  it("places card index 5 at (100, 130)", () => {
+  it("places card index 5 at (107.5, 151)", () => {
     const layout = computeLayout(card(), sheet());
-    // col 1, row 2: x = 10 + 1*(85+5), y = 10 + 2*(55+5)
-    expect(cardOriginOnSheet(5, layout)).toEqual({ x: 100, y: 130 });
+    // Two columns use 175 of 190 and four rows 235 of 277, so the block starts at (17.5, 31).
+    // col 1, row 2: x = 17.5 + 1*(85+5), y = 31 + 2*(55+5)
+    expect(cardOriginOnSheet(5, layout)).toEqual({ x: 107.5, y: 151 });
+  });
+
+  it("centres a lone card between the margins", () => {
+    const a5 = card({ widthMm: 148, heightMm: 210 });
+    expect(computeLayout(a5, sheet())).toMatchObject({ perSheet: 1, origin: { x: 31, y: 43.5 } });
+    expect(computeLayout(a5, sheet({ marginLeftMm: 30 })).origin.x).toBe(41);
+  });
+
+  it("starts pre-cut stock exactly at its margins, whoever typed the grid in", () => {
+    // Labels with more margin on the left than the right: centring would print beside them.
+    const labels = sheet({ marginLeftMm: 4.65, marginTopMm: 15.15, marginRightMm: 0, cropMarks: false, cutLines: false });
+    expect(computeLayout(card({ widthMm: 99.1, heightMm: 38.1 }), labels).origin).toEqual({ x: 4.65, y: 15.15 });
   });
 
   it("keeps every card inside the usable area", () => {
