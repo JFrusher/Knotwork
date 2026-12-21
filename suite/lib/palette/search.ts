@@ -4,14 +4,15 @@ import { guestName, readCrew, readGuests, readSeating, readTimeline, resolvedDay
 import { longDate } from "@/lib/dates";
 import { GUESTS, TOOLBOX_HREF, WEDDING_PAGES } from "@/lib/tools";
 import { shownTools } from "@/lib/model/toolbox";
+import { placesIn } from "@/lib/guests/places";
 
 /**
  * Everything in the wedding that can be gone to by name — a page, a guest, a
- * table, a block of the day, a job, a task — and where each opens: a tool on
+ * group or family, a table, a block of the day, a job, a task — and where each opens: a tool on
  * that record, the Guests page found to that guest, the Checklist.
  */
 
-export type EntryKind = "Page" | "Guest" | "Table" | "Block" | "Job" | "Task";
+export type EntryKind = "Page" | "Guest" | "Group" | "Family" | "Table" | "Block" | "Job" | "Task";
 
 export interface Entry {
   kind: EntryKind;
@@ -21,11 +22,12 @@ export interface Entry {
   href: string;
 }
 
-const KIND_ORDER: EntryKind[] = ["Page", "Guest", "Table", "Block", "Job", "Task"];
+const KIND_ORDER: EntryKind[] = ["Page", "Guest", "Group", "Family", "Table", "Block", "Job", "Task"];
 
 export function entries(doc: Knotwork): Entry[] {
   const guests = readGuests(doc);
-  const tables = readSeating(doc).tables;
+  const seating = readSeating(doc);
+  const { tables } = seating;
   const crew = readCrew(doc);
   const starts = new Map(resolvedDay(doc).map((block) => [block.id, block.startMin]));
   const people = new Map(crew.people.map((person) => [person.id, person.name]));
@@ -38,6 +40,15 @@ export function entries(doc: Knotwork): Entry[] {
       const table = guest.assignedTableId ? tables[guest.assignedTableId]?.label : "";
       // By id, never by name: an address is logged, and a guest's name is not ours to spread.
       return { kind: "Guest" as const, name, detail: table || "No table yet", href: `/guests?select=${encodeURIComponent(guest.id)}` };
+    }),
+    ...placesIn(seating).map((place) => {
+      const count = Object.values(guests).filter((guest) => [guest.groupId, guest.subgroupId, guest.familyId].includes(place.id)).length;
+      return {
+        kind: place.kind === "family" ? ("Family" as const) : ("Group" as const),
+        name: place.name,
+        detail: `${place.path === place.name ? "" : `${place.path.slice(0, -place.name.length - 3)} · `}${count === 1 ? "1 guest" : `${count} guests`}`,
+        href: `/guests?select=${encodeURIComponent(place.id)}`,
+      };
     }),
     ...Object.values(tables).map((table) => ({
       kind: "Table" as const,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { newGuest } from '@/lib/model/factories'
-import { addConstraint, addToFamily, createFamily, createGroup, dissolveGroup, removeConstraint, removeFromFamily } from './actions'
+import { addConstraint, addToFamily, createFamily, createGroup, dissolveGroup, mergeGroups, removeConstraint, removeFromFamily } from './actions'
 import { applyPatch } from './patch'
 import { emptyPlan } from './plan'
 import type { Action, Guest, Plan } from './types'
@@ -134,4 +134,19 @@ describe('family colours', () => {
     expect(after.families[made.newFamilyId as string].colour).toBe(freed)
     expect(new Set(colours(after)).size).toBe(3)
   })
+})
+
+test('merging a group takes its families along, and joining a family whose group is gone does not point at it', () => {
+  const [a, ma] = step(plan, createGroup(['g1'], { name: 'Uni' }))
+  const [b, mb] = step(a, createGroup(['g2'], { name: 'Work' }))
+  const [uni, work] = [ma.newGroupId as string, mb.newGroupId as string]
+  const [c, mc] = step(b, createFamily({ parentGroupId: uni }))
+  const familyId = mc.newFamilyId as string
+
+  const merged = run(c, mergeGroups(uni, work), addToFamily(familyId, 'g3'))
+  expect(merged.families[familyId].parentGroupId).toBe(work)
+  expect(merged.guests.g3.groupId).toBe(work)
+
+  const stale: Plan = { ...merged, families: { [familyId]: { ...merged.families[familyId], parentGroupId: uni } } }
+  expect(run(stale, addToFamily(familyId, 'g2')).guests.g2.groupId).toBeNull()
 })

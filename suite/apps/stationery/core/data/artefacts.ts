@@ -1,4 +1,4 @@
-import type { GuestRow } from "./rows";
+import { idColumn, type GuestRow } from "./rows";
 import type { RowScope } from "../types";
 import { PAGE_COLUMN, PAGE_ROLE_COLUMN } from "./booklet";
 
@@ -118,7 +118,8 @@ function groupBy(
 
   for (const [index, row] of rows.entries()) {
     const raw = row[column] ?? "";
-    const key = normalise(raw);
+    // Two families can share a name, so by which one it is where the row says.
+    const key = normalise(raw) && normalise(row[idColumn(column)] ?? raw);
     if (!key) continue;
     const existing = groups.get(key);
     if (existing) {

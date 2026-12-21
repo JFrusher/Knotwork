@@ -9,9 +9,10 @@ import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import type { RsvpStatus, Side } from "@/lib/model/types";
-import { addOneGuest, changeGuests, dropGuests, seatGuests, type GuestChange, type GuestSlices } from "@/lib/guests/edit";
+import { addOneGuest, changeGuests, dropGuests, makePlace, placeGuests, seatGuests, type GuestChange, type GuestSlices, type NewPlace } from "@/lib/guests/edit";
+import { placeOf, placesIn, type Place } from "@/lib/guests/places";
 import { download } from "@/lib/data/file";
-import { guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
+import { gather, guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows, type GatherBy, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
 import { Button, Empty } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Rolling } from "@/components/ui/Rolling";
@@ -21,6 +22,7 @@ import { ThankYous } from "./ThankYous";
 import { RsvpButton, RsvpSetup } from "./RsvpSetup";
 import { RsvpInbox } from "./RsvpInbox";
 import { AddGuestDialog } from "./AddGuestDialog";
+import { draftPlace, newKind, NewPlaceDialog, PlaceOptions } from "./PlaceFields";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -41,11 +43,11 @@ export function stored(): GuestSlices {
 
 /**
  * Everyone on the list, as a table: find anyone, change a reply, a side, what
- * they eat or where they sit, and change many at once.
+ * they eat, who they belong with or where they sit, and change many at once.
  *
  * It keeps no copy of the list. It reads the wedding and writes it, as Group
  * shots does, so its changes are on the one undo stack and in every tool the
- * moment they are made. Table moves go through Seating's own commands — see
+ * moment they are made. Table, group and family moves go through Seating's own commands — see
  * `lib/guests/edit`.
  */
 export function GuestsPage() {
@@ -57,11 +59,15 @@ export function GuestsPage() {
   const [rsvpOpen, setRsvpOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
-  // A link to one guest — the command palette's — opens the list found to
-  // them. By id: their name is looked up here, never carried in the address.
+  const [gathered, setGathered] = useState<GatherBy | "">("");
+  const [making, setMaking] = useState<{ start: NewPlace; ids: readonly string[] } | null>(null);
+  // A link to one guest, group or family — the command palette's — opens the
+  // list found to them. By id: a name is looked up here, never in the address.
   const findGuest = useCallback((id: string) => {
-    const guest = readGuests(useKnotworkStore.getState().doc)[id];
+    const { doc } = useKnotworkStore.getState();
+    const guest = readGuests(doc)[id];
     if (guest) setFilter({ ...NO_FILTER, text: guestName(guest) });
+    else if (placesIn(readSeating(doc)).some((place) => place.id === id)) setFilter({ ...NO_FILTER, group: id });
   }, []);
   useSelectFromAddress(findGuest);
   const [sort, setSort] = useState<ListSort>({ key: "name", direction: "ascending" });
@@ -70,7 +76,7 @@ export function GuestsPage() {
   const rows = useMemo(() => guestRows(doc), [doc]);
   const shown = useMemo(() => shownRows(rows, filter, sort), [rows, filter, sort]);
   const progress = useMemo(() => replyProgress(rows), [rows]);
-  const groups = useMemo(() => Object.values(readSeating(doc).groups).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })), [doc]);
+  const places = useMemo(() => placesIn(readSeating(doc)), [doc]);
   const tables = useMemo(() => {
     const all = Object.values(readSeating(doc).tables);
     return all
@@ -92,9 +98,24 @@ export function GuestsPage() {
     const next = seatGuests(stored(), ids, tableId);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "seating" });
   };
-  const add = (who: Parameters<typeof addOneGuest>[1], tableId: string | null) => {
-    const next = addOneGuest(stored(), who, tableId);
+  const place = (ids: readonly string[], where: string | NewPlace) => {
+    const { slices, id } = typeof where === "string" ? { slices: stored(), id: where } : makePlace(stored(), where);
+    const next = placeGuests(slices, ids, id);
+    useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "groups and families" });
+  };
+  /** Into the place chosen, or first a name for the new one. */
+  const choosePlace = (ids: readonly string[], value: string) => {
+    const kind = newKind(value);
+    if (!kind) return place(ids, value);
+    const them = rows.filter((row) => ids.includes(row.guest.id)).map((row) => row.guest);
+    const shared = (key: "subgroupId" | "groupId" | "lastName") => (them.every((guest) => guest[key] === them[0]![key]) ? (them[0]![key] ?? "") : "");
+    setMaking({ ids, start: draftPlace(kind, (kind === "family" && shared("subgroupId")) || shared("groupId"), places, kind === "family" ? shared("lastName").trim() : "") });
+  };
+  const add = (who: Parameters<typeof addOneGuest>[1], tableId: string | null, where: string | NewPlace) => {
+    const { slices, id } = typeof where === "string" ? { slices: stored(), id: where } : makePlace(stored(), where);
+    const next = addOneGuest(slices, who, tableId, id);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "adding a guest" });
+    return id;
   };
   const remove = async (ids: readonly string[]) => {
     const ok = await confirm({
@@ -131,7 +152,17 @@ export function GuestsPage() {
       <ToolUndo />
       <KeepItSafe />
       <RsvpSetup open={rsvpOpen} onClose={() => setRsvpOpen(false)} />
-      <AddGuestDialog open={adding} onClose={() => setAdding(false)} sides={sides} tables={tables} onAdd={add} />
+      <AddGuestDialog open={adding} onClose={() => setAdding(false)} sides={sides} tables={tables} places={places} onAdd={add} />
+      <NewPlaceDialog
+        start={making?.start ?? null}
+        who={making?.ids.length === 1 ? (rows.find((row) => row.guest.id === making.ids[0])?.name ?? "this guest") : `${making?.ids.length ?? 0} guests`}
+        places={places}
+        onClose={() => setMaking(null)}
+        onMake={(made) => {
+          place(making!.ids, made);
+          setMaking(null);
+        }}
+      />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -170,7 +201,7 @@ export function GuestsPage() {
                 type="search"
                 value={filter.text}
                 onChange={(event) => setFilter({ ...filter, text: event.target.value })}
-                placeholder="Name, table, food or tag"
+                placeholder="Name, family, table, food or tag"
                 className={`${CONTROL} w-56`}
               />
             </Labelled>
@@ -205,16 +236,21 @@ export function GuestsPage() {
                 ))}
               </select>
             </Labelled>
-            {groups.length > 0 ? (
-              <Labelled label="Group">
+            {places.length > 0 ? (
+              <Labelled label="Group or family">
                 <select value={filter.group} onChange={(event) => setFilter({ ...filter, group: event.target.value })} className={CONTROL}>
                   <option value="all">Any</option>
-                  <option value="none">No group</option>
-                  {groups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
+                  <option value="none">In none</option>
+                  <PlaceOptions places={places} makes={false} />
+                </select>
+              </Labelled>
+            ) : null}
+            {places.length > 0 ? (
+              <Labelled label="Gather by">
+                <select value={gathered} onChange={(event) => setGathered(event.target.value as GatherBy | "")} className={CONTROL}>
+                  <option value="">Nothing, one list</option>
+                  <option value="family">Family</option>
+                  <option value="group">Group and subgroup</option>
                 </select>
               </Labelled>
             ) : null}
@@ -266,6 +302,13 @@ export function GuestsPage() {
                   </option>
                 ))}
               </select>
+              <select aria-label="Put them in a group or family" value="-" onChange={(event) => choosePlace(chosen, event.target.value)} className={CONTROL}>
+                <option value="-" disabled>
+                  Group or family…
+                </option>
+                <option value="">None</option>
+                <PlaceOptions places={places} />
+              </select>
               <TagAdder onAdd={(tag) => change(chosen, { addTag: tag }, "tags")} />
               {chosenTags.length > 0 ? (
                 <select aria-label="Take a tag off them" value="-" onChange={(event) => change(chosen, { removeTag: event.target.value }, "tags")} className={CONTROL}>
@@ -304,7 +347,7 @@ export function GuestsPage() {
                   </th>
                   <SortHeader label="Reply" by="reply" sort={sort} onSort={setSort} />
                   <SortHeader label="Side" by="side" sort={sort} onSort={setSort} />
-                  <SortHeader label="Group" by="group" sort={sort} onSort={setSort} />
+                  <SortHeader label="Group or family" by="group" sort={sort} onSort={setSort} />
                   <SortHeader label="Food" by="dietary" sort={sort} onSort={setSort} />
                   <SortHeader label="Table" by="table" sort={sort} onSort={setSort} />
                   <th scope="col" className="px-3 py-2 font-normal">
@@ -312,20 +355,50 @@ export function GuestsPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {shown.map((row) => (
-                  <GuestLine
-                    key={row.guest.id}
-                    row={row}
-                    ticked={selected.has(row.guest.id)}
-                    onTick={() => toggle(row.guest.id)}
-                    sides={sides}
-                    tables={tables}
-                    onChange={(what, label) => change([row.guest.id], what, label)}
-                    onSeat={(tableId) => seat([row.guest.id], tableId)}
-                  />
-                ))}
-              </tbody>
+              {(gathered && places.length > 0 ? gather(shown, gathered) : [{ id: "", name: "", rows: shown, replied: 0, asked: 0 }]).map((section) => {
+                const ids = section.rows.map((row) => row.guest.id);
+                const all = ids.every((id) => selected.has(id));
+                const name = section.name || (gathered === "family" ? "No family" : "No group");
+                return (
+                  <tbody key={section.id || "none"}>
+                    {gathered && places.length > 0 && ids.length > 0 ? (
+                      <tr className="border-t border-charcoal/10 bg-stone/40">
+                        <td className="px-3 py-2">
+                          <input
+                            type="checkbox"
+                            aria-label={`${all ? "Untick" : "Tick"} everyone in ${name}`}
+                            checked={all}
+                            onChange={() => setSelected((was) => new Set(all ? [...was].filter((id) => !ids.includes(id)) : [...was, ...ids]))}
+                          />
+                        </td>
+                        <th scope="rowgroup" colSpan={8} className="px-3 py-2 text-left font-normal">
+                          <span className="inline-flex items-center gap-2">
+                            <Swatch colour={places.find((p) => p.id === section.id)?.colour} />
+                            <span className="font-display text-base text-charcoal">{name}</span>
+                            <span className="text-xs text-slate">
+                              {ids.length === 1 ? "1 guest" : `${ids.length} guests`} · {section.replied} of {section.asked} replied
+                            </span>
+                          </span>
+                        </th>
+                      </tr>
+                    ) : null}
+                    {section.rows.map((row) => (
+                      <GuestLine
+                        key={row.guest.id}
+                        row={row}
+                        ticked={selected.has(row.guest.id)}
+                        onTick={() => toggle(row.guest.id)}
+                        sides={sides}
+                        tables={tables}
+                        places={places}
+                        onChange={(what, label) => change([row.guest.id], what, label)}
+                        onSeat={(tableId) => seat([row.guest.id], tableId)}
+                        onPlace={(value) => choosePlace([row.guest.id], value)}
+                      />
+                    ))}
+                  </tbody>
+                );
+              })}
             </table>
             {shown.length === 0 ? <p className="px-4 py-6 text-sm text-slate">Nobody on the list matches.</p> : null}
           </div>
@@ -356,6 +429,11 @@ function ReplyProgress({ progress }: { progress: ReturnType<typeof replyProgress
       </div>
     </section>
   );
+}
+
+/** A group's or family's own colour, as Seating draws it. */
+function Swatch({ colour }: { colour: string | undefined }) {
+  return colour ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colour }} /> : null;
 }
 
 function Labelled({ label, children }: { label: string; children: ReactNode }) {
@@ -390,8 +468,10 @@ function GuestLine({
   onTick,
   sides,
   tables,
+  places,
   onChange,
   onSeat,
+  onPlace,
 }: {
   row: GuestRow;
   ticked: boolean;
@@ -400,8 +480,11 @@ function GuestLine({
   tables: Array<{ id: string; label: string; free: number }>;
   onChange: (what: GuestChange, label: string) => void;
   onSeat: (tableId: string | null) => void;
+  places: Place[];
+  onPlace: (value: string) => void;
 }) {
   const { guest, name } = row;
+  const at = placeOf(guest, places);
   return (
     <tr data-charis={`guest:${guest.id}`} className={`border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
       <td className="px-3 py-1.5">
@@ -450,7 +533,15 @@ function GuestLine({
           ))}
         </select>
       </td>
-      <td className="px-3 py-1.5 text-xs text-slate">{row.group}</td>
+      <td className="px-3 py-1.5">
+        <span className="flex items-center gap-2">
+          <Swatch colour={places.find((place) => place.id === at)?.colour} />
+          <select aria-label={`${name}’s group or family`} value={at} onChange={(event) => onPlace(event.target.value)} className={`${CONTROL} w-40`}>
+            <option value="">None</option>
+            <PlaceOptions places={places} />
+          </select>
+        </span>
+      </td>
       <td className="px-3 py-1.5">
         {/* Keyed on the stored words, so an undo shows through. */}
         <input

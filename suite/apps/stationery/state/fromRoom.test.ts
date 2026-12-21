@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
+import { buildArtefacts } from "../core/data/artefacts";
 import { ROOM_COLUMNS, roomRows, withMerges } from "./fromRoom";
 
 /**
@@ -95,6 +96,29 @@ describe("printing from the room", () => {
       {},
     );
     expect(roomRows(doc).rows.map((row) => row["Known As"])).toEqual(["", "Granny Jo"]);
+  });
+
+  it("can print, or make one card for each, group, subgroup and family", () => {
+    const doc = migrate({
+      guests: { g1: { id: "g1", firstName: "Ada", groupId: "gr", subgroupId: "sg", familyId: "f" }, g2: { id: "g2", firstName: "Bo" } },
+      seating: { groups: { gr: { id: "gr", name: "Uni" } }, subgroups: { sg: { id: "sg", name: "Flatmates", parentGroupId: "gr" } }, families: { f: { id: "f", name: "Byron", memberIds: ["g1"] } } },
+    });
+    const [ada, bo] = roomRows(doc).rows;
+    expect(ada).toMatchObject({ Group: "Uni", Subgroup: "Flatmates", Family: "Byron" });
+    expect(bo).toMatchObject({ Group: "", Subgroup: "", Family: "" });
+  });
+
+  it("makes a card for each of two families with one name", () => {
+    const doc = migrate({
+      guests: { g1: { id: "g1", firstName: "Ada", familyId: "f1" }, g2: { id: "g2", firstName: "Bo", familyId: "f2" }, g3: { id: "g3", firstName: "Cy", familyId: "f2" }, g4: { id: "g4", firstName: "Di" } },
+      seating: { families: { f1: { id: "f1", name: "Smith" }, f2: { id: "f2", name: "Smith" } } },
+    });
+    const room = roomRows(doc);
+    const { rows } = withMerges(room, { both: ["g2", "g3"] }, { chairName: "{{First Name}}" });
+    for (const list of [room.rows, rows]) {
+      const cards = buildArtefacts(list, { kind: "per-group", byColumn: "Family" });
+      expect(cards.map((card) => card.row["Family"])).toEqual(["Smith", "Smith"]);
+    }
   });
 
   it("prints a side as the partners call it, not the id it is stored under", () => {

@@ -4,6 +4,7 @@ import type { RsvpStatus, Side } from '@/lib/model/types'
 import { useStore } from '../../store/useStore'
 import { DIETARY_META, normaliseDietary } from '@/lib/model/dietary'
 import { partnerNames } from '@/lib/model/partners'
+import { placeOf, placesIn, PLACE_KINDS } from '@/lib/guests/places'
 import { repliesOf } from '@/lib/rsvp/settings'
 import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
 import Icon from '../ui/Icon'
@@ -20,12 +21,17 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
   const guest = useStore((s) => s.guests[guestId])
   const doc = useKnotworkStore((s) => s.doc)
   const groups = useStore((s) => s.groups)
-  const subgroup = useStore((s) => (guest?.subgroupId ? s.subgroups[guest.subgroupId] : null))
+  const subgroups = useStore((s) => s.subgroups)
+  const families = useStore((s) => s.families)
   const family = useStore((s) => (guest?.familyId ? s.families[guest.familyId] : null))
   const table = useStore((s) => (guest?.assignedTableId ? s.tables[guest.assignedTableId] : null))
   const updateGuest = useStore((s) => s.updateGuest)
   const addToGroup = useStore((s) => s.addToGroup)
-  const createGroup = useStore((s) => s.createGroup)
+  const addToSubgroup = useStore((s) => s.addToSubgroup)
+  const addToFamily = useStore((s) => s.addToFamily)
+  const familyFrom = useStore((s) => s.familyFrom)
+  const removeFromFamily = useStore((s) => s.removeFromFamily)
+  const createEmptyGroup = useStore((s) => s.createEmptyGroup)
   const removeFromGroup = useStore((s) => s.removeFromGroup)
   const unassignGuest = useStore((s) => s.unassignGuest)
   const assignGuest = useStore((s) => s.assignGuest)
@@ -48,6 +54,7 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
   // Every table, by its label, with how many seats are left. The way to seat
   // someone without dragging — which is the only way from a keyboard.
   const choices = useMemo(() => tableChoices(tables), [tables])
+  const places = useMemo(() => placesIn({ groups, subgroups, families }), [groups, subgroups, families])
 
   if (!guest) return null
 
@@ -177,42 +184,41 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
         </div>
 
         <div className={f.field}>
-          <span className={f.label}>Group</span>
+          <span className={f.label}>Group or family</span>
           <select
             className={f.select}
-            aria-label="Group"
-            value={guest.groupId || ''}
+            aria-label="Group or family"
+            value={placeOf(guest, places)}
             onChange={(e) => {
               const v = e.target.value
-              // Sentinel: create a brand-new group containing this guest.
-              if (v === '__new__') createGroup([guestId])
-              else if (v) addToGroup(v, guestId)
-              else removeFromGroup(guestId)
+              const kind = places.find((p) => p.id === v)?.kind
+              // Sentinels: make a brand-new one holding this guest.
+              if (v === '__group__') addToGroup(createEmptyGroup()!.meta!.newGroupId, guestId)
+              else if (v === '__family__') familyFrom([guestId])
+              else if (kind === 'family') addToFamily(v, guestId)
+              else if (kind === 'subgroup') addToSubgroup(v, guestId)
+              else if (kind === 'group') addToGroup(v, guestId)
+              // Out of a group is out of the family in it too, as one undo step.
+              else if (guest.groupId) removeFromGroup(guestId)
+              else removeFromFamily(guestId)
             }}
           >
-            <option value="">No group</option>
-            {Object.values(groups).map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
+            <option value="">None</option>
+            {PLACE_KINDS.map(({ kind, many }) => (
+              <optgroup key={kind} label={many}>
+                {places
+                  .filter((p) => p.kind === kind)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.path}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
-            <option value="__new__">+ New group…</option>
+            <option value="__group__">+ New group…</option>
+            <option value="__family__">+ New family…</option>
           </select>
         </div>
-
-        {/* Shown, not edited: a guest joins a subgroup or family in the guest panel's tree. */}
-        {subgroup && (
-          <div className={f.field} role="group" aria-label="Subgroup">
-            <span className={f.label}>Subgroup</span>
-            <span>{subgroup.name}</span>
-          </div>
-        )}
-        {family && (
-          <div className={f.field} role="group" aria-label="Family">
-            <span className={f.label}>Family</span>
-            <span>{family.name}</span>
-          </div>
-        )}
       </div>
 
       <div className={f.group}>

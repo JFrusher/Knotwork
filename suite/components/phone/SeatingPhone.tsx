@@ -1,6 +1,7 @@
 "use client";
 
 import { seatGuests } from "@/lib/guests/edit";
+import { placeOf, placesIn } from "@/lib/guests/places";
 import { stored } from "@/components/guests/GuestsPage";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -15,6 +16,12 @@ export function SeatingPhone() {
   const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   const unseated = Object.values(guests).filter((guest) => isComing(guest) && !guest.assignedTableId);
 
+  const places = placesIn(seating);
+  const placed = new Map(Object.values(guests).flatMap((guest) => {
+    const id = placeOf(guest, places);
+    return id ? [[guest.id, places.find((place) => place.id === id)!.name] as const] : [];
+  }));
+
   const seat = (id: string, tableId: string | null) => {
     const next = seatGuests(stored(), [id], tableId);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "seating" });
@@ -24,7 +31,10 @@ export function SeatingPhone() {
     const name = guestName(guest);
     return (
       <li key={guest.id} className="flex items-center justify-between gap-2 py-1.5">
-        <span className="min-w-0 truncate text-charcoal">{name}</span>
+        <span className="min-w-0 truncate text-charcoal">
+          {name}
+          {placed.has(guest.id) ? <span className="block truncate text-xs text-slate">{placed.get(guest.id)}</span> : null}
+        </span>
         <select aria-label={`${name}’s table`} value={guest.assignedTableId ?? ""} onChange={(event) => seat(guest.id, event.target.value || null)} className={FIELD}>
           <option value="">No table</option>
           {tables.map((table) => {
