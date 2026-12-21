@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { SignInFailed } from "@/components/shell/SignInFailed";
+import { reportError } from "@/lib/sentry/report";
 
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -43,7 +44,8 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
           setMessage(body?.error ?? "That invite could not be accepted.");
         }
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
+        reportError(cause, "accepting an invite");
         setStatus("error");
         setMessage("Something went wrong. Please try again.");
       });

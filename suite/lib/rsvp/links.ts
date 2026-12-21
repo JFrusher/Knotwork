@@ -5,6 +5,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { rsvpForm } from "./form";
 import { readRsvp } from "./settings";
 import type { RsvpLink, SealedAnswer } from "./store";
+import { reportError } from "@/lib/sentry/report";
 
 /** The link's address; with a household, one that opens on that household's people, and with a person, on them. */
 export function rsvpUrl(link: RsvpLink, origin: string, who: { household?: string; person?: string } = {}): string {
@@ -70,6 +71,7 @@ export const useRsvpLinks = create<RsvpLinksState>()((set, get) => {
         const result = await work(weddingId);
         if (get().weddingId === weddingId) set({ ...result, problem: null });
       } catch (cause) {
+        reportError(cause, "reply link");
         set({ problem: cause instanceof Error ? cause.message : String(cause) });
       }
     });

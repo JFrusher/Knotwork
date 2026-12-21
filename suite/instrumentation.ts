@@ -54,9 +54,10 @@ export async function register() {
  */
 export const onRequestError: Instrumentation.onRequestError = (error, request, context) => {
   const requestId = request.headers[REQUEST_ID_HEADER];
-  log.error({ err: error, requestId, route: context.routePath }, "unhandled request error");
   Sentry.withScope((scope) => {
     scope.setTag("request_id", String(requestId));
     Sentry.captureRequestError(error, request, context);
   });
+  // After the capture: the log reports too, and Sentry keeps only the first of one error, which has the route.
+  log.error({ err: error, requestId, route: context.routePath }, "unhandled request error");
 };

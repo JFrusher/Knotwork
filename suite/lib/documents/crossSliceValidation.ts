@@ -9,6 +9,8 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 
 interface CrossSliceResult {
   errors: string[];
+  /** Which rules were broken, in fixed words. The errors name guests; these are safe to report. */
+  codes: string[];
   warnings: string[];
   facts: string[];
 }
@@ -16,9 +18,13 @@ interface CrossSliceResult {
 export function checkCrossSlice(doc: unknown): CrossSliceResult {
   const d = isObj(doc) ? doc : {};
   const errors: string[] = [];
+  const codes = new Set<string>();
   const warnings: string[] = [];
   const facts: string[] = [];
-  const fail = (m: string) => errors.push(m);
+  const fail = (code: string, m: string) => {
+    codes.add(code);
+    errors.push(m);
+  };
   const warn = (m: string) => warnings.push(m);
 
   const sources = isObj(d.sources) ? d.sources : {};
@@ -41,6 +47,7 @@ export function checkCrossSlice(doc: unknown): CrossSliceResult {
   const distinctDates = [...new Set(claims.map(([, v]) => v as string))];
   if (distinctDates.length > 1) {
     fail(
+      "dates differ",
       `the wedding has ${distinctDates.length} different dates:\n` +
         claims.map(([where, v]) => `      ${v}  <- ${where}`).join("\n"),
     );
@@ -77,7 +84,7 @@ export function checkCrossSlice(doc: unknown): CrossSliceResult {
       const seatId = g.assignedSeatId as string | undefined;
       if (!seatId) continue;
       const held = bySeat.get(seatId);
-      if (held) fail(`seat ${seatId} is assigned to both ${name(held)} and ${name(g)}`);
+      if (held) fail("seat held twice", `seat ${seatId} is assigned to both ${name(held)} and ${name(g)}`);
       else bySeat.set(seatId, g);
     }
 
@@ -87,13 +94,13 @@ export function checkCrossSlice(doc: unknown): CrossSliceResult {
       const where = (t.label as string) ?? (t.id as string);
 
       for (const id of ids) {
-        if (!guestIds.has(id)) fail(`table ${where} holds guest ${id}, who does not exist`);
+        if (!guestIds.has(id)) fail("table holds unknown guest", `table ${where} holds guest ${id}, who does not exist`);
       }
       for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) {
-        fail(`table ${where} lists guest ${id} twice`);
+        fail("table lists guest twice", `table ${where} lists guest ${id} twice`);
       }
       if (typeof t.capacity === "number" && ids.length > t.capacity) {
-        fail(`table ${where} seats ${ids.length} people but has ${t.capacity} seats`);
+        fail("table over capacity", `table ${where} seats ${ids.length} people but has ${t.capacity} seats`);
       }
     }
 
@@ -102,9 +109,9 @@ export function checkCrossSlice(doc: unknown): CrossSliceResult {
       if (!assignedTableId) continue;
       const t = tableById.get(assignedTableId);
       if (!t) {
-        fail(`${name(g)} is assigned to table ${assignedTableId}, which does not exist`);
+        fail("guest at unknown table", `${name(g)} is assigned to table ${assignedTableId}, which does not exist`);
       } else if (!((t.assignedGuestIds as unknown[] | undefined) ?? []).includes(g.id)) {
-        fail(`${name(g)} thinks they sit at ${(t.label as string) ?? (t.id as string)}, but that table does not list them`);
+        fail("table does not list guest", `${name(g)} thinks they sit at ${(t.label as string) ?? (t.id as string)}, but that table does not list them`);
       }
     }
 
@@ -132,7 +139,7 @@ export function checkCrossSlice(doc: unknown): CrossSliceResult {
     for (const b of blocks) {
       const lane = b.lane as string | undefined;
       if (lane && !lanes.has(lane)) {
-        fail(`block "${(b.label as string) ?? (b.id as string)}" sits in lane "${lane}", which does not exist`);
+        fail("block in unknown lane", `block "${(b.label as string) ?? (b.id as string)}" sits in lane "${lane}", which does not exist`);
       }
     }
     const empty = [...lanes].filter((l) => !blocks.some((b) => b.lane === l));
@@ -140,5 +147,5 @@ export function checkCrossSlice(doc: unknown): CrossSliceResult {
     facts.push(`day: ${blocks.length} blocks, ${lanes.size} lanes`);
   }
 
-  return { errors, warnings, facts };
+  return { errors, codes: [...codes], warnings, facts };
 }

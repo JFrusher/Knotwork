@@ -7,6 +7,7 @@ import { registerFont } from "../../state/fontLoader";
 import { useStationery } from "../../state/store";
 import { Hint, SubGroup } from "../controls";
 import styles from "./FontsPanel.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 const ACCEPTED = /\.(ttf|otf)$/i;
 
@@ -49,6 +50,7 @@ export function FontsPanel() {
       addFont(loaded, family);
       await saveFont({ id, family, fileName: file.name, data });
     } catch (e) {
+      reportError(e, "uploading a font");
       setError(e instanceof Error ? e.message : "That font could not be read.");
     } finally {
       setBusy(false);

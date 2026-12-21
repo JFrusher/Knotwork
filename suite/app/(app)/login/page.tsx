@@ -7,6 +7,7 @@ import { enabledProviders, type Provider } from "@/lib/accounts/providers";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
 import { SignInFailed } from "@/components/shell/SignInFailed";
 import { useFeedbackAsk } from "@/lib/feedback/ask";
+import { reportError } from "@/lib/sentry/report";
 
 function GoogleMark() {
   return (
@@ -97,7 +98,7 @@ export default function LoginPage() {
     if (!client) return;
     enabledProviders()
       .then(setProviders)
-      .catch((cause: unknown) => console.warn("[login] could not read which sign-in providers are on", cause));
+      .catch((cause: unknown) => reportError(cause, "reading which sign-in providers are on"));
   }, [client]);
 
   // A saved passkey offered in the email field's own autofill, as the browser shows it.

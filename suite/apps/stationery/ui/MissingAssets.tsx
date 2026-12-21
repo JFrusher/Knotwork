@@ -6,6 +6,7 @@ import { registerFont } from "../state/fontLoader";
 import { readImageFile, saveImage, toSource } from "../state/imageStore";
 import { useStationery } from "../state/store";
 import styles from "./MissingAssets.module.css";
+import { reportError } from "@/lib/sentry/report";
 
 interface MissingAssetsProps {
   missing: MissingAsset[];
@@ -59,6 +60,7 @@ function MissingRow({ asset }: { asset: MissingAsset }) {
       // first upload — the old id may be a bare content hash.
       else await relinkFont(asset.id, file.name.replace(/\.[^.]+$/, ""), file.name, data);
     } catch (e) {
+      reportError(e, "relinking a font or image");
       setStatus(e instanceof Error ? e.message : "That file could not be read.");
     } finally {
       setBusy(false);
