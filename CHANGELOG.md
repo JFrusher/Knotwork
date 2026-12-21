@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.7.2
+
+- "Ask guests to reply" says so when your wedding date has passed, or your wedding is not saving to your account, instead of making a reply link that nobody can open.
+
 ## 0.7.1
 
 - Pressing Start in "Ask guests to reply" opens the first question instead of stopping the page.

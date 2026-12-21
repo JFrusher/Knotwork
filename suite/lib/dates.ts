@@ -7,6 +7,11 @@ export function daysUntil(iso: string, today: string): number {
   return Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
 }
 
+/** Whether a wedding's reply and helper links have stopped: the end of the day after it, as `helper_links_end` works it out in the database (UTC+14). */
+export function linksRunOut(weddingDate: string, now = Date.now()): boolean {
+  return now >= Date.parse(`${weddingDate}T00:00:00Z`) + 34 * 60 * 60 * 1000;
+}
+
 /** The date a moment falls on where the user is, as ISO. */
 export function localDay(when: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
