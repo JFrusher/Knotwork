@@ -5,7 +5,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Armchair, Compass, HandHeart, HardDrive, UserRound, Users } from "lucide-react";
+import { Armchair, Compass, HandHeart, HardDrive, Settings2, UserRound, Users } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { TOOLS } from "@/lib/tools";
 import { useTour } from "@/lib/tour/useTour";
@@ -50,13 +50,12 @@ export function Welcome() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <TrySeating />
             <ExploreTheExample />
+            <Link href="/setup" className={QUIET_ACTION}>
+              <Settings2 size={17} aria-hidden /> Set up your wedding
+            </Link>
           </div>
           <p className="mt-5 text-sm text-slate">
-            Or{" "}
-            <Link href="/setup" className={TEXT_LINK}>
-              set up your wedding
-            </Link>{" "}
-            first. Have a list already?{" "}
+            Have a list already?{" "}
             <Link href="/guests" className={TEXT_LINK}>
               Import a guest list
             </Link>{" "}

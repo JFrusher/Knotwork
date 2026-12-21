@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { changeGuests, dropGuests, pairGuests, seatGuests, type GuestSlices } from "./edit";
+import { addOneGuest, changeGuests, dropGuests, pairGuests, seatGuests, type GuestSlices } from "./edit";
 
 const slices = (): GuestSlices => ({
   guests: {
@@ -132,5 +132,22 @@ describe("pairing guests", () => {
     const once = pairGuests(slices(), "apart", "g1", "g2");
     expect(() => pairGuests(once, "together", "g2", "g1")).toThrow(/already a rule/);
     expect(() => pairGuests(slices(), "apart", "g1", "g1")).toThrow(/two different/);
+  });
+});
+
+describe("adding a guest by hand", () => {
+  it("puts them on the list and at the table, touching nobody else", () => {
+    const next = addOneGuest(slices(), { firstName: "Joan", lastName: "Clarke", rsvpStatus: "pending" }, "t1");
+    const joan = Object.values(next.guests).find((guest) => (guest as { firstName: string }).firstName === "Joan");
+    expect(joan).toMatchObject({ lastName: "Clarke", rsvpStatus: "pending", assignedTableId: "t1" });
+    expect(next.guests["g1"]).toEqual(slices().guests["g1"]);
+    const tables = next.seating["tables"] as Record<string, { assignedGuestIds: unknown[] }>;
+    expect(tables["t1"]!.assignedGuestIds).toHaveLength(2);
+  });
+
+  it("leaves them without a table when none is given", () => {
+    const next = addOneGuest(slices(), { firstName: "Joan" }, null);
+    expect(Object.keys(next.guests)).toHaveLength(4);
+    expect(next.seating).toEqual(slices().seating);
   });
 });

@@ -1,5 +1,5 @@
 import { applyPatch } from "@/apps/seating/store/patch";
-import { addConstraint, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest } from "@/apps/seating/store/actions";
+import { addConstraint, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest, actionCreators } from "@/apps/seating/store/actions";
 import { emptyPlan, SEATING_KEYS } from "@/apps/seating/store/plan";
 import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types";
 import { normaliseDietary } from "@/lib/model/dietary";
@@ -71,6 +71,15 @@ export function changeGuests(slices: GuestSlices, ids: readonly string[], change
       return guest ? updateGuest(id, patchFor(change, guest as unknown as Raw) as Partial<Guest>)(plan) : null;
     }),
   );
+}
+
+/** A late addition typed in by hand: on the list, and at `tableId` if one is given. */
+export function addOneGuest(slices: GuestSlices, who: Partial<Guest>, tableId: string | null): GuestSlices {
+  const added = run(slices, [actionCreators.addGuest(who)]);
+  if (tableId === null) return added;
+  const id = Object.keys(added.guests).find((key) => !(key in slices.guests));
+  if (!id) throw new Error("The guest was not added.");
+  return seatGuests(added, [id], tableId);
 }
 
 /** Seat them at a table, or with `null` take them off whichever they are at. */
