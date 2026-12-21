@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { seedExampleWedding, storedDocument } from "./wedding";
 
@@ -99,4 +100,29 @@ test("guests are added one after another from the + box, and undo takes them bac
   await page.getByRole("button", { name: "Undo adding a guest" }).click();
   // Two adds within a moment share one undo step, as quick edits do everywhere.
   await expect(page.getByText("Nobody on the list matches.")).toBeVisible();
+});
+
+test("More holds the rest of a guest's fields; the tags carry on to the next guest, the rest do not", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+  await page.getByRole("button", { name: "Add guest" }).click();
+  const box = page.getByRole("dialog", { name: "Add a guest" });
+
+  await box.getByLabel("First name").fill("Testc");
+  await box.getByText("More", { exact: true }).click();
+  await box.getByLabel("Known as").fill("Granny Test");
+  await box.getByLabel("Main course").fill("Salmon");
+  await box.getByLabel("Tags").fill("choir, choir, , bridge club");
+  await box.getByLabel("Notes").fill("Near the door");
+  const { violations } = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+  expect(violations).toEqual([]);
+  await box.getByRole("button", { name: "Add and next" }).click();
+  await box.getByLabel("First name").fill("Testd");
+  await box.getByLabel("First name").press("Enter");
+  await expect(box.getByRole("status")).toContainText("2 so far");
+
+  const added = async (firstName: string) =>
+    Object.values((await storedDocument(page)).guests as Record<string, Record<string, unknown>>).find((guest) => guest.firstName === firstName);
+  await expect.poll(() => added("Testd")).toMatchObject({ knownAs: "", entree: "", notes: "", tags: ["choir", "bridge club"] });
+  expect(await added("Testc")).toMatchObject({ knownAs: "Granny Test", entree: "Salmon", notes: "Near the door", tags: ["choir", "bridge club"] });
 });
