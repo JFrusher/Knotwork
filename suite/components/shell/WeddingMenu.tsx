@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Snowflake } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useWeddings } from "@/lib/store/weddings";
@@ -39,6 +39,7 @@ export function WeddingMenu() {
     <Popover
       label={
         <>
+          <Snowflake size={15} aria-hidden className="hidden shrink-0 text-gold [[data-season=winter]_&]:block" />
           <span className="truncate">{title || "Knotwork"}</span>
           <ChevronDown size={15} className="shrink-0 text-slate" aria-hidden />
         </>

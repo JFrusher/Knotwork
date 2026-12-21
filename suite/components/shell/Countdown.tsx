@@ -8,6 +8,7 @@ import { longDate } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import { overall, overview } from "@/lib/model/overview";
+import { Snowfall } from "./Snowfall";
 import { ACCENTS, useOverviewPrefs } from "@/lib/overview/prefs";
 import { ProgressRing } from "./ProgressRing";
 
@@ -71,6 +72,7 @@ export function Countdown() {
         } as CSSProperties
       }
     >
+      <Snowfall />
       <div aria-hidden className="drift pointer-events-none absolute -top-16 right-10 size-56 rounded-full bg-[var(--hero-accent)] opacity-25 blur-3xl" />
       <div aria-hidden className="drift pointer-events-none absolute -bottom-20 left-1/3 size-48 rounded-full bg-[var(--hero-accent)] opacity-15 blur-3xl [animation-delay:-8s]" />
       <div className="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-6">
