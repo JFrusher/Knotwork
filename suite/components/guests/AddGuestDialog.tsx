@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
-import { Button, SelectField, TextField } from "@/components/ui/controls";
+import { Button, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { normaliseDietary } from "@/lib/model/dietary";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 
@@ -14,8 +14,8 @@ const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
 
 /**
  * Add guests one after another. "Add and next" keeps the box open and clears
- * the name, email and food; the reply, side and table stay as they were, since
- * a run of guests usually shares them.
+ * what is theirs alone; the reply, side, table and tags stay as they were,
+ * since a run of guests usually shares them.
  */
 export function AddGuestDialog({
   open,
@@ -42,21 +42,32 @@ function Form({ onClose, sides, tables, onAdd }: Omit<Parameters<typeof AddGuest
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [food, setFood] = useState("");
+  const [knownAs, setKnownAs] = useState("");
+  const [entree, setEntree] = useState("");
+  const [notes, setNotes] = useState("");
+  const [tags, setTags] = useState("");
   const [reply, setReply] = useState<RsvpStatus>("pending");
   const [side, setSide] = useState<Side>("");
   const [tableId, setTableId] = useState("");
   const [added, setAdded] = useState<string[]>([]);
+  const tagList = [...new Set(tags.split(",").map((tag) => tag.trim()).filter(Boolean))];
   const named = firstName.trim() !== "" || lastName.trim() !== "";
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!named) return;
-    onAdd({ firstName, lastName, email, rsvpStatus: reply, side, dietary: normaliseDietary(food), dietaryRaw: food.trim() }, tableId || null);
+    onAdd(
+      { firstName, lastName, knownAs, email, rsvpStatus: reply, side, dietary: normaliseDietary(food), dietaryRaw: food.trim(), entree: entree.trim(), notes, tags: tagList },
+      tableId || null,
+    );
     setAdded([...added, `${firstName} ${lastName}`.trim()]);
     setFirstName("");
     setLastName("");
     setEmail("");
     setFood("");
+    setKnownAs("");
+    setEntree("");
+    setNotes("");
     event.currentTarget.querySelector("input")?.focus();
   }
 
@@ -81,6 +92,20 @@ function Form({ onClose, sides, tables, onAdd }: Omit<Parameters<typeof AddGuest
           options={[{ value: "", label: "No table yet" }, ...tables.map((t) => ({ value: t.id, label: `${t.label} — ${t.free} free` }))]}
         />
       </div>
+      <details className="mt-4">
+        {/* The tags carry on to the next guest, so they show even when this is closed. */}
+        <summary className="cursor-pointer text-sm text-slate hover:text-charcoal">More{tagList.length > 0 ? ` · tagged ${tagList.join(", ")}` : ""}</summary>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <TextField label="Known as" value={knownAs} onChange={setKnownAs} placeholder="Granny Jo" />
+          <TextField label="Main course" value={entree} onChange={setEntree} />
+          <div className="col-span-2">
+            <TextField label="Tags, separated by commas" value={tags} onChange={setTags} />
+          </div>
+          <div className="col-span-2">
+            <TextArea label="Notes" value={notes} onChange={setNotes} rows={2} />
+          </div>
+        </div>
+      </details>
       <p role="status" className="mt-4 min-h-5 text-sm text-slate">
         {added.length === 0 ? "" : `Added ${added[added.length - 1]}. ${added.length} so far.`}
       </p>
