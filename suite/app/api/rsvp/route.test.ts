@@ -56,6 +56,8 @@ test("a guest answers; the couple's members read it sealed, and mark it applied"
   const { submittedAt } = listed.answers[0]!;
   await answersRoute.PATCH(new Request("http://localhost", { method: "PATCH", body: JSON.stringify({ weddingId: WEDDING, answers: [{ responseKey: "guest-1", submittedAt }] }) }));
   expect((await store.answersOf(WEDDING))[0]!.appliedAt).not.toBeNull();
+  const again = await answersRoute.PATCH(new Request("http://localhost", { method: "PATCH", body: JSON.stringify({ weddingId: WEDDING, answers: [{ responseKey: "guest-1", submittedAt }, { responseKey: "gone", submittedAt }] }) }));
+  expect(await again.json()).toEqual({ applied: 1 });
 });
 
 test("a closed link refuses answers with a plain message; a taken-down one is not live", async () => {

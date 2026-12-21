@@ -43,7 +43,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     const token = check(tokenSchema, (await params).token);
     if (!token.ok) return gone();
     const caller = callerOf(request);
-    if (!allow(`rsvp:submit:${token.value}`, RSVP_LINK_LIMIT) || !allow(`rsvp:submit:${token.value}:${caller}`, RSVP_GUEST_LIMIT)) {
+    // The device first: one device over its own limit must not spend the link's budget for everyone else.
+    if (!allow(`rsvp:submit:${token.value}:${caller}`, RSVP_GUEST_LIMIT) || !allow(`rsvp:submit:${token.value}`, RSVP_LINK_LIMIT)) {
       return NextResponse.json({ error: "That is a lot of answers. Wait a little and try again." }, { status: 429 });
     }
     const body = check(submitSchema, await request.json().catch(() => null));

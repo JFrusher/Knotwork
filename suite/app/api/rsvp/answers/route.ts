@@ -33,8 +33,8 @@ export async function PATCH(request: Request) {
     const client = await serverClient();
     if (!client) return unconfigured();
     if (!(await isOnWedding(client, user.id, input.value.weddingId))) return notYours();
-    await rsvpStore(client).markApplied(input.value.weddingId, input.value.answers);
-    return NextResponse.json({});
+    const applied = await rsvpStore(client).markApplied(input.value.weddingId, input.value.answers);
+    return NextResponse.json({ applied });
   } catch (error) {
     return failed(request, "PATCH /api/rsvp/answers", error);
   }

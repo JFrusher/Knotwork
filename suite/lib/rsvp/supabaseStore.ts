@@ -97,12 +97,13 @@ export function rsvpStore(client: SupabaseClient): RsvpStore {
     },
 
     async markApplied(weddingId, answers) {
-      const { error } = await client.rpc("mark_rsvp_applied", {
+      const { data, error } = await client.rpc("mark_rsvp_applied", {
         p_wedding_id: weddingId,
         p_keys: answers.map((a) => a.responseKey),
         p_submitted: answers.map((a) => a.submittedAt),
       });
       if (error) throw new Error(error.message);
+      return data as number;
     },
 
     async clear(weddingId, responseKeys) {

@@ -29,10 +29,10 @@ create table if not exists public.rsvp_links (
   -- Made by the couple's browser. Not a foreign key: links are not in the document.
   link_id       text not null check (char_length(link_id) between 1 and 100),
   token         text not null unique,
-  share_key     text not null,
+  share_key     text not null check (char_length(share_key) <= 100),
   ciphertext    text not null check (char_length(ciphertext) <= 400000),
-  iv            text not null,
-  fingerprint   text not null,
+  iv            text not null check (char_length(iv) <= 32),
+  fingerprint   text not null check (char_length(fingerprint) <= 64),
   -- The reply-by moment. The server enforces it, not just the page.
   closes_at     timestamptz,
   -- After closes_at: false refuses answers, true accepts them marked late.
@@ -48,8 +48,10 @@ create table if not exists public.rsvp_responses (
   response_key  text not null check (char_length(response_key) between 1 and 100),
   -- The link it came through. Not a foreign key: taking a link down keeps its answers.
   link_id       text not null,
-  ciphertext    text not null check (char_length(ciphertext) <= 20000),
-  iv            text not null,
+  -- The only anonymous writes in the system, and the app's checks can be skipped by
+  -- calling the function directly, so the table checks the shape too.
+  ciphertext    text not null check (char_length(ciphertext) <= 20000 and ciphertext ~ '^[A-Za-z0-9+/]*={0,2}$'),
+  iv            text not null check (char_length(iv) <= 32 and iv ~ '^[A-Za-z0-9+/]*={0,2}$'),
   submitted_at  timestamptz not null default now(),
   -- Set by a member once the couple's document has it. Cleared by a newer answer.
   applied_at    timestamptz,
@@ -100,6 +102,8 @@ begin
   if not public.is_wedding_member(p_wedding_id) then
     raise exception 'not a member of that wedding' using errcode = '42501';
   end if;
+  -- One wedding at a time, so two requests cannot both pass a cap that only one fits under.
+  perform pg_advisory_xact_lock(hashtextextended(p_wedding_id::text, 0));
   -- A ceiling, not a target.
   if not exists (select 1 from public.rsvp_links l where l.wedding_id = p_wedding_id and l.link_id = p_link_id)
      and (select count(*) from public.rsvp_links l where l.wedding_id = p_wedding_id) >= 20 then
@@ -187,17 +191,20 @@ begin
   if not found then
     raise exception 'this link is not live' using errcode = '42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_link.wedding_id::text, 0));
   v_late := v_link.closes_at is not null and now() >= v_link.closes_at;
   if v_late and not v_link.accepts_late then
     raise exception 'this link is closed' using errcode = '55000';
   end if;
   -- A burst ceiling that holds across every server instance, which the app's own
-  -- in-memory limiter cannot: a leaked link cannot be used to fill the inbox quickly.
+  -- in-memory limiter cannot, and when the function is called directly: a leaked
+  -- link cannot fill the inbox quickly. It counts guests, not writes: one guest
+  -- answering again is still one row.
   if (select count(*) from public.rsvp_responses r where r.wedding_id = v_link.wedding_id and r.submitted_at > now() - interval '1 minute') >= 120 then
     raise exception 'slow down' using errcode = '53400';
   end if;
   if not exists (select 1 from public.rsvp_responses r where r.wedding_id = v_link.wedding_id and r.response_key = p_response_key)
-     and (select count(*) from public.rsvp_responses r where r.wedding_id = v_link.wedding_id and r.applied_at is null) >= 1500 then
+     and (select count(*) from public.rsvp_responses r where r.wedding_id = v_link.wedding_id) >= 1500 then
     raise exception 'too many answers' using errcode = '54000';
   end if;
 
@@ -225,15 +232,19 @@ revoke all on function public.submit_rsvp(text, text, text, text) from public;
 grant execute on function public.submit_rsvp(text, text, text, text) to anon, authenticated;
 
 /**
- * Mark answers as in the couple's document. Each is named with the moment it
- * was read, so one that was replaced in between stays unapplied.
+ * Mark answers as in the couple's document, and say how many were marked. Each
+ * is named with the moment it was read, so one that was replaced in between
+ * stays unapplied. Compared to the millisecond: a browser's Date holds no more,
+ * and a count short of what was sent is the caller's to treat as an error.
  */
 create or replace function public.mark_rsvp_applied(p_wedding_id uuid, p_keys text[], p_submitted timestamptz[])
-returns void
+returns integer
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_marked integer;
 begin
   if not public.is_wedding_member(p_wedding_id) then
     raise exception 'not a member of that wedding' using errcode = '42501';
@@ -241,7 +252,10 @@ begin
   update public.rsvp_responses r
      set applied_at = now()
     from unnest(p_keys, p_submitted) as k(response_key, submitted_at)
-   where r.wedding_id = p_wedding_id and r.response_key = k.response_key and r.submitted_at = k.submitted_at;
+   where r.wedding_id = p_wedding_id and r.response_key = k.response_key
+     and date_trunc('milliseconds', r.submitted_at) = date_trunc('milliseconds', k.submitted_at);
+  get diagnostics v_marked = row_count;
+  return v_marked;
 end;
 $$;
 revoke all on function public.mark_rsvp_applied(uuid, text[], timestamptz[]) from public, anon;

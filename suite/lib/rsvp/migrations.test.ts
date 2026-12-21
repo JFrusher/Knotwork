@@ -94,11 +94,11 @@ test("the history keeps the last five earlier answers, newest first", async () =
   const wedding = await weddingOn(day(30));
   const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
   await actAs(db, null);
-  for (let i = 1; i <= 8; i++) await submit(token, "guest-1", `answer-${i}`);
+  for (let i = 1; i <= 8; i++) await submit(token, "guest-1", `answer${i}`);
   await asAlice();
   const row = (await answers(wedding)).rows[0]!;
-  expect(row.ciphertext).toBe("answer-8");
-  expect(row.previous.map((p) => p.ciphertext)).toEqual(["answer-7", "answer-6", "answer-5", "answer-4", "answer-3"]);
+  expect(row.ciphertext).toBe("answer8");
+  expect(row.previous.map((p) => p.ciphertext)).toEqual(["answer7", "answer6", "answer5", "answer4", "answer3"]);
 });
 
 test("after the reply-by moment the server refuses answers, unless the couple accepts late ones, which are marked", async () => {
@@ -242,6 +242,30 @@ test("answers arriving faster than 120 a minute are refused, whichever server to
   await db.exec("update rsvp_responses set submitted_at = now() - interval '2 minutes'");
   await actAs(db, null);
   await submit(token, "one-more", "yes");
+});
+
+test("the table checks the shape of what guests write, so calling the function directly gets no further", async () => {
+  const wedding = await weddingOn(day(30));
+  const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
+  await actAs(db, null);
+  await expect(db.query("select submit_rsvp($1, 'g', 'eWVz', $2)", [token, "A".repeat(33)])).rejects.toThrow();
+  await expect(db.query("select submit_rsvp($1, 'g', 'not base64!', 'aXY=')", [token])).rejects.toThrow();
+  await expect(db.query("select submit_rsvp($1, 'g', $2, 'aXY=')", [token, "A".repeat(20_001)])).rejects.toThrow();
+});
+
+test("marking applied counts what it marked, and tolerates a browser's millisecond clock", async () => {
+  const wedding = await weddingOn(day(30));
+  const token = (await publish(wedding, "work", "key-1", "sealed")).rows[0]!.token;
+  await actAs(db, null);
+  await submit(token, "guest-1", "eWVz");
+  await asAlice();
+  await db.exec("reset role");
+  await db.exec("update rsvp_responses set submitted_at = timestamptz '2026-12-21 10:00:00.123456+00'");
+  await asAlice();
+  const marked = (key: string, at: string) => db.query<{ n: number }>("select mark_rsvp_applied($1, array[$2], array[$3::timestamptz]) as n", [wedding, key, at]);
+  expect((await marked("guest-1", "2026-12-21T10:00:00.123Z")).rows).toEqual([{ n: 1 }]);
+  expect((await marked("guest-1", "2026-12-21T10:00:00.124Z")).rows).toEqual([{ n: 0 }]);
+  expect((await marked("nobody", "2026-12-21T10:00:00.123Z")).rows).toEqual([{ n: 0 }]);
 });
 
 test("only the guest-facing functions are open to anonymous callers", async () => {
