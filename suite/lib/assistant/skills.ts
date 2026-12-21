@@ -71,7 +71,9 @@ export const SKILLS: Record<SkillId, Skill> = {
     placeholder: "Who hasn't replied? Who's vegan?",
     when: "Who is coming, replies and who has not replied yet, dietary needs, plus-ones, sides, groups, or one particular guest.",
     reads: ["guests"],
-    guide: [],
+    guide: [
+      "Knotwork can give guests a link to reply on, with no email: on the Guests page, press Ask guests to reply. It asks who the link is for, how guests find their name, what to ask, a reply-by date and whether answers wait for the couple. Say so when they ask how guests can reply, and never claim to have made it.",
+    ],
     steps: ["Reading your guest list"],
     model: "small",
     effort: "low",
@@ -196,7 +198,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     guide: [
       "Write one short, warm message, the same one for every guest yet to reply, for the couple to send themselves.",
       "Start it exactly \"Hi {name},\" and sign it \"{couple}\": the app puts in each guest's first name and the couple's names. Use no codes, and no other names.",
-      "Ask them to reply, with a date if the person gave one. Light, never guilt.",
+      "Ask them to reply, with a date if the person gave one. Light, never guilt. Do not mention a link: the couple adds it themselves from Ask guests to reply on the Guests page.",
     ],
     steps: ["Counting who's yet to reply", "Writing your nudge", "Checking it's ready to send"],
     model: "big",

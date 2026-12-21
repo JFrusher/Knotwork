@@ -33,6 +33,17 @@ describe("the connector's tools", () => {
     expect((await call("read_wedding", { wedding_id: weddingId })).isError).toBe(true);
   });
 
+  it("reads and edits the RSVP link settings like any other part, keeping what it does not know", async () => {
+    const link = { scope: { kind: "all" }, closesAt: null, mine: "kept" };
+    await ctx.documents.saveDocument(weddingId, { guests, rsvp: { links: { l1: link } } }, 1);
+    const read = await call("read_wedding", { wedding_id: weddingId, part: "rsvp" });
+    expect(read.value).toMatchObject({ rsvp: { links: { l1: link } } });
+    const edit = await call("edit_wedding", { wedding_id: weddingId, part: "rsvp", version: 2, value: { links: { l1: { ...link, intro: "Hello" } } } });
+    expect(edit.value).toMatchObject({ saved: true });
+    const saved = (await ctx.documents.getDocument(weddingId))!.document as { rsvp: { links: { l1: unknown } } };
+    expect(saved.rsvp.links.l1).toMatchObject({ intro: "Hello", mine: "kept" });
+  });
+
   it("edits around contact details, and refuses a stale version", async () => {
     const edit = await call("edit_wedding", { wedding_id: weddingId, part: "guests", version: 1, value: { g1: { id: "g1", first: "Ana", last: "Lee-Hart", notes: HIDDEN } } });
     expect(edit.value).toMatchObject({ saved: true, version: 2 });
