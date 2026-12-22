@@ -81,6 +81,14 @@ export const SPOTLIGHTS: readonly Spotlight[] = [
     clip: "rsvp-link",
     href: "/guests",
   },
+  {
+    id: "household-invitations",
+    tool: "place-cards",
+    title: "One invitation for each household",
+    body: "In Stationery, the Invitation design makes a card for each family, with a QR code that opens on just their names to reply. Name them all, use the family name, or both.",
+    clip: "household-invitations",
+    href: "/stationery?piece=invitation-household",
+  },
 ];
 
 /** The spotlight for today, from the tools the wedding shows, and the state to keep. */

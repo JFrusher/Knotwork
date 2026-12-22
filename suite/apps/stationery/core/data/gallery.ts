@@ -8,6 +8,7 @@ import seatingBoard from "../../templates/seating-board.json";
 import tableCard from "../../templates/table-card.json";
 import saveTheDate from "../../templates/save-the-date.json";
 import invitationClassic from "../../templates/invitation-classic.json";
+import invitationHousehold from "../../templates/invitation-household.json";
 import serviceDockets from "../../templates/service-dockets.json";
 import tableMenu from "../../templates/table-menu.json";
 import orderOfServiceClassic from "../../templates/order-of-service-classic.json";
@@ -58,6 +59,7 @@ const FILES: Record<string, unknown> = {
   "table-card.json": tableCard,
   "save-the-date.json": saveTheDate,
   "invitation-classic.json": invitationClassic,
+  "invitation-household.json": invitationHousehold,
   "service-dockets.json": serviceDockets,
   "table-menu.json": tableMenu,
   "order-of-service-classic.json": orderOfServiceClassic,

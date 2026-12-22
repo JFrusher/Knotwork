@@ -3,6 +3,7 @@ import { cached, guestName, isComing, readGuests, readSeating } from "@/lib/mode
 import { readSeats } from "@/lib/model/seats";
 import { dietaryText } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
+import { householdId, householdNames, type HouseholdNames } from "@/lib/guests/households";
 import { idColumn, type RowIssue, type GuestRow } from "../core/data/rows";
 import { bookletFacts } from "./weddingFacts";
 import { chairName } from "../core/template/chairs";
@@ -24,6 +25,19 @@ import type { Template } from "../core/types";
  * something it already knows exactly what to do with.
  */
 
+/** The ways a card can name a household, by the column that says it. */
+export const HOUSEHOLD_NAMES: Record<string, keyof HouseholdNames> = {
+  Household: "everyone",
+  "Household Family": "family",
+  "Household in Full": "both",
+};
+
+/** Which invitation a row is on. */
+const HOME = idColumn("Household");
+
+/** Any of them, as text says it. */
+export const HOUSEHOLD_TOKEN = new RegExp(`\\{\\{\\s*(${Object.keys(HOUSEHOLD_NAMES).join("|")})\\s*\\}\\}`, "g");
+
 /** The columns a card can bind, and the only ones. */
 export const ROOM_COLUMNS = [
   "First Name",
@@ -44,6 +58,11 @@ export const ROOM_COLUMNS = [
   "Family",
   "Guest Link",
   "RSVP Link",
+  // Who shares an invitation, however it names them, and the reply link that opens on all of them.
+  "Household",
+  "Household Family",
+  "Household in Full",
+  "Household RSVP Link",
   // The wedding's own facts, the same on every card: a save the date or an invitation prints them.
   "Couple",
   "Date",
@@ -71,12 +90,17 @@ function build(doc: Knotwork): RoomRows {
 
   // Somebody who said they are not coming is not at the wedding — no card,
   // and not a guest "with no table yet". The guest link keeps the same rule.
-  const people = Object.values(readGuests(doc))
+  const all = readGuests(doc);
+  const people = Object.values(all)
     .filter(isComing)
     .sort((a, b) => guestName(a).localeCompare(guestName(b), "en"));
 
+  const homes = Map.groupBy(people, (guest) => householdId(guest, all));
+  const names = new Map([...homes].map(([id, guests]) => [id, householdNames(doc, guests)]));
+
   const rows: GuestRow[] = people.map((guest) => {
     const at = seats.get(guest.id);
+    const home = householdId(guest, all);
     return {
       "First Name": guest.firstName,
       "Last Name": guest.lastName,
@@ -107,6 +131,9 @@ function build(doc: Knotwork): RoomRows {
       // Not the room's to know: the store fills it in once a link is published.
       "Guest Link": "",
       "RSVP Link": "",
+      ...Object.fromEntries(Object.entries(HOUSEHOLD_NAMES).map(([column, way]) => [column, names.get(home)![way]])),
+      [HOME]: home,
+      "Household RSVP Link": "",
       Couple: facts["Couple"],
       Date: facts["Date"],
       Venue: facts["Venue"],
@@ -175,7 +202,7 @@ export function withMerges(
     placed.add(cardId);
     const members = merged[cardId]!.map((member) => rowAt.get(member)).filter((row): row is GuestRow => Boolean(row));
     const combined: GuestRow = {};
-    for (const header of [...room.headers, ...["Group", "Subgroup", "Family"].map(idColumn)]) {
+    for (const header of [...room.headers, ...["Group", "Subgroup", "Family", "Household"].map(idColumn)]) {
       combined[header] = [...new Set(members.map((row) => row[header]).filter(Boolean))].join(" & ");
     }
     // One of them known by a name of their own: name each of them as the
@@ -184,8 +211,27 @@ export function withMerges(
     if (members.some((row) => row["Known As"])) {
       combined["Known As"] = members.map((row) => chairName(design, row)).join(" & ");
     }
+    // Two lines each: the families on the first, their people on the second.
+    const full = members.map((row) => row["Household in Full"]!.split("\n"));
+    combined["Household in Full"] = [...new Set([full.map((lines) => lines[0]!), full.map((lines) => lines.at(-1)!)].map((line) => [...new Set(line)].join(" & ")))].join("\n");
     rows.push(combined);
     rowIds.push(cardId);
   });
-  return { rows, rowIds };
+
+  // Households combined share one invitation, so the rest of each of them is on it too, not on a second one.
+  const invitation = new Map<string, GuestRow>();
+  rowIds.forEach((id, index) => {
+    for (const member of merged[id] ?? []) {
+      const home = rowAt.get(member)?.[HOME];
+      if (home) invitation.set(home, rows[index]!);
+    }
+  });
+  const shared = [...Object.keys(HOUSEHOLD_NAMES), HOME];
+  return {
+    rows: rows.map((row) => {
+      const card = invitation.get(row[HOME]!);
+      return card ? { ...row, ...Object.fromEntries(shared.map((column) => [column, card[column]!])) } : row;
+    }),
+    rowIds,
+  };
 }
