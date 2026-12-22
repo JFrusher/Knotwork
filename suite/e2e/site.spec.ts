@@ -94,6 +94,8 @@ test("once replies have run out the site still opens, and says so where the form
   const key = await aSealedSite(page, "classic");
   await page.route(`**/api/rsvp/${RSVP}`, (route) => route.fulfill({ status: 404, json: { error: "This link is not live." } }));
   await page.goto(`/site/${TOKEN}#k=${key}`);
+  // The couple's page, so not the app's own footer.
+  await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["Made with Knotwork", "Privacy", "Source code"]);
   await expect(page.getByRole("heading", { name: "Alex & Sam", level: 1 })).toBeVisible();
   await expect(page.getByText("Replies have closed. Please ask the couple.")).toBeVisible();
 });

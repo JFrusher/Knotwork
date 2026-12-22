@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Footer } from "@/components/shell/Footer";
+import Link from "next/link";
 import { GuestSite } from "@/components/site/GuestSite";
 
 export const metadata: Metadata = {
@@ -9,13 +9,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const LINK = "inline-flex min-h-11 items-center underline underline-offset-2 hover:text-charcoal";
+
 export default async function SiteRoute({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   return (
     <>
       <GuestSite token={token} />
-      {/* What a website link holds, and what it keeps back, is in the policy. */}
-      <Footer />
+      {/* The couple's page, so not the app's footer: the policy that says what this link holds, and the source the AGPL owes a visitor. */}
+      <footer className="flex flex-wrap justify-center gap-x-5 px-4 py-4 text-xs text-slate print:hidden">
+        <Link href="/" className={LINK}>Made with Knotwork</Link>
+        <Link href="/privacy" className={LINK}>Privacy</Link>
+        <a href="https://github.com/JFrusher/Knotwork" className={LINK}>Source code</a>
+      </footer>
     </>
   );
 }

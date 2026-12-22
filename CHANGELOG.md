@@ -8,11 +8,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.13.2
 
+- Two of you can work on the wedding at the same time without Knotwork stopping to ask which "tally" to keep. That was its own count of your time for Wedding Wrapped, and nothing saved until you chose.
 - "Export as a template" now takes out the suppliers' phone numbers and notes kept in Timeline, old copies of your own names, and anything retyped on one guest's card. A supplier's business name still shows in Delegation. Export again before sharing one made earlier.
 
 ## 0.13.1
 
-- Two of you can work on the wedding at the same time without Knotwork stopping to ask which "tally" to keep. That was its own count of your time for Wedding Wrapped, and nothing saved until you chose.
+- Under your wedding website, guests now see one small line about Knotwork instead of the whole footer.
 
 ## 0.13.0
 
