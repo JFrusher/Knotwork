@@ -31,6 +31,7 @@ const { emptyKnotwork } = await import("@jfrusher/knotwork");
 const { fingerprintParts } = await import("@/lib/documents/mergeCloudDocument");
 const { fingerprint } = await import("@/lib/documents/fingerprint");
 const { checkCrossSlice } = await import("@/lib/documents/crossSliceValidation");
+const { publishDay, readTimeline } = await import("@/lib/model/slices");
 
 /** Long enough for the 250ms cloud-push timer, and the push it ends in, to run. */
 const PAST_THE_PERSIST_DELAY_MS = 400;
@@ -664,7 +665,11 @@ test("undo after taking a partner's answer keeps their answer", async () => {
 });
 
 test("undo after taking a partner's date still publishes that date", async () => {
-  const on = (date: string) => ({ ...(emptyKnotwork() as unknown as Record<string, unknown>), event: { coupleNames: "x", date }, day: { day: { date } } });
+  const on = (date: string) => {
+    const empty = emptyKnotwork();
+    const doc = { ...empty, event: { ...empty.event, coupleNames: "x", date } };
+    return { ...doc, day: publishDay(doc, readTimeline(doc)) } as unknown as Record<string, unknown>;
+  };
   const base = on("2027-01-01");
   useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
   pushDocumentMock.mockResolvedValue({ ok: false, reason: "conflict", version: 2, document: on("2027-03-03") });
