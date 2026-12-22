@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LOOKS } from "@/lib/site/site";
-import { COLOUR_IDS, COLOURS, LETTERING_IDS, ownPalette, type Palette } from "./kit";
+import { COLOUR, COLOUR_IDS, COLOURS, LETTERING_IDS, ownPalette, type Palette } from "./kit";
 
 /**
  * "Our style", as the wedding's `style` slice holds it: which colours,
@@ -9,10 +9,8 @@ import { COLOUR_IDS, COLOURS, LETTERING_IDS, ownPalette, type Palette } from "./
  *
  *   { colours: <id> or { main, second }, lettering: <id>, layout: <id> }
  */
-const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
-
 const styleSchema = z.object({
-  colours: z.union([z.enum(COLOUR_IDS), z.object({ main: hex, second: hex })]).catch("gold"),
+  colours: z.union([z.enum(COLOUR_IDS), z.object({ main: COLOUR, second: COLOUR })]).catch("gold"),
   lettering: z.enum(LETTERING_IDS).catch("flowing"),
   layout: z.enum(LOOKS).catch("classic"),
 });

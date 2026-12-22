@@ -8,6 +8,7 @@ import { SheetPreview } from "../render/svg/SheetPreview";
 import { galleryPreview } from "../state/galleryPreview";
 import { useStationery } from "../state/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { OurStyle } from "./OurStyle";
 import styles from "./DesignsGallery.module.css";
 
 /** The gallery's shelves, in the order a couple comes to need them. */
@@ -26,8 +27,10 @@ const nameParts = (entry: GalleryTemplate) => entry.name.split(" — ") as [stri
  * Every design to start from, each drawn with this wedding's own names.
  * Picking one shows it large first. From there it opens as a piece of its own,
  * or restyles the piece on screen when it is another look for the same thing.
+ *
+ * The couple's own style is made here too, on a page of its own (`OurStyle`).
  */
-export function DesignsGallery({ onClose }: { onClose: () => void }) {
+export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => void; opensOn?: "cards" | "style" }) {
   const say = useSay();
   const dialog = useRef<HTMLDialogElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -44,6 +47,7 @@ export function DesignsGallery({ onClose }: { onClose: () => void }) {
     })),
   );
   const { switchPiece, addFromGallery, applyGalleryTemplate } = useStationery.getState();
+  const [showing, setShowing] = useState(opensOn);
   const [chosen, setChosen] = useState<GalleryTemplate | null>(null);
 
   useEffect(() => {
@@ -82,12 +86,22 @@ export function DesignsGallery({ onClose }: { onClose: () => void }) {
         <h2 id="designs-title" className={styles.title}>
           Designs
         </h2>
+        <div className={styles.pages} role="group" aria-label="Show">
+          <button type="button" className={styles.button} aria-pressed={showing === "cards"} onClick={() => setShowing("cards")}>
+            Card designs
+          </button>
+          <button type="button" className={styles.button} aria-pressed={showing === "style"} onClick={() => setShowing("style")}>
+            Our style
+          </button>
+        </div>
         <button type="button" className={styles.button} onClick={onClose}>
           Close
         </button>
       </div>
 
-      {chosen && (
+      {showing === "style" && <OurStyle />}
+
+      {showing === "cards" && chosen && (
         <section className={styles.detail} aria-label={say(chosen.name)}>
           <div className={styles.large} aria-hidden>
             <SheetPreview sheet={previews.get(chosen.id)!} fonts={fonts} />
@@ -123,7 +137,7 @@ export function DesignsGallery({ onClose }: { onClose: () => void }) {
       )}
 
       {/* Kept while one is shown large, so going back lands where it was. */}
-      <div hidden={chosen !== null}>
+      <div hidden={chosen !== null || showing === "style"}>
         <p className={styles.intro}>
           Pick one to see it large, then make it yours: every font, colour, picture and position can be changed afterwards.
           Each is shown with your own names.

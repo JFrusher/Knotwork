@@ -135,6 +135,13 @@ describe("the card", () => {
     }
   });
 
+  it("takes the site off the couple's own style, even back to the design it had before", () => {
+    const doc = migrate({ ...raw, tools: { shown: ["website"] }, style: { colours: "navy", lettering: "bold", layout: "modern" }, site: { ...(raw as { site?: object }).site, look: "classic", ours: true } });
+    const plan = editSite(doc, [change({ do: "look", section: "", to: "classic" })], new Set())!;
+    expect(plan.steps.map(({ name, to }) => [name, to])).toEqual([["The design", "Classic"]]);
+    expect(plan.kind === "write" && Object.fromEntries(plan.slices(doc)).site).toMatchObject({ look: "classic", ours: false });
+  });
+
   it("writes only the site, one step per change, and leaves out what was unticked", () => {
     const doc = migrate({ ...raw, tools: { shown: ["website"] } });
     const plan = editSite(doc, draft, new Set())!;

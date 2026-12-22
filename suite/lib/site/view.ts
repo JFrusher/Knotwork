@@ -2,7 +2,9 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
 import { wordsOf, type Words } from "@/lib/words/words";
 import { dayPlaces, readTimeline } from "@/lib/model/slices";
-import { KINDS, readLook, readSections, webLink, type Look, type SectionId } from "./site";
+import type { LetteringId, Palette } from "@/lib/style/kit";
+import { paletteOf, readStyle } from "@/lib/style/style";
+import { KINDS, readLook, readOurs, readSections, webLink, type Look, type SectionId } from "./site";
 
 /** One entry of a section, as guests read it. */
 export interface SiteViewItem {
@@ -25,7 +27,10 @@ export interface SiteViewSection {
 }
 
 export interface SiteView {
+  /** The layout, and unless there is a `style`, its colours and lettering too. */
   look: Look;
+  /** The couple's own style. The colours themselves, so a page guests already have never needs the kit. */
+  style?: { palette: Palette; lettering: LetteringId };
   /** How dates are written, UK or US: a guest's phone has no wedding to ask. */
   words: Words;
   names: string;
@@ -47,8 +52,10 @@ const mapLink = (place: string) => `https://www.google.com/maps/search/?api=1&qu
 export function siteView(doc: Knotwork): SiteView {
   const venue = doc.event.venueName.trim();
   const sections = readSections(doc.site).filter((section) => section.on);
+  const style = readOurs(doc.site) ? readStyle(doc.style) : null;
   return {
-    look: readLook(doc.site),
+    look: style?.layout ?? readLook(doc.site),
+    ...(style ? { style: { palette: paletteOf(style), lettering: style.lettering } } : {}),
     words: wordsOf(doc.event),
     names: doc.event.coupleNames.trim(),
     date: doc.event.date,

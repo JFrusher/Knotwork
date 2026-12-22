@@ -11,7 +11,7 @@ import { newId } from "@/lib/model/ids";
  *
  * A section taken off keeps its place and its words, for if it comes back.
  *
- *   { look, photo, order: [section ids], sections: { <id>: { on, heading, text, … } } }
+ *   { look, ours, photo, order: [section ids], sections: { <id>: { on, heading, text, … } } }
  *
  * `photo` is the cover photo's id; its bytes are kept beside the wedding (`photo.ts`).
  *
@@ -86,6 +86,11 @@ const isSectionId = (id: unknown): id is SectionId => (SECTION_IDS as readonly u
 
 export const readLook = (slice: unknown): Look => z.enum(LOOKS).catch("classic").parse(recordOf(slice)["look"]);
 
+/** Whether the site is drawn in the couple's own style (`lib/style`). Its look is kept underneath, to go back to. */
+export const readOurs = (slice: unknown): boolean => recordOf(slice)["ours"] === true;
+
+export const withOurs = (slice: unknown): Raw => ({ ...recordOf(slice), ours: true });
+
 /** The cover photo's id, or null for none. */
 export const readPhoto = (slice: unknown): string | null => {
   const id = recordOf(slice)["photo"];
@@ -114,11 +119,12 @@ export const written = (section: Section): boolean =>
 
 /** Choices the couple made that are not words: a design, a photo, an order, a section added, taken off or shown another way. */
 export const siteChoices = (slice: unknown): number => {
-  const { look, order, sections } = recordOf(slice);
-  return [look, order, readPhoto(slice) ?? undefined, ...Object.values(recordOf(sections)).flatMap((section) => [recordOf(section)["on"], recordOf(section)["layout"]])].filter((choice) => choice !== undefined).length;
+  const { look, ours, order, sections } = recordOf(slice);
+  return [look, ours, order, readPhoto(slice) ?? undefined, ...Object.values(recordOf(sections)).flatMap((section) => [recordOf(section)["on"], recordOf(section)["layout"]])].filter((choice) => choice !== undefined).length;
 };
 
-export const withLook = (slice: unknown, look: Look): Raw => ({ ...recordOf(slice), look });
+/** A look of the site's own. False is stored, so a partner's older copy does not bring "Our style" back. */
+export const withLook = (slice: unknown, look: Look): Raw => ({ ...recordOf(slice), look, ...(readOurs(slice) ? { ours: false } : {}) });
 
 /** The slice with one section's stored fields changed, and everything else in it as it was. */
 const withSection = (slice: unknown, id: SectionId, patch: Raw): Raw => ({

@@ -1,3 +1,4 @@
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/Confirm";
 import { useStationery } from "../state/store";
@@ -15,7 +16,9 @@ export function PiecesBar() {
   const confirm = useConfirm();
   // Which piece's name is being typed, if any.
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [gallery, setGallery] = useState(false);
+  // The website sends couples here for their style.
+  const toStyle = useSearchParams().get("designs") === "style";
+  const [gallery, setGallery] = useState<"cards" | "style" | null>(toStyle ? "style" : null);
 
   const active = pieces.find((p) => p.id === pieceId)!;
 
@@ -75,10 +78,10 @@ export function PiecesBar() {
         </button>
       </div>
 
-      <button type="button" data-tour="stationery.designs" className={styles.designs} onClick={() => setGallery(true)}>
+      <button type="button" data-tour="stationery.designs" className={styles.designs} onClick={() => setGallery("cards")}>
         Designs
       </button>
-      {gallery && <DesignsGallery onClose={() => setGallery(false)} />}
+      {gallery && <DesignsGallery opensOn={gallery} onClose={() => setGallery(null)} />}
 
       <div className={styles.actions}>
         <button type="button" onClick={() => setRenaming(active.id)}>

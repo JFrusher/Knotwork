@@ -1,9 +1,13 @@
+import { z } from "zod";
 import { contrastRatio } from "@/apps/stationery/core/print/contrast";
 
 /**
  * The parts a couple's style is made of. Any colour set goes with any lettering
  * and any layout, so every set must be readable by itself (`kit.test.ts`).
  */
+
+/** A colour as it is stored. Checked wherever one is read, because it ends up in a page's CSS. */
+export const COLOUR = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 /** One set of colours, by the job each does. */
 export interface Palette {

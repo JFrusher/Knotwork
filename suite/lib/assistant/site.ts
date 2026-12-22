@@ -1,6 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { z } from "zod";
-import { KINDS, LOOKS, LOOK_NAMES, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { KINDS, LOOKS, LOOK_NAMES, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readOurs, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
 import { dayItems } from "@/lib/site/view";
 import { hiddenToolIds, withTool } from "@/lib/model/toolbox";
 import type { ActionPlan, Step } from "./actions";
@@ -41,7 +41,7 @@ export type SiteSent = z.infer<typeof siteSentSchema>;
 export function siteSent(doc: Knotwork, clean: (text: string) => string): SiteSent {
   const words = (text: string) => clean(withoutContacts(text));
   return {
-    look: readLook(doc.site),
+    look: readOurs(doc.site) ? "our style" : readLook(doc.site),
     sections: readSections(doc.site).map((section) => {
       const kind = KINDS[section.id];
       return {
@@ -357,7 +357,7 @@ export function siteWith(doc: Knotwork, changes: SiteChange[], leave: ReadonlySe
 type Made = { slice: Record<string, unknown>; step: Omit<Step, "key"> } | null;
 
 const withNewLook = (slice: Record<string, unknown>, look: Look): Made =>
-  readLook(slice) === look ? null : { slice: withLook(slice, look), step: { name: "The design", to: LOOK_NAMES[look], why: "the whole site, with the same words" } };
+  readLook(slice) === look && !readOurs(slice) ? null : { slice: withLook(slice, look), step: { name: "The design", to: LOOK_NAMES[look], why: "the whole site, with the same words" } };
 
 /** One change to one section, or null where it is so already, or there is no longer anything to change. */
 function withChange(slice: Record<string, unknown>, id: SectionId, change: SiteChange): Made {
