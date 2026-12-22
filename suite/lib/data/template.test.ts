@@ -48,6 +48,11 @@ describe("toTemplate", () => {
     expect(suite.pieces.map((p) => [p.id, p.template.elements])).toEqual(readSuite({ raw, doc: before }).suite.pieces.map((p) => [p.id, p.template.elements]));
   });
 
+  it("takes out the welcome and thanks on the order of service", () => {
+    const guestCopy = { welcome: "Hello from Zelda", thanks: "Thank you, Zelda" };
+    expect(JSON.stringify(toTemplate({ ...raw, ceremony: { ...(raw["ceremony"] as object), guestCopy } }))).not.toContain("Zelda");
+  });
+
   it("takes the website's words out", () => {
     const site = { look: "script", sections: { story: { on: true, text: "We met in a queue." } } };
     expect(toTemplate({ ...raw, site }).site).toEqual({});

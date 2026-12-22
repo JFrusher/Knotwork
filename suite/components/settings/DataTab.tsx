@@ -127,9 +127,9 @@ export function DataTab() {
       <Panel title="Pass it on">
         <p className="mb-3 text-sm text-slate">
           Your plan as a template for another couple: the day, the room, the ceremony, the boxes, the drinks and the jobs.
-          Every guest, helper, contact, cost and vow is taken out. Anything you typed into a label or a job&rsquo;s
-          notes, like a photo called &ldquo;Alex&rsquo;s family&rdquo; or a phone number, stays, so read it before you share it. They
-          start from it with Restore from file.
+          Every guest, helper, cost and vow is taken out, and your suppliers&rsquo; phone numbers and emails. Supplier names
+          stay, and so does anything you typed into a label, a place or a note, like a photo called &ldquo;Alex&rsquo;s
+          family&rdquo; or a number to ring, so read it before you share it. They start from it with Restore from file.
         </p>
         <Button
           icon={Share2}

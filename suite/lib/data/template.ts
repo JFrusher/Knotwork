@@ -98,7 +98,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
         approved: false,
       })),
       processional: ceremony.processional.map((group) => ({ ...group, members: group.members.filter(role) })),
-      guestCopy: { ...ceremony.guestCopy, welcome: "" },
+      guestCopy: { ...ceremony.guestCopy, welcome: "", thanks: "" },
     },
     boxes: { ...readBoxes(doc), boxes: readBoxes(doc).boxes.map((box) => ({ ...box, personIds: [] })) },
     bar: { ...readBar(doc), people: null },
