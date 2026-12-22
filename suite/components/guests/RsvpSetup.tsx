@@ -150,6 +150,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
       return (
         <div className="space-y-3 text-sm">
           {blocked}
+          {problem ? <p role="alert" className="text-danger">{problem}</p> : null}
           <p className="text-slate">Your guests can reply here. Each link keeps itself current as your list changes.</p>
           {live.map(({ settings, link }) => (
             <RsvpLinkCard
