@@ -405,7 +405,7 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
   return (
     <tr className="border-b border-charcoal/5 align-middle">
       <td className="py-1.5 pr-2 text-charcoal">{line.name}</td>
-      <td className="py-1.5 pr-2 text-slate tabular-nums">{line.needed === 0 ? "None" : number(line.needed)}</td>
+      <td className="py-1.5 pr-2 text-slate tabular-nums">{line.needed === 0 ? "None" : `${Math.ceil(line.needed)} ${info.units}`}</td>
       <td className="py-1.5 pr-2">
         <NumberInput
           label={`${line.name} you already have, in ${info.units}`}

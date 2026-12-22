@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { todayIso } from "@/lib/dates";
+import { fortnight } from "@/lib/model/fortnight";
 import { useMemo, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowRight, Check, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -47,7 +49,13 @@ export function Overview() {
 
   // Blocking first; `sort` is stable, so each keeps What is left's order.
   const items = useMemo(
-    () => [...readiness(doc, raw)].sort((a, b) => rank(a) - rank(b)),
+    () => {
+      // The fortnight card above already lists what would print wrong: said once, not twice.
+      const listed = fortnight(doc, raw, todayIso())?.open ?? [];
+      return readiness(doc, raw)
+        .filter((item) => !listed.some((other) => other.id === item.id))
+        .sort((a, b) => rank(a) - rank(b));
+    },
     [doc, raw],
   );
   const everyArea = useMemo(() => overview(doc, raw), [doc, raw]);

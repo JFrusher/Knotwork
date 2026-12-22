@@ -17,6 +17,7 @@ import { ChromeSlot } from "./chrome";
 import { DataButton } from "./DataButton";
 import { WhoIsHere } from "./WhoIsHere";
 import { ToSend } from "./ToSend";
+import { Offline } from "./Offline";
 import { useGuestImport } from "./guestImportPanel";
 import { useSyncPanel } from "./syncPanel";
 import { usePalette } from "./CommandPalette";
@@ -192,6 +193,7 @@ export function Header() {
           <HowThisWorks />
           <AccountStatus />
         </div>
+        <Offline />
       </header>
 
       {importEverOpened ? <GuestImport /> : null}

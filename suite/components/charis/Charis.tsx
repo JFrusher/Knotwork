@@ -55,7 +55,9 @@ import { DOCK_WIDTH, fitBox, fitDock, setFrame, SPRING, track, usePanelFrame, ty
  */
 /** At Off, as this person chose in Settings, there is no Charis at all: nothing to open, nothing sent. */
 export function Charis() {
-  return useAllow().level === "off" ? null : <CharisPanel />;
+  const pathname = usePathname();
+  // On a phone her button sat on the corner of the sign-in button.
+  return useAllow().level === "off" || pathname === "/login" ? null : <CharisPanel />;
 }
 
 function CharisPanel() {

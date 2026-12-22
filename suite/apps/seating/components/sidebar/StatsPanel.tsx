@@ -27,6 +27,7 @@ export default function StatsPanel() {
     return {
       total,
       seated,
+      coming: coming.length,
       unassigned: coming.filter((g) => !g.assignedTableId).length,
       dietEntries,
       maxDiet: Math.max(1, ...dietEntries.map((e) => e[1])),
@@ -54,6 +55,7 @@ export default function StatsPanel() {
           <span className={styles.statLabel}>Unseated</span>
         </div>
       </div>
+      {stats.total > stats.coming ? <p className={styles.sectionLabel}>{stats.total - stats.coming} not coming</p> : null}
 
       {stats.dietEntries.length > 0 && (
         <section className={styles.section}>

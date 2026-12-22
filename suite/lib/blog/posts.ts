@@ -512,7 +512,6 @@ export const POSTS: readonly Post[] = [
     sources: [
       { label: "Purple Fizz — how many drinks for my wedding reception", url: "https://www.purplefizz.co.uk/blog/how-many-drinks-for-my-wedding-reception" },
       { label: "Your Fabulous Wedding — how much alcohol do we need", url: "https://yourfabulouswedding.co.uk/how-much-alcohol-do-we-need-for-our-wedding/" },
-      { label: "Jaminns Ice — how much ice to order for a wedding", url: "http://www.jaminnsicedelivery.co.uk/how-much-ice-to-order-for-a-wedding/" },
     ],
   },
   {

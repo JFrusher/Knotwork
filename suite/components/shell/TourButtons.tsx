@@ -1,5 +1,7 @@
 "use client";
 
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Compass, HelpCircle } from "lucide-react";
@@ -42,7 +44,7 @@ export function TakeTheTour() {
         <Compass size={15} />
         {hasSeenTour ? "Take the tour again" : "Take a tour"}
       </button>
-      <button
+      {isExampleWedding(useKnotworkStore.getState().raw) ? null : <button
         type="button"
         disabled={busy}
         onClick={() => void begin(true)}
@@ -51,7 +53,7 @@ export function TakeTheTour() {
         {isWeddingEmpty()
           ? "Fill it with an example wedding"
           : "Replace this with the example wedding"}
-      </button>
+      </button>}
     </div>
   );
 }

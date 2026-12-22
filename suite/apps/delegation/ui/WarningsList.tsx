@@ -1,9 +1,14 @@
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { delegationDoc } from "../state/store";
 import { useCover, useStore } from "../state/store";
 import styles from "./WarningsList.module.css";
 
 export function WarningsList() {
   const cover = useCover();
   const select = useStore((state) => state.select);
+  const jobs = useKnotworkStore((state) => delegationDoc(state.doc).jobs.length);
+
+  if (jobs === 0) return <p className={styles.clear}>No jobs yet.</p>;
 
   if (cover.warnings.length === 0) {
     return <p className={styles.clear}>Every job has somebody, and nobody is in two places.</p>;

@@ -59,12 +59,13 @@ export default function Home() {
           <KeepItSafe />
           <PartnerNudge />
           <GuestLinkNudge />
-          <TipCard />
           <Countdown />
           <FortnightCard />
           <WrappedCard />
 
           <Overview />
+
+          <TipCard />
 
           <section id="wedding-pack" className="mt-12">
             <WeddingPack />

@@ -184,6 +184,9 @@ export function GuestsPage() {
     const next = dropGuests(stored(), ids);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "removing guests" });
     setSelected(new Set());
+    // The row that had focus is gone: hand it to the next guest's tick box, not the top of the page.
+    const after = shown.slice(shown.findIndex((row) => ids.includes(row.guest.id))).find((row) => !ids.includes(row.guest.id));
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`[data-charis="guest:${after?.guest.id}"] input[type=checkbox]`)?.focus());
   };
 
   const toggle = (id: string) =>
@@ -238,7 +241,7 @@ export function GuestsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <RsvpButton onOpen={() => setRsvpOpen(true)} />
-          <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download("guests.csv", guestsCsv(rows, doc), "text/csv")}>
+          <Button icon={FileSpreadsheet} disabled={rows.length === 0} onClick={() => download(`${[doc.event.coupleNames, doc.event.date, "guests"].filter(Boolean).join(" ").replace(/[^\p{L}\p{N}]+/gu, "-")}.csv`, guestsCsv(rows, doc), "text/csv")}>
             Download CSV
           </Button>
           <Button icon={FileUp} onClick={showImport}>

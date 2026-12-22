@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ClipboardPaste, FileUp, Link2 } from "lucide-react";
@@ -110,16 +111,6 @@ function Setup() {
       </div>
     </div>
   );
-}
-
-/** The browser's own "Leave site?" question, while `unsaved` holds. */
-function useWarnBeforeLeaving(unsaved: boolean) {
-  useEffect(() => {
-    if (!unsaved) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [unsaved]);
 }
 
 interface StepProps {
