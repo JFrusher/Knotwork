@@ -1,8 +1,10 @@
 // Retakes the README's screenshots from the live app's made-up example wedding: node docs/readme/capture.mjs, then build.mjs.
+// Not retaken here: img/table.jpg (a 3D render), img/invite.jpg and img/seat.jpg (saved by hand).
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const base = "https://knotwork-suite.vercel.app";
-const out = new URL("img/", import.meta.url).pathname;
+const out = fileURLToPath(new URL("img/", import.meta.url));
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
   proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined,

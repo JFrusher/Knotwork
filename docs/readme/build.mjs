@@ -2,6 +2,7 @@
 // Each part starts on the colour the one above ends on. Text is drawn as paths, so it looks the same everywhere.
 // Run: node docs/readme/build.mjs
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import * as fontkit from "fontkit";
 
 const here = new URL(".", import.meta.url);
@@ -13,7 +14,7 @@ const GOLD = "#9a7d46";
 const PALE = "#f7f4ee";
 const DIM = "#b9b4c4";
 
-const font = (name) => fontkit.openSync(new URL(`../../suite/public/fonts/${name}-Regular.ttf`, here).pathname);
+const font = (name) => fontkit.openSync(fileURLToPath(new URL(`../../suite/public/fonts/${name}-Regular.ttf`, here)));
 const FONTS = { m: font("Marcellus"), l: font("Lato"), s: font("GreatVibes") };
 
 let glyphs = new Map();
@@ -63,11 +64,11 @@ ${text(W / 2, 72, "Knotwork", 50, { f: "m" })}${body(108, ["Plan the whole weddi
 ${text(226, top + 164, "Robin & Sasha", 18, { f: "s" })}${lines(226, top + 193, menu, 8.5, 16.5, { f: "m", spacing: 0.8 })}`;
 }
 
-function chairs(cx, cy, n, colour, offset) {
+function chairs(cx, cy, n, colour, offset, gap = 7) {
   return `<circle cx="${cx}" cy="${cy}" r="24" fill="#fff" stroke="#cfc6b8"/>${Array.from({ length: 8 }, (_, k) => {
     const x = (cx + 38 * Math.cos((k * Math.PI) / 4)).toFixed(1);
     const y = (cy + 38 * Math.sin((k * Math.PI) / 4)).toFixed(1);
-    const empty = k === 7;
+    const empty = k === gap;
     return `<circle ${empty || offset === undefined ? "" : `class="seat" style="animation-delay:${((offset * 8 + k) * 0.05).toFixed(2)}s"`} cx="${x}" cy="${y}" r="9" fill="${empty ? "#fff" : colour}" stroke="#cfc6b8"/>`;
   }).join("")}${text(cx, cy + 5, String(n), 14, { f: "m" })}`;
 }
@@ -92,7 +93,7 @@ function oneChange() {
     `<g class="slide">${rect(96, y, 290, 46, fill, 'rx="9" stroke="#d8cdb8"')}${text(114, y + 29, name, 16, { f: "m", anchor: "start" })}<g class="before">${text(352, y + 29, time, 14, { fill: SOFT })}</g><g class="after">${text(352, y + 29, later, 14, { fill: GOLD })}</g></g>`;
   return `${eyebrow(46, "ONE CHANGE, EVERYWHERE")}${heading(90, ["Move it once.", "Everything follows."])}
 ${body(172, ["Change a seat. The place card changes too."])}
-${chairs(80, 250, 4, "#d9cfbf")}${chairs(196, 250, 7, "#d9cfbf")}<circle class="move" cx="118" cy="250" r="9" fill="#8a7560"/>
+${chairs(80, 250, 4, "#d9cfbf", undefined, 0)}${chairs(196, 250, 7, "#d9cfbf", undefined, 0)}<circle class="move" cx="118" cy="250" r="9" fill="#8a7560"/>
 ${rect(262, 204, 116, 80, "#fff", 'rx="6" filter="url(#shadow)"')}${text(320, 240, "Priya", 24, { f: "s" })}${card(4, "before")}${card(7, "after")}
 ${body(336, ["Move the ceremony. The day moves with it."])}
 ${block(362, "13:30", "14:00", "Ceremony", "#f4e9d3")}${block(416, "14:30", "15:00", "Drinks reception", "#fff")}${block(470, "15:45", "16:15", "Group photographs", "#fff")}`;
@@ -130,16 +131,16 @@ ${body(196, ["No ads, no paid tier, no sign-up to start."], DIM)}${button(226, P
 <g transform="rotate(-3 220 420)">${shot("home", 16, 314, 408, 186)}</g>`;
 
 const PARTS = [
-  ["1-table", 530, ["#f1ece5", "#f1ece5"], table, "Knotwork. Plan the whole wedding once. A place setting with a name card for Priya at table 4."],
-  ["2-spreadsheet", 1000, ["#f1ece5", [0.06, "#fcfaf6"], "#fcfaf6"], spreadsheet, "Seating plans weren't meant for spreadsheets. See the room, drag people in, keep the right people apart."],
-  ["3-one-change", 552, ["#fcfaf6", "#f7f1e6"], oneChange, "Move it once, everything follows: a new seat updates the place card, a later ceremony moves the day."],
-  ["4-charis", 580, ["#f7f1e6", "#f6ebdd"], charis, "Stuck? Ask Charis. She spots who still needs a seat, shows her plan and waits for your yes."],
-  ["5-guests", 820, ["#f6ebdd", [0.25, "#f5e6e0"], [0.8, "#f5e6e0"], "#f6ebe0"], guests, "Send one link and replies fill the list. Your wedding website tells guests where they sit."],
-  ["6-style", 430, ["#f6ebe0", "#f6eee0"], style, "Pick a look for your wedding website and printed cards."],
+  ["1-table", 530, ["#f1ece5", "#f1ece5"], table, "Knotwork. Plan the whole wedding once. Every name lands on every table. Open Knotwork. A place setting with a name card for Priya at table 4 and a menu for Robin and Sasha."],
+  ["2-spreadsheet", 1000, ["#f1ece5", [0.06, "#fcfaf6"], "#fcfaf6"], spreadsheet, "Seating plans weren't meant for spreadsheets. Knotwork started because doing a seating plan in Excel was painful and I couldn't visualise it. See the room. Drag people in. Keep the right people apart."],
+  ["3-one-change", 552, ["#fcfaf6", "#f7f1e6"], oneChange, "Move it once. Everything follows. Change a seat and the place card changes too. Move the ceremony and the day moves with it."],
+  ["4-charis", 580, ["#f7f1e6", "#f6ebdd"], charis, "Charis, your assistant. Stuck? Ask. She spots who still needs a seat, shows her plan, and waits for your yes."],
+  ["5-guests", 820, ["#f6ebdd", [0.25, "#f5e6e0"], [0.8, "#f5e6e0"], "#f6ebe0"], guests, "Send one link. Replies fill the list. One invitation and reply link per household. Your wedding website tells guests where they sit."],
+  ["6-style", 430, ["#f6ebe0", "#f6eee0"], style, "Pick a look: Classic, Modern, Script, or one of your own, on your website and your printed cards."],
   ["7-evening", 250, ["#f6eee0", [0.28, "#e8c9a0"], [0.58, "#8a6272"], [0.84, "#2e2a3f"], "#25212f"], evening, "Evening falls."],
-  ["8-on-the-day", 600, ["#25212f", "#1b1823"], onTheDay, "On the day, the Binder works with or without signal: what is on now, who to ring, where a guest sits."],
-  ["9-afterwards", 660, ["#1b1823", "#171421"], afterwards, "Afterwards, your wedding in big numbers, as pictures to share."],
-  ["10-open", 580, ["#171421", [0.3, "#100f14"], "#100f14"], finale, "The whole wedding, in one place. Free, private, open source. Open Knotwork."],
+  ["8-on-the-day", 600, ["#25212f", "#1b1823"], onTheDay, "On the day. In your pocket, signal or not. What is on now, who to ring, where a guest sits, and which group shot is next."],
+  ["9-afterwards", 660, ["#1b1823", "#171421"], afterwards, "Afterwards. Your wedding, in big numbers. Pictures to share, counted from your own planning."],
+  ["10-open", 580, ["#171421", [0.3, "#100f14"], "#100f14"], finale, "Free, private, open source. The whole wedding, in one place. No ads, no paid tier, no sign-up to start. Open Knotwork."],
 ];
 
 const CSS = `
@@ -182,4 +183,4 @@ const readme = new URL("../../README.md", here);
 const marked = /(<!-- landing:start -->)[\s\S]*?(<!-- landing:end -->)/;
 const current = readFileSync(readme, "utf8");
 if (!marked.test(current)) throw new Error("README.md has no landing:start / landing:end markers");
-writeFileSync(readme, current.replace(marked, (_, start, end) => `${start}\n<p align="center">${tags.join("")}</p>\n${end}`));
+writeFileSync(readme, current.replace(marked, (_, start, end) => `${start}\n<p align="center">${tags.join("<br>")}</p>\n${end}`));

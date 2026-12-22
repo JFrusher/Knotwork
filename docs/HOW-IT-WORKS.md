@@ -27,6 +27,29 @@ Knotwork is the opposite of that:
 
 ---
 
+## Get started in two minutes
+
+1. Open **[knotwork-suite.vercel.app](https://knotwork-suite.vercel.app)**.
+   There is no sign-up.
+2. Open **Settings** (the gear), and put in your names, your venue and the date.
+3. Import your guest list as a CSV.
+4. Open **Seating** and drag a few tables onto the canvas.
+
+That is enough to be useful. Everything else builds on it. If you would rather
+look around first, press **Explore the example wedding** on the front page: 100
+guests, seated, and a full day.
+
+Not ready to start? The [free calculators](https://knotwork-suite.vercel.app/calculators)
+are the real tools with one starter question each: budget, drinks, tables, a
+day timeline and a family photo list. What you work out there is already the
+start of your wedding, saved in your browser.
+
+> [!NOTE]
+> An account only adds syncing between devices and planning with your partner
+> or planner. Sign in with your email and you get a link: no password.
+
+---
+
 ## What it does
 
 Seat your guests, and one click puts every table number on the place cards.
