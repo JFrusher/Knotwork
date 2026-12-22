@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { readSeating } from "@/lib/model/slices";
-import { isExampleWedding } from "@/lib/tour/exampleWedding";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
 
 const dismissedKey = (weddingId: string) => `knotwork.guestLinkNudge.dismissed.${weddingId}`;
 

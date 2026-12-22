@@ -85,6 +85,18 @@ const isAsAgreed = (parts: ReadonlyMap<string, unknown>, key: string, base: stri
  */
 export const EXAMPLE_MARK = "exampleWedding";
 
+/** The names the example wedding comes with. */
+const EXAMPLE_NAMES = "Alex & Sam";
+
+/**
+ * Whether this is the example wedding, edited or not. Once the couple's names
+ * are changed it is somebody's own, whatever the mark says.
+ */
+export function isExampleWedding(raw: Record<string, unknown>): boolean {
+  const event = raw["event"] as { coupleNames?: unknown } | undefined;
+  return raw[EXAMPLE_MARK] === true && event?.coupleNames === EXAMPLE_NAMES;
+}
+
 export function fingerprintParts(raw: Record<string, unknown>): Agreed {
   const agreed: Agreed = {};
   for (const [key, value] of partsOf(raw)) agreed[key] = partFingerprint(value);

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { summarise, worthKeeping } from "@/lib/model/content";
-import { isExampleWedding } from "@/lib/tour/exampleWedding";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
 
 const DISMISSED = "knotwork.keepItSafe.dismissed";
 

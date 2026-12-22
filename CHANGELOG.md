@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.10.1
+
+- Knotwork works out for itself whether you are in the example wedding: change the couple's names and it is yours, so the "This is my wedding" button is gone.
+
 ## 0.10.0
 
 - Stationery has a second invitation, one for each household instead of one for each guest. Its QR code opens your reply link on just that household's names, and you choose whether it names everyone, uses the family name, or both.
