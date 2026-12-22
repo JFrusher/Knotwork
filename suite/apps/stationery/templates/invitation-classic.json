@@ -3,7 +3,7 @@
   "version": 1,
   "id": "invitation-classic",
   "kind": "invitation",
-  "name": "Invitation — classic, 5 × 7 in",
+  "name": "Invitation — Classic, 5 × 7 in",
   "description": "One invitation per guest, addressed by name, with the couple, date, time and venue from the wedding's details, a line to reply on and a code that opens your reply link. Two to a sheet of A4.",
   "card": {
     "widthMm": 127,
