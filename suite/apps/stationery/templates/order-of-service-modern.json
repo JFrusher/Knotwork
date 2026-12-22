@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "order-of-service-modern",
+  "kind": "order-of-service",
   "name": "Order of service — Modern, A5 booklet",
   "description": "A folded A5 booklet set from the left: your names large in Marcellus on a quiet cover, the ceremony in Lato, page numbers in the corner.",
   "card": {

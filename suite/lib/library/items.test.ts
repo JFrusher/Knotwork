@@ -86,6 +86,15 @@ describe("putting it into another wedding", () => {
     expect(stationery.pieces[1]).toMatchObject({ merged: {}, card: { widthMm: 594 } });
   });
 
+  it("brings each piece's design with it, and never leaves the replaced one's behind", () => {
+    const own = { ...(extract("cards", example)!["pieces"] as Array<Record<string, unknown>>)[0]!, id: "abc", merged: {}, printed: null };
+    const wedding = (designId?: string) => ({ ...other, stationery: { version: 3, pieces: [{ ...own, ...(designId && { designId }) }] } });
+    const applied = (content: Record<string, unknown>) =>
+      (applyTo("cards", content, wedding("table-card")) as Array<[string, { pieces: Array<Record<string, unknown>> }]>)[0]![1].pieces[0]!["designId"];
+    expect(applied(extract("cards", wedding("floor-plan"))!)).toBe("floor-plan");
+    expect(applied(extract("cards", wedding())!)).toBeUndefined();
+  });
+
   it("leaves a piece of the wedding's own that the kept design does not have", () => {
     const held = {
       ...other,

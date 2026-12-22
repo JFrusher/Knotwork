@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "seating-board",
+  "kind": "seating-board",
   "name": "Seating board — every table, A1",
   "description": "The board at the door: every table and who sits at it, at full size for a print shop or tiled at home.",
   "card": {

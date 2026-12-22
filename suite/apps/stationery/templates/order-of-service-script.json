@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "order-of-service-script",
+  "kind": "order-of-service",
   "name": "Order of service — Script, A5 booklet",
   "description": "A folded A5 booklet with a blush cover and every part's title in Great Vibes, the words in Crimson Text.",
   "card": {

@@ -1,48 +1,80 @@
 "use client";
 
 import { useSay } from "@/lib/words/useWords";
-import { useEffect, useMemo, useRef } from "react";
-import { GALLERY, type GalleryTemplate } from "../core/data/gallery";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { canRestyle, GALLERY, type GalleryTemplate } from "../core/data/gallery";
 import { SheetPreview } from "../render/svg/SheetPreview";
 import { galleryPreview } from "../state/galleryPreview";
 import { useStationery } from "../state/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import styles from "./DesignsGallery.module.css";
 
-/** The gallery's two shelves: what is printed for guests' seats, and the booklet. */
-const SHELVES = [
-  { title: "The order of service", booklet: true },
-  { title: "Cards, signs and boards", booklet: false },
-] as const;
+/** The gallery's shelves, in the order a couple comes to need them. */
+export const SHELVES: { title: string; kinds: string[] }[] = [
+  { title: "Before the day", kinds: ["save-the-date", "invitation", "household-invitation"] },
+  { title: "The order of service", kinds: ["order-of-service"] },
+  { title: "On the table", kinds: ["place-card", "table-card", "table-menu"] },
+  { title: "Finding a seat", kinds: ["escort-card", "seating-board", "finder", "floor-plan"] },
+  { title: "For the caterers", kinds: ["service-dockets"] },
+];
+
+/** "Floor plan — the room to scale, A1": what it is, and the detail after it. */
+const nameParts = (entry: GalleryTemplate) => entry.name.split(" — ") as [string, string];
 
 /**
- * Every design to start from, each drawn with this wedding's own names. A
- * design opens as a piece of its own — the order of service beside the place
- * cards — or restyles the piece on screen when it is the same kind of thing.
+ * Every design to start from, each drawn with this wedding's own names.
+ * Picking one shows it large first. From there it opens as a piece of its own,
+ * or restyles the piece on screen when it is another look for the same thing.
  */
 export function DesignsGallery({ onClose }: { onClose: () => void }) {
   const say = useSay();
   const dialog = useRef<HTMLDialogElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const items = useRef(new Map<string, HTMLButtonElement>());
   const doc = useKnotworkStore((s) => s.doc);
-  const fonts = useStationery((s) => s.fonts);
-  const room = useStationery((s) => s.room);
-  const booklet = useStationery((s) => s.booklet !== null);
-  const pieceName = useStationery((s) => s.pieces.find((p) => p.id === s.pieceId)?.name ?? "this piece");
-  const { openPiece, applyGalleryTemplate } = useStationery.getState();
+  const { fonts, room, pieces, pieceId, booklet, designId } = useStationery(
+    useShallow((s) => ({
+      fonts: s.fonts,
+      room: s.room,
+      pieces: s.pieces,
+      pieceId: s.pieceId,
+      booklet: s.booklet,
+      designId: s.designId,
+    })),
+  );
+  const { switchPiece, addFromGallery, applyGalleryTemplate } = useStationery.getState();
+  const [chosen, setChosen] = useState<GalleryTemplate | null>(null);
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+
+  useEffect(() => {
+    if (!chosen) return;
+    const item = items.current.get(chosen.id);
+    dialog.current!.scrollTop = 0;
+    back.current!.focus();
+    // Back on the shelves, carry on from the design that was being looked at.
+    return () => item?.focus();
+  }, [chosen]);
 
   const previews = useMemo(
     () => new Map(GALLERY.map((entry) => [entry.id, galleryPreview(entry, doc, fonts, room)])),
     [doc, fonts, room],
   );
 
+  const current = pieces.find((p) => p.id === pieceId)!;
+  /** The piece already in this look, the one on screen first. */
+  const heldAs = (entry: GalleryTemplate) =>
+    current.designId === entry.id ? current : pieces.find((p) => p.designId === entry.id);
+
   const choose = (act: () => void) => {
     act();
     onClose();
   };
+
+  const held = chosen && heldAs(chosen);
 
   return (
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="designs-title" onClose={onClose}>
@@ -50,40 +82,81 @@ export function DesignsGallery({ onClose }: { onClose: () => void }) {
         <h2 id="designs-title" className={styles.title}>
           Designs
         </h2>
-        <button type="button" className={styles.close} onClick={onClose}>
+        <button type="button" className={styles.button} onClick={onClose}>
           Close
         </button>
       </div>
-      <p className={styles.intro}>
-        Start from one of these and make it yours: every font, colour, picture and position can be changed afterwards. Each
-        is shown with your own names.
-      </p>
-      {SHELVES.map((shelf) => (
-        <section key={shelf.title} aria-label={say(shelf.title)}>
-          <h3 className={styles.group}>{say(shelf.title)}</h3>
-          <ul className={styles.grid}>
-            {GALLERY.filter((entry) => Boolean(entry.booklet) === shelf.booklet).map((entry: GalleryTemplate) => (
-              <li key={entry.id} className={styles.item}>
-                <div className={styles.preview} aria-hidden>
-                  <SheetPreview sheet={previews.get(entry.id)!} fonts={fonts} />
-                </div>
-                <p className={styles.name}>{say(entry.name)}</p>
-                <p className={styles.description}>{entry.description}</p>
-                <div className={styles.buttons}>
-                  <button type="button" onClick={() => choose(() => openPiece(entry.id))} aria-label={say(`Open ${entry.name}`)}>
-                    Open
-                  </button>
-                  {Boolean(entry.booklet) === booklet && (
-                    <button type="button" onClick={() => choose(() => applyGalleryTemplate(entry))} aria-label={say(`Restyle ${pieceName} as ${entry.name}`)}>
-                      Restyle {pieceName}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+
+      {chosen && (
+        <section className={styles.detail} aria-label={say(chosen.name)}>
+          <div className={styles.large} aria-hidden>
+            <SheetPreview sheet={previews.get(chosen.id)!} fonts={fonts} />
+          </div>
+          <div className={styles.about}>
+            <button ref={back} type="button" className={styles.button} onClick={() => setChosen(null)}>
+              ‹ All designs
+            </button>
+            <h3 className={styles.detailName}>{say(nameParts(chosen)[0])}</h3>
+            <p className={styles.sub}>{say(nameParts(chosen)[1])}</p>
+            <p className={styles.description}>{say(chosen.description)}</p>
+            {held ? (
+              <button type="button" className={styles.primary} onClick={() => choose(() => switchPiece(held.id))}>
+                Open {held.name}
+              </button>
+            ) : (
+              <button type="button" className={styles.primary} onClick={() => choose(() => addFromGallery(chosen))}>
+                Add to your stationery
+              </button>
+            )}
+            {canRestyle(chosen, { designId, booklet }) && (
+              <>
+                <button type="button" className={styles.button} onClick={() => choose(() => applyGalleryTemplate(chosen))}>
+                  Restyle {current.name}
+                </button>
+                <p className={styles.description}>
+                  Restyle replaces the design of {current.name}, with any changes you made to it. Undo brings it back.
+                </p>
+              </>
+            )}
+          </div>
         </section>
-      ))}
+      )}
+
+      {/* Kept while one is shown large, so going back lands where it was. */}
+      <div hidden={chosen !== null}>
+        <p className={styles.intro}>
+          Pick one to see it large, then make it yours: every font, colour, picture and position can be changed afterwards.
+          Each is shown with your own names.
+        </p>
+        {SHELVES.map((shelf) => (
+          <section key={shelf.title} aria-label={say(shelf.title)}>
+            <h3 className={styles.group}>{say(shelf.title)}</h3>
+            <ul className={styles.grid}>
+              {shelf.kinds
+                .flatMap((kind) => GALLERY.filter((entry) => entry.kind === kind))
+                .map((entry) => (
+                  <li key={entry.id}>
+                    <button
+                      ref={(el) => {
+                        if (el) items.current.set(entry.id, el);
+                      }}
+                      type="button"
+                      className={styles.item}
+                      onClick={() => setChosen(entry)}
+                    >
+                      <span className={styles.preview} aria-hidden>
+                        <SheetPreview sheet={previews.get(entry.id)!} fonts={fonts} />
+                      </span>
+                      <span className={styles.name}>{say(nameParts(entry)[0])}</span>{" "}
+                      <span className={styles.sub}>{say(nameParts(entry)[1])}</span>{" "}
+                      {heldAs(entry) && <span className={styles.held}>In your stationery</span>}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </dialog>
   );
 }
