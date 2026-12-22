@@ -19,6 +19,11 @@ describe("toTemplate", () => {
     expect(Object.values(readSeating(after).tables).every((table) => table.assignedGuestIds.every((id) => id === null))).toBe(true);
   });
 
+  it("takes the website's words out", () => {
+    const site = { look: "script", sections: { story: { on: true, text: "We met in a queue." } } };
+    expect(toTemplate({ ...raw, site }).site).toEqual({});
+  });
+
   it("keeps the plan", () => {
     expect(readTimeline(after).blocks.length).toBe(readTimeline(before).blocks.length);
     expect(Object.keys(readSeating(after).tables)).toEqual(Object.keys(readSeating(before).tables));

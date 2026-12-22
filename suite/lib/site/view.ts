@@ -1,0 +1,77 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { formatClock } from "@/lib/minutes";
+import { dayPlaces, readTimeline } from "@/lib/model/slices";
+import { KINDS, readLook, readSections, webLink, type Look, type SectionId } from "./site";
+
+/** One entry of a section, as guests read it. */
+export interface SiteViewItem {
+  /** The day only. */
+  time: string;
+  title: string;
+  text: string;
+  link: string | null;
+}
+
+export interface SiteViewSection {
+  id: SectionId;
+  heading: string;
+  text: string;
+  /** A button out of the site: a gift list, or the venue on a map. */
+  button: { label: string; href: string } | null;
+  items: SiteViewItem[];
+  /** Nothing in it yet, so guests are not shown it. */
+  empty: boolean;
+}
+
+export interface SiteView {
+  look: Look;
+  names: string;
+  date: string;
+  venue: string;
+  sections: SiteViewSection[];
+}
+
+/** Opened by the guest, so no map service hears of anyone who only reads the page. */
+const mapLink = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+
+/**
+ * The website as guests would see it, worked out from the wedding.
+ *
+ * Built field by field: whatever is not named here never reaches the site. Of
+ * the day, only what the couple marked for the printed Order of the day, and
+ * never a block's notes or who is working on it.
+ */
+export function siteView(doc: Knotwork): SiteView {
+  const venue = doc.event.venueName.trim();
+  const sections = readSections(doc.site).filter((section) => section.on);
+  return {
+    look: readLook(doc.site),
+    names: doc.event.coupleNames.trim(),
+    date: doc.event.date,
+    venue,
+    sections: sections.map((section) => {
+      const kind = KINDS[section.id];
+      const place = [venue, section.address.trim()].filter(Boolean).join(", ");
+      const link = kind.link ? webLink(section.link) : null;
+      const items: SiteViewItem[] = section.id === "day" ? dayItems(doc, section.layout === "full") : [];
+      if (kind.items) {
+        for (const item of section.items) {
+          const shown = { time: "", title: item.title.trim(), text: item.text.trim(), link: kind.items.link ? webLink(item.link) : null };
+          if (shown.title || shown.text || shown.link) items.push(shown);
+        }
+      }
+      const button = link ? { label: kind.link!, href: link } : kind.address && place ? { label: "Open in maps", href: mapLink(place) } : null;
+      const text = kind.text ? section.text.trim() : "";
+      return { id: section.id, heading: section.heading.trim() || kind.heading, text, button, items, empty: section.id !== "reply" && !text && !button && items.length === 0 };
+    }),
+  };
+}
+
+function dayItems(doc: Knotwork, places: boolean): SiteViewItem[] {
+  const day = dayPlaces(doc);
+  return readTimeline(doc)
+    .blocks.filter((block) => block.outputs.includes("order-of-day"))
+    .flatMap((block) => day.get(block.id) ?? [])
+    .sort((a, b) => a.startMin - b.startMin)
+    .map((part) => ({ time: formatClock(part.startMin, { dayOffset: false }), title: part.label, text: places ? part.location : "", link: null }));
+}

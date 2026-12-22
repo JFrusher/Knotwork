@@ -4,7 +4,7 @@ import type { summarise } from "@/lib/model/content";
 
 type Wedding = ReturnType<typeof summarise>;
 const wedding = (more: Partial<Wedding> = {}): Wedding => ({
-  names: "", date: "", venue: "", guests: 0, tables: 0, blocks: 0, crew: 0, jobs: 0, shots: 0, walking: 0, boxes: 0, bar: 0, money: 0, ...more,
+  names: "", date: "", venue: "", guests: 0, tables: 0, blocks: 0, crew: 0, jobs: 0, shots: 0, walking: 0, boxes: 0, bar: 0, money: 0, site: 0, siteChoices: 0, ...more,
 });
 const all = new Set(["place-cards", "ceremony", "checklist", "bar", "money", "boxes", "binder"]);
 

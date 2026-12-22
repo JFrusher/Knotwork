@@ -1,0 +1,228 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { ToolUndo } from "@/components/shell/ToolUndo";
+import { Button, IconButton, SelectField, TextArea, TextField } from "@/components/ui/controls";
+import { useStatus } from "@/lib/model/useSuite";
+import { KINDS, LOOKS, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { siteView } from "@/lib/site/view";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { SitePage } from "./SitePage";
+
+const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script" };
+
+/** Writes the `site` slice as one step the wedding's undo can take back. */
+function change(next: (slice: unknown) => Record<string, unknown>, label: string) {
+  const { doc, setSlice } = useKnotworkStore.getState();
+  setSlice("site", next(doc.site), { label });
+}
+
+/**
+ * Where the couple make their website: the site itself, with a control over
+ * each section. It keeps no copy, and writes only the `site` slice; names,
+ * dates, times and places are read from the tools that own them.
+ */
+export function SiteBuilder() {
+  const status = useStatus();
+  const doc = useKnotworkStore((s) => s.doc);
+  const view = useMemo(() => siteView(doc), [doc]);
+  const sections = useMemo(() => readSections(doc.site), [doc]);
+  const [openId, setOpenId] = useState<SectionId | null>(null);
+  const more = useRef<HTMLHeadingElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  if (status !== "ready") return null;
+
+  const look = readLook(doc.site);
+  const off = sections.filter((section) => !section.on);
+  const on = sections.filter((section) => section.on);
+
+  const takeOff = (id: SectionId) => {
+    change((slice) => patchSection(slice, id, { on: false }), `taking off ${KINDS[id].heading}`);
+    setOpenId(null);
+    // The button that was pressed has gone with its section.
+    more.current?.focus();
+  };
+
+  const move = (id: SectionId, by: -1 | 1, reachesEnd: boolean) => {
+    // At the end the pressed button turns off, and would drop the focus.
+    if (reachesEnd) toggle.current?.focus();
+    change((slice) => moveSection(slice, id, by), by < 0 ? "moving a section up" : "moving a section down");
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <ToolUndo />
+      <h1 className="text-2xl text-charcoal">Your website</h1>
+      <p className="mt-1 text-sm text-slate">Made from the wedding you have planned. Only people who can open this wedding see it for now: sending it to guests is on its way.</p>
+      {!view.names || !view.date || !view.venue ? (
+        <p className="mt-2 text-sm text-slate">
+          Your names, date and venue come from your{" "}
+          <Link href="/settings?tab=wedding" className="underline hover:text-charcoal">
+            wedding details
+          </Link>
+          .
+        </p>
+      ) : null}
+      <fieldset className="my-4 flex flex-wrap gap-2">
+        <legend className="mb-1 text-xs text-slate">Design</legend>
+        {LOOKS.map((id) => (
+          <label key={id} className="inline-flex cursor-pointer items-center gap-2 rounded border border-charcoal/15 px-3 py-2 text-sm text-charcoal has-checked:border-gold has-checked:bg-gold/15">
+            <input type="radio" name="look" checked={look === id} onChange={() => change((slice) => withLook(slice, id), "the website’s design")} className="accent-charcoal" />
+            {LOOK_NAMES[id]}
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="border border-charcoal/15">
+        <SitePage
+          view={view}
+          controls={({ id, heading }) => {
+            const at = on.findIndex((section) => section.id === id);
+            const section = on[at]!;
+            const open = openId === id;
+            return (
+              <div className="border-y border-charcoal/10 bg-parchment p-3 text-left font-body text-sm leading-normal text-charcoal">
+                <div className="flex items-center gap-2">
+                  <p className="min-w-0 flex-1 truncate text-slate">{KINDS[id].heading}</p>
+                  <button
+                    type="button"
+                    ref={open ? toggle : undefined}
+                    // Mounted open only when just added: the button that added it has gone.
+                    autoFocus={open}
+                    aria-expanded={open}
+                    onClick={() => setOpenId(open ? null : id)}
+                    className="inline-flex items-center gap-1.5 rounded border border-charcoal/15 px-3 py-1.5 text-charcoal transition hover:border-gold"
+                  >
+                    {open ? <X size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
+                    {open ? "Close" : "Edit"}
+                    <span className="sr-only"> {heading}</span>
+                  </button>
+                </div>
+                {open ? (
+                  <div className="mt-3 flex flex-col gap-3">
+                    <p className="text-slate">{KINDS[id].source}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button icon={ArrowUp} disabled={at === 0} onClick={() => move(id, -1, at === 1)}>
+                        Move up
+                      </Button>
+                      <Button icon={ArrowDown} disabled={at === on.length - 1} onClick={() => move(id, 1, at === on.length - 2)}>
+                        Move down
+                      </Button>
+                      {id === "reply" ? null : (
+                        <Button icon={Trash2} tone="danger" onClick={() => takeOff(id)}>
+                          Take off
+                        </Button>
+                      )}
+                    </div>
+                    <SectionFields section={section} />
+                  </div>
+                ) : null}
+              </div>
+            );
+          }}
+        />
+      </div>
+
+      <h2 ref={more} tabIndex={-1} className="mt-6 mb-2 text-lg text-charcoal">
+        {off.length > 0 ? "Add a section" : "Every section is on your site"}
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        {off.map(({ id }) => (
+          <Button
+            key={id}
+            icon={Plus}
+            onClick={() => {
+              change((slice) => patchSection(slice, id, { on: true }), `adding ${KINDS[id].heading}`);
+              setOpenId(id);
+            }}
+          >
+            {KINDS[id].heading}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The fields a kind of section has, and no others. */
+function SectionFields({ section }: { section: Section }) {
+  const kind = KINDS[section.id];
+  const list = useRef<HTMLUListElement>(null);
+  const label = `the words in ${kind.heading}`;
+  const patch = (next: Parameters<typeof patchSection>[2]) => change((slice) => patchSection(slice, section.id, next), label);
+  const edit = (at: number, next: Parameters<typeof patchItem>[3]) => change((slice) => patchItem(slice, section.id, at, next), label);
+
+  return (
+    <>
+      <TextField label="Heading" value={section.heading} placeholder={kind.heading} onChange={(heading) => patch({ heading })} />
+      {kind.layout ? (
+        <SelectField
+          label="Show"
+          value={section.layout}
+          onChange={(layout) => patch({ layout })}
+          options={[
+            { value: "full", label: "Times, names and places" },
+            { value: "times", label: "Times and names only" },
+          ]}
+        />
+      ) : null}
+      {kind.address ? <TextField label="Address or postcode, for the map" value={section.address} onChange={(address) => patch({ address })} /> : null}
+      {kind.text ? <TextArea label="Words" value={section.text} onChange={(text) => patch({ text })} /> : null}
+      {kind.link ? <LinkField label="Link to your gift list" value={section.link} onChange={(link) => patch({ link })} /> : null}
+      {kind.items ? (
+        <>
+          <ul ref={list} tabIndex={-1} aria-label={`${kind.heading}: entries`} className="flex flex-col gap-3">
+            {section.items.map((item, at) => (
+              <li key={item.id || item.at} className="flex gap-2 rounded border border-charcoal/10 p-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <TextField label={`Title ${at + 1}`} value={item.title} placeholder={kind.items!.title} onChange={(title) => edit(item.at, { title })} />
+                  <TextArea label={`${kind.items!.text} (${at + 1})`} rows={2} value={item.text} onChange={(text) => edit(item.at, { text })} />
+                  {kind.items!.link ? <LinkField label={`Website ${at + 1}`} value={item.link} onChange={(link) => edit(item.at, { link })} /> : null}
+                </div>
+                <IconButton
+                  icon={Trash2}
+                  tone="danger"
+                  label={`Remove ${item.title || `entry ${at + 1}`}`}
+                  onClick={() => {
+                    // The button that was pressed goes with its entry.
+                    list.current?.focus();
+                    change((slice) => dropItem(slice, section.id, item.at), `removing an entry from ${kind.heading}`);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+          {section.items.length < kind.items.max ? (
+            <div>
+              <Button icon={Plus} onClick={() => {
+                  // The last one that fits takes this button away.
+                  if (section.items.length + 1 === kind.items!.max) list.current?.focus();
+                  change((slice) => addItem(slice, section.id), `adding an entry to ${kind.heading}`);
+                }}>
+                {section.items.length === 0 ? "Add an entry" : "Add another"}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-slate">That is as many as fit here.</p>
+          )}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function LinkField({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
+  return (
+    <div>
+      <TextField label={label} value={value} placeholder="https://" onChange={onChange} />
+      {value.trim() && !webLink(value) ? (
+        <p role="status" className="mt-1 text-danger">
+          This is not a web address yet, so guests won’t see it.
+        </p>
+      ) : null}
+    </div>
+  );
+}

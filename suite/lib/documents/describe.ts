@@ -1,5 +1,6 @@
 import type { SliceName } from "@jfrusher/knotwork";
 import { fingerprint } from "./fingerprint";
+import { KINDS, type SectionId } from "@/lib/site/site";
 import { partInfo, partsOf } from "./parts";
 
 /**
@@ -29,6 +30,7 @@ const WHOLE: Partial<Record<SliceName, string>> = {
   charis: "What Charis remembers",
   outbox: "Messages to send",
   rsvp: "RSVP links",
+  site: "The website",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {
@@ -39,8 +41,11 @@ const COLLECTION: Record<string, { one: string; many: string }> = {
   boxes: { one: "box", many: "boxes" },
   order: { one: "part of the ceremony", many: "parts of the ceremony" },
   notes: { one: "note for Charis", many: "notes for Charis" },
+  sections: { one: "section of the website", many: "sections of the website" },
   messages: { one: "message to send", many: "messages to send" },
 };
+
+const words = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 /** What a part is: "Ada Byron", "Table 3", "Speeches", or a slice in words. */
 export function partName(key: string, value: unknown): string {
@@ -50,7 +55,9 @@ export function partName(key: string, value: unknown): string {
     const name =
       info.record.collection === "guests"
         ? [record["firstName"], record["lastName"]].filter((part) => typeof part === "string" && part).join(" ")
-        : typeof record["label"] === "string"
+        : info.record.collection === "sections"
+          ? (words(record["heading"]) || KINDS[info.record.id as SectionId]?.heading)
+          : typeof record["label"] === "string"
           ? record["label"]
           : typeof record["name"] === "string"
             ? record["name"]
@@ -96,10 +103,14 @@ const FIELD: Record<string, string> = {
 const fieldName = (field: string) =>
   FIELD[field] ?? field.replace(/([A-Z])/g, " $1").replace(/^./, (first) => first.toUpperCase());
 
+/** One entry of a website section, in its own words. */
+const entry = (item: unknown): string => (isRecord(item) ? [item["title"], item["text"], item["link"]].map(words).filter(Boolean).join(", ") : "");
+
 /** A value short enough to read, or a note that it is too big to show. */
 function shown(value: unknown): string {
   if (value === undefined || value === null || value === "") return "—";
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value) && value.some(entry)) return value.map(entry).filter(Boolean).join("; ");
   if (Array.isArray(value)) return `${value.length} item${value.length === 1 ? "" : "s"}`;
   return "changed";
 }

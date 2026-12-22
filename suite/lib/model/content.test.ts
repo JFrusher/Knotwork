@@ -28,6 +28,10 @@ test.each([
   ["a group in the processional", { ceremony: { processional: [{ id: "w1", label: "", members: [] }] } }],
   ["a budget", { crew: { teams: [], people: [], jobs: [], budget: 20000 } }],
   ["a line of the budget's plan", { crew: { teams: [], people: [], jobs: [], budget: null, plan: [{ id: "l1", what: "Venue", amount: 9000 }] } }],
+  ["words on the website", { site: { sections: { gifts: { text: "Thank you" } } } }],
+  ["a design for the website", { site: { look: "script" } }],
+  ["a section taken off the website", { site: { sections: { gifts: { on: false } } } }],
+  ["the day shown another way on the website", { site: { sections: { day: { layout: "times" } } } }],
 ])("%s is content", (_, part) => {
   expect(hasContent(summarise({ ...empty, ...part }))).toBe(true);
 });

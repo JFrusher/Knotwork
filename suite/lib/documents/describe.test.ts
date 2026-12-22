@@ -7,6 +7,10 @@ describe("parts in words", () => {
     expect(partName("guests/g1", { firstName: "Ada", lastName: "Byron" })).toBe("Ada Byron (a guest)");
     expect(partName("seating/tables/t1", { label: "Table 3" })).toBe("Table 3 (a table)");
     expect(partName("timeline/blocks/b1", { label: "Speeches" })).toBe("Speeches (a block of the day)");
+    expect(partName("site/sections/travel", { address: "Mill Lane" })).toBe("Getting there (a section of the website)");
+    expect(partName("site/sections/travel", { heading: "Finding us" })).toBe("Finding us (a section of the website)");
+    expect(partName("site/sections/travel", { heading: "  " })).toBe("Getting there (a section of the website)");
+    expect(partName("site/sections/playlist", {})).toBe("A section of the website");
     expect(partName("guests/g1", undefined)).toBe("A guest");
     expect(partName("stationery", {})).toBe("The card design");
   });
@@ -21,6 +25,15 @@ describe("parts in words", () => {
       { field: "Reply", mine: "confirmed", theirs: "declined" },
       { field: "Food", mine: "Vegan", theirs: "—" },
       { field: "Tags", mine: "0 items", theirs: "1 item" },
+    ]);
+  });
+
+  it("shows the words of a website section's entries, not how many there are", () => {
+    expect(fieldChanges({ items: [{ id: "a", title: "Dress", text: "Smart" }] }, { items: [{ id: "a", title: "Dress", text: "Come as you are" }] })).toEqual([
+      { field: "Items", mine: "Dress, Smart", theirs: "Dress, Come as you are" },
+    ]);
+    expect(fieldChanges({ items: [{ title: "", text: "Bring a coat" }, { title: { toString: 1 } }] }, { items: [{}] })).toEqual([
+      { field: "Items", mine: "Bring a coat", theirs: "1 item" },
     ]);
   });
 
