@@ -5,8 +5,8 @@
  * boundary or a `catch` dealt with reaches it through here or not at all.
  *
  * `where` and `what` are fixed words written in the code, never anything from
- * the wedding: they are sent as they are, while `scrubEvent` holds back
- * messages that could name a guest.
+ * the wedding: they are sent as they are, while `scrubEvent` cuts anything
+ * personal out of the error's own message.
  */
 export function reportError(error: unknown, where: string): void {
   console.error(`[Knotwork] ${where}:`, error);
