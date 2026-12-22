@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.16.0
+
+- Make a style of your own. In Stationery, open Designs and press Our style: pick colours, or bring your own two, then lettering and a layout, and see them on an invitation, a table setting and a welcome banner with your names on.
+- Your website can wear it: choose Our style as its design, and it follows every change you make to the style.
+
 ## 0.14.1
 
 - Importing a guest list keeps first names when the file has a Family column, reads a Reply column, and puts Food under dietary needs. Families, groups and tags in the file come in too.
