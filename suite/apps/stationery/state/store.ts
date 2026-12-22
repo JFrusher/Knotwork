@@ -38,12 +38,13 @@ import type { LoadedFont } from "../core/text/measure";
 import type { PrinterProfile } from "../core/print/printerProfile";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { useKnotworkStore, type WriteOptions } from "@/lib/store/useKnotworkStore";
-import { DESIGN_KEYS, designFor, designOf, initialSuite, newPiece, withDesign, type Design, type Suite } from "./design";
-import { readDesign, readSuite, writeDesign, writeSuite } from "./sliceBridge";
+import { DESIGN_KEYS, designFor, designOf, initialSuite, newPiece, pieceOf, withDesign, type Design, type Suite } from "./design";
+import { designIn, readDesign, readSuite, writeChange, writeSuite } from "./sliceBridge";
 import { HOUSEHOLD_TOKEN, roomRows, withMerges, type Merged } from "./fromRoom";
 import { roomScene } from "./roomScene";
 import { bookletData } from "./fromCeremony";
 import { PAGE_ROLE_COLUMN } from "../core/data/booklet";
+import { backOf, handChanged, putOn, takeOff } from "./ourStyle";
 import { recordPrint, type PrintBasis } from "./printed";
 import { normalise, type Artefact } from "../core/data/artefacts";
 import { artefactsOf } from "../core/data/parts";
@@ -61,6 +62,8 @@ export interface PieceSummary {
   id: string;
   name: string;
   designId: string | null;
+  /** In Our style. */
+  ours: boolean;
 }
 
 /** Every kind the registry knows about — see core/template/registry. */
@@ -155,8 +158,10 @@ export interface StationeryState extends Design, RoomData {
    * to "the floor plan" whether or not it exists yet.
    */
   openPiece: (id: string) => void;
-  /** A new piece made from a gallery design, opened. */
-  addFromGallery: (entry: GalleryTemplate) => void;
+  /** A new piece made from a gallery design, opened: as designed, or in Our style. */
+  addFromGallery: (entry: GalleryTemplate, ours?: boolean) => void;
+  /** Puts these pieces in Our style, or back in the look each had. One undo for all of them. */
+  setOurs: (ids: string[], ours: boolean) => void;
   /** A new, empty piece, opened. */
   addPiece: (name: string) => void;
   /** A copy of a piece — design and data — opened. */
@@ -188,7 +193,7 @@ export interface StationeryState extends Design, RoomData {
   /** Which column says who a household is, wherever this design names one. */
   nameHouseholds: (column: string) => void;
   /** Applies a gallery design over the current data, rebinding its tokens (F2). */
-  applyGalleryTemplate: (entry: GalleryTemplate) => void;
+  applyGalleryTemplate: (entry: GalleryTemplate, ours?: boolean) => void;
 
   /** S-I.3 — two guests on one card. Reversible by `splitRow`. */
   combineRows: (indexes: number[]) => void;
@@ -314,7 +319,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
       else local[key as keyof StationeryState] = value;
     }
     if (Object.keys(design).length > 0) {
-      writeDesign({ ...designOf(s), ...(design as Partial<Design>) }, s.pieceId, options);
+      writeChange(designOf(s), design as Partial<Design>, s.pieceId, options);
     }
     if (Object.keys(local).length > 0) set(local as Partial<StationeryState>);
   };
@@ -326,7 +331,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
   const replaceElement = (s: StationeryState, id: ElementId, patch: Partial<CardElement>): Template => ({
     ...s.template,
     elements: s.template.elements.map((el) =>
-      el.id === id ? ({ ...el, ...patch } as CardElement) : el,
+      el.id === id ? handChanged(el, { ...el, ...patch } as CardElement) : el,
     ),
   });
 
@@ -336,7 +341,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
 
   /** Shows piece `id`, starting it from its first card and the front. */
   const open = (suite: Suite, id: string) => {
-    const design = designFor(suite, id);
+    const design = designIn(useKnotworkStore.getState(), suite, id);
     set({
       ...design,
       ...live(useKnotworkStore.getState(), design, get().fonts),
@@ -382,14 +387,21 @@ export const useStationery = create<StationeryState>()((set, get) => {
       get().addFromGallery(entry);
     },
 
-    addFromGallery: (entry) => {
+    setOurs: (ids, ours) =>
+      changeSuite(ours ? "using our style" : "using its own look", (suite) => ({
+        ...suite,
+        pieces: suite.pieces.map((piece) => (ids.includes(piece.id) ? (ours ? putOn(piece) : takeOff(piece)) : piece)),
+      })),
+
+    addFromGallery: (entry, ours = false) => {
       // The design's own id, so a link to it finds this piece — unless a piece already has it.
       const id = readSuite(useKnotworkStore.getState()).suite.pieces.some((p) => p.id === entry.id) ? newId() : entry.id;
       // "Floor plan — the room to scale, A1" is called "Floor plan".
       const name = entry.name.split(" — ")[0]!;
       // Made with its design in one step, so one undo takes the whole piece back.
       const fresh = newPiece(id, name);
-      const piece = { ...fresh, ...fromGallery(entry, fresh.card, fresh.sheet, get().headers) };
+      const made = { ...fresh, ...fromGallery(entry, fresh.card, fresh.sheet, get().headers) };
+      const piece = ours ? putOn(made) : made;
       changeSuite(`adding ${name}`, (current) => ({ ...current, pieces: [...current.pieces, piece] }));
       open(readSuite(useKnotworkStore.getState()).suite, id);
     },
@@ -442,7 +454,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
       const { suite } = readSuite(useKnotworkStore.getState());
       // Removed while it printed: there is no piece left to remember it on.
       if (!suite.pieces.some((p) => p.id === pieceId)) return;
-      const design = designFor(suite, pieceId);
+      const design = designFor(suite, pieceOf(suite, pieceId));
       const printed = recordPrint(design.printed, artefacts, partial, new Date().toISOString(), basis);
       writeSuite(withDesign(suite, pieceId, { ...design, printed }), { silent: true });
       // The few went to paper: the next print of that piece is the whole run again.
@@ -475,7 +487,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
           : { booklet },
       ),
 
-    setBackground: (hex) => commit("the background", (s) => ({ template: { ...s.template, backgroundHex: hex } })),
+    setBackground: (hex) => commit("the background", (s) => ({ template: handChanged(s.template, { ...s.template, backgroundHex: hex }) })),
 
     setChairName: (pattern) =>
       commit("how names read", (s) => {
@@ -484,14 +496,14 @@ export const useStationery = create<StationeryState>()((set, get) => {
         return { template: pattern.trim() ? { ...template, chairName: pattern } : template };
       }),
 
-    applyGalleryTemplate: (entry) =>
+    applyGalleryTemplate: (entry, ours = false) =>
       commit("a gallery design", (s) => {
         const design = fromGallery(entry, s.card, s.sheet, s.headers);
         // One booklet's design for another: the couple's own pictures stay where they put them.
         const pictures = s.booklet && design.booklet ? s.template.elements.filter((el) => el.kind === "image") : [];
+        const made = { ...design, currentLook: null, template: { ...design.template, elements: [...design.template.elements, ...pictures] } };
         return {
-          ...design,
-          template: { ...design.template, elements: [...design.template.elements, ...pictures] },
+          ...(ours ? putOn(made) : made),
           selectedId: null,
           page: 0,
           previewGuestIndex: 0,
@@ -678,8 +690,8 @@ export const useStationery = create<StationeryState>()((set, get) => {
         const fronts = s.template.elements.filter((el) => sideOf(el) === "front");
         if (fronts.length === 0) return {};
 
-        const copyIdFor = new Map(fronts.map((el) => [el.id, newId()]));
-        const backs = fronts.map((el) => ({ ...el, id: copyIdFor.get(el.id)!, side: "back" as const }));
+        const backs = fronts.map(backOf);
+        const copyIdFor = new Map(fronts.map((el, i) => [el.id, backs[i]!.id]));
 
         const overrides = Object.fromEntries(
           Object.entries(s.template.overrides ?? {}).map(([rowId, byElement]) => [
@@ -746,12 +758,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
           images,
           imageNames,
           assetNames,
-          template: {
-            ...s.template,
-            elements: s.template.elements.map((el) =>
-              el.kind === "image" && el.imageId === id ? { ...el, imageId: null } : el,
-            ),
-          },
+          ...inBothLooks(s, (el) => (el.kind === "image" && el.imageId === id ? { ...el, imageId: null } : el)),
         };
       }),
 
@@ -784,21 +791,18 @@ export const useStationery = create<StationeryState>()((set, get) => {
           fontLabels,
           assetNames,
           uploadedFontIds: s.uploadedFontIds.filter((existing) => existing !== id),
-          template: {
-            ...s.template,
-            elements: s.template.elements.map((el) => {
-              if (el.kind === "grid") {
-                return {
-                  ...el,
-                  fontId: el.fontId === id ? DEFAULT_FONT_ID : el.fontId,
-                  headingFontId: el.headingFontId === id ? DEFAULT_FONT_ID : el.headingFontId,
-                };
-              }
-              return (el.kind === "text" || el.kind === "list" || el.kind === "room") && el.fontId === id
-                ? { ...el, fontId: DEFAULT_FONT_ID }
-                : el;
-            }),
-          },
+          ...inBothLooks(s, (el) => {
+            if (el.kind === "grid") {
+              return {
+                ...el,
+                fontId: el.fontId === id ? DEFAULT_FONT_ID : el.fontId,
+                headingFontId: el.headingFontId === id ? DEFAULT_FONT_ID : el.headingFontId,
+              };
+            }
+            return (el.kind === "text" || el.kind === "list" || el.kind === "room") && el.fontId === id
+              ? { ...el, fontId: DEFAULT_FONT_ID }
+              : el;
+          }),
         };
       }),
 
@@ -907,7 +911,7 @@ function reconciled(s: StationeryState, template: Template, data: RoomData): Par
  */
 useKnotworkStore.subscribe((state, prev) => {
   // A booklet reads the ceremony, its people and its time as well.
-  const watched = ["stationery", "guests", "seating", "event", "ceremony", "cast", "timeline"] as const;
+  const watched = ["stationery", "style", "guests", "seating", "event", "ceremony", "cast", "timeline"] as const;
   if (watched.some((slice) => state.raw[slice] !== prev.raw[slice])) follow(state);
 });
 
@@ -1011,8 +1015,14 @@ export function stampedChairs(template: Template, roomId: ElementId): string[] {
 function summarise(suite: Suite, previous: PieceSummary[]): PieceSummary[] {
   const same =
     previous.length === suite.pieces.length &&
-    suite.pieces.every((p, i) => previous[i]!.id === p.id && previous[i]!.name === p.name && previous[i]!.designId === p.designId);
-  return same ? previous : suite.pieces.map(({ id, name, designId }) => ({ id, name, designId }));
+    suite.pieces.every((p, i) => previous[i]!.id === p.id && previous[i]!.name === p.name && previous[i]!.designId === p.designId && previous[i]!.ours === (p.currentLook !== null));
+  return same ? previous : suite.pieces.map(({ id, name, designId, currentLook }) => ({ id, name, designId, ours: currentLook !== null }));
+}
+
+/** A change to every element of a piece, in the look it has and in the one kept for when it leaves Our style. */
+function inBothLooks({ template, currentLook }: Design, change: (el: CardElement) => CardElement): Pick<Design, "template" | "currentLook"> {
+  const changed = (one: Template): Template => ({ ...one, elements: one.elements.map(change) });
+  return { template: changed(template), currentLook: currentLook && { ...currentLook, template: changed(currentLook.template) } };
 }
 
 function nextZ(template: Template): number {

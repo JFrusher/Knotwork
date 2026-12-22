@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { migrate } from "@jfrusher/knotwork";
 import { expect, test } from "vitest";
 import { readTimeline } from "@/lib/model/slices";
-import { patchSection } from "./site";
+import { patchSection, withLook, withOurs } from "./site";
+import { siteSchema, siteSnapshot } from "./snapshot";
 import { siteView } from "./view";
 
 const raw = JSON.parse(readFileSync("public/fixtures/example-wedding.knotwork.json", "utf8")) as Record<string, any>;
@@ -43,4 +44,26 @@ test("a section with nothing in it says so, and a link that is not one is left o
   expect(gifts).toMatchObject({ button: null, empty: true });
   expect(sectionOf(raw, "reply")!.empty).toBe(false);
   expect(sectionOf({}, "travel")!.empty).toBe(true);
+});
+
+test("a site in our style follows it, and one in a look of its own does not", () => {
+  const style = { colours: "navy", lettering: "bold", layout: "modern" };
+  const drawn = (site: unknown, rest: Record<string, unknown> = { style }) => siteView(migrate({ ...raw, ...rest, site }));
+  const ours = drawn(withOurs({ look: "script" }));
+  expect(ours).toMatchObject({ look: "modern", style: { lettering: "bold", palette: { accent: "#26406b" } } });
+  expect(drawn({ look: "script" })).not.toHaveProperty("style");
+  expect(drawn(withLook(withOurs({}), "script")).look).toBe("script");
+  // The style itself undone: back to its own look, not to a style nobody chose.
+  expect(drawn(withOurs({ look: "script" }), {})).toMatchObject({ look: "script" });
+});
+
+test("the published page carries the style, and one published before there was a style still opens", () => {
+  const style = { colours: { main: "#123a5c", second: "#f7d7da" }, lettering: "elegant", layout: "classic" };
+  const page = siteSnapshot(migrate({ ...raw, style, site: withOurs({}) }), null);
+  expect(siteSchema.parse(JSON.parse(JSON.stringify(page)))).toEqual(page);
+  const before = siteSnapshot(migrate(raw), null);
+  // No trace of it, or every published site would publish itself again.
+  expect(Object.keys(before)).not.toContain("style");
+  expect(siteSchema.parse(before)).toEqual(before);
+  expect(siteSchema.safeParse({ ...page, style: { ...page.style, palette: { ...page.style!.palette, line: "red;}" } } }).success).toBe(false);
 });

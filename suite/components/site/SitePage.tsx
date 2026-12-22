@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { longDate } from "@/lib/dates";
 import type { SiteView, SiteViewSection } from "@/lib/site/view";
 import styles from "./site.module.css";
 
 /**
- * The couple's website, in one of its three looks. The same markup for all of
+ * The couple's website, in one of its three looks or in their own style. The same markup for all of
  * them: a look is only colours, type and frames, in `site.module.css`.
  *
  * `photo` is the cover photo as an address this browser can draw, and `reply`
@@ -21,10 +21,18 @@ interface SitePageProps {
   controls?: (section: SiteViewSection) => ReactNode;
 }
 
+/** Classic sits on cards over a deeper page; the others are the page, with every other part tinted. */
+function inStyle({ look, style }: SiteView): CSSProperties | undefined {
+  if (!style) return undefined;
+  const { ground, panel, text, quiet, accent, line } = style.palette;
+  const pages = look === "classic" ? { "--ground": panel, "--panel": ground, "--panel-alt": ground } : { "--ground": ground, "--panel": ground, "--panel-alt": panel };
+  return { ...pages, "--ink": text, "--soft": quiet, "--line": line, "--accent": accent, "--band": accent } as CSSProperties;
+}
+
 export function SitePage({ view, photo, reply, controls }: SitePageProps) {
   const Names = controls ? "h2" : "h1";
   return (
-    <div className={styles.site} data-look={view.look}>
+    <div className={styles.site} data-look={view.look} data-lettering={view.style?.lettering} style={inStyle(view)}>
       <header className={styles.cover}>
         {/* A blob from this browser, already the size it is drawn at: nothing for next/image to do. */}
         {photo ? <img src={photo} alt="Cover photo" className={styles.photo} /> : null}

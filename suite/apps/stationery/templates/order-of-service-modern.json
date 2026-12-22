@@ -3,6 +3,7 @@
   "version": 1,
   "id": "order-of-service-modern",
   "kind": "order-of-service",
+  "layout": "modern",
   "name": "Order of service — Modern, A5 booklet",
   "description": "A folded A5 booklet set from the left: your names large in Marcellus on a quiet cover, the ceremony in Lato, page numbers in the corner.",
   "card": {
@@ -31,7 +32,10 @@
         "fillHex": "#5b6b5d",
         "strokeHex": null,
         "strokeWidthMm": 0,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
       },
       {
         "kind": "text",
@@ -55,6 +59,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -79,6 +88,11 @@
           "minFontSizePt": 15.0,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -103,6 +117,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -127,6 +146,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -156,7 +180,19 @@
         "congregationFontId": "lato",
         "align": "left",
         "lineHeight": 1.35,
-        "gapMm": 6
+        "gapMm": 6,
+        "roles": {
+          "heading.fontId": "heading",
+          "heading.fontSizePt": "heading",
+          "heading.colorHex": "accent",
+          "detail.fontId": "body",
+          "detail.fontSizePt": "body",
+          "detail.colorHex": "quiet",
+          "words.fontId": "body",
+          "words.fontSizePt": "body",
+          "words.colorHex": "text",
+          "congregationFontId": "strong"
+        }
       },
       {
         "kind": "text",
@@ -180,6 +216,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -194,7 +235,10 @@
         "fillHex": "#5b6b5d",
         "strokeHex": null,
         "strokeWidthMm": 0,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
       },
       {
         "kind": "text",
@@ -218,6 +262,11 @@
           "minFontSizePt": 6.5,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -242,8 +291,16 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

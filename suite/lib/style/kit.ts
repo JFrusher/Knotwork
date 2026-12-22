@@ -1,9 +1,13 @@
+import { z } from "zod";
 import { contrastRatio } from "@/apps/stationery/core/print/contrast";
 
 /**
  * The parts a couple's style is made of. Any colour set goes with any lettering
  * and any layout, so every set must be readable by itself (`kit.test.ts`).
  */
+
+/** A colour as it is stored. Checked wherever one is read, because it ends up in a page's CSS. */
+export const COLOUR = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 /** One set of colours, by the job each does. */
 export interface Palette {
@@ -36,14 +40,29 @@ export const COLOURS: Record<ColourId, Palette & { title: string }> = {
 export const LETTERING_IDS = ["flowing", "handwritten", "clean", "bookish", "elegant", "bold"] as const;
 export type LetteringId = (typeof LETTERING_IDS)[number];
 
-export const LETTERING: Record<LetteringId, { title: string; heading: string; body: string }> = {
-  flowing: { title: "Flowing", heading: "great-vibes", body: "crimson" },
-  handwritten: { title: "Handwritten", heading: "parisienne", body: "crimson" },
-  clean: { title: "Clean", heading: "marcellus", body: "lato" },
-  bookish: { title: "Bookish", heading: "crimson-semibold", body: "crimson" },
-  elegant: { title: "Elegant", heading: "cormorant", body: "lato" },
-  bold: { title: "Bold", heading: "playfair", body: "lato" },
+export const LETTERING: Record<LetteringId, { title: string; heading: string; body: string; strong: string }> = {
+  flowing: { title: "Flowing", heading: "great-vibes", body: "crimson", strong: "crimson-semibold" },
+  handwritten: { title: "Handwritten", heading: "parisienne", body: "crimson", strong: "crimson-semibold" },
+  clean: { title: "Clean", heading: "marcellus", body: "lato", strong: "lato" },
+  bookish: { title: "Bookish", heading: "crimson-semibold", body: "crimson", strong: "crimson-semibold" },
+  elegant: { title: "Elegant", heading: "cormorant", body: "lato", strong: "lato" },
+  bold: { title: "Bold", heading: "playfair", body: "lato", strong: "lato" },
 };
+
+/** How big each face has to be set to look the size the others do: display faces run large or small. */
+export const FACE_SCALE: Record<string, number> = {
+  "great-vibes": 1.12,
+  parisienne: 0.98,
+  marcellus: 0.82,
+  "crimson-semibold": 0.9,
+  cormorant: 0.98,
+  playfair: 0.8,
+  crimson: 0.95,
+  lato: 0.84,
+};
+
+/** One part of a style: a colour's job, or a face. `strong` stands out from the body beside it, where there is a face that does. */
+export type Part = keyof Palette | "heading" | "body" | "strong";
 
 /** What words need against the colour behind them (WCAG AA). */
 export const READABLE = 4.5;

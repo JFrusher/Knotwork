@@ -1,0 +1,124 @@
+.frame {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  background: var(--grey-1);
+}
+
+/* Drawn at the size the pictures were made, then scaled to fit. */
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1440px;
+  height: 1080px;
+  transform-origin: 0 0;
+  isolation: isolate;
+}
+
+.stage > img,
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 1440px;
+  height: 1080px;
+  max-width: none;
+}
+
+/* Multiplied, so the picture's own light and shadow fall on the colour. */
+.layer {
+  mix-blend-mode: multiply;
+  mask-size: 100% 100%;
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--words);
+  line-height: 1.35;
+}
+
+.words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  padding: var(--pad);
+  text-align: center;
+}
+
+.words p {
+  margin: 0;
+}
+
+.words hr {
+  flex: none;
+  width: 34%;
+  margin: calc(var(--gap) * 0.4) 0;
+  border: 0;
+  border-top: var(--rule, 2px) solid var(--line);
+}
+
+.words .line {
+  width: max-content;
+  color: var(--names-ink);
+  font-family: var(--names);
+  font-size: calc(var(--size) * var(--scale));
+  line-height: 1.14;
+  white-space: nowrap;
+}
+
+.words .quiet {
+  color: var(--quiet);
+}
+
+.card[data-layout="classic"] .outer {
+  position: absolute;
+  inset: var(--inset, 22px);
+  border: var(--rule, 2px) solid var(--line);
+}
+.card[data-layout="classic"] .inner {
+  position: absolute;
+  inset: calc(var(--inset, 22px) + 7px);
+  border: 1px solid var(--line);
+}
+
+.card[data-layout="modern"] .outer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--band);
+  background: var(--accent);
+}
+.card[data-layout="modern"] .words {
+  align-items: flex-start;
+  justify-content: var(--modern, flex-end);
+  padding-left: calc(var(--band) + var(--pad) * 0.75);
+  text-align: left;
+}
+.card[data-layout="modern"] hr {
+  width: 60px;
+  border-top: 3px solid var(--accent);
+}
+
+.card[data-layout="script"] .outer {
+  position: absolute;
+  inset: var(--inset, 22px);
+  border: var(--rule, 2px) solid var(--line);
+  border-radius: var(--arch, 999px 999px 0 0);
+}
+.card[data-layout="script"] .inner {
+  position: absolute;
+  inset: calc(var(--inset, 22px) + 10px);
+  border-radius: var(--arch, 999px 999px 0 0);
+  background: color-mix(in srgb, var(--line) 13%, transparent);
+}

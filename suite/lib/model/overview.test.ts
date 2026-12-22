@@ -48,6 +48,11 @@ describe("the front page's measures", () => {
     }
   });
 
+  it("names the couple's own style as the website's design, not the look it is laid out like", () => {
+    const styled = { ...raw, style: { colours: "navy", lettering: "bold", layout: "script" }, site: { ...raw.site, ours: true } };
+    expect(byId(overview(migrate(styled), styled)).website.detail).toBe("Our style");
+  });
+
   it("averages only the parts that can be measured", () => {
     const area = (progress: number | null) => ({ id: "guests" as const, summary: "", detail: "", progress });
     expect(overall([area(1), area(0.5), area(null)])).toBe(0.75);

@@ -17,6 +17,16 @@
   font-display: swap;
 }
 @font-face {
+  font-family: "Site Cormorant";
+  src: url("/fonts/site/CormorantGaramond-Medium.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Site Playfair";
+  src: url("/fonts/site/PlayfairDisplay-Medium.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
   font-family: "Site Crimson";
   src: url("/fonts/site/CrimsonText-Regular.woff2") format("woff2");
   font-weight: 400;
@@ -62,6 +72,7 @@
   --soft: #59645c;
   --line: #a9b5a8;
   --accent: #46564a;
+  --band: #5b6b5d;
   --display-face: var(--font-display);
   --heading-size: 2.125rem;
   --heading-ink: var(--ink);
@@ -85,6 +96,41 @@
   --align: center;
   --items: center;
   --radius: 24px;
+}
+
+/* "Our style": its lettering goes with any look, and its colours are set on the page itself. */
+.site[data-lettering] {
+  --text-face: "Site Crimson", Georgia, serif;
+  --heading-ink: var(--ink);
+  --heading-weight: 400;
+}
+.site[data-lettering="flowing"] {
+  --display-face: "Site Great Vibes", cursive;
+  --heading-size: 2.75rem;
+}
+.site[data-lettering="handwritten"] {
+  --display-face: "Site Parisienne", cursive;
+  --heading-size: 2.625rem;
+}
+.site[data-lettering="clean"] {
+  --display-face: var(--font-display);
+  --heading-size: 2.125rem;
+  --text-face: var(--font-body);
+}
+.site[data-lettering="bookish"] {
+  --display-face: "Site Crimson", Georgia, serif;
+  --heading-size: 2.25rem;
+  --heading-weight: 600;
+}
+.site[data-lettering="elegant"] {
+  --display-face: "Site Cormorant", serif;
+  --heading-size: 2.375rem;
+  --text-face: var(--font-body);
+}
+.site[data-lettering="bold"] {
+  --display-face: "Site Playfair", serif;
+  --heading-size: 2rem;
+  --text-face: var(--font-body);
 }
 
 .cover,
@@ -122,10 +168,10 @@
 .site[data-look="classic"] .section {
   margin-top: 32px;
 }
-/* Modern: one band of green down the edge of the whole page. */
+/* Modern: one band of colour down the edge of the whole page. */
 .site[data-look="modern"] .cover,
 .site[data-look="modern"] .body {
-  border-left: clamp(1.25rem, 6cqw, 2.75rem) solid #5b6b5d;
+  border-left: clamp(1.25rem, 6cqw, 2.75rem) solid var(--band);
 }
 /* Script: a fine arch over the names. */
 .site[data-look="script"] .cover {
@@ -185,7 +231,7 @@
   margin: 0;
   max-width: 100%;
   font-family: var(--display-face);
-  font-weight: 400;
+  font-weight: var(--heading-weight, 400);
 }
 .names {
   color: var(--ink);

@@ -3,7 +3,8 @@ import { useKnotworkStore, type WriteOptions } from "@/lib/store/useKnotworkStor
 import { keepThroughHistory } from "@/lib/store/unhistoried";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { GuestRow } from "../core/data/rows";
-import { designFor, initialSuite, withDesign, type Design, type Suite } from "./design";
+import { designFor, initialSuite, pieceOf, withDesign, type Design, type Suite } from "./design";
+import { cardStyle, inStyle } from "./ourStyle";
 import { load, VERSION, type GuestIdFor } from "./persist";
 
 /**
@@ -38,6 +39,10 @@ function resolvePieceId(suite: Suite, pieceId: string | null): string {
   return suite.pieces.some((p) => p.id === pieceId) ? pieceId! : suite.pieces[0]!.id;
 }
 
+/** One piece as it is drawn, in the couple's style if it is set to that. */
+export const designIn = (wedding: Wedding, suite: Suite, pieceId: string): Design =>
+  designFor(suite, inStyle(pieceOf(suite, pieceId), cardStyle(wedding.doc)));
+
 /** One piece of the wedding's stationery as the editor sees it. */
 export function readDesign(
   wedding: Wedding,
@@ -45,13 +50,25 @@ export function readDesign(
 ): { design: Design; pieceId: string; suite: Suite; problem: string | null } {
   const { suite, problem } = readSuite(wedding);
   const resolved = resolvePieceId(suite, pieceId);
-  return { design: designFor(suite, resolved), pieceId: resolved, suite, problem };
+  return { design: designIn(wedding, suite, resolved), pieceId: resolved, suite, problem };
 }
 
 /** Writes the editor's view of one piece back into the wedding. */
 export function writeDesign(design: Design, pieceId: string, options: WriteOptions): void {
   const { suite } = readSuite(useKnotworkStore.getState());
   writeSuite(withDesign(suite, pieceId, design), options);
+}
+
+/**
+ * Writes a change made to one piece as it is `shown`. A piece in Our style is
+ * written as it is drawn only when its look is what changed: printing it, or
+ * folding a pane away, leaves it as it was.
+ */
+export function writeChange(shown: Design, change: Partial<Design>, pieceId: string, options: WriteOptions): void {
+  const { suite } = readSuite(useKnotworkStore.getState());
+  const look = (["card", "sheet", "template", "designId", "currentLook"] as const).some((key) => key in change);
+  const from = look ? shown : designFor(suite, pieceOf(suite, pieceId));
+  writeSuite(withDesign(suite, pieceId, { ...from, ...change }), options);
 }
 
 /**

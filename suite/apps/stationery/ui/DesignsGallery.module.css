@@ -23,6 +23,18 @@
   margin-bottom: var(--sp-3);
 }
 
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-right: auto;
+}
+
+.button[aria-pressed="true"] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
 .title {
   margin: 0;
   font-size: var(--text-lg);

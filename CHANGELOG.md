@@ -6,7 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.16.0
+## 0.18.0
 
 - Money keeps pence, shows pounds, says when a deposit is more than the cost, and no longer turns a minus into 0 without telling you.
 - On a phone there is now undo, one list naming every tool, a guest list that reads as cards, and fields that do not zoom when tapped.
@@ -14,6 +14,16 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A new wedding is asked for its date and venue first, then offered a checklist. The sample seating plan is marked as an example, and setup asks before building on one.
 - Guests who said No are left off the printed shot list and the walking order.
 - Ctrl+Z works outside the three planning tools, a notice shows when the signal goes, and many smaller words, targets and layouts are clearer.
+
+## 0.17.0
+
+- Your cards can wear your style. Each card in Stationery has two choices, Current look and Our style, and those in Our style change together whenever you change the style. Go back to Current look and its own colours, lettering and layout return, with any words you changed since.
+- If you change your style after printing, Stationery says the new print will not match the cards you already have.
+
+## 0.16.0
+
+- Make a style of your own. In Stationery, open Designs and press Our style: pick colours, or bring your own two, then lettering and a layout, and see them on an invitation, a table setting and a welcome banner with your names on.
+- Your website can wear it: choose Our style as its design, and it follows every change you make to the style.
 
 ## 0.15.1
 
@@ -28,6 +38,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - The Guests page no longer lets you put more people at a table than it has chairs.
 - A wedding with no date says "No date yet" instead of showing a date nobody picked.
 - Changes made on a phone or laptop that was already open when your partner published your wedding website now reach your guests too, without reloading the page.
+
 ## 0.15.0
 
 - Stationery has two new fonts for names and headings: Cormorant Garamond, light and elegant, and Playfair Display, bold and formal.

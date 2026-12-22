@@ -44,7 +44,7 @@ describe("load", () => {
     expect(result.data.pieces).toHaveLength(1);
     expect(result.data.pieces[0]).toMatchObject(FIRST_PIECE);
     // The rows it printed are the room's to say now; none are kept.
-    expect(Object.keys(result.data.pieces[0]!).sort()).toEqual(["booklet", "card", "designId", "id", "merged", "name", "printed", "sheet", "template"]);
+    expect(Object.keys(result.data.pieces[0]!).sort()).toEqual(["booklet", "card", "currentLook", "designId", "id", "merged", "name", "printed", "sheet", "template"]);
     // Cards, as every piece saved before booklets was.
     expect(result.data.pieces[0]!.booklet).toBeNull();
     expect(result.problem).toBeNull();

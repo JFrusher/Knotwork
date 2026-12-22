@@ -3,6 +3,7 @@
   "version": 1,
   "id": "order-of-service-script",
   "kind": "order-of-service",
+  "layout": "script",
   "name": "Order of service — Script, A5 booklet",
   "description": "A folded A5 booklet with a blush cover and every part's title in Great Vibes, the words in Crimson Text.",
   "card": {
@@ -31,7 +32,10 @@
         "fillHex": "#f4e9e4",
         "strokeHex": null,
         "strokeWidthMm": 0,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "fillHex": "ground"
+        }
       },
       {
         "kind": "rect",
@@ -45,7 +49,10 @@
         "fillHex": null,
         "strokeHex": "#9a6b62",
         "strokeWidthMm": 0.3,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "text",
@@ -69,6 +76,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -93,6 +105,11 @@
           "minFontSizePt": 21.0,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -117,6 +134,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -141,6 +163,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -154,7 +181,10 @@
         "z": 1,
         "strokeHex": "#9a6b62",
         "strokeWidthMm": 0.4,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "service",
@@ -183,7 +213,19 @@
         "congregationFontId": "crimson-semibold",
         "align": "center",
         "lineHeight": 1.3,
-        "gapMm": 4
+        "gapMm": 4,
+        "roles": {
+          "heading.fontId": "heading",
+          "heading.fontSizePt": "heading",
+          "heading.colorHex": "quiet",
+          "detail.fontId": "body",
+          "detail.fontSizePt": "body",
+          "detail.colorHex": "quiet",
+          "words.fontId": "body",
+          "words.fontSizePt": "body",
+          "words.colorHex": "text",
+          "congregationFontId": "strong"
+        }
       },
       {
         "kind": "text",
@@ -207,6 +249,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -221,7 +268,10 @@
         "fillHex": "#f4e9e4",
         "strokeHex": null,
         "strokeWidthMm": 0,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "fillHex": "ground"
+        }
       },
       {
         "kind": "text",
@@ -245,6 +295,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -269,8 +324,16 @@
           "minFontSizePt": 13.0,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "quiet"
         }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

@@ -11,7 +11,8 @@ import { useAllow } from "@/lib/assistant/useAllow";
 import { mayDo } from "@/lib/assistant/allow";
 import { uploadAsset } from "@/lib/documents/assets";
 import { useStatus } from "@/lib/model/useSuite";
-import { KINDS, LOOKS, LOOK_NAMES, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readPhoto, readSections, webLink, withLook, withPhoto, type Section, type SectionId } from "@/lib/site/site";
+import { KINDS, LOOKS, LOOK_NAMES, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readPhoto, readSections, webLink, withLook, withOurs, withPhoto, type Section, type SectionId } from "@/lib/site/site";
+import { readStyle, siteStyle } from "@/lib/style/style";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { reportError } from "@/lib/sentry/report";
@@ -20,6 +21,7 @@ import { replyLink } from "@/lib/site/snapshot";
 import { usePhoto } from "@/lib/site/usePhoto";
 import { siteView } from "@/lib/site/view";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useWideScreen } from "@/components/shell/LandscapeGate";
 import { SiteHint, SitePage } from "./SitePage";
 import { SiteShare } from "./SiteShare";
 
@@ -28,6 +30,8 @@ function change(next: (slice: unknown) => Record<string, unknown>, label: string
   const { doc, setSlice } = useKnotworkStore.getState();
   setSlice("site", next(doc.site), { label });
 }
+
+const DESIGN = "inline-flex cursor-pointer items-center gap-2 rounded border border-charcoal/15 px-3 py-2 text-sm text-charcoal has-checked:border-gold has-checked:bg-gold/15";
 
 /** Her first draft: only what the wedding already holds, and questions for the rest. */
 function askCharis() {
@@ -42,6 +46,7 @@ function askCharis() {
  * dates, times and places are read from the tools that own them.
  */
 export function SiteBuilder() {
+  const wide = useWideScreen();
   const status = useStatus();
   const doc = useKnotworkStore((s) => s.doc);
   const view = useMemo(() => siteView(doc), [doc]);
@@ -92,7 +97,8 @@ export function SiteBuilder() {
     );
   }
 
-  const look = readLook(doc.site);
+  const styled = readStyle(doc.style) !== null;
+  const look = siteStyle(doc) ? null : readLook(doc.site);
   const off = sections.filter((section) => !section.on);
   const on = sections.filter((section) => section.on);
 
@@ -133,11 +139,24 @@ export function SiteBuilder() {
       <fieldset className="my-4 flex flex-wrap gap-2">
         <legend className="mb-1 text-xs text-slate">Design</legend>
         {LOOKS.map((id) => (
-          <label key={id} className="inline-flex cursor-pointer items-center gap-2 rounded border border-charcoal/15 px-3 py-2 text-sm text-charcoal has-checked:border-gold has-checked:bg-gold/15">
+          <label key={id} className={DESIGN}>
             <input type="radio" name="look" checked={look === id} onChange={() => change((slice) => withLook(slice, id), "the website’s design")} className="accent-charcoal" />
             {LOOK_NAMES[id]}
           </label>
         ))}
+        {styled ? (
+          <label className={DESIGN}>
+            <input type="radio" name="look" checked={look === null} onChange={() => change(withOurs, "the website’s design")} className="accent-charcoal" />
+            Our style
+          </label>
+        ) : null}
+        {wide ? (
+          <Link href="/stationery?designs=style" className="self-center px-1 py-2 text-sm text-charcoal underline">
+            {styled ? "Change our style" : "Make a style of your own"}
+          </Link>
+        ) : (
+          <p className="self-center px-1 py-2 text-sm text-slate">{styled ? "Change our style" : "Make a style of your own"} on a laptop or tablet.</p>
+        )}
       </fieldset>
 
       <CoverPhoto id={photoId} missing={photo.missing} />

@@ -3,6 +3,7 @@
   "version": 1,
   "id": "place-card-modern",
   "kind": "place-card",
+  "layout": "modern",
   "name": "Place card — Modern, name to the left",
   "description": "One guest per card, set from the left: the name in Marcellus beside a green edge, the table beneath it, dietary icon in the corner.",
   "card": {
@@ -29,7 +30,10 @@
         "fillHex": "#5b6b5d",
         "strokeHex": null,
         "strokeWidthMm": 0,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
       },
       {
         "kind": "text",
@@ -52,6 +56,11 @@
           "minFontSizePt": 10,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -75,6 +84,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -88,8 +102,14 @@
         "sourceField": "Dietary",
         "rules": [],
         "fallbackIconId": null,
-        "colorHex": "#5b6b5d"
+        "colorHex": "#5b6b5d",
+        "roles": {
+          "colorHex": "accent"
+        }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

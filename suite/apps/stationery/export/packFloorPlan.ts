@@ -8,6 +8,7 @@ import { loadEveryFont } from "../state/fontLoader";
 import { roomRows } from "../state/fromRoom";
 import { loadImages, toSource } from "../state/imageStore";
 import { roomScene } from "../state/roomScene";
+import { cardStyle, inStyle } from "../state/ourStyle";
 import { readSuite } from "../state/sliceBridge";
 
 /** A4, in PDF points. */
@@ -41,7 +42,8 @@ export function packFloorPlan(suite: Suite, headers: string[]): { name: string; 
 export async function packFloorPlanPdf(wedding: { raw: Record<string, unknown>; doc: Knotwork }): Promise<Uint8Array | null> {
   const scene = roomScene(wedding.doc);
   if (scene.tables.length === 0) return null;
-  const { suite } = readSuite(wedding);
+  const { suite: stored } = readSuite(wedding);
+  const suite = { ...stored, pieces: stored.pieces.map((piece) => inStyle(piece, cardStyle(wedding.doc))) };
   const { headers, rows, rowIds } = roomRows(wedding.doc);
   const plan = packFloorPlan(suite, headers);
 

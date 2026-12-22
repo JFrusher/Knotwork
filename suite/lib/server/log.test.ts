@@ -9,7 +9,7 @@ test("every line a request logs carries that request's id", () => {
   expect(requestLog(request).bindings()).toEqual({ requestId: "req-42" });
 });
 
-test("an error a route caught and logged reaches Sentry, with its label, code and request id and not its words", async () => {
+test("an error a route caught and logged reaches Sentry, with its label, code, request id and words, less the personal ones", async () => {
   const sent: Sentry.ErrorEvent[] = [];
   Sentry.init({
     dsn: "https://key@sentry.example/1",
@@ -22,8 +22,8 @@ test("an error a route caught and logged reaches Sentry, with its label, code an
   // Built up, so that it is not in the lines of source a report carries.
   const guest = ["Row", "an"].join("");
   requestLog(request).warn({ err: new Error("only a warning") }, "[x] warned");
-  requestLog(request).error({ err: Object.assign(new Error(`${guest} is taken`), { code: "23505" }) }, "[x] GET /api/x");
-  requestLog(request).error({ err: { code: "42501", details: guest } }, "[x] POST /api/x");
+  requestLog(request).error({ err: Object.assign(new Error(`${guest} is not found`), { code: "23505" }) }, "[x] GET /api/x");
+  requestLog(request).error({ err: { code: "42501", details: `Key (name)=(${guest}) already exists.` } }, "[x] POST /api/x");
   await Sentry.flush(1000);
   expect(sent.map((event) => event.tags)).toEqual(expect.arrayContaining([
     expect.objectContaining({ where: "[x] GET /api/x", code: "23505", request_id: "req-42" }),
@@ -31,4 +31,5 @@ test("an error a route caught and logged reaches Sentry, with its label, code an
   ]));
   expect(sent).toHaveLength(2);
   expect(JSON.stringify(sent)).not.toContain(guest);
+  expect(sent.map((event) => event.exception?.values?.[0]?.value)).toContain("… is not found");
 });

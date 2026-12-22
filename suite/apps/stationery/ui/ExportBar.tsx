@@ -13,8 +13,10 @@ import {
 import type { MissingAsset } from "../core/template/assets";
 import type { Artefact } from "../core/data/artefacts";
 import { makeResolveOptions } from "../core/template/resolve";
+import { styleOnPaper } from "../state/ourStyle";
 import { printBasis, printing } from "../state/printed";
 import { useStationery } from "../state/store";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import styles from "./ExportBar.module.css";
 import { Preflight, type PreflightChoice } from "./Preflight";
 import { reportError } from "@/lib/sentry/report";
@@ -163,7 +165,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
     if (variant === "duplex-test") return downloadDuplexTest();
     // What these cards are printed from, as it is now: the record is measured
     // from this, not from whatever the room is by the time the file is made.
-    const basis = printBasis(template, room);
+    const basis = printBasis(template, room, styleOnPaper(useStationery.getState(), useKnotworkStore.getState().doc));
     setBusy(true);
     setError(null);
     setDone(false);

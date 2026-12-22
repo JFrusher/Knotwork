@@ -3,6 +3,7 @@
   "version": 1,
   "id": "invitation-script",
   "kind": "invitation",
+  "layout": "script",
   "name": "Invitation — Script, 5 × 7 in",
   "description": "One invitation per guest on blush, inside a fine frame, the couple in Parisienne, with the date, time and venue from the wedding's details, a line to reply on and a code that opens your reply link. Two to a sheet of A4.",
   "card": {
@@ -32,7 +33,10 @@
         "fillHex": null,
         "strokeHex": "#c99a90",
         "strokeWidthMm": 0.4,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "text",
@@ -55,6 +59,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -78,6 +87,11 @@
           "minFontSizePt": 21,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "accent"
         }
       },
       {
@@ -101,6 +115,11 @@
           "minFontSizePt": 6,
           "maxLines": 2,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -124,6 +143,11 @@
           "minFontSizePt": 9,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -147,6 +171,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -170,6 +199,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -193,6 +227,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -204,8 +243,14 @@
         "h": 24,
         "z": 8,
         "data": "{{RSVP Link}}",
-        "colorHex": "#3a2622"
+        "colorHex": "#3a2622",
+        "roles": {
+          "colorHex": "text"
+        }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

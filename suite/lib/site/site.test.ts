@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { mergeCloudDocument, fingerprintParts } from "@/lib/documents/mergeCloudDocument";
 import { hide, restore } from "@/lib/connector/contacts";
-import { SECTION_IDS, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readSections, webLink, withLook } from "./site";
+import { SECTION_IDS, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readOurs, readSections, webLink, withLook, withOurs } from "./site";
 
 const showing = (slice: unknown) => readSections(slice).filter((section) => section.on).map((section) => section.id);
 
@@ -78,4 +78,13 @@ test("only a web address becomes a link", () => {
   expect(webLink("www.example.com:8443/stay")).toBe("https://www.example.com:8443/stay");
   expect(webLink(" https://example.com ")).toBe("https://example.com/");
   for (const typed of ["", "our list", "javascript:alert(1)", "javascript:1", "tel:07700900001", "data:text/html,x", "mailto:a@example.com", "bookings@example.com", "localhost"]) expect(webLink(typed)).toBeNull();
+});
+
+test("our style is a choice beside the three looks, and the look it had is there to go back to", () => {
+  const ours = withOurs({ look: "script" });
+  expect([readOurs(ours), readLook(ours)]).toEqual([true, "script"]);
+  // Stored as false, so a partner's older copy does not bring it back.
+  expect(withLook(ours, "modern")).toEqual({ look: "modern", ours: false });
+  // Never chosen, nothing about it is stored.
+  expect(withLook({}, "modern")).toEqual({ look: "modern" });
 });
