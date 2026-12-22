@@ -166,7 +166,9 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         const links: SupplierLink[] = [];
         for (const link of current) {
           const sheet = callSheet(doc, link.teamId);
-          if (!sheet) await takeDownNow(weddingId, link.teamId);
+          // While a crew clash is unanswered this device's crew may lack someone a partner added.
+          if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
+          else if (!sheet) await takeDownNow(weddingId, link.teamId);
           else if (fingerprint(sheet) === link.fingerprint) links.push(link);
           else links.push(await publishNow(weddingId, doc, link.teamId, link));
         }

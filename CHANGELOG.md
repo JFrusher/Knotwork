@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.23.3
+
+- While you and your partner have an unanswered clash about the crew, their helper and supplier links are no longer taken down.
+
 ## 0.23.2
 
 - A phone or laptop left open now keeps helper and supplier links up to date too.
