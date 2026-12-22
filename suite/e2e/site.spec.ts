@@ -10,11 +10,12 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const RSVP = "fedcba9876543210fedcba9876543210";
+const SEATS = "abcdefabcdefabcdefabcdefabcdef12";
 
 async function aSealedSite(page: Page, look: string) {
   await page.goto("/support");
-  const { key, site, photo, form } = await page.evaluate(
-    async ({ look, RSVP }) => {
+  const { key, site, photo, form, seats } = await page.evaluate(
+    async ({ look, RSVP, SEATS }) => {
       const raw = crypto.getRandomValues(new Uint8Array(32));
       const b64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
       const key = b64(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -36,17 +37,26 @@ async function aSealedSite(page: Page, look: string) {
         key,
         site: await seal(
           json({
-            v: 1, look, words: "uk", names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary", reply: { token: RSVP, key },
+            v: 1, look, words: "uk", names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary", reply: { token: RSVP, key }, seats: { token: SEATS, key },
             sections: [
               section("day", "The day", { items: [{ time: "14:00", title: "Ceremony", text: "The barn", link: null }] }),
               section("travel", "Getting there", { button: { label: "Open in maps", href: "https://www.google.com/maps/search/?api=1&query=The%20Old%20Granary" } }),
               section("stay", "Places to stay", { items: [{ time: "", title: "The Example Inn", text: "Ten minutes away", link: "https://example.com/" }] }),
               section("gifts", "Gifts", { text: "Having you there is plenty." }),
               section("reply", "Will you be there?"),
+              section("seats", "Find your seat"),
             ],
           }),
         ),
         photo: await seal(new Uint8Array(await picture.arrayBuffer())),
+        seats: await seal(
+          json({
+            coupleNames: "Alex & Sam", venueName: "The Old Granary", date: "2028-06-01", publishedAt: "2028-01-01T09:00:00Z",
+            guests: [{ name: "Eleanor Vane", table: "Table 3", tableId: "t3", seat: 2 }],
+            tables: [{ id: "t3", label: "Table 3", x: 200, y: 200, type: "round", capacity: 8, rotation: 0 }],
+            room: { pixelsPerUnit: 100, animate: false, markSeat: true, spaces: [], zones: [] },
+          }),
+        ),
         form: await seal(
           json({
             v: 1, linkId: "l", names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary", intro: "", mode: "named",
@@ -56,8 +66,9 @@ async function aSealedSite(page: Page, look: string) {
         ),
       };
     },
-    { look, RSVP },
+    { look, RSVP, SEATS },
   );
+  await page.route(`**/api/share/${SEATS}`, (route) => route.fulfill({ json: seats }));
   await page.route(`**/api/site/${TOKEN}`, (route) => route.fulfill({ json: { ...site, hasPhoto: true } }));
   await page.route(`**/api/site/${TOKEN}/photo`, (route) => route.fulfill({ json: photo }));
   await page.route(`**/api/rsvp/${RSVP}`, (route) => route.fulfill({ json: route.request().method() === "POST" ? {} : { ...form, closed: false } }));
@@ -76,6 +87,8 @@ for (const look of ["classic", "modern", "script"]) {
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
     await expect(page.getByText("1 June 2028")).toBeVisible();
     await expect(page.getByRole("link", { name: "The Example Inn’s website" })).toHaveAttribute("rel", "noreferrer");
+    await page.getByRole("textbox", { name: "Your name" }).fill("elea");
+    await expect(page.getByRole("img", { name: "The room. Table 3, seat 2 is highlighted." })).toBeVisible();
 
     // Their household's link has their names ready.
     await page.getByRole("button", { name: "Rafferty Sørensen" }).press("Enter");

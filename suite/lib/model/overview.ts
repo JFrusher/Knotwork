@@ -208,7 +208,8 @@ function ceremony(doc: Knotwork): Area {
 function website(doc: Knotwork): Area {
   if (siteChoices(doc.site) === 0 && !readSections(doc.site).some(written)) return { id: "website", summary: "Nothing of your own in it yet", detail: "", progress: null };
   const { look, style, sections } = siteView(doc);
-  const filled = sections.filter((section) => !section.empty).length;
+  // The seat finder is only there once there is a seat link, which the wedding does not hold.
+  const filled = sections.filter((section) => !section.empty && section.id !== "seats").length;
   return { id: "website", summary: plural(filled, "section", "sections"), detail: style ? "Our style" : `${LOOK_NAMES[look]} design`, progress: null };
 }
 

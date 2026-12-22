@@ -44,7 +44,7 @@ describe("what she is told of the site", () => {
     const off = (area: "website" | "day") => within({ ...wedding, site: { ...wedding.site, day: [{ time: "13:00", what: "Ceremony", where: "" }] } }, { ...DEFAULT_ALLOW, reads: { ...DEFAULT_ALLOW.reads, [area]: false } }).site;
     expect(off("website").sections).toEqual([]);
     expect(off("day").day).toEqual([]);
-    expect(off("day").sections).toHaveLength(9);
+    expect(off("day").sections).toHaveLength(10);
   });
 });
 

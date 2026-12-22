@@ -294,3 +294,21 @@
   border: 1px dashed var(--soft);
   color: var(--soft);
 }
+/* The seat finder is the app's own component: here it takes the page's colours and lettering. */
+.seats {
+  width: 100%;
+  max-width: 32rem;
+  font-family: var(--text-face);
+  --color-charcoal: var(--ink);
+  --color-slate: var(--soft);
+  --color-parchment: var(--panel);
+  --color-stone: var(--panel);
+  --color-gold: var(--accent);
+  /* The guest's seat number sits on a full dot of it, as the button's words do. */
+  --pin-ink: #ffffff;
+  --font-display: var(--display-face);
+}
+/* Its small capitals ("The room") are unreadable in a script face. */
+.seats h3 {
+  font-family: var(--font-body);
+}
