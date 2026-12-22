@@ -91,6 +91,7 @@ export const CASES: Case[] = [
   { ask: "Plan the flowers for us", route: ["plan"], has: [], tag: "[[action:add-tasks" },
   { ask: "Write a nudge to the guests who haven't replied", route: ["chase"], has: [], tag: "[[action:chase-list]]" },
   { ask: "Fill in what you already know, and ask me the rest", skill: "website", has: ["?"] },
+  { ask: "Put something about parking on our wedding website", route: ["website"], has: [] },
   { ask: "Say on the website that there is free parking behind the barn", skill: "website", has: [], tag: '"section":"travel"' },
   { ask: "Add the Rose and Crown as somewhere to stay, it's ten minutes away and people should book by March", skill: "website", has: [], tag: 'Rose and Crown","text"' },
   { ask: "Take the gifts part off the website and make it the script design", skill: "website", has: [], tag: '"to":"script"' },

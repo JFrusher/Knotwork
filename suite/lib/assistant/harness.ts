@@ -4,7 +4,7 @@ import { nextIn } from "./next";
 import { BRIEF, briefProblems, briefReply, MOMENTS, momentProblems, momentsReply, JOBS, jobProblems, jobsReply, type JobsDraft, NUDGE, nudgeProblems, nudgeReply, QUOTE, quoteProblems, quoteReply, type QuoteDraft, TASKS, taskProblems, tasksReply, type BriefDraft, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
-import { focus, SITE_SKILL, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
+import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
 import { SITE, siteProblems, siteReply, siteSentSchema, siteWords, type SiteDraft, type SiteFacts } from "./site";
 import { ripple, rippleLines } from "./ripple";
 import { showsIn } from "./show";
@@ -186,13 +186,16 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     send({ text: quoteReply(draft) });
   } else if (spec.draft === "site") {
     const { site, couple, date, venue } = turn.wedding;
-    if (!site.mayChange) return send({ text: "Changing your website is turned off for me. You can turn it on in Settings, under Charis." });
+    const off = { text: "Changing your website is turned off for me. You can turn it on in Settings, under Charis." };
+    // With reading it turned off too, there is nothing to answer from.
+    if (!site.mayChange && site.sections.length === 0) return send(off);
     // Only the couple's words, never her own from earlier: a fact she made up once would pass the second time.
     const known: SiteFacts = { site, couple, date, said: [venue, ...siteWords(site), ...turn.messages.flatMap((m) => (m.role === "user" ? [m.content] : []))] };
     send({ step: spec.steps[1]! });
     const draft = await drafted<SiteDraft>(turn, skill, chat, SITE, (d) => [...siteProblems(d, known).values()], send);
     send({ step: spec.steps[2]! });
-    send({ text: siteReply(draft, known) });
+    // Off for changes only: a question about it still gets its answer.
+    send(!site.mayChange && draft.changes.length > 0 ? off : { text: siteReply(draft, known) });
   } else if (spec.draft === "nudge") {
     if (turn.wedding.counts.waiting === 0) {
       send({ text: "Everyone has replied, so there is nobody to chase. That is a lovely place to be." });
@@ -253,19 +256,18 @@ const MAX_CHANGE = 500;
 
 /** The small model's pick of skill, from the conversation alone. Strict mode keeps it to the list. */
 export async function route(turn: Turn): Promise<SkillId> {
-  const skills: readonly SkillId[] = turn.page === SITE_SKILL ? [...SKILL_IDS, SITE_SKILL] : SKILL_IDS;
   const schema: Schema = {
     name: "route",
     schema: {
       type: "object",
       additionalProperties: false,
       required: ["skill"],
-      properties: { skill: { type: "string", enum: [...skills] } },
+      properties: { skill: { type: "string", enum: [...SKILL_IDS] } },
     },
   };
   const { skill } = await complete<{ skill: SkillId }>(
     turn.key,
-    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date, skills) }, transcript(turn)],
+    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date) }, transcript(turn)],
     asking(turn, "route", "small", "low", PICK_MAX),
     schema,
   );
