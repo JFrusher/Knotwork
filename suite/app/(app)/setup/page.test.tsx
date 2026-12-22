@@ -50,3 +50,47 @@ test("saving setup keeps a guest a partner added while it was open", () => {
   press("Save and continue");
   expect(names()).toEqual(["Ann", "Partner"]);
 });
+
+const accountArrives = () =>
+  act(() => {
+    useKnotworkStore.getState().setSlices([["event", { ...useKnotworkStore.getState().doc.event, partners: ["Robin", "Sasha"] }]]);
+    useKnotworkStore.setState({ weddingId: "w1" });
+  });
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+
+test("an untouched form shows the account's wedding when it arrives after the page", () => {
+  render(<SetupPage />);
+  accountArrives();
+  expect(field("The other").value).toBe("Sasha");
+});
+
+test("what was typed before the account answered is still there after tapping away", () => {
+  const first = render(<SetupPage />);
+  fireEvent.change(field("Venue"), { target: { value: "Test Barn" } });
+  accountArrives();
+  first.unmount();
+
+  render(<SetupPage />);
+  expect(field("Venue").value).toBe("Test Barn");
+});
+
+test("a draft carried onto one account's wedding is not offered to the next", () => {
+  const first = render(<SetupPage />);
+  fireEvent.change(field("Venue"), { target: { value: "Test Barn" } });
+  accountArrives();
+  first.unmount();
+  act(() => useKnotworkStore.setState({ weddingId: "w2" }));
+
+  render(<SetupPage />);
+  expect(field("Venue").value).toBe("");
+});
+
+test("typing one name before the account answered keeps the other", () => {
+  render(<SetupPage />);
+  fireEvent.change(field("One of you"), { target: { value: "Rob" } });
+  accountArrives();
+  press("Next");
+  press(/^(Later|Next)/);
+  press("Save and continue");
+  expect(useKnotworkStore.getState().doc.event.partners).toEqual(["Rob", "Sasha"]);
+});

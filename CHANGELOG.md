@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.23.1
+
+- A phone or laptop left open now keeps your seat and reply links up to date, even when they were published from another device after it was opened.
+- Setup shows your wedding, and keeps what you have typed when you tap away, even right after the app has loaded.
+
 ## 0.23.0
 
 - A Checklist task can be given to a person or a team on the Checklist itself. Delegation now shows only the jobs on the day.

@@ -118,8 +118,10 @@ export const useGuestLink = create<GuestLinkState>()((set, get) => {
       attempt(async () => {
         // Read again first: a partner's device may already have republished
         // this very change.
+        const held = get().link;
         const current = await fetchGuestLink(wedding());
-        if (!current) return { link: null };
+        // Finding none says nothing about one published while this was looking.
+        if (!current) return held ? { link: null } : {};
         const { doc } = useKnotworkStore.getState();
         if (guestView(doc, current.showPlan).fingerprint === current.fingerprint) return { link: current };
         return { link: await publishNow(wedding(), doc, current.key, current.showPlan) };
