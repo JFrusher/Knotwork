@@ -159,7 +159,7 @@ const securityHeaders = [
   // able to ask for any of them.
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    value: "camera=(), microphone=(), geolocation=()",
   },
 ];
 

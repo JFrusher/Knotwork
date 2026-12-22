@@ -203,6 +203,13 @@ interface Meanings {
 
 /** A whole name in one column: everything before the last space is the first name. */
 function splitFullName(full: string): { firstName: string; lastName: string } {
+  // "Ann Lee +1" is Ann and somebody: the +1 is no part of her name.
+  full = full.replace(/\s*(\+\s*1|\+ ?guest|and guest)\s*$/i, "");
+  // The comma in "John Smith, Jr" is not the surname-first one.
+  full = full.replace(/,(\s*(jr|sr|ii|iii|iv|phd|md|mbe|obe)\.?)$/i, "$1");
+  // "Smith, John" is surname first.
+  const [surname, first, ...more] = full.split(",").map((part) => part.trim());
+  if (surname && first && more.length === 0) return { firstName: first, lastName: surname };
   const parts = full.trim().split(/\s+/);
   if (parts.length < 2) return { firstName: full.trim(), lastName: "" };
   return { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1]! };

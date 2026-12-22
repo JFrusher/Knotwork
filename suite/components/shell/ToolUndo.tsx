@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { Redo2, Undo2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { ChromeFill } from "./chrome";
@@ -24,6 +26,24 @@ export function ToolUndo() {
   const redoLabel = future[future.length - 1]?.label;
   const undoText = canUndo ? `Undo${undoLabel ? ` ${undoLabel}` : ""}` : "Nothing to undo";
   const redoText = canRedo ? `Redo${redoLabel ? ` ${redoLabel}` : ""}` : "Nothing to redo";
+  const pathname = usePathname();
+
+  useEffect(() => {
+    // Seating, Stationery and Timeline read these keys themselves, with their own rules.
+    if (["/seating", "/stationery", "/timeline"].includes(pathname)) return;
+    const onKey = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (!(event.ctrlKey || event.metaKey) || (key !== "z" && key !== "y")) return;
+      // In a text field, Ctrl+Z takes back the typing; behind an open dialog, nothing is in view to undo.
+      if ((event.target as Element).closest('input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable], dialog[open]')) return;
+      event.preventDefault();
+      const store = useKnotworkStore.getState();
+      if (key === "y" || event.shiftKey) store.redo();
+      else store.undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pathname]);
 
   return (
     <ChromeFill name="tool-undo">

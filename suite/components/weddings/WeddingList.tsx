@@ -1,6 +1,7 @@
 import type { WeddingListingWithState as WeddingListing } from "@/lib/accounts/handlers";
 import { daysUntil, longDate, savedStamp, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
+import { pounds } from "@/lib/money/pounds";
 
 /** Soonest wedding first — the order a planner works through them — and undated last. */
 const soonestFirst = (weddings: WeddingListing[]) =>
@@ -52,7 +53,7 @@ export function WeddingList({
             </p>
             <p className="text-xs text-slate">
               {[
-                wedding.state.owed > 0 ? `${wedding.state.owed.toLocaleString()} still to pay` : "",
+                wedding.state.owed > 0 ? `${pounds(wedding.state.owed)} still to pay` : "",
                 wedding.savedAt
                   ? `Last saved ${savedStamp(wedding.savedAt, words)}`
                   : "Nothing saved yet",

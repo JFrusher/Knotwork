@@ -18,7 +18,7 @@ test("the example wedding's drinks come to whole cases, and its priced lines to 
   await expect(row(page, "Beer and cider")).toContainText("240 bottles or cans10 cases of 24");
   // Two bottles of spirits in the cupboard: one more to buy.
   await expect(row(page, "Spirits")).toContainText("1 70cl bottle");
-  await expect(page.getByText("About 1,206 for what has a price; 4 to buy with no price yet.")).toBeVisible();
+  await expect(page.getByText("About £1,206 for what has a price; 4 to buy with no price yet.")).toBeVisible();
 });
 
 test("a figure changed is kept, shows what it usually is, and goes back in one click", async ({ page }) => {

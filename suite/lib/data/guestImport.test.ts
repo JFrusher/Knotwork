@@ -297,3 +297,10 @@ test("a side is whoever the couple says each answer means", () => {
   const result = planImport(table, mapping, { rsvp: {}, side: { ...guessed, Bride: "b" } }, {});
   expect(result.added.map((g) => g.side)).toEqual(["a", "b", "both"]);
 });
+
+test("reads a surname-first name, and leaves a +1 out of the surname", () => {
+  const rows = [["Smith, John"], ["Ann Lee +1"], ["Bo Day, Jr"]];
+  const table = parseCsv(toCsv(["Name"], rows));
+  const plan = planImport(table, guessMapping(table.headers), { rsvp: {}, side: {} }, {});
+  expect(plan.added.map((guest) => [guest.firstName, guest.lastName])).toEqual([["John", "Smith"], ["Ann", "Lee"], ["Bo Day", "Jr"]]);
+});

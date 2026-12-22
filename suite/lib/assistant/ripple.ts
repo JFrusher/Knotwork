@@ -1,3 +1,4 @@
+import { pounds } from "@/lib/money/pounds";
 /**
  * What changes if the guest list grows or shrinks by `change`: seats, tables,
  * spend, drinks, dietary needs and invitations. Worked out here from the
@@ -63,7 +64,7 @@ export function rippleLines(r: Ripple): string[] {
   }
   if (r.spend) {
     lines.push(
-      `Spend: up to ${signed(r.spend.change)} (estimate), at ${r.spend.perGuest.toLocaleString()} a guest agreed so far; costs that do not grow with numbers make it less.${r.spend.left === null ? "" : ` Budget left then: ${r.spend.left.toLocaleString()}.`}`,
+      `Spend: up to ${r.spend.change > 0 ? `${pounds(r.spend.change)} more` : `${pounds(-r.spend.change)} less`} (estimate), at ${pounds(r.spend.perGuest)} a guest agreed so far; costs that do not grow with numbers make it less.${r.spend.left === null ? "" : ` Budget left then: ${pounds(r.spend.left)}.`}`,
     );
   }
   if (r.drinks) lines.push(`Drinks: about ${signed(r.drinks)} on the bar's estimate.`);

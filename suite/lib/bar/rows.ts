@@ -3,6 +3,7 @@ import type { Bar, Shop } from "@/lib/model/types";
 import { SHOPS } from "@/lib/model/types";
 import { SHOP_NAMES } from "./defaults";
 import type { BarSum, LineSum } from "./sum";
+import { pounds } from "@/lib/money/pounds";
 
 /** "42 bottles", and "7 cases of 6" when buying whole cases. The page, the list and the CSV all say it this way. */
 export function buyWords(bar: Bar, line: LineSum): { amount: string; cases: string } {
@@ -48,15 +49,15 @@ export const forWords = (sum: BarSum): string =>
 export function spendWords(sum: BarSum): string {
   if (sum.spend === 0) return "Type prices for an estimate.";
   const unpriced = sum.unpriced > 0 ? `; ${sum.unpriced} to buy with no price yet` : "";
-  return `About ${Math.round(sum.spend).toLocaleString("en-GB")} for what has a price${unpriced}.`;
+  return `About ${pounds(Math.round(sum.spend))} for what has a price${unpriced}.`;
 }
 
-const pounds = (n: number | null) => (n === null ? "" : n.toFixed(2));
+const price = (n: number | null) => (n === null ? "" : n.toFixed(2));
 
 /** The shopping list, one line to a row, for a spreadsheet. */
 export function shoppingCsv(groups: ShoppingGroup[]): string {
   return toCsv(
     ["Where", "Drink", "To buy", "Cases", "Price", "Cost"],
-    groups.flatMap((group) => group.rows.map((row) => [group.name, row.name, row.amount, row.cases, pounds(row.price), pounds(row.cost)])),
+    groups.flatMap((group) => group.rows.map((row) => [group.name, row.name, row.amount, row.cases, price(row.price), price(row.cost)])),
   );
 }

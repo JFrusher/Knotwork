@@ -127,3 +127,10 @@ describe("the guests' copy", () => {
     expect(song.music).toEqual(["Traditional"]);
   });
 });
+
+it("somebody who said No is not named in the walk", () => {
+  const guests = Object.fromEntries(Object.entries(readGuests(doc)).map(([id, guest]) => [id, { ...guest, rsvpStatus: "declined" as const }]));
+  const none = processionalRows(readCeremony(doc).processional, guests, readSeating(doc), readCast(doc), doc.event);
+  expect(rows.flatMap((row) => row.people).length).toBeGreaterThan(0);
+  expect(none.flatMap((row) => row.people).filter((name) => Object.values(guests).some((g) => `${g.firstName} ${g.lastName}`.trim() === name))).toEqual([]);
+});

@@ -1,6 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
-import { resolveMembers } from "@/lib/cast/resolve";
+import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { songName } from "@/lib/ceremony/music";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { find, neededAt, whereBy } from "@/lib/boxes/view";
@@ -179,7 +179,7 @@ export function walkingOrder(doc: Knotwork): { blockId: string | null; groups: W
       return {
         id: group.id,
         label: resolved.label,
-        names: resolved.people.map((person) => person.name),
+        names: coming(resolved.people).map((person) => person.name),
         cue: group.cue.trim(),
         song: group.song ? songName(group.song) : null,
       };

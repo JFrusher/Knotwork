@@ -38,9 +38,16 @@ export function NumberInput({
       placeholder={placeholder}
       onBlur={(event) => {
         const text = event.target.value.trim();
-        const next = text === "" ? null : Number((Math.max(0, Math.round(Number(text) / step)) * step).toFixed(places));
+        if (Number(text) < 0) {
+          // Kept in the box with the reason, rather than quietly becoming 0.
+          event.target.setCustomValidity("This cannot be below 0.");
+          event.target.reportValidity();
+          return;
+        }
+        const next = text === "" ? null : Number((Math.round(Number(text) / step) * step).toFixed(places));
         if (next !== value && (next === null || Number.isFinite(next))) onCommit(next);
       }}
+      onChange={(event) => event.target.setCustomValidity("")}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
       }}

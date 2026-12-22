@@ -13,6 +13,7 @@ import type { ActionPlan, Step } from "./actions";
 import { briefWrite, readSeatingBrief, type NewRule, type Rule, WISHES } from "@/lib/seating/brief";
 import { fold } from "./mentions";
 import { MAX_JOBS } from "./drafts";
+import { pounds } from "@/lib/money/pounds";
 
 /**
  * Charis making things in the other tools: moments on the Timeline, the
@@ -242,11 +243,11 @@ export function readQuote(doc: Knotwork, quote: Record<string, string>, leave: S
   const steps: Step[] = [];
   if (cost !== null && !leave.has("cost")) {
     change.cost = cost;
-    steps.push({ key: "cost", name: "Cost", to: cost.toLocaleString(), why: team.cost === null ? "None agreed yet" : `Was ${team.cost.toLocaleString()}` });
+    steps.push({ key: "cost", name: "Cost", to: pounds(cost), why: team.cost === null ? "None agreed yet" : `Was ${pounds(team.cost)}` });
   }
   if (deposit !== null && !leave.has("deposit")) {
     change.deposit = deposit;
-    steps.push({ key: "deposit", name: "Deposit", to: deposit.toLocaleString(), why: team.deposit === null ? "None set yet" : `Was ${team.deposit.toLocaleString()}` });
+    steps.push({ key: "deposit", name: "Deposit", to: pounds(deposit), why: team.deposit === null ? "None set yet" : `Was ${pounds(team.deposit)}` });
   }
   if (due !== null && !leave.has("due")) {
     change.balanceDueOn = due;

@@ -129,7 +129,7 @@ describe("what the assistant is told", () => {
     const doc = { ...full, crew: { ...full.crew, teams: [team] } };
     // Four days before the balance falls due, so the to-do list names the supplier.
     const due = assistantContext(migrate(doc), doc, "2027-04-24");
-    expect(due.wedding.todo.map((item) => item.message)).toContain("S1’s balance of 800 is due on 28 April 2027.");
+    expect(due.wedding.todo.map((item) => item.message)).toContain("S1’s balance of £800 is due on 28 April 2027.");
     expect(JSON.stringify(due.wedding)).not.toContain("Vane");
     expect(redact("Has Eleanor Vane Photography sent the contract?", due.people)).toBe("Has S1 sent the contract?");
   });

@@ -7,6 +7,7 @@ import { groupingReport } from "@/lib/seating/grouping";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { aloneAtTables, planAction } from "./actions";
 import type { SkillId } from "./skills";
+import { pounds } from "@/lib/money/pounds";
 
 /**
  * What Charis says when you open her: how long to go, then the few things that
@@ -86,7 +87,7 @@ export function brief(doc: Knotwork, today: string): Brief {
   if (due) {
     todo.push({
       tone: "nudge",
-      text: `${due.amount.toLocaleString()} to ${due.team} is due ${daysUntil(due.dueOn, today) < 0 ? "already" : `by ${longDate(due.dueOn)}`}.`,
+      text: `${pounds(due.amount)} to ${due.team} is due ${daysUntil(due.dueOn, today) < 0 ? "already" : `by ${longDate(due.dueOn)}`}.`,
       ask: "What payments are coming up?",
       skill: "money",
     });

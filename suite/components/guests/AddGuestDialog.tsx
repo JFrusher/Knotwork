@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button, SelectField, TextArea, TextField } from "@/components/ui/controls";
@@ -97,6 +98,8 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
     setNotes("");
     event.currentTarget.querySelector("input")?.focus();
   }
+
+  useWarnBeforeLeaving(`${firstName}${lastName}`.trim() !== "");
 
   return (
     <form onSubmit={submit} className="p-6">

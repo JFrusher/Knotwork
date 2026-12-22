@@ -11,6 +11,12 @@ const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { ConfirmProvider } = await import("@/components/ui/Confirm");
 const { GuestsPage } = await import("./GuestsPage");
 const { AddGuestDialog } = await import("./AddGuestDialog");
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.open = false;
+};
 
 const guest = (id: string, firstName: string, assignedTableId: string | null) => newGuest({ id, firstName, rsvpStatus: "confirmed", assignedTableId });
 
@@ -65,4 +71,14 @@ test("a No on the list empties the chair, and one undo puts them back", async ()
   useKnotworkStore.getState().undo();
   expect(seats()).toEqual(["a"]);
   expect(useKnotworkStore.getState().doc.guests["a"]).toMatchObject({ rsvpStatus: "confirmed", assignedTableId: "t1" });
+});
+
+test("lets a surname and email be put right on the Guests page", async () => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Edit Ada’s name and email" }));
+  await user.type(screen.getByLabelText("Last name"), "Hart");
+  await user.type(screen.getByLabelText("Email"), "ada@example.test");
+  await user.click(screen.getByRole("button", { name: "Save", hidden: true }));
+  const stored = (useKnotworkStore.getState().raw["guests"] as Record<string, { fullName: string; email: string }>)["a"]!;
+  expect([stored.fullName, stored.email]).toEqual(["Ada Hart", "ada@example.test"]);
 });

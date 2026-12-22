@@ -21,7 +21,7 @@ describe("the shopping list", () => {
     expect(groups[0]!.rows[0]).toEqual({ name: "Fizz", amount: "42 bottles", cases: "7 cases of 6", price: 8.5, cost: 357 });
     expect(groups[1]!.rows.map((row) => row.amount)).toEqual(["240 bottles or cans", "1 70cl bottle"]);
     expect(forWords(sum)).toBe("For 100 coming, and 30 in the evening");
-    expect(spendWords(sum)).toBe("About 1,206 for what has a price; 4 to buy with no price yet.");
+    expect(spendWords(sum)).toBe("About £1,206 for what has a price; 4 to buy with no price yet.");
   });
 
   it("is a spreadsheet, one drink to a row", () => {
@@ -41,6 +41,6 @@ describe("the shopping list", () => {
     expect(text).toContain("For 100 coming, and 30 in the evening");
     for (const row of groups.flatMap((group) => group.rows)) expect(text).toContain(row.name);
     expect(text).toContain("42 bottles · 7 cases of 6");
-    expect(text).toContain("About 1,206 for what has a price");
+    expect(text).toContain("About £1,206 for what has a price");
   });
 });

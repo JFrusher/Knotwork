@@ -10,7 +10,8 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { TOOLS } from "@/lib/tools";
 import { useTour } from "@/lib/tour/useTour";
 import { hasSeatingPlan, keepSeating, SAMPLE_GUESTS } from "@/lib/calculators/seatingDemo";
-import { loadExampleWedding } from "@/lib/tour/exampleWedding";
+import { isWeddingEmpty, loadExampleWedding } from "@/lib/tour/exampleWedding";
+import { EXAMPLE_MARK } from "@/lib/documents/mergeCloudDocument";
 import { useConfirm } from "@/components/ui/Confirm";
 import { PRIMARY_ACTION, QUIET_ACTION } from "@/components/ui/actions";
 import { Snowfall } from "./Snowfall";
@@ -134,7 +135,13 @@ function TrySeating() {
   function seat() {
     const { doc, raw, setSlices } = useKnotworkStore.getState();
     // Something already seated is theirs: open it rather than add sample guests to it.
-    if (!hasSeatingPlan(doc)) setSlices(keepSeating(doc, raw, SAMPLE_GUESTS, 8), { label: "sample guests" });
+    if (!hasSeatingPlan(doc)) {
+      // Marked as an example where the wedding was empty, so the banner offers the way back out.
+      const sample = isWeddingEmpty();
+      setSlices(keepSeating(doc, raw, SAMPLE_GUESTS, 8), { label: "sample guests" });
+      const { raw: seated, replaceDocument } = useKnotworkStore.getState();
+      if (sample) replaceDocument({ ...seated, [EXAMPLE_MARK]: true }, { silent: true });
+    }
     router.push("/seating");
   }
   return (
