@@ -85,7 +85,7 @@ export const CHAPTERS: readonly TourChapter[] = [
       {
         anchor: "guests.list",
         title: "Change them where they are",
-        body: "A reply, a side, their group or family, what someone eats and where they sit can all be changed in their row. Tick several to change them at once — a family to one table, a batch of replies in. It is the same list Seating, the place cards and the group shots read.",
+        body: "A reply, a side, their group or family, what someone eats and where they sit can all be changed in their row. Tick several to change them at once — a family to one table, a batch of replies in. “Groups and families” above shows the same people as cards of names, to drag to where they belong. It is the same list Seating, the place cards and the group shots read.",
         route: "/guests",
       },
     ],
