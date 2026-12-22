@@ -2,18 +2,19 @@
 
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DIETARY_KEYS, dietaryLabel, type DietaryKey } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
+import { readRsvp } from "@/lib/rsvp/settings";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import type { RsvpStatus, Side } from "@/lib/model/types";
-import { addOneGuest, changeGuests, dropGuests, makePlace, placeGuests, seatGuests, type GuestChange, type GuestSlices, type NewPlace } from "@/lib/guests/edit";
-import { placeOf, placesIn, type Place } from "@/lib/guests/places";
+import { addOneGuest, changeGuests, dropGuests, editPlace, joinPlaces, makePlace, movePlace, placeGuests, removePlace, seatGuests, type GuestChange, type GuestSlices, type NewPlace } from "@/lib/guests/edit";
+import { namedBy, placeOf, placesIn, type Place, type PlaceKind } from "@/lib/guests/places";
 import { download } from "@/lib/data/file";
 import { gather, guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows, type GatherBy, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
-import { Button, Empty } from "@/components/ui/controls";
+import { Button, Empty, IconButton, Segmented } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Rolling } from "@/components/ui/Rolling";
 import { ToolUndo } from "@/components/shell/ToolUndo";
@@ -22,7 +23,8 @@ import { ThankYous } from "./ThankYous";
 import { RsvpButton, RsvpSetup } from "./RsvpSetup";
 import { RsvpInbox } from "./RsvpInbox";
 import { AddGuestDialog } from "./AddGuestDialog";
-import { draftPlace, newKind, NewPlaceDialog, PlaceOptions } from "./PlaceFields";
+import { draftPlace, EditPlaceDialog, newKind, NewPlaceDialog, PlaceOptions } from "./PlaceFields";
+import { PlacesBoard } from "./PlacesBoard";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -58,8 +60,10 @@ export function GuestsPage() {
 
   const [rsvpOpen, setRsvpOpen] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
+  const [asked, setFilter] = useState<ListFilter>(NO_FILTER);
   const [gathered, setGathered] = useState<GatherBy | "">("");
+  const [view, setView] = useState<"list" | "places">("list");
+  const [editing, setEditing] = useState<Place | null>(null);
   const [making, setMaking] = useState<{ start: NewPlace; ids: readonly string[] } | null>(null);
   // A link to one guest, group or family — the command palette's — opens the
   // list found to them. By id: a name is looked up here, never in the address.
@@ -74,9 +78,11 @@ export function GuestsPage() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
   const rows = useMemo(() => guestRows(doc), [doc]);
-  const shown = useMemo(() => shownRows(rows, filter, sort), [rows, filter, sort]);
   const progress = useMemo(() => replyProgress(rows), [rows]);
   const places = useMemo(() => placesIn(readSeating(doc)), [doc]);
+  // Filtered to a place that has since been removed or joined is filtered to nothing, not to nobody.
+  const filter = useMemo(() => (["all", "none"].includes(asked.group) || places.some((p) => p.id === asked.group) ? asked : { ...asked, group: "all" }), [asked, places]);
+  const shown = useMemo(() => shownRows(rows, filter, sort), [rows, filter, sort]);
   const tables = useMemo(() => {
     const all = Object.values(readSeating(doc).tables);
     return all
@@ -98,18 +104,61 @@ export function GuestsPage() {
     const next = seatGuests(stored(), ids, tableId);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "seating" });
   };
+  const keep = (next: GuestSlices) => useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "groups and families" });
   const place = (ids: readonly string[], where: string | NewPlace) => {
     const { slices, id } = typeof where === "string" ? { slices: stored(), id: where } : makePlace(stored(), where);
-    const next = placeGuests(slices, ids, id);
-    useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "groups and families" });
+    keep(placeGuests(slices, ids, id));
+    // On the cards the next thing is the next few people; the list keeps its ticks for another change to the same ones.
+    if (view === "places") setSelected((was) => new Set([...was].filter((each) => !ids.includes(each))));
+  };
+  /** A name for a new one, which starts in `inside`, or else where its guests are now. */
+  const startPlace = (ids: readonly string[], kind: PlaceKind, inside = "") => {
+    const them = rows.filter((row) => ids.includes(row.guest.id)).map((row) => row.guest);
+    const shared = (key: "subgroupId" | "groupId" | "lastName") => (them[0] && them.every((guest) => guest[key] === them[0]![key]) ? (them[0][key] ?? "") : "");
+    setMaking({ ids, start: draftPlace(kind, inside || (kind === "family" && shared("subgroupId")) || shared("groupId"), places, kind === "family" ? shared("lastName").trim() : "") });
   };
   /** Into the place chosen, or first a name for the new one. */
   const choosePlace = (ids: readonly string[], value: string) => {
     const kind = newKind(value);
-    if (!kind) return place(ids, value);
-    const them = rows.filter((row) => ids.includes(row.guest.id)).map((row) => row.guest);
-    const shared = (key: "subgroupId" | "groupId" | "lastName") => (them.every((guest) => guest[key] === them[0]![key]) ? (them[0]![key] ?? "") : "");
-    setMaking({ ids, start: draftPlace(kind, (kind === "family" && shared("subgroupId")) || shared("groupId"), places, kind === "family" ? shared("lastName").trim() : "") });
+    if (kind) startPlace(ids, kind);
+    else place(ids, value);
+  };
+  /** What a place's going breaks elsewhere, said before it goes. */
+  const lost = (going: Place, alsoGoing: readonly Place[] = []) => {
+    const naming = namedBy(doc, [going, ...alsoGoing]);
+    return (
+      <>
+        {naming.length > 0 ? <p>{naming.join(" and ")} still pick people by this {going.kind}, and will not find them until you change that.</p> : null}
+        {going.kind === "family" && Object.keys(readRsvp(doc).links).length > 0 ? <p>If you have sent this family their own reply link, it stops finding their names.</p> : null}
+      </>
+    );
+  };
+  const removeOne = async (going: Place) => {
+    const ok = await confirm({
+      title: `Remove ${going.name}?`,
+      body: (
+        <>
+          <p>Only the {going.kind} goes. Everyone in it stays on the list{going.kind === "family" ? "" : ", and so do the families in it"}. {going.kind === "group" ? "Its subgroups go too. " : ""}Undo brings it back.</p>
+          {lost(going, going.kind === "group" ? places.filter((p) => p.kind === "subgroup" && p.groupId === going.id) : [])}
+        </>
+      ),
+      action: "Remove it",
+      tone: "danger",
+    });
+    if (ok) keep(removePlace(stored(), going.id));
+  };
+  const joinOne = async (going: Place, into: Place) => {
+    const ok = await confirm({
+      title: `Join ${going.name} to ${into.name}?`,
+      body: (
+        <>
+          <p>Everyone in {going.name} moves to {into.path}, and {going.name} goes. Undo brings it back.</p>
+          {lost(going)}
+        </>
+      ),
+      action: "Join them",
+    });
+    if (ok) keep(joinPlaces(stored(), going.id, into.id));
   };
   const add = (who: Parameters<typeof addOneGuest>[1], tableId: string | null, where: string | NewPlace) => {
     const { slices, id } = typeof where === "string" ? { slices: stored(), id: where } : makePlace(stored(), where);
@@ -155,13 +204,21 @@ export function GuestsPage() {
       <AddGuestDialog open={adding} onClose={() => setAdding(false)} sides={sides} tables={tables} places={places} onAdd={add} />
       <NewPlaceDialog
         start={making?.start ?? null}
-        who={making?.ids.length === 1 ? (rows.find((row) => row.guest.id === making.ids[0])?.name ?? "this guest") : `${making?.ids.length ?? 0} guests`}
+        who={!making?.ids.length ? "" : making.ids.length === 1 ? (rows.find((row) => row.guest.id === making.ids[0])?.name ?? "this guest") : `${making.ids.length} guests`}
         places={places}
         onClose={() => setMaking(null)}
         onMake={(made) => {
           place(making!.ids, made);
           setMaking(null);
         }}
+      />
+      <EditPlaceDialog
+        place={editing}
+        places={places}
+        onClose={() => setEditing(null)}
+        onSave={(id, to) => keep(editPlace(stored(), id, to))}
+        onJoin={(going, into) => void joinOne(going, into)}
+        onRemove={(going) => void removeOne(going)}
       />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -195,7 +252,10 @@ export function GuestsPage() {
       ) : (
         <>
           <ReplyProgress progress={progress} />
-          <div data-tour="guests.filters" role="search" className="mt-6 flex flex-wrap items-end gap-3">
+          <div role="group" aria-label="Show guests as" className="mt-6 w-72">
+            <Segmented value={view} onChange={setView} options={[{ value: "list", label: "List" }, { value: "places", label: "Groups and families" }]} />
+          </div>
+          <div data-tour="guests.filters" role="search" className="mt-4 flex flex-wrap items-end gap-3">
             <Labelled label="Find">
               <input
                 type="search"
@@ -245,7 +305,7 @@ export function GuestsPage() {
                 </select>
               </Labelled>
             ) : null}
-            {places.length > 0 ? (
+            {places.length > 0 && view === "list" ? (
               <Labelled label="Gather by">
                 <select value={gathered} onChange={(event) => setGathered(event.target.value as GatherBy | "")} className={CONTROL}>
                   <option value="">Nothing, one list</option>
@@ -268,7 +328,7 @@ export function GuestsPage() {
             {filtering ? <Button onClick={() => setFilter(NO_FILTER)}>Show everyone</Button> : null}
           </div>
 
-          {chosen.length > 0 ? (
+          {chosen.length > 0 && view === "list" ? (
             <div role="group" aria-label="Change the ticked guests" className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-gold/60 bg-gold/10 px-4 py-2 text-sm">
               <span className="text-charcoal">{chosen.length === 1 ? "One guest ticked" : `${chosen.length} guests ticked`}</span>
               <select aria-label="Set their reply" value="" onChange={(event) => change(chosen, { rsvpStatus: event.target.value as RsvpStatus }, "replies")} className={CONTROL}>
@@ -329,6 +389,21 @@ export function GuestsPage() {
             </div>
           ) : null}
 
+          {view === "places" ? (
+            <div data-tour="guests.list">
+            <PlacesBoard
+              rows={rows}
+              shown={shown}
+              places={places}
+              selected={selected}
+              onTick={(ids, on) => setSelected((was) => new Set(on ? [...was, ...ids] : [...was].filter((id) => !ids.includes(id))))}
+              onPut={choosePlace}
+              onMove={(id, inside) => keep(movePlace(stored(), id, inside))}
+              onEdit={setEditing}
+              onNew={(kind, inside) => startPlace(chosen, kind, inside)}
+            />
+            </div>
+          ) : (
           <div data-tour="guests.list" className="mt-4 overflow-x-auto rounded-lg border border-charcoal/10">
             <table className="w-full text-left text-sm">
               <thead className="bg-stone/60 text-xs tracking-wide text-slate uppercase">
@@ -378,6 +453,7 @@ export function GuestsPage() {
                             <span className="text-xs text-slate">
                               {ids.length === 1 ? "1 guest" : `${ids.length} guests`} · {section.replied} of {section.asked} replied
                             </span>
+                            {section.id ? <EditSection place={places.find((p) => p.id === section.id)} onEdit={setEditing} /> : null}
                           </span>
                         </th>
                       </tr>
@@ -402,6 +478,7 @@ export function GuestsPage() {
             </table>
             {shown.length === 0 ? <p className="px-4 py-6 text-sm text-slate">Nobody on the list matches.</p> : null}
           </div>
+          )}
           <ThankYous />
         </>
       )}
@@ -429,6 +506,10 @@ function ReplyProgress({ progress }: { progress: ReturnType<typeof replyProgress
       </div>
     </section>
   );
+}
+
+function EditSection({ place, onEdit }: { place: Place | undefined; onEdit: (place: Place) => void }) {
+  return place ? <IconButton icon={Pencil} label={`Edit ${place.name}`} onClick={() => onEdit(place)} /> : null;
 }
 
 /** A group's or family's own colour, as Seating draws it. */

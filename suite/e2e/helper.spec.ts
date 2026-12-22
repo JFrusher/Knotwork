@@ -66,6 +66,8 @@ test("with no signal, it opens from the copy on the phone", async ({ page, conte
   await expect
     .poll(() => page.evaluate(async () => (await (await caches.open("binder-v1")).keys()).length))
     .toBeGreaterThan(5);
+  // The page itself is saved alongside its files, and can be the last of them.
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match(location.pathname)))).toBe(true);
 
   await page.unroute(API);
   await context.setOffline(true);

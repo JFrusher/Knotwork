@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, it } from "vitest";
-import { placeOf, placesIn } from "./places";
+import { migrate } from "@jfrusher/knotwork";
+import { namedBy, nestPlaces, placeOf, placesIn } from "./places";
 
 const room = {
   groups: { gr: { id: "gr", name: "Uni" } },
@@ -17,4 +18,19 @@ it("finds the closest place a guest is in", () => {
   expect(placeOf({ groupId: "gr", subgroupId: "sg", familyId: "f1" }, places)).toBe("f1");
   expect(placeOf({ groupId: "gr", subgroupId: "lost", familyId: null }, places)).toBe("gr");
   expect(placeOf({ groupId: null, subgroupId: null, familyId: null }, places)).toBe("");
+});
+
+it("nests every place once, a family whose subgroup is left out standing in the group instead", () => {
+  const stray = { ...room, families: { ...room.families, f3: { id: "f3", name: "Turing", parentGroupId: "gr", parentSubgroupId: "lost" } } };
+  const tree = nestPlaces(placesIn(stray));
+  expect(tree.map((p) => [p.name, p.within.map((q) => [q.name, q.within.map((f) => f.name)])])).toEqual([
+    ["Uni", [["Flatmates", ["Byron"]], ["Turing", []]]],
+    ["Hopper", []],
+  ]);
+});
+
+it("says which parts of the wedding still pick people by a place that is going", () => {
+  const doc = migrate({ rsvp: { questions: [{ id: "q", for: { kind: "subgroup", id: "sg" } }] }, cast: { groups: { family: { members: [{ ref: "gr" }] } } } });
+  expect(namedBy(doc, [{ id: "gr" }, { id: "sg" }])).toEqual(["Your reply links or their questions", "Your group shots"]);
+  expect(namedBy(doc, [{ id: "g" }])).toEqual([]);
 });
