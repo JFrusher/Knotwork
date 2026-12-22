@@ -157,7 +157,10 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         // Read again first: a partner's device may already have republished
         // this very change, and a supplier may have confirmed since.
         const weddingId = wedding();
+        const held = get().links?.length;
         const current = await fetchLinks(weddingId);
+        // Finding none says nothing about one published while this was looking.
+        if (!held && current.length === 0) return {};
         applyConfirmations(current);
         const { doc } = useKnotworkStore.getState();
         const links: SupplierLink[] = [];
