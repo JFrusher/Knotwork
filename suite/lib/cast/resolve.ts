@@ -14,6 +14,9 @@ export type MemberProblem =
   | { kind: "declined"; name: string }
   | { kind: "empty" };
 
+/** Who to call for a picture or a walk: somebody who said No is still a member, but not on the day. */
+export const coming = (people: ResolvedPerson[]) => people.filter((person) => person.rsvpStatus !== "declined");
+
 interface ResolvedGroup {
   label: string;
   people: ResolvedPerson[];
