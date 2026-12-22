@@ -20,7 +20,7 @@ import {
   type PushResult,
 } from "@/lib/documents/cloudSync";
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
+import { fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, settleSeats, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
 import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { syncAssets } from "@/lib/documents/assets";
@@ -601,11 +601,22 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       else delete cloudAgreed[key];
     }
 
+    // A partner's value once chosen stands in history too, or undo takes it
+    // back out; an older entry differs from both sides and would keep its own.
+    const chosen = (entries: HistoryEntry[]) =>
+      choice === "mine"
+        ? entries
+        : entries.map((entry) => ({
+            ...entry,
+            raw: settleSeats(settled.reduce((doc, { key, theirs }) => withPart(doc, key, theirs), entry.raw)),
+          }));
+    if (remaining.length === 0) raw = settleSeats(raw);
+
     set({
       raw,
       doc: migrate(raw),
-      past: rebase(state.past, state.raw, raw),
-      future: rebase(state.future, state.raw, raw),
+      past: chosen(state.past),
+      future: chosen(state.future),
       cloudConflicts: remaining,
       cloudAgreed,
       // Still "conflict" while any remain, which keeps `syncToCloud` refusing
@@ -618,15 +629,15 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 }));
 
 /**
- * History holds whole weddings, so what arrives from a partner or another tab
- * is put into every entry, or undo takes it back out of the account.
+ * History holds whole weddings, so what arrives from a partner is put into
+ * every entry, or undo takes it back out of the account.
  *
  * shortcut: merged part by part, so undoing an edit to one guest also undoes a
  * partner's later edit to that same guest; merge field by field if that shows.
  */
 function rebase(entries: HistoryEntry[], before: Record<string, unknown>, after: Record<string, unknown>): HistoryEntry[] {
   const base = fingerprintParts(before);
-  return entries.map((entry) => ({ ...entry, raw: mergeCloudDocument(entry.raw, after, base, dayOf).raw }));
+  return entries.map((entry) => ({ ...entry, raw: settleSeats(mergeCloudDocument(entry.raw, after, base, dayOf).raw) }));
 }
 
 /**
@@ -699,8 +710,8 @@ tabs?.addEventListener("message", () => {
   void idbGet(STORAGE_KEY).then((stored) => {
     if (useKnotworkStore.getState().status !== "ready" || stored === undefined) return;
     const raw = asRecord(stored);
-    const { raw: before, past, future } = useKnotworkStore.getState();
-    useKnotworkStore.setState({ raw, doc: migrate(raw), past: rebase(past, before, raw), future: rebase(future, before, raw) });
+    // This tab's history predates the other's work, and undoing into it would take that back.
+    useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
   });
 });
 

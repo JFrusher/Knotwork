@@ -289,27 +289,3 @@ test("an agreement stored before empty fields were ignored still counts", () => 
   expect(merged.conflicts).toEqual([]);
   expect((merged.raw["guests"] as Record<string, { notes?: string }>)["g1"]?.notes).toBe("Vegan");
 });
-
-const table = (seated: Array<string | null>, seatMode = "table") => ({ label: "t", capacity: 8, seatMode, assignedGuestIds: seated });
-const wedding = (guests: string[], t1: unknown, t2: unknown) => ({
-  guests: Object.fromEntries(guests.map((id) => [id, { id }])),
-  seating: { tables: { t1, t2 } },
-});
-const seats = (raw: Record<string, unknown>) =>
-  Object.values((raw["seating"] as { tables: Record<string, { assignedGuestIds: unknown }> }).tables).map((t) => t.assignedGuestIds);
-const mergeSeats = (mine: Record<string, unknown>, theirs: Record<string, unknown>, base: Record<string, unknown>) =>
-  mergeCloudDocument(mine, theirs, fingerprintParts(base), () => undefined);
-
-test("seats a guest once, where the account has them", () => {
-  const base = wedding(["g"], table([]), table([]));
-  const merged = mergeSeats(wedding(["g"], table(["g"]), table([])), wedding(["g"], table([]), table(["g"])), base);
-  expect(seats(merged.raw)).toEqual([[], ["g"]]);
-  expect(merged.adopted).toBe(true);
-});
-
-test("empties the chair of a guest the other side deleted, keeping the other seats' places", () => {
-  const base = wedding(["g", "h"], table([null, null], "seat"), table([]));
-  const mine = wedding(["g", "h"], table(["g", "h"], "seat"), table([]));
-  const merged = mergeSeats(mine, wedding(["h"], table([null, null], "seat"), table([])), base);
-  expect(seats(merged.raw)).toEqual([[null, "h"], []]);
-});

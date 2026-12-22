@@ -628,3 +628,36 @@ test("undo takes back this device's change and leaves what a partner added since
   useKnotworkStore.getState().redo();
   expect(useKnotworkStore.getState().raw.guests).toEqual({ a: guest("a", "Annie"), b: guest("b", "Bob") });
 });
+
+test("undoing a seat leaves a partner's later guest at the same table", async () => {
+  const guest = (id: string, assignedTableId: string | null) => ({ id, assignedTableId });
+  const wedding = (g: string | null, h: string | null, seated: string[]) => ({
+    ...(emptyKnotwork() as unknown as Record<string, unknown>),
+    guests: { g: guest("g", g), h: guest("h", h) },
+    seating: { tables: { t1: { id: "t1", capacity: 8, assignedGuestIds: seated } } },
+  });
+  const base = wedding(null, null, []);
+  useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 2 });
+  const mine = wedding("t1", null, ["g"]);
+  useKnotworkStore.getState().setSlices([["guests", mine.guests], ["seating", mine.seating]]);
+  await settle();
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", version: 3, document: wedding("t1", "t1", ["g", "h"]) });
+  await useKnotworkStore.getState().pullFromCloud();
+
+  useKnotworkStore.getState().undo();
+  expect(useKnotworkStore.getState().raw.guests).toEqual(wedding(null, "t1", []).guests);
+  expect((useKnotworkStore.getState().raw.seating as { tables: { t1: { assignedGuestIds: string[] } } }).tables.t1.assignedGuestIds).toEqual(["h"]);
+});
+
+test("undo after taking a partner's answer keeps their answer", async () => {
+  const at = (venue: string, couple: string) => ({ ...(emptyKnotwork() as unknown as Record<string, unknown>), event: { coupleNames: couple, venue } });
+  const base = at("A", "x");
+  useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  pushDocumentMock.mockResolvedValue({ ok: false, reason: "conflict", version: 2, document: at("C", "x") });
+  useKnotworkStore.getState().setSlice("event", at("B", "x").event);
+  await settle();
+  useKnotworkStore.getState().resolveConflicts(["event"], "theirs");
+  useKnotworkStore.getState().undo();
+  expect((useKnotworkStore.getState().raw.event as { venue: string }).venue).toBe("C");
+});
