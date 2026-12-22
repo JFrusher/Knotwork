@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { ChevronDown, Plus, Search } from "lucide-react";
+import { Popover } from "@/components/ui/Popover";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { shownTools } from "@/lib/model/toolbox";
 import { GUESTS, TOOLBOX_HREF } from "@/lib/tools";
@@ -94,46 +95,61 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-charcoal/10 bg-parchment/95 backdrop-blur">
-        {/* As tall as it needs on a phone: the tabs wrap onto rows of their own
-            there. The tools read --shell-header-h only from 1024px up, so
+        {/* As tall as it needs on a phone, where its buttons may wrap. The tools read --shell-header-h only from 1024px up, so
             none of them depends on it there. */}
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 sm:h-[var(--shell-header-h)] sm:flex-nowrap sm:py-0 xl:gap-3">
           <WeddingMenu />
 
-          {/* Scrolls within the header on a narrow screen, rather than making
-              the whole page wider than it and pushing Data off the edge. On a
-              phone the tabs wrap below instead: sharing the row, they had 94px
-              of 390 and showed two and a half tabs, with nothing to say there
-              were more. */}
-          <nav aria-label="Tools" className="order-last flex w-full min-w-0 flex-wrap items-center gap-1 sm:order-none sm:w-auto sm:flex-nowrap sm:overflow-x-auto">
-            {[GUESTS, ...tools].map((tool) => {
-              const active = pathname === tool.href;
-              return (
-                <Link
-                  key={tool.href}
-                  href={tool.href}
-                  aria-label={tool.name}
-                  title={tool.name}
-                  aria-current={active ? "page" : undefined}
-                  className={`${tool.tokens} flex shrink-0 items-center rounded-t border-b-2 px-2.5 py-1.5 text-sm whitespace-nowrap transition ${
-                    active
-                      ? "border-[var(--accent-bright)] bg-stone text-charcoal"
-                      : "border-transparent text-slate hover:bg-stone/60 hover:text-charcoal"
-                  }`}
-                >
-                  <tool.icon size={16} aria-hidden className="xl:hidden" />
-                  <span className="hidden xl:inline">{tool.name}</span>
-                </Link>
-              );
-            })}
-            <Link
-              href={TOOLBOX_HREF}
-              aria-label="Add or remove tools"
-              title="Add or remove tools"
-              className="flex shrink-0 items-center rounded px-2 py-1.5 text-slate transition hover:bg-stone/60 hover:text-charcoal"
+          {/* Tabs where there is room, scrolling if they must; the list beside
+              them names every tool at any width, and is all a phone shows. */}
+          <nav aria-label="Tools" className="flex min-w-0 items-center gap-1">
+            <div className="hidden min-w-0 items-center gap-1 overflow-x-auto sm:flex">
+              {[GUESTS, ...tools].map((tool) => {
+                const active = pathname === tool.href;
+                return (
+                  <Link
+                    key={tool.href}
+                    href={tool.href}
+                    aria-label={tool.name}
+                    title={tool.name}
+                    aria-current={active ? "page" : undefined}
+                    className={`${tool.tokens} flex shrink-0 items-center rounded-t border-b-2 px-2.5 py-1.5 text-sm whitespace-nowrap transition ${
+                      active
+                        ? "border-[var(--accent-bright)] bg-stone text-charcoal"
+                        : "border-transparent text-slate hover:bg-stone/60 hover:text-charcoal"
+                    }`}
+                  >
+                    <tool.icon size={16} aria-hidden className="xl:hidden" />
+                    <span className="hidden xl:inline">{tool.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <Popover
+              label={
+                <>
+                  <span className="max-w-24 truncate sm:hidden">{[GUESTS, ...tools].find((tool) => tool.href === pathname)?.name ?? "Tools"}</span>
+                  <span className="sr-only">All tools</span>
+                  <ChevronDown size={15} aria-hidden />
+                </>
+              }
+              buttonClassName="flex shrink-0 items-center gap-1 rounded px-2 py-1.5 text-sm text-slate transition hover:bg-stone/60 hover:text-charcoal"
             >
-              <Plus size={16} aria-hidden />
-            </Link>
+              <ul>
+                {[GUESTS, ...tools, { href: TOOLBOX_HREF, name: "Add or remove tools", icon: Plus }].map((tool) => (
+                  <li key={tool.href}>
+                    <Link
+                      href={tool.href}
+                      aria-current={pathname === tool.href ? "page" : undefined}
+                      className="flex items-center gap-2 rounded px-2.5 py-2 text-sm text-slate hover:bg-stone hover:text-charcoal aria-[current]:bg-stone aria-[current]:text-charcoal"
+                    >
+                      <tool.icon size={15} aria-hidden />
+                      {tool.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Popover>
           </nav>
 
           {/*
@@ -154,7 +170,7 @@ export function Header() {
           <div className="flex shrink-0 grow basis-auto items-center justify-end-safe gap-1 [&_button]:whitespace-nowrap [&>*]:shrink-0">
             <ChromeSlot name="tool-actions" />
           </div>
-          <div className="hidden shrink-0 items-center sm:flex">
+          <div className="flex shrink-0 items-center">
             <ChromeSlot name="tool-undo" />
           </div>
 

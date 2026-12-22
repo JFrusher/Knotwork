@@ -261,3 +261,12 @@
     transform: translate(24px, 110vh);
   }
 }
+
+/* iPhone Safari zooms into a field whose text is under 16px. Unlayered, so it beats the size utilities. */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

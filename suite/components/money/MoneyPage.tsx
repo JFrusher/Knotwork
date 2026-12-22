@@ -130,7 +130,7 @@ export function MoneyPage() {
                       key={`${payment.teamId}-${payment.kind}`}
                       className="flex flex-wrap items-center gap-3 rounded border border-charcoal/10 bg-parchment px-4 py-2 text-sm"
                     >
-                      <span className={`w-40 ${days !== null && days < 0 ? "text-danger" : "text-slate"}`}>
+                      <span className={`w-full sm:w-40 ${days !== null && days < 0 ? "text-danger" : "text-slate"}`}>
                         {payment.dueOn ? `${days !== null && days < 0 ? "Was due" : "Due"} ${longDate(payment.dueOn)}` : "No date"}
                       </span>
                       <span className="min-w-0 flex-1 text-charcoal">

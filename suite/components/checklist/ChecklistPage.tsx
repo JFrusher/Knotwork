@@ -152,7 +152,7 @@ function ErrandRow({ errand }: { errand: Errand }) {
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-2">
       <input type="checkbox" aria-label={`${errand.label}: done`} checked={errand.done} onChange={toggle} />
-      <span className={`min-w-0 flex-1 text-sm ${errand.done ? "text-slate line-through" : "text-charcoal"}`}>{errand.label}</span>
+      <span className={`min-w-48 flex-1 text-sm ${errand.done ? "text-slate line-through" : "text-charcoal"}`}>{errand.label}</span>
       <span className="text-sm text-slate">{errand.dueOn ? `By ${longDate(errand.dueOn)}` : "No date yet"}</span>
     </li>
   );
@@ -217,7 +217,7 @@ function TaskRow({ task, who }: { task: Job; who: string[] }) {
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        className={`min-w-0 flex-1 border-0 bg-transparent px-0 text-sm focus:ring-0 ${done ? "text-slate line-through" : "text-charcoal"}`}
+        className={`min-w-48 flex-1 border-0 bg-transparent px-0 text-sm focus:ring-0 ${done ? "text-slate line-through" : "text-charcoal"}`}
       />
       {who.length > 0 ? <span className="text-xs text-slate">{who.join(", ")}</span> : null}
       <input

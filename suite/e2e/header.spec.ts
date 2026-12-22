@@ -50,29 +50,20 @@ test("the front page leads with the one thing to do next", async ({ page }) => {
 });
 
 /*
- * On a phone the tabs once shared a row with the wedding's name and the Data
- * button: 94px of 390, two and a half tabs showing and nothing to say there
- * were more. And the front page's one loud next step opened a tool that only
+ * On a phone the tabs once showed two and a half of themselves with nothing to
+ * say there were more; a list behind one button names them all. And the front page's one loud next step opened a tool that only
  * said it needed a wider screen; Seating has a phone view now.
  */
 test.describe("at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("every tab is in view, with every tool added", async ({ page }) => {
+  test("every tool is named in one list, with every tool added", async ({ page }) => {
     await seedExampleWedding(page);
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Tools" });
-    await expect(nav.locator("a, button")).toHaveCount(TOOLS.length + 2);
-    const outside = await nav.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return [...element.querySelectorAll("a, button")]
-        .filter((tab) => {
-          const r = tab.getBoundingClientRect();
-          return r.left < Math.max(box.left, 0) - 1 || r.right > Math.min(box.right, window.innerWidth) + 1;
-        })
-        .map((tab) => tab.getAttribute("aria-label"));
-    });
-    expect(outside).toEqual([]);
+    await nav.getByRole("button", { name: "All tools" }).click();
+    await expect(nav.getByRole("link")).toHaveCount(TOOLS.length + 2);
+    for (const tool of TOOLS) await expect(nav.getByRole("link", { name: tool.name })).toBeInViewport();
   });
 
   test("a next step in Seating opens its phone view, where the guests can be seated", async ({ page }) => {
