@@ -44,7 +44,7 @@ const REACHES: Record<SliceName, Reaches> = {
   outbox: { charis: "Messages carry names and contact details.", whatIsLeft: "The To send tray shows what is waiting.", usage: NOT_COUNTED, example: "A message waiting to go to somebody made up helps nobody." },
   seatingBrief: { charis: true, whatIsLeft: "Seating asks its own questions.", usage: NOT_COUNTED, example: "Answers are given by asking Charis." },
   rsvp: { charis: true, whatIsLeft: "Not checked yet: a link for a group that has since been deleted finds nobody, and nothing says so.", usage: NOT_COUNTED, example: "A reply link needs an account, which the example has not." },
-  style: { charis: "Not wired yet: she is to learn it when the style builder arrives.", whatIsLeft: "A style is a choice, not a task.", usage: NOT_COUNTED, example: "Comes with the style builder." },
+  style: { charis: true, whatIsLeft: "A style is a choice, not a task.", usage: NOT_COUNTED, example: "A couple starts with no style, so the example does too." },
   tally: { charis: APP_OWN, whatIsLeft: APP_OWN, usage: NOT_COUNTED, example: true },
   site: { charis: true, whatIsLeft: "Not checked yet.", usage: NOT_COUNTED, example: true },
 };
