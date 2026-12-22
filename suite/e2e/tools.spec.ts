@@ -29,6 +29,8 @@ test("Website is added from Tools and opened from the front page, all by keyboar
   const panel = page.getByRole("main");
   await panel.getByRole("button", { name: "Remove Website" }).press("Enter");
   await panel.getByRole("button", { name: "Add Website" }).press("Enter");
+  // Leaving before it is stored would open the wedding from before.
+  await expect.poll(async () => (await storedDocument(page)).tools?.shown).toContain("website");
   await expect(panel.getByRole("button", { name: "Remove Website" })).toBeVisible();
   await page.goto("/");
   await page.getByRole("region", { name: "Where things stand" }).getByRole("link", { name: /Website/ }).press("Enter");
