@@ -30,7 +30,7 @@ describe("sorting answers", () => {
     expect(sort(opened({ status: "maybe" }), "straight", { ...ada, rsvpStatus: "declined" }).straight).toBe(false);
     expect(sort(opened({}), "straight", { ...ada, rsvpStatus: "confirmed" }).straight).toBe(true);
   });
-  it("a no from a seated guest is marked, so the couple is told they still have a table", () => {
+  it("a no from a seated guest is marked, so the couple is told a chair is coming free", () => {
     expect(sort(opened({ status: "no" })).seated).toBe(true);
   });
 });
@@ -56,8 +56,8 @@ describe("applying an answer", () => {
     expect(go({ ...ada, groupId: "g9" }, "School").guests["ada"]).toMatchObject({ groupId: "g9" });
     expect((go(ada, "Work").guests["ada"] as { groupId: unknown }).groupId).toBeNull();
   });
-  it("a no keeps the seat", () => {
-    expect(guestsOf(applyItem(slices(), sort(opened({ status: "no" })), newLink("l")))[0]).toMatchObject({ rsvpStatus: "declined", assignedTableId: "t1" });
+  it("a no empties the chair", () => {
+    expect(guestsOf(applyItem(slices(), sort(opened({ status: "no" })), newLink("l")))[0]).toMatchObject({ rsvpStatus: "declined", assignedTableId: null });
   });
   it("a stranger is added with the link's side, group and tags, and flagged to check", () => {
     const link = { ...newLink("l"), preset: { side: "b" as const, groupId: "g1", subgroupId: null, tags: ["Work"] } };

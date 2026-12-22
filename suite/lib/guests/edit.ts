@@ -38,9 +38,9 @@ function run(slices: GuestSlices, actions: Action[]): GuestSlices {
     if (command) plan = { ...plan, ...applyPatch(plan, command.payload) };
   }
   // Only the parts a command changed go back; every other one is as stored.
-  const seating: Raw = { ...slices.seating };
-  for (const key of SEATING_KEYS) if (plan[key] !== before[key]) seating[key] = plan[key];
-  return { guests: plan.guests, seating };
+  const changed = SEATING_KEYS.filter((key) => plan[key] !== before[key]);
+  if (changed.length === 0) return { guests: plan.guests, seating: slices.seating };
+  return { guests: plan.guests, seating: { ...slices.seating, ...Object.fromEntries(changed.map((key) => [key, plan[key]])) } };
 }
 
 /** What can be set on many guests at once, and on one. */
@@ -64,6 +64,7 @@ function patchFor(change: GuestChange, guest: Raw): Raw {
   return change;
 }
 
+/** A reply of No also empties their chair, so `seating` can change too. */
 export function changeGuests(slices: GuestSlices, ids: readonly string[], change: GuestChange): GuestSlices {
   return run(
     slices,
@@ -74,13 +75,13 @@ export function changeGuests(slices: GuestSlices, ids: readonly string[], change
   );
 }
 
-/** A late addition typed in by hand: on the list, in the group, subgroup or family `placeId` if one is given, and at `tableId` likewise. */
+/** A late addition typed in by hand: on the list, in the group, subgroup or family `placeId` if one is given, and at `tableId` likewise, unless they are not coming. */
 export function addOneGuest(slices: GuestSlices, who: Partial<Guest>, tableId: string | null, placeId = ""): GuestSlices {
   let next = run(slices, [actionCreators.addGuest(who)]);
   const id = Object.keys(next.guests).find((key) => !(key in slices.guests));
   if (!id) throw new Error("The guest was not added.");
   if (placeId) next = placeGuests(next, [id], placeId);
-  return tableId === null ? next : seatGuests(next, [id], tableId);
+  return tableId === null || who.rsvpStatus === "declined" ? next : seatGuests(next, [id], tableId);
 }
 
 const heldIn = (slices: GuestSlices, key: "groups" | "subgroups" | "families") => (slices.seating[key] ?? {}) as Raw;

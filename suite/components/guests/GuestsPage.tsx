@@ -92,8 +92,13 @@ export function GuestsPage() {
   const chosen = chosenRows.map((row) => row.guest.id);
   const chosenTags = [...new Set(chosenRows.flatMap((row) => row.guest.tags))].sort();
 
-  const change = (ids: readonly string[], what: GuestChange, label: string) =>
-    useKnotworkStore.getState().setSlice("guests", changeGuests(stored(), ids, what).guests, { label });
+  const change = (ids: readonly string[], what: GuestChange, label: string) => {
+    const before = stored();
+    const next = changeGuests(before, ids, what);
+    useKnotworkStore.getState().setSlices([["guests", next.guests], ...(next.seating === before.seating ? [] : [["seating", next.seating] as ["seating", unknown]])], { label });
+  };
+  /** How many of the ticked guests would need a chair they do not have yet. */
+  const joining = (tableId: string) => chosenRows.filter((row) => row.guest.assignedTableId !== tableId).length;
   const seat = (ids: readonly string[], tableId: string | null) => {
     const next = seatGuests(stored(), ids, tableId);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "seating" });
@@ -297,8 +302,8 @@ export function GuestsPage() {
                 </option>
                 <option value="">No table</option>
                 {tables.map((table) => (
-                  <option key={table.id} value={table.id}>
-                    {table.label} — {table.free} free
+                  <option key={table.id} value={table.id} disabled={joining(table.id) > table.free}>
+                    {table.label} — {table.free > 0 ? `${table.free} free` : "full"}
                   </option>
                 ))}
               </select>
@@ -568,9 +573,9 @@ function GuestLine({
         <select aria-label={`${name}’s table`} value={guest.assignedTableId ?? ""} onChange={(event) => onSeat(event.target.value === "" ? null : event.target.value)} className={CONTROL}>
           <option value="">No table</option>
           {tables.map((table) => (
-            <option key={table.id} value={table.id}>
+            <option key={table.id} value={table.id} disabled={table.free <= 0 && table.id !== guest.assignedTableId}>
               {table.label}
-              {table.id === guest.assignedTableId ? "" : ` — ${table.free} free`}
+              {table.id === guest.assignedTableId ? "" : ` — ${table.free > 0 ? `${table.free} free` : "full"}`}
             </option>
           ))}
         </select>

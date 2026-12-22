@@ -81,7 +81,7 @@ export function RsvpInbox() {
               {describe(item, guests)}
               {item.answer.events ? ` (${events.flatMap((e) => (item.answer.events?.[e.id] ? [`${e.name}: ${item.answer.events[e.id]}`] : [])).join(", ")})` : ""}
               {item.answer.plusOnes?.length ? ` and ${item.answer.plusOnes.length === 1 ? "1 guest" : `${item.answer.plusOnes.length} guests`}` : ""}
-              {[WHY[item.kind], item.late ? "Late" : "", item.seated ? "Still has a table" : ""].filter(Boolean).map((why) => (
+              {[WHY[item.kind], item.late ? "Late" : "", item.seated ? "Will give up their seat" : ""].filter(Boolean).map((why) => (
                 <span key={why} className="ml-2 rounded bg-stone px-1.5 py-0.5 text-xs text-slate">{why}</span>
               ))}
             </span>
