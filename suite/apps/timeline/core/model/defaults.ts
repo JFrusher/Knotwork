@@ -51,7 +51,8 @@ export const DEFAULT_BLOCK_OUTPUTS: OutputId[] = ["run-sheet"];
 
 export function defaultDay(): DaySettings {
   return {
-    date: "2026-06-20",
+    // The wedding says when it is. Unset stays unset, never a likely date.
+    date: "",
     coupleNames: "",
     venueName: "",
     latitude: null,

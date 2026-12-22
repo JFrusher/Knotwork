@@ -95,6 +95,14 @@ test("clocks nobody has set say so, and choosing British Summer Time sets it", a
   await page.getByRole("spinbutton", { name: "Latitude" }).press("Tab");
   await page.getByRole("spinbutton", { name: "Longitude" }).fill("-3.1883");
   await page.getByRole("spinbutton", { name: "Longitude" }).press("Tab");
+  // Nor is the day: a sunset is for a date, and nobody has said which.
+  await expect(page.getByText("Set the wedding's date to see sunset and golden hour.")).toBeVisible();
+  await page.getByRole("link", { name: "Change names, date or venue" }).click();
+  await page.locator('input[type="date"]').fill("2028-06-01");
+  await page.locator('input[type="date"]').press("Tab");
+  await expect.poll(async () => (await storedDocument(page)).event?.date).toBe("2028-06-01");
+  await page.goto("/timeline");
+  await page.getByRole("tab", { name: "Day" }).click();
   await expect(page.getByText(/^Sunset \d\d:\d\d/)).toBeVisible();
 
   // And taken out again: emptied, the place is unset, not put back.

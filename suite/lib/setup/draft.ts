@@ -1,4 +1,4 @@
-import { applyImport, planImport } from "@/lib/data/guestImport";
+import { applyImport, guessMapping, planImport } from "@/lib/data/guestImport";
 import type { CsvTable } from "@/lib/data/csv";
 import type { Guest } from "@/lib/model/types";
 // Seating's own table-making, so a starting room is made of exactly the
@@ -94,17 +94,7 @@ export function withPasted(
   guests: Record<string, Guest>,
   seating: unknown,
 ): Record<string, unknown> {
-  const mapping = {
-    firstName: null,
-    lastName: null,
-    fullName: "Name",
-    email: null,
-    rsvp: null,
-    dietary: null,
-    entree: null,
-    side: null,
-    notes: null,
-  };
+  const mapping = guessMapping(["Name"]);
   const plan = planImport(pastedList(text), mapping, { rsvp: {}, side: {} }, guests);
   return applyImport(plan, { add: new Set(), remove: new Set() }, seating).guests;
 }

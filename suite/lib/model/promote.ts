@@ -88,6 +88,10 @@ export function promoteSources(input: unknown): Promotion {
   const hasTimeline = timeline !== null && Array.isArray(timeline["blocks"]) && timeline["blocks"].length > 0;
 
   if (!hasTimeline && blocks.length > 0) {
+    // The wedding's date is the event's alone. A day exported before there was one carried Timeline's old placeholder.
+    const event = isRecord(raw["event"]) ? raw["event"] : {};
+    const date = isRecord(published?.["day"]) ? published["day"]["date"] : "";
+    if (!event["date"] && typeof date === "string" && date !== "2026-06-20") raw["event"] = { ...event, date };
     raw["timeline"] = rebuildTimeline(raw, published as Record<string, unknown>, blocks);
     filled.push(`${blocks.length} parts of the day`);
   }
