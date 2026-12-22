@@ -125,6 +125,14 @@ export function Header() {
                   </Link>
                 );
               })}
+              <Link
+                href={TOOLBOX_HREF}
+                aria-label="Add or remove tools"
+                title="Add or remove tools"
+                className="flex shrink-0 items-center rounded px-2 py-1.5 text-slate transition hover:bg-stone/60 hover:text-charcoal"
+              >
+                <Plus size={16} aria-hidden />
+              </Link>
             </div>
             <Popover
               label={

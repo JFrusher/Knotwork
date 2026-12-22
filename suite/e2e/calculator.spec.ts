@@ -30,7 +30,7 @@ test("the budget starter splits the total into Money's plan and puts Money in th
   await page.getByRole("button", { name: "Split it the usual way" }).click();
 
   await expect(page.getByRole("textbox", { name: "What it is for" }).first()).toHaveValue("Venue and catering");
-  await expect(page.getByText("Planned 30,000, 0 of the budget not yet planned.")).toBeVisible();
+  await expect(page.getByText("Planned £30,000, £0 of the budget not yet planned.")).toBeVisible();
   await expect.poll(async () => (await storedDocument(page)).tools?.shown).toContain("money");
 
   await page.getByRole("link", { name: "Open the full planner" }).click();
