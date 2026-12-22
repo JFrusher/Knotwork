@@ -1,5 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
+import { wordsOf, type Words } from "@/lib/words/words";
 import { dayPlaces, readTimeline } from "@/lib/model/slices";
 import { KINDS, readLook, readSections, webLink, type Look, type SectionId } from "./site";
 
@@ -25,6 +26,8 @@ export interface SiteViewSection {
 
 export interface SiteView {
   look: Look;
+  /** How dates are written, UK or US: a guest's phone has no wedding to ask. */
+  words: Words;
   names: string;
   date: string;
   venue: string;
@@ -46,6 +49,7 @@ export function siteView(doc: Knotwork): SiteView {
   const sections = readSections(doc.site).filter((section) => section.on);
   return {
     look: readLook(doc.site),
+    words: wordsOf(doc.event),
     names: doc.event.coupleNames.trim(),
     date: doc.event.date,
     venue,

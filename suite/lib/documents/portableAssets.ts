@@ -1,12 +1,13 @@
 import * as timeline from "@/apps/timeline/state/syncAssets";
 import * as stationery from "@/apps/stationery/state/syncAssets";
+import * as site from "@/lib/site/photo";
 
 /**
  * Every uploaded file the wedding depends on, whichever tool it belongs to.
  *
- * Two of the four tools let you upload something the document then refers to by
- * id: Stationery takes typefaces and artwork for the cards, Timeline takes a
- * typeface and a monogram for the day sheet. The sync layer wants none of that
+ * Three tools let you upload something the document then refers to by id:
+ * Stationery takes typefaces and artwork for the cards, Timeline takes a
+ * typeface and a monogram for the day sheet, the website takes a cover photo. The sync layer wants none of that
  * detail — it wants opaque bytes under stable ids, which it seals and sends.
  *
  * This is the join. It exists because the sync layer used to ask Stationery
@@ -31,7 +32,7 @@ interface AssetSource {
   acceptAsset(id: string, bytes: Uint8Array): Promise<void>;
 }
 
-const SOURCES: AssetSource[] = [stationery, timeline];
+const SOURCES: AssetSource[] = [stationery, timeline, site];
 
 export async function collectAssets(): Promise<PortableAsset[]> {
   const all = await Promise.all(SOURCES.map((source) => source.collectAssets()));

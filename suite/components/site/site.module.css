@@ -3,28 +3,28 @@
  * Everything a look changes is one of the variables at the top; sizes follow
  * the site's own width, so the builder's preview and a phone lay out alike.
  *
- * shortcut: whole font files, up to 450 KB for Great Vibes; subset them before
- * guests open this on a phone.
+ * The fonts are Stationery's, cut to Latin letters and packed for the web
+ * (`public/fonts/site`): Great Vibes whole is 450 KB, on a guest's phone.
  */
 @font-face {
   font-family: "Site Great Vibes";
-  src: url("/fonts/GreatVibes-Regular.ttf") format("truetype");
+  src: url("/fonts/site/GreatVibes-Regular.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Site Parisienne";
-  src: url("/fonts/Parisienne-Regular.ttf") format("truetype");
+  src: url("/fonts/site/Parisienne-Regular.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Site Crimson";
-  src: url("/fonts/CrimsonText-Regular.ttf") format("truetype");
+  src: url("/fonts/site/CrimsonText-Regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Site Crimson";
-  src: url("/fonts/CrimsonText-SemiBold.ttf") format("truetype");
+  src: url("/fonts/site/CrimsonText-SemiBold.woff2") format("woff2");
   font-weight: 600;
   font-display: swap;
 }
@@ -137,6 +137,47 @@
 }
 .site[data-look="script"] {
   padding-top: 1.5rem;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: clamp(16rem, 55cqw, 30rem);
+  object-fit: cover;
+}
+.site[data-look="classic"] .photo {
+  border: 1px solid var(--line);
+}
+/* Modern: from the band to the far edge, above the names. */
+.site[data-look="modern"] .cover:has(.photo) {
+  padding-top: 0;
+}
+.site[data-look="modern"] .photo {
+  width: calc(100% + 2 * clamp(1.125rem, 6cqw, 2.75rem));
+  max-width: none;
+  margin-inline: calc(-1 * clamp(1.125rem, 6cqw, 2.75rem));
+}
+/* Script: the photo is the arch. */
+.site[data-look="script"] .cover:has(.photo) {
+  width: 100%;
+  padding-top: 0;
+  border: 0;
+  border-radius: 0;
+}
+.site[data-look="script"] .photo {
+  width: min(74cqw, 27rem);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 50cqw 50cqw 0 0;
+}
+.reply {
+  width: 100%;
+  max-width: 32rem;
+  padding: 1.25rem;
+  background: #ffffff;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  text-align: left;
 }
 
 .names,

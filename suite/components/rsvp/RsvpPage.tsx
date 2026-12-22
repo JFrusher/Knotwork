@@ -5,9 +5,9 @@ import { localDay, longDate } from "@/lib/dates";
 import { answerSchema, formSchema, overall, type RsvpFormView } from "@/lib/rsvp/answer";
 import { MAX_ANSWER, proofOf } from "@/lib/rsvp/schemas";
 import { importShareKey, seal, unseal } from "@/lib/share/crypto";
+import { useLinkHash } from "@/lib/share/useLinkHash";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 
-const couldNotOpen = "This link could not be opened. Copy the whole link and try again.";
 /** A form filled in faster than this was not filled in by a person. */
 const MIN_FILL_MS = 2500;
 
@@ -43,6 +43,44 @@ function myKey(token: string): string {
   return made;
 }
 
+/** Why a form did not open: its link is gone, the server would not say, or what came back could not be read. */
+type Shut = "gone" | "refused" | "unreadable";
+
+/** Fetches an RSVP link's sealed form and opens it here, with its key. */
+function useReplyForm(token: string, linkKey: string | null): { opened: Opened | null; shut: Shut | null } {
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [shut, setShut] = useState<Shut | null>(null);
+  useEffect(() => {
+    if (!linkKey) return;
+    if (!/^[0-9a-f]{32}$/.test(token)) return setShut("gone");
+    let live = true;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/rsvp/${token}`);
+        if (!response.ok) {
+          reportProblem(`reply link not live: ${response.status}`);
+          if (live) setShut(response.status === 404 ? "gone" : "refused");
+          return;
+        }
+        const sealed = (await response.json()) as { ciphertext: string; iv: string; closed: boolean };
+        const form = formSchema.parse(await unseal(await importShareKey(linkKey), sealed));
+        // The server says "closed" only when it has stopped taking answers; a late one it still takes is worked out here.
+        const late = !sealed.closed && form.acceptsLate && form.closesAt !== null && Date.parse(form.closesAt) < Date.now();
+        if (!live) return;
+        setOpened({ form, closed: sealed.closed, late });
+        setShut(null);
+      } catch (cause) {
+        reportError(cause, "opening a reply link");
+        if (live) setShut("unreadable");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [token, linkKey]);
+  return { opened, shut };
+}
+
 /**
  * What a guest's RSVP link opens: find your name, say whether you are
  * coming, add what you eat. The answer is sealed here, in the browser, under
@@ -50,53 +88,16 @@ function myKey(token: string): string {
  * read it, and the couple's own browser opens it.
  */
 export function RsvpPage({ token }: { token: string }) {
-  const [opened, setOpened] = useState<Opened | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
-  const linkKey = useRef("");
-  // A household's own link names it after the key: it shows that household's people instead of a search.
-  const [household, setHousehold] = useState<string | null>(null);
-  // A personal link names one guest by their answer key: the page opens on them, and "Not you?" still leaves.
-  const [person, setPerson] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    // Read before anything else touches the URL: the fragment is the only place the key exists.
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    const key = hash.get("k");
-    setHousehold(hash.get("h"));
-    setPerson(hash.get("p"));
-    if (!key) {
-      setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
-      return;
-    }
-    if (!/^[0-9a-f]{32}$/.test(token)) {
-      setProblem("This link is not live. Ask whoever sent it for a new one.");
-      return;
-    }
-    linkKey.current = key;
-    void (async () => {
-      try {
-        const response = await fetch(`/api/rsvp/${token}`);
-        if (!response.ok) {
-          reportProblem(`reply link not live: ${response.status}`);
-          if (live) setProblem("This link is not live. Ask whoever sent it for a new one.");
-          return;
-        }
-        const sealed = (await response.json()) as { ciphertext: string; iv: string; closed: boolean };
-        const form = formSchema.parse(await unseal(await importShareKey(key), sealed));
-        // The server says "closed" only when it has stopped taking answers; a late one it still takes is worked out here.
-        const late = !sealed.closed && form.acceptsLate && form.closesAt !== null && Date.parse(form.closesAt) < Date.now();
-        if (live) setOpened({ form, closed: sealed.closed, late });
-      } catch (cause) {
-        reportError(cause, "opening a reply link");
-        if (live) setProblem(couldNotOpen);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [token]);
+  const hash = useLinkHash();
+  const { opened, shut } = useReplyForm(token, hash?.key ?? null);
+  const problem =
+    hash && !hash.key
+      ? "This link is missing the part after the # that unlocks it. Copy the whole link."
+      : shut === "unreadable"
+        ? "This link could not be opened. Copy the whole link and try again."
+        : shut
+          ? "This link is not live. Ask whoever sent it for a new one."
+          : null;
 
   if (problem) {
     return (
@@ -106,14 +107,14 @@ export function RsvpPage({ token }: { token: string }) {
       </main>
     );
   }
-  if (!opened) {
+  if (!opened || !hash?.key) {
     return (
       <main className="mx-auto max-w-md px-4 py-24 text-center">
         <p className="text-slate">Opening…</p>
       </main>
     );
   }
-  const { form, closed, late } = opened;
+  const { form } = opened;
 
   return (
     <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
@@ -123,36 +124,65 @@ export function RsvpPage({ token }: { token: string }) {
         <p className="mt-1 text-slate">{[form.venue, form.date ? longDate(form.date) : ""].filter(Boolean).join(" · ")}</p>
         {form.intro ? <p className="mt-3 whitespace-pre-line text-charcoal">{form.intro}</p> : null}
       </header>
-      {sent ? (
-        <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
-          <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
-          <p className="mt-1 text-sm text-slate">Your answer is sent. Open this link again to change it.</p>
-          {household ? (
-            <button type="button" className="mt-3 rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => {
-                setPerson(null);
-                setSent(null);
-              }}>
-              Answer for someone else in your household
-            </button>
-          ) : null}
-        </section>
-      ) : closed ? (
-        <p role="status" className="rounded border border-charcoal/10 bg-stone/60 p-4 text-charcoal">
-          Replies have closed. Please ask the couple.
-        </p>
-      ) : (
-        <>
-          {late ? (
-            <p role="status" className="mb-4 rounded border border-charcoal/10 bg-stone/60 p-3 text-sm text-charcoal">
-              The reply-by date has passed. You can still answer, and it will be marked late.
-            </p>
-          ) : form.closesAt ? (
-            <p className="mb-4 text-sm text-slate">Please reply by {longDate(localDay(new Date(form.closesAt)))}.</p>
-          ) : null}
-          <AnswerForm token={token} form={form} linkKey={linkKey.current} household={household} person={person} onSent={setSent} />
-        </>
-      )}
+      <Reply token={token} opened={opened} linkKey={hash.key} household={hash.household} person={hash.person} />
     </main>
+  );
+}
+
+/** The same form as one section of the couple's website, which has said whose wedding it is already. */
+export function SiteReply({ token, linkKey, household, person }: { token: string; linkKey: string; household: string | null; person: string | null }) {
+  const { opened, shut } = useReplyForm(token, linkKey);
+  // The site stays up for a month after the form has run out with the day.
+  if (shut === "gone") return <Closed />;
+  if (shut) return <p role="alert" className="text-charcoal">The reply form could not be opened. Reload the page to try again.</p>;
+  if (!opened) return <p className="text-slate">Opening…</p>;
+  return (
+    <>
+      {opened.form.intro ? <p className="mb-4 whitespace-pre-line text-charcoal">{opened.form.intro}</p> : null}
+      <Reply token={token} opened={opened} linkKey={linkKey} household={household} person={person} />
+    </>
+  );
+}
+
+const Closed = () => (
+  <p role="status" className="rounded border border-charcoal/10 bg-stone/60 p-4 text-charcoal">
+    Replies have closed. Please ask the couple.
+  </p>
+);
+
+/** The form, until it is sent. `household` shows that household's people instead of a search; `person` opens on one guest, and "Not you?" still leaves. */
+function Reply({ token, opened, linkKey, household, person: named }: { token: string; opened: Opened; linkKey: string; household: string | null; person: string | null }) {
+  const { form, closed, late } = opened;
+  const [sent, setSent] = useState<string | null>(null);
+  const [person, setPerson] = useState(named);
+  if (sent) {
+    return (
+      <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
+        <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
+        <p className="mt-1 text-sm text-slate">Your answer is sent. Open this link again to change it.</p>
+        {household ? (
+          <button type="button" className="mt-3 rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => {
+              setPerson(null);
+              setSent(null);
+            }}>
+            Answer for someone else in your household
+          </button>
+        ) : null}
+      </section>
+    );
+  }
+  if (closed) return <Closed />;
+  return (
+    <>
+      {late ? (
+        <p role="status" className="mb-4 rounded border border-charcoal/10 bg-stone/60 p-3 text-sm text-charcoal">
+          The reply-by date has passed. You can still answer, and it will be marked late.
+        </p>
+      ) : form.closesAt ? (
+        <p className="mb-4 text-sm text-slate">Please reply by {longDate(localDay(new Date(form.closesAt)))}.</p>
+      ) : null}
+      <AnswerForm token={token} form={form} linkKey={linkKey} household={household} person={person} onSent={setSent} />
+    </>
   );
 }
 

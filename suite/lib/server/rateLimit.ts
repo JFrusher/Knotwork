@@ -70,11 +70,14 @@ export const SHARE_LIMIT: Limit = { max: 300, windowMs: 60 * 60 * 1000 };
 /** Guests answering one RSVP link: a whole guest list in a day, a burst on the day invitations go out. */
 export const RSVP_LINK_LIMIT: Limit = { max: 3000, windowMs: 60 * 60 * 1000 };
 
-/** Opening an RSVP link's form, per device: a page load or a few, never a crawl. */
-export const RSVP_READ_LIMIT: Limit = { max: 300, windowMs: 60 * 60 * 1000 };
+/** Opening an RSVP link's form, per address: every opening of a website reads it too, so as many as `SITE_READ_LIMIT`. */
+export const RSVP_READ_LIMIT: Limit = { max: 1200, windowMs: 60 * 60 * 1000 };
 
 /** Per device across every token, so looping random tokens costs the caller, not the database. */
 export const RSVP_DEVICE_LIMIT: Limit = { max: 300, windowMs: 60 * 60 * 1000 };
+
+/** Opening a wedding website, per address: the page and its photo are two reads, and a venue's guests share one. */
+export const SITE_READ_LIMIT: Limit = { max: 1200, windowMs: 60 * 60 * 1000 };
 
 /** One guest's device on an RSVP link: a few tries and corrections, not a flood. */
 export const RSVP_GUEST_LIMIT: Limit = { max: 60, windowMs: 60 * 60 * 1000 };

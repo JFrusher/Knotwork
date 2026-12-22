@@ -27,7 +27,7 @@ vi.mock("@/lib/documents/portableAssets", () => ({
   acceptAsset: (...args: unknown[]) => acceptAssetMock(...args),
 }));
 
-const { syncAssets } = await import("./assets");
+const { syncAssets, uploadAsset } = await import("./assets");
 
 // The three mocks above are module-scoped `vi.fn()`s shared across every
 // test in this file; without a reset, one test's calls stay recorded when
@@ -90,4 +90,12 @@ test("does nothing when local and server already agree", async () => {
   expect(uploadMock).not.toHaveBeenCalled();
   expect(downloadMock).not.toHaveBeenCalled();
   expect(result).toEqual({ uploaded: 0, downloaded: 0 });
+});
+
+test("a single upload that does not get there is an error, not a quiet zero", async () => {
+  uploadMock.mockResolvedValueOnce({ error: null });
+  await uploadAsset("wedding-1", "site.photo-1", new Uint8Array([1]));
+  expect(uploadMock).toHaveBeenCalledWith("wedding-1/site.photo-1", expect.any(Uint8Array), { upsert: true });
+  uploadMock.mockResolvedValueOnce({ error: new Error("refused") });
+  await expect(uploadAsset("wedding-1", "site.photo-1", new Uint8Array([1]))).rejects.toThrow(/could not be saved to your account/);
 });
