@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { readGuests, readSeating } from "@/lib/model/slices";
@@ -41,6 +42,7 @@ export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { setting
   // Households with someone on the list. A household outside this link's scope opens to nobody, so the link is the couple's to match.
   const households = Object.values(families).filter((f) => Object.values(readGuests(doc)).some((g) => g.familyId === f.id && !g.plusOneOf));
   const [showHouseholds, setShowHouseholds] = useState(false);
+  const [codeFor, setCodeFor] = useState<string | null>(null);
   const message = (name: string, personal: string) => `Hi ${name}, please let us know if you can make it: ${personal}`;
 
   return (
@@ -67,11 +69,18 @@ export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { setting
                     <span className="flex flex-wrap items-center gap-2">
                       <CopyButton text={personal} label="Copy link" />
                       <CopyButton text={message(family.name, personal)} label="Copy message" />
+                      <Button onClick={() => setCodeFor(codeFor === family.id ? null : family.id)}>{codeFor === family.id ? "Hide QR code" : "QR code"}</Button>
                     </span>
+                    {codeFor === family.id ? <div className="w-full pb-1"><LinkQrCode url={personal} name={family.name} /></div> : null}
                   </li>
                 );
               })}
             </ul>
+          ) : null}
+          {showHouseholds ? (
+            <p className="mt-2 text-xs text-slate">
+              <Link href="/stationery?piece=invitation-household" className="underline">Print an invitation for each household</Link>, with its code already on it.
+            </p>
           ) : null}
           {showHouseholds ? <p className="mt-2 text-xs text-slate">These open straight to that household’s people. Anyone with the main link can still find anyone by name; a household link only saves them the search.</p> : null}
         </div>

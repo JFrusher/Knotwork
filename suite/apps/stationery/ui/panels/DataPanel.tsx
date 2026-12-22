@@ -104,7 +104,8 @@ export function DataPanel() {
             value={scopeValue(rowScope)}
             options={[
               { value: "per-row", label: "Guest — place cards, escort cards, badges" },
-              ...headers.map((h) => ({ value: `group:${h}`, label: `Group by ${h} — table cards, menus` })),
+              { value: "group:Household", label: "Household — invitations, one each" },
+              ...headers.filter((h) => !h.startsWith("Household")).map((h) => ({ value: `group:${h}`, label: `Group by ${h} — table cards, menus` })),
               { value: "document", label: "The whole list — a board, a seating list" },
             ]}
             onChange={(value) => setRowScope(parseScope(value))}

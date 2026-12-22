@@ -5,8 +5,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/Confirm";
 import { newGuest } from "@/lib/model/factories";
 import { useRsvpLinks } from "@/lib/rsvp/links";
-import { readEvents, readQuestions, readRsvp } from "@/lib/rsvp/settings";
+import { newLink, readEvents, readQuestions, readRsvp } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { RsvpLinkCard } from "./RsvpLinkCard";
 import { RsvpSetup } from "./RsvpSetup";
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
@@ -93,4 +94,27 @@ test("a wedding that is not saving to the account is said before a link is made,
   press("Cancel");
   expect(screen.getByRole("alert").textContent).toContain("not saving to your account");
   expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+});
+
+test("each household has its own QR code, one open at a time, and a way to print an invitation each", () => {
+  const families = { f: { id: "f", name: "Example", memberIds: ["ada"] }, h: { id: "h", name: "Sample", memberIds: ["ben"] } };
+  const home = migrate({
+    guests: {
+      ada: { ...newGuest({ id: "ada", firstName: "Ada", lastName: "Example" }), familyId: "f" },
+      ben: { ...newGuest({ id: "ben", firstName: "Ben", lastName: "Sample" }), familyId: "h" },
+    },
+    seating: { families },
+  });
+  useKnotworkStore.setState({ doc: home, raw: home as unknown as Record<string, unknown> });
+  const link = { linkId: "all", token: "tok", key: "key", fingerprint: "f", closesAt: null, acceptsLate: false, publishedAt: "2026-12-01T00:00:00Z" };
+  render(<RsvpLinkCard settings={newLink("all")} link={link} onChange={() => {}} onTakeDown={() => {}} />);
+
+  press("Personal links for each household");
+  const [first, second] = screen.getAllByRole("button", { name: "QR code" });
+  fireEvent.click(first!);
+  expect(screen.getByRole("img", { name: "QR code for the Example link" })).toBeTruthy();
+  fireEvent.click(second!);
+  expect(screen.getByRole("img", { name: "QR code for the Sample link" })).toBeTruthy();
+  expect(screen.queryByRole("img", { name: "QR code for the Example link" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Print an invitation for each household" }).getAttribute("href")).toBe("/stationery?piece=invitation-household");
 });

@@ -11,6 +11,7 @@ import { paginate } from "../imposition/paginate";
 import { defaultCard, defaultSheet } from "../template/defaults";
 import { makeResolveOptions } from "../template/resolve";
 import { unboundTokens } from "../template/rebind";
+import { fitText } from "../text/fit";
 import { loadFont, type LoadedFont } from "../text/measure";
 import { artefactsOf } from "./parts";
 import { fromGallery, GALLERY, validateGalleryTemplate } from "./gallery";
@@ -29,7 +30,7 @@ const fonts = new Map<string, LoadedFont>(
 const resolveOptions = makeResolveOptions(fonts);
 const csv = parseCsv(readFileSync("fixtures/guests-150.csv", "utf8"));
 // What the room adds to every guest: the designs are written against it.
-const headers = [...csv.headers, "Name", "Initial", "Place", "Couple", "Date", "Venue", "Time"];
+const headers = [...csv.headers, "Name", "Initial", "Place", "Couple", "Date", "Venue", "Time", "Household"];
 const rows = csv.rows.map((row) => ({
   ...row,
   Name: `${row["First Name"]} ${row["Last Name"]}`,
@@ -39,6 +40,7 @@ const rows = csv.rows.map((row) => ({
   Date: "Saturday 12 June 2027",
   Venue: "The Old Barn, Hampshire",
   Time: "2:00 pm",
+  Household: `${row["First Name"]}, Grace, Tom and Beatrice ${row["Last Name"]}`,
 }));
 
 describe("the template gallery", () => {
@@ -90,8 +92,8 @@ describe("the template gallery", () => {
     }
   });
 
-  it("prints two invitations to a sheet", () => {
-    const entry = GALLERY.find((t) => t.id === "invitation-classic")!;
+  it.each(["invitation-classic", "invitation-household"])("prints two to a sheet: %s", (id) => {
+    const entry = GALLERY.find((t) => t.id === id)!;
     expect(computeLayout({ ...defaultCard(), ...entry.card }, { ...defaultSheet(), ...entry.sheet }).perSheet).toBe(2);
   });
 
@@ -156,5 +158,19 @@ describe("validateGalleryTemplate", () => {
       template: { ...template, elements: [{ ...template.elements[0], x: "8" }] },
     };
     expect(validateGalleryTemplate(broken)).toBe("template.elements[0].x");
+  });
+});
+
+describe("the household invitation", () => {
+  it.each([
+    ["a family of three", "The Morgan family", "Alex, Helen and David Morgan"],
+    ["a family of seven", "The Delacroix-Hall family", "Alexander, Bartholomew, Christina, Dominic, Evangeline, Frederick and Georgina Delacroix-Hall"],
+  ])("puts the family name over everyone's names for %s", (_what, family, everyone) => {
+    const entry = GALLERY.find((e) => e.id === "invitation-household")!;
+    const el = entry.template.elements.find((e) => e.id === "household");
+    if (el?.kind !== "text") throw new Error("The household line is missing.");
+    const out = fitText(fonts.get(el.fontId)!, { ...el, text: `${family}\n${everyone}`, boxWMm: el.w, boxHMm: el.h });
+    expect(out.lines).toEqual([family, everyone]);
+    expect(out.overflowed).toBe(false);
   });
 });

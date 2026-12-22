@@ -40,6 +40,12 @@ test("a plus-one's card carries their host's household link, and does not open o
   expect(personalLink(withPlus, ["pl"], links, keys, "https://k.test")).toBe("https://k.test/rsvp/tok-a#k=key-a&h=fam");
 });
 
+test("a host and their plus-one share a card that opens on the host, who answers for both", () => {
+  const withPlus = migrate({ guests: { ...guests, pl: newGuest({ id: "pl", firstName: "Pat", lastName: "Example", side: "b", plusOneOf: "cy" }) }, rsvp: withLink(withSecret({}), everyone) });
+  const own = new Map([[keyId(readSecret(withPlus)!, "cy"), "cykey"]]);
+  expect(personalLink(withPlus, ["cy", "pl"], links, own, "https://k.test")).toBe("https://k.test/rsvp/tok-all#k=key-all&h=other&p=cykey");
+});
+
 test("a link that has stopped taking answers is passed over for one that still does", () => {
   const closed = { ...links[1]!, closesAt: "2020-01-01T00:00:00Z" };
   expect(personalLink(doc, ["ada"], [closed, links[0]!], keys, "https://k.test")).toBe("https://k.test/rsvp/tok-all#k=key-all&h=fam&p=adakey");

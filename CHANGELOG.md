@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.10.0
+
+- Stationery has a second invitation, one for each household instead of one for each guest. Its QR code opens your reply link on just that household's names, and you choose whether it names everyone, uses the family name, or both.
+- "Ask guests to reply" shows each household's QR code beside its link, to download.
+
 ## 0.9.2
 
 - Changing one guest no longer counts as changing every guest, so a wedding open on two devices stops asking you about each guest on the list.

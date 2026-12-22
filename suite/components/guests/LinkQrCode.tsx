@@ -33,7 +33,7 @@ export function LinkQrCode({ url, name }: { url: string; name: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <svg ref={svg} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code for the RSVP link" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="size-32 rounded bg-white">
+      <svg ref={svg} xmlns="http://www.w3.org/2000/svg" role="img" aria-label={`QR code for the ${name} link`} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="size-32 rounded bg-white">
         <path d={pathD} fill="#000" />
         {logo ? (
           <>
