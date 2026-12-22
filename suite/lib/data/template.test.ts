@@ -53,6 +53,11 @@ describe("toTemplate", () => {
     expect(JSON.stringify(toTemplate({ ...raw, ceremony: { ...(raw["ceremony"] as object), guestCopy } }))).not.toContain("Zelda");
   });
 
+  it("keeps the style's colours, lettering and layout, and nothing else in it", () => {
+    const style = { colours: { main: "#112233", second: "#445566" }, lettering: "flowing", layout: "modern", note: "Zelda's pick" };
+    expect(toTemplate({ ...raw, style }).style).toEqual({ colours: style.colours, lettering: "flowing", layout: "modern" });
+  });
+
   it("takes the website's words out", () => {
     const site = { look: "script", sections: { story: { on: true, text: "We met in a queue." } } };
     expect(toTemplate({ ...raw, site }).site).toEqual({});

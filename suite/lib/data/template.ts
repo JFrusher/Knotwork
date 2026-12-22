@@ -1,6 +1,7 @@
 import { emptyKnotwork, migrate, type Knotwork, type SliceName } from "@jfrusher/knotwork";
 import { extract } from "@/lib/library/items";
 import { readBar, readBoxes, readCeremony, readCrew, readShots, readTimeline } from "@/lib/model/slices";
+import { readStyle } from "@/lib/style/style";
 import type { ShotMember } from "@/lib/model/types";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -39,6 +40,8 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     rsvp: blank.rsvp,
     tally: blank.tally,
     site: blank.site,
+    // Colours, lettering and layout only: nothing about anyone.
+    style: readStyle(doc.style) ?? blank.style,
     seating: {
       ...seating,
       // An old copy of the names, the venue and the date.

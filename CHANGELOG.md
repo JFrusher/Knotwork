@@ -6,10 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.14.1
+## 0.15.1
 
 - Two of you can work on the wedding at the same time without Knotwork stopping to ask which "tally" to keep. That was its own count of your time for Wedding Wrapped, and nothing saved until you chose.
 - "Export as a template" now takes out the phone numbers and notes kept against suppliers in Timeline, old copies of your own names, your thank-you message, and anything retyped on one guest's card. Supplier names in Delegation, and notes you typed on moments, jobs and boxes, still go with it. Export again before sharing one made earlier.
+
+## 0.14.1
+
 - Importing a guest list keeps first names when the file has a Family column, reads a Reply column, and puts Food under dietary needs. Families, groups and tags in the file come in too.
 - The guest list you download imports back without doubling anyone, and now has each guest's email, side, known-as name, main course and notes.
 - When a guest says No, their chair is free straight away, whether you set the reply, import it or it comes from your reply link. Undo puts them back.

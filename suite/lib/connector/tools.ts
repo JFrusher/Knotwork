@@ -45,6 +45,7 @@ const MAY_EDIT: Record<SliceName, boolean> = {
   rsvp: true,
   tally: false,
   site: true,
+  style: true,
 };
 const EDITABLE = SLICE_NAMES.filter((slice) => MAY_EDIT[slice]) as [string, ...string[]];
 
