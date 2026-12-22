@@ -4,11 +4,13 @@ import Link from "next/link";
 import { todayIso } from "@/lib/dates";
 import { fortnight } from "@/lib/model/fortnight";
 import { useMemo, useState, type CSSProperties } from "react";
-import { AlertTriangle, ArrowRight, Check, SlidersHorizontal, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readiness, type Readiness } from "@/lib/model/readiness";
 import { overview, type Area, type AreaId } from "@/lib/model/overview";
 import { GUESTS, TOOLS, type Tab } from "@/lib/tools";
+import { readStyle } from "@/lib/style/style";
+import { useSay } from "@/lib/words/useWords";
 import { SignInFailed } from "./SignInFailed";
 import { TakeTheTour } from "./TourButtons";
 import { useWideScreen, worksOnAPhone } from "./LandscapeGate";
@@ -77,6 +79,8 @@ export function Overview() {
         {next ? <NextStep item={next} /> : anyLeft ? null : <NothingLeft />}
       </section>
 
+      <OurStyleLink saved={readStyle(doc.style) !== null} />
+
       <ComingUp />
 
       <section aria-labelledby="areas-heading" className="mt-12">
@@ -126,6 +130,26 @@ export function Overview() {
         </section>
       ) : null}
     </>
+  );
+}
+
+/** Into the Designs window at Our style, which needs the width Stationery does. */
+function OurStyleLink({ saved }: { saved: boolean }) {
+  const label = saved ? "Change our style" : "Make our style";
+  const wide = useWideScreen();
+  const say = useSay();
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-slate">
+      {wide ? (
+        <Link href="/stationery?designs=style" className="flex min-h-11 items-center gap-1.5 rounded border border-charcoal/15 px-3 text-charcoal hover:border-charcoal/40">
+          <Palette size={14} aria-hidden />
+          {label}
+        </Link>
+      ) : (
+        <span className="flex min-h-11 items-center">{label}: on a laptop or tablet.</span>
+      )}
+      <span>{say("Colours and lettering for your website and cards.")}</span>
+    </p>
   );
 }
 

@@ -6,7 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.18.0
+## 0.20.0
 
 - Money keeps pence, shows pounds, says when a deposit is more than the cost, and no longer turns a minus into 0 without telling you.
 - On a phone there is now undo, one list naming every tool, a guest list that reads as cards, and fields that do not zoom when tapped.
@@ -14,6 +14,16 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A new wedding is asked for its date and venue first, then offered a checklist. The sample seating plan is marked as an example, and setup asks before building on one.
 - Guests who said No are left off the printed shot list and the walking order.
 - Ctrl+Z works outside the three planning tools, a notice shows when the signal goes, and many smaller words, targets and layouts are clearer.
+
+## 0.19.0
+
+- Send your style to your florist, caterer or printer. In Designs, once you have saved your style, download one page with your colours and their codes, your fonts and a sample invitation. No guest's name is on it.
+- The front page now has a button to make or change your style.
+
+## 0.18.0
+
+- Charis can help you find your style. Ask her in Designs, beside the colours and lettering, or in her own panel: tell her the feel you want and she offers styles to try on your cards. Nothing changes until you keep one.
+- To change your website's design, use the buttons on the Website page. Charis no longer switches it for you.
 
 ## 0.17.0
 

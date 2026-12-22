@@ -16,6 +16,7 @@ const WEDDING = {
   venue: "The Old Barn",
   couple: ["C1", "C2"],
   site: { look: "classic", sections: [{ id: "gifts", on: true, heading: "Gifts", text: "", link: "none yet" }, { id: "stay", on: false, heading: "Places to stay", entries: [] }], day: [], mayChange: true },
+  style: { now: { colours: "navy" as const, lettering: "bold" as const, layout: "script" as const }, mayChange: true },
   now: { date: "2027-01-10", time: "10:00" },
   counts: { waiting: 3, yes: 7, dietary: { vegan: 1 } },
   guests: { columns: ["code"], rows: [["G1"], ["G2"]] },
@@ -136,6 +137,29 @@ describe("a turn", () => {
     const turn = { key: { kind: "groq" as const, key: "k" }, wedding, page: "website", messages: [{ role: "user" as const, content: "take gifts off" }], skill: "website" as const, meter: () => {} };
     expect(await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text()).toContain("in Settings, under Charis");
     expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("offers styles made of the kit, and none when that is turned off in Settings", async () => {
+    const ask = async (wedding: Omit<typeof WEDDING, "style"> & { style: { now: typeof WEDDING.style.now | null; mayChange: boolean } }) => {
+      const turn = { key: { kind: "groq" as const, key: "k" }, wedding, page: "our style", messages: [{ role: "user" as const, content: "softer lettering" }], skill: "style" as const, meter: () => {} };
+      return new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
+    };
+    expect(await ask({ ...WEDDING, style: { now: null, mayChange: false } })).toContain("in Settings, under Charis");
+    expect(complete).not.toHaveBeenCalled();
+
+    // With a style to read, a question about it is still answered.
+    complete.mockResolvedValueOnce({ say: "Yours are navy and silver.", styles: [] });
+    expect(await ask({ ...WEDDING, style: { now: WEDDING.style.now, mayChange: false } })).toContain("navy and silver");
+    complete.mockReset();
+
+    const softer = { colours: "navy", lettering: "elegant", layout: "script", why: "Thin and tall." };
+    complete.mockResolvedValue({ say: "Two softer hands.", styles: [softer, { ...softer, lettering: "gothic" }] });
+    const text = await ask(WEDDING);
+    expect(complete).toHaveBeenCalledTimes(2);
+    expect(text).toContain("[[style:");
+    expect(text).toContain("Thin and tall.");
+    expect(text).not.toContain("gothic");
+    expect(systemOf(complete.mock.calls[0]!)).not.toContain('"toPay"');
   });
 
   it("writes a nudge that checks out, and does not ask the model when nobody is left to chase", async () => {

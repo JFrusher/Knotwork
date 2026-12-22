@@ -20,6 +20,13 @@ it("keeps a plan's tasks in her words, and leaves her other cards out", () => {
   );
 });
 
+it("keeps the styles she offered in her words, for \"the second, but softer\"", () => {
+  const tag = '[[style:{"colours":"sage","lettering":"elegant","layout":"modern","why":"Soft."}|{"colours":"own","lettering":"bold","layout":"script","why":"Grand."}]]';
+  const told = herWords(`Two to try.\n${tag}`);
+  expect(told).toBe("Two to try.\n(Styles offered, as colours, lettering, layout: sage elegant modern; own bold script.)");
+  expect(unechoed(told).trim()).toBe("Two to try.");
+});
+
 it("tells her what they did with her offer, people as codes", () => {
   const people = { find: (text: string) => (text.includes("Ann") ? [{ start: text.indexOf("Ann"), end: text.indexOf("Ann") + 3, key: "ann", codes: ["G1"] }] : []) };
   const turn = { id: 1, role: "assistant" as const, text: "Tick it off? [[action:tick-tasks|Call Ann]]", did: "Ticked off 1 task: Call Ann" };

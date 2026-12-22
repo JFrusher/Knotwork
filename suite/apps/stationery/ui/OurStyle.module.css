@@ -161,3 +161,37 @@
   background: var(--surface);
   cursor: pointer;
 }
+
+.charis {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.charis > .choice {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-2);
+  text-align: left;
+}
+
+.ask {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.ask input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}

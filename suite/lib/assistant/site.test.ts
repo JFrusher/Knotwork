@@ -62,7 +62,7 @@ describe("the checks", () => {
     ["who to ask", change({ do: "entry", section: "ask", heading: "Us" })],
     ["an entry that is not there", change({ do: "entry", section: "travel", entry: "e9", text: "By the gate." })],
     ["taking the reply form off", change({ do: "remove", section: "reply" })],
-    ["a design there is not", change({ do: "look", section: "", to: "gothic" })],
+    ["another design, which they pick themselves", change({ do: "look" as never, to: "script" })],
     ["words on an add, which would be lost", change({ do: "add", section: "story", text: "We met at work." })],
     ["a section only an object has", change({ do: "remove", section: "toString" as never })],
     ["words for a section that is off", change({ section: "story", text: "We met at work." })],
@@ -108,7 +108,7 @@ describe("the card", () => {
     change({ do: "add", section: "stay" }),
     change({ do: "entry", section: "stay", heading: "The Old Barn", text: "Rooms on site." }),
     change({ do: "move", section: "stay", to: "first" }),
-    change({ do: "look", section: "", to: "script" }),
+    change({ do: "layout", section: "day", to: "times" }),
   ];
 
   it("carries every change through the tag as it was, new lines and brackets too", () => {
@@ -128,23 +128,18 @@ describe("the card", () => {
   });
 
   it("says so when the site is that way already, rather than promise a card", () => {
-    for (const same of [change({ do: "look", section: "", to: "classic" }), change({ do: "add" }), change({ do: "remove", section: "story" }), change({ do: "layout", section: "day", to: "full" }), change({ do: "move", section: "day", to: "first" })]) {
+    for (const same of [change({ do: "add" }), change({ do: "remove", section: "story" }), change({ do: "layout", section: "day", to: "full" }), change({ do: "move", section: "day", to: "first" })]) {
       const reply = siteReply({ say: "Ready.", changes: [same] }, facts());
       expect(reply).toContain("already like that");
       expect(reply).not.toContain("[[");
     }
   });
 
-  it("takes the site off the couple's own style, even back to the design it had before", () => {
-    const doc = migrate({ ...raw, tools: { shown: ["website"] }, style: { colours: "navy", lettering: "bold", layout: "modern" }, site: { ...(raw as { site?: object }).site, look: "classic", ours: true } });
-    const plan = editSite(doc, [change({ do: "look", section: "", to: "classic" })], new Set())!;
-    expect(plan.steps.map(({ name, to }) => [name, to])).toEqual([["The design", "Classic"]]);
-    expect(siteSent(doc, (text) => text).look).toBe("our style");
-    // Asked for, but the style since undone: it is drawn in Classic already.
-    const undone = { ...doc, style: {} };
-    expect(siteSent(undone, (text) => text).look).toBe("classic");
-    expect(editSite(undone, [change({ do: "look", section: "", to: "classic" })], new Set())).toBeNull();
-    expect(plan.kind === "write" && Object.fromEntries(plan.slices(doc)).site).toMatchObject({ look: "classic", ours: false });
+  it("is told whose design it is drawn in: one of the three, or the couple's own style", () => {
+    const styled = { ...doc, style: { colours: "navy", lettering: "bold", layout: "modern" }, site: { look: "modern", ours: true } } as typeof doc;
+    expect(siteSent(styled, String).look).toBe("our style");
+    // Asked for, but the style since undone.
+    expect(siteSent({ ...styled, style: {} }, String).look).toBe("modern");
   });
 
   it("writes only the site, one step per change, and leaves out what was unticked", () => {
@@ -155,7 +150,7 @@ describe("the card", () => {
       ["Gifts", "New words"],
       ["The Old Barn", "Places to stay"],
       ["Places to stay", "First"],
-      ["The design", "Script"],
+      ["The day", "Times and names"],
     ]);
     if (plan.kind !== "write") throw new Error("not a write");
     const [[name, slice], ...rest] = plan.slices(raw) as [[string, unknown]];
@@ -166,7 +161,7 @@ describe("the card", () => {
     expect(sections.find((s) => s.id === "gifts")!.link).toBe("https://gifts.example/alex");
 
     // Without the section, nothing is put in it.
-    expect(siteWith(doc, draft, new Set(["1:add"])).steps.map((step) => step.name)).toEqual(["Gifts", "The design"]);
+    expect(siteWith(doc, draft, new Set(["1:add"])).steps.map((step) => step.name)).toEqual(["Gifts", "The day"]);
   });
 
   it("adds the Website tool with the change when it is not there, so the couple can find it", () => {
