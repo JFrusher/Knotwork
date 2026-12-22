@@ -24,7 +24,8 @@ export function ExportBar() {
 
   const clashes = blocking(cover.warnings);
   const reason =
-    doc.jobs.length === 0
+    // The job list is the day's; a person's or team's sheet carries their tasks too.
+    !doc.jobs.some((job) => piece !== "job-list" || job.blockId !== null)
       ? "Add a job first."
       : clashes.length > 0
         ? `Fix ${clashes.length} clash${clashes.length === 1 ? "" : "es"} first — a sheet that has somebody in two places is worse than none.`
