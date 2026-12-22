@@ -4,7 +4,7 @@ import Link from "next/link";
 import { todayIso } from "@/lib/dates";
 import { fortnight } from "@/lib/model/fortnight";
 import { useMemo, useState, type CSSProperties } from "react";
-import { AlertTriangle, ArrowRight, Check, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Link2, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readiness, type Readiness } from "@/lib/model/readiness";
 import { overview, type Area, type AreaId } from "@/lib/model/overview";
@@ -17,7 +17,7 @@ import { useWideScreen, worksOnAPhone } from "./LandscapeGate";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import { ACCENTS, setOverviewPrefs, useOverviewPrefs, type AccentId } from "@/lib/overview/prefs";
 import { ProgressRing } from "./ProgressRing";
-import { ComingUp } from "./ComingUp";
+import { Waiting } from "./Waiting";
 
 /** Where each area is worked on, and how it is drawn. */
 const PLACES = { guests: GUESTS, ...Object.fromEntries(TOOLS.map((tool) => [tool.id, tool])) } as Record<AreaId, Tab>;
@@ -82,7 +82,14 @@ export function Overview() {
 
       <OurStyleLink saved={readStyle(doc.style) !== null} />
 
-      <ComingUp />
+      <Waiting />
+
+      <p className="mt-6 text-sm text-slate">
+        <Link href="/settings?tab=links" className="flex min-h-11 w-fit items-center gap-1.5 text-charcoal underline underline-offset-4">
+          <Link2 size={14} aria-hidden />
+          Your private links, and which are on
+        </Link>
+      </p>
 
       <section aria-labelledby="areas-heading" className="mt-12">
         <div className="mb-4 flex items-center justify-between">
