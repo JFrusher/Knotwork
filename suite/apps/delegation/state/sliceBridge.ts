@@ -49,7 +49,8 @@ export function readSlice(doc: Knotwork): DelegationDoc {
   return {
     schemaVersion: base.schemaVersion,
     appVersion: base.appVersion,
-    day: parsed.day ?? null,
+    // The wedding's date, not the copy: a day published before there was one carried a made-up date.
+    day: parsed.day ? { ...parsed.day, date: doc.event.date } : null,
     teams: crew.teams,
     people,
     jobs: crew.jobs,
