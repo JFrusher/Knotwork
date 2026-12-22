@@ -3,8 +3,8 @@ import { formatClock } from "@/lib/minutes";
 import { wordsOf, type Words } from "@/lib/words/words";
 import { dayPlaces, readTimeline } from "@/lib/model/slices";
 import type { LetteringId, Palette } from "@/lib/style/kit";
-import { paletteOf, readStyle } from "@/lib/style/style";
-import { KINDS, readLook, readOurs, readSections, webLink, type Look, type SectionId } from "./site";
+import { paletteOf, siteStyle } from "@/lib/style/style";
+import { KINDS, readLook, readSections, webLink, type Look, type SectionId } from "./site";
 
 /** One entry of a section, as guests read it. */
 export interface SiteViewItem {
@@ -52,7 +52,7 @@ const mapLink = (place: string) => `https://www.google.com/maps/search/?api=1&qu
 export function siteView(doc: Knotwork): SiteView {
   const venue = doc.event.venueName.trim();
   const sections = readSections(doc.site).filter((section) => section.on);
-  const style = readOurs(doc.site) ? readStyle(doc.style) : null;
+  const style = siteStyle(doc);
   return {
     look: style?.layout ?? readLook(doc.site),
     ...(style ? { style: { palette: paletteOf(style), lettering: style.lettering } } : {}),

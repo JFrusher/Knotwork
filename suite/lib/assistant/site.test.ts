@@ -5,7 +5,7 @@ import { offerIn, offers, planAction } from "./actions";
 import { DEFAULT_ALLOW, within } from "./allow";
 import { assistantContext } from "./context";
 import { contactDetails } from "./guard";
-import { editSite, siteChangesFrom, siteProblems, siteReply, siteWith, siteWords, type SiteChange, type SiteFacts } from "./site";
+import { editSite, siteChangesFrom, siteProblems, siteReply, siteSent, siteWith, siteWords, type SiteChange, type SiteFacts } from "./site";
 import { focus } from "./skills";
 
 const raw = {
@@ -139,6 +139,11 @@ describe("the card", () => {
     const doc = migrate({ ...raw, tools: { shown: ["website"] }, style: { colours: "navy", lettering: "bold", layout: "modern" }, site: { ...(raw as { site?: object }).site, look: "classic", ours: true } });
     const plan = editSite(doc, [change({ do: "look", section: "", to: "classic" })], new Set())!;
     expect(plan.steps.map(({ name, to }) => [name, to])).toEqual([["The design", "Classic"]]);
+    expect(siteSent(doc, (text) => text).look).toBe("our style");
+    // Asked for, but the style since undone: it is drawn in Classic already.
+    const undone = { ...doc, style: {} };
+    expect(siteSent(undone, (text) => text).look).toBe("classic");
+    expect(editSite(undone, [change({ do: "look", section: "", to: "classic" })], new Set())).toBeNull();
     expect(plan.kind === "write" && Object.fromEntries(plan.slices(doc)).site).toMatchObject({ look: "classic", ours: false });
   });
 

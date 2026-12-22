@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { LOOKS } from "@/lib/site/site";
+import type { Knotwork } from "@jfrusher/knotwork";
+import { LOOKS, readOurs } from "@/lib/site/site";
 import { COLOUR, COLOUR_IDS, COLOURS, LETTERING_IDS, ownPalette, type Palette } from "./kit";
 
 /**
@@ -16,6 +17,9 @@ const styleSchema = z.object({
 });
 
 export type Style = z.infer<typeof styleSchema>;
+
+/** The style the website is drawn in, or null where it has a look of its own. Asked for with none saved, it still has its own. */
+export const siteStyle = (doc: Pick<Knotwork, "site" | "style">): Style | null => (readOurs(doc.site) ? readStyle(doc.style) : null);
 
 /** Null until the couple save one. A part this build does not know reads as the first of its kind. */
 export function readStyle(slice: unknown): Style | null {

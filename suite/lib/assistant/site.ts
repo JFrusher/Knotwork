@@ -1,6 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { z } from "zod";
-import { KINDS, LOOKS, LOOK_NAMES, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readOurs, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { KINDS, LOOKS, LOOK_NAMES, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { siteStyle } from "@/lib/style/style";
 import { dayItems } from "@/lib/site/view";
 import { hiddenToolIds, withTool } from "@/lib/model/toolbox";
 import type { ActionPlan, Step } from "./actions";
@@ -41,7 +42,7 @@ export type SiteSent = z.infer<typeof siteSentSchema>;
 export function siteSent(doc: Knotwork, clean: (text: string) => string): SiteSent {
   const words = (text: string) => clean(withoutContacts(text));
   return {
-    look: readOurs(doc.site) ? "our style" : readLook(doc.site),
+    look: siteStyle(doc) ? "our style" : readLook(doc.site),
     sections: readSections(doc.site).map((section) => {
       const kind = KINDS[section.id];
       return {
@@ -346,7 +347,7 @@ export function siteWith(doc: Knotwork, changes: SiteChange[], leave: ReadonlySe
   const order = [...keyed.filter(({ change }) => change.do === "add"), ...keyed.filter(({ change }) => change.do !== "add")];
   for (const { change, key } of order) {
     if (leave.has(key)) continue;
-    const made = change.do === "look" ? withNewLook(slice, change.to as Look) : change.section === "" ? null : withChange(slice, change.section, change);
+    const made = change.do === "look" ? withNewLook(slice, change.to as Look, siteStyle({ ...doc, site: slice }) !== null) : change.section === "" ? null : withChange(slice, change.section, change);
     if (!made) continue;
     slice = made.slice;
     steps.push({ key, section: change.section || null, ...made.step });
@@ -356,8 +357,8 @@ export function siteWith(doc: Knotwork, changes: SiteChange[], leave: ReadonlySe
 
 type Made = { slice: Record<string, unknown>; step: Omit<Step, "key"> } | null;
 
-const withNewLook = (slice: Record<string, unknown>, look: Look): Made =>
-  readLook(slice) === look && !readOurs(slice) ? null : { slice: withLook(slice, look), step: { name: "The design", to: LOOK_NAMES[look], why: "the whole site, with the same words" } };
+const withNewLook = (slice: Record<string, unknown>, look: Look, styled: boolean): Made =>
+  readLook(slice) === look && !styled ? null : { slice: withLook(slice, look), step: { name: "The design", to: LOOK_NAMES[look], why: "the whole site, with the same words" } };
 
 /** One change to one section, or null where it is so already, or there is no longer anything to change. */
 function withChange(slice: Record<string, unknown>, id: SectionId, change: SiteChange): Made {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { LOOK_NAMES, LOOKS, readLook, readOurs, type Look } from "@/lib/site/site";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS, type Palette } from "@/lib/style/kit";
@@ -15,10 +15,6 @@ const FROM_LOOK: Record<Look, Style> = {
 };
 
 const LABEL = "our style";
-const held = () => {
-  const { doc } = useKnotworkStore.getState();
-  return readStyle(doc.style) ?? FROM_LOOK[readLook(doc.site)];
-};
 
 const PARTS = ["colours", "lettering", "layout"] as const;
 const same = (a: Style, b: Style, part: (typeof PARTS)[number]) => JSON.stringify(a[part]) === JSON.stringify(b[part]);
@@ -28,34 +24,39 @@ const same = (a: Style, b: Style, part: (typeof PARTS)[number]) => JSON.stringif
  * their day, and keep them. The only editor of the `style` slice; what follows
  * the style chooses that for itself.
  */
-export function OurStyle() {
+export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks: (picks: Partial<Style>) => void }) {
   const saved = useKnotworkStore((s) => s.doc.style);
   const site = useKnotworkStore((s) => s.doc.site);
   const canUndo = useKnotworkStore((s) => s.past.at(-1)?.label === LABEL);
-  const [draft, setDraft] = useState<Style>(held);
+  const saveError = useKnotworkStore((s) => s.saveError);
+  const saveButton = useRef<HTMLButtonElement>(null);
   const [scene, setScene] = useState<SceneId>("invite");
   const [note, setNote] = useState("");
 
   const style = readStyle(saved);
+  // Only what they picked is laid over the saved style: the rest may change under them, from another device.
+  const draft: Style = { ...(style ?? FROM_LOOK[readLook(site)]), ...picks };
   const changed = PARTS.filter((part) => !style || !same(style, draft, part));
   const own = typeof draft.colours === "string" ? null : draft.colours;
   const palette = paletteOf(draft);
   const pick = (part: Partial<Style>) => {
     setNote("");
-    setDraft({ ...draft, ...part });
+    setPicks({ ...picks, ...part });
   };
 
   const save = () => {
     if (changed.length === 0) return;
     const { doc, setSlice } = useKnotworkStore.getState();
     setSlice("style", withStyle(doc.style, Object.fromEntries(changed.map((part) => [part, draft[part]]))), { label: LABEL });
+    setPicks({});
     setNote("Saved as our style.");
   };
 
   const undo = () => {
     useKnotworkStore.getState().undo();
-    setDraft(held());
     setNote("Put back.");
+    // Undo goes once it has nothing left to take back, and the keyboard's place with it.
+    saveButton.current!.focus();
   };
 
   const colourName = own ? "your own colours" : COLOURS[draft.colours as keyof typeof COLOURS].title.toLowerCase();
@@ -77,7 +78,7 @@ export function OurStyle() {
         </div>
         <div className={styles.save}>
           {/* Not disabled when there is nothing to save: it would drop the keyboard's place. */}
-          <button type="button" className={styles.primary} aria-disabled={changed.length === 0} onClick={save}>
+          <button ref={saveButton} type="button" className={styles.primary} aria-disabled={changed.length === 0} onClick={save}>
             {changed.length === 0 ? "This is our style" : "Use as our style"}
           </button>
           {canUndo && (
@@ -86,7 +87,7 @@ export function OurStyle() {
             </button>
           )}
           <p role="status" className={styles.note}>
-            {note}
+            {saveError ? `Not saved on this device. ${saveError}` : note}
           </p>
         </div>
         {style && (

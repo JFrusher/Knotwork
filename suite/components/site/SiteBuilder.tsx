@@ -11,8 +11,8 @@ import { useAllow } from "@/lib/assistant/useAllow";
 import { mayDo } from "@/lib/assistant/allow";
 import { uploadAsset } from "@/lib/documents/assets";
 import { useStatus } from "@/lib/model/useSuite";
-import { KINDS, LOOKS, LOOK_NAMES, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readOurs, readPhoto, readSections, webLink, withLook, withOurs, withPhoto, type Section, type SectionId } from "@/lib/site/site";
-import { readStyle } from "@/lib/style/style";
+import { KINDS, LOOKS, LOOK_NAMES, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readPhoto, readSections, webLink, withLook, withOurs, withPhoto, type Section, type SectionId } from "@/lib/site/site";
+import { readStyle, siteStyle } from "@/lib/style/style";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { reportError } from "@/lib/sentry/report";
@@ -98,7 +98,7 @@ export function SiteBuilder() {
   }
 
   const styled = readStyle(doc.style) !== null;
-  const look = styled && readOurs(doc.site) ? null : readLook(doc.site);
+  const look = siteStyle(doc) ? null : readLook(doc.site);
   const off = sections.filter((section) => !section.on);
   const on = sections.filter((section) => section.on);
 

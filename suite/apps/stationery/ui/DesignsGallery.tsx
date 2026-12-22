@@ -8,6 +8,7 @@ import { SheetPreview } from "../render/svg/SheetPreview";
 import { galleryPreview } from "../state/galleryPreview";
 import { useStationery } from "../state/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import type { Style } from "@/lib/style/style";
 import { OurStyle } from "./OurStyle";
 import styles from "./DesignsGallery.module.css";
 
@@ -48,6 +49,8 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   );
   const { switchPiece, addFromGallery, applyGalleryTemplate } = useStationery.getState();
   const [showing, setShowing] = useState(opensOn);
+  // Kept here, so a look at the card designs loses none of it.
+  const [picks, setPicks] = useState<Partial<Style>>({});
   const [chosen, setChosen] = useState<GalleryTemplate | null>(null);
 
   useEffect(() => {
@@ -99,7 +102,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
         </button>
       </div>
 
-      {showing === "style" && <OurStyle />}
+      {showing === "style" && <OurStyle picks={picks} setPicks={setPicks} />}
 
       {showing === "cards" && chosen && (
         <section className={styles.detail} aria-label={say(chosen.name)}>

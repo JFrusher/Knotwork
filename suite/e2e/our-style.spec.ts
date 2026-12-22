@@ -52,7 +52,12 @@ test("undo in the window takes the style back", async ({ page }) => {
   await designs.getByRole("button", { name: "Blush" }).click();
   await designs.getByRole("button", { name: "Use as our style" }).click();
   await expect.poll(async () => (await style(page))?.colours).toBe("blush");
+  // What is picked but not saved outlives a look at the card designs, and the undo.
+  await designs.getByRole("button", { name: "Elegant" }).click();
+  await designs.getByRole("button", { name: "Card designs" }).click();
+  await designs.getByRole("button", { name: "Our style" }).click();
   await designs.getByRole("button", { name: "Undo" }).click();
+  await expect(designs.getByRole("button", { name: "Elegant" })).toHaveAttribute("aria-pressed", "true");
   await expect(designs.getByRole("button", { name: "Sage" })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => style(page)).toBeUndefined();
 });
