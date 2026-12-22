@@ -6,10 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.13.2
+## 0.14.1
 
 - Two of you can work on the wedding at the same time without Knotwork stopping to ask which "tally" to keep. That was its own count of your time for Wedding Wrapped, and nothing saved until you chose.
 - "Export as a template" now takes out the phone numbers and notes kept against suppliers in Timeline, old copies of your own names, your thank-you message, and anything retyped on one guest's card. Supplier names in Delegation, and notes you typed on moments, jobs and boxes, still go with it. Export again before sharing one made earlier.
+
+## 0.14.0
+
+- Guests has a "Groups and families" view: everyone as cards of names, so you can drag a name to where it belongs, or tick a few and press "Put here". Drag a whole family into a group, and make groups, subgroups and families as you go.
+- You can now edit a group, subgroup or family from Guests: rename it, change its colour, move it with everyone in it, join it to another, or remove it. Removing one never takes anybody off the list, and removing a group or subgroup keeps the families in it.
 
 ## 0.13.1
 
