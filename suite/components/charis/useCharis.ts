@@ -11,6 +11,8 @@ import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
 import { offerIn, type Step } from "@/lib/assistant/actions";
 import { siteChangesFrom, siteChangesTold, type SiteChange } from "@/lib/assistant/site";
+import { stylesIn, stylesTold, type StyleOffer } from "@/lib/assistant/style";
+import { readStyle, type Style } from "@/lib/style/style";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { reportError } from "@/lib/sentry/report";
 
@@ -45,6 +47,8 @@ export interface Turn {
   aside?: boolean;
   /** What the person pointed at, as they see it: "this" in their question. */
   about?: string;
+  /** The colours of the style she was asked about: a style she offers may keep them, and she is not told what they are. */
+  colours?: Style["colours"];
   /** What they did with her offer, by pressing its button: "Added 2 tasks to the checklist: …". */
   did?: string;
   /** The undo step that change made, if it made one: while it is still in the history, the change stands. */
@@ -58,6 +62,8 @@ export interface AskOptions {
   skill?: SkillId;
   /** What they pointed at: "this" in the question. */
   about?: Pointed;
+  /** Asked from a box of its own, which shows the answer: her panel stays as it is. */
+  inPlace?: boolean;
 }
 
 export type Status = "idle" | "thinking" | "streaming";
@@ -114,6 +120,9 @@ export function siteChangesIn(turn: Turn): SiteChange[] | null {
   return offer?.id === "edit-site" ? siteChangesFrom(offer.pins, (words) => reveal(words, turn.names ?? {})) : null;
 }
 
+/** The styles in one of her answers, names back in. */
+export const stylesOffered = (turn: Turn): StyleOffer[] => stylesIn(turn.text, turn.colours, (words) => reveal(words, turn.names ?? {}));
+
 let nextId = 1;
 let inFlight: AbortController | null = null;
 
@@ -151,7 +160,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
     set({ status: "idle" });
   },
 
-  ask: async (text, doc, raw, page, { picks = {}, skill, about } = {}) => {
+  ask: async (text, doc, raw, page, { picks = {}, skill, about, inPlace } = {}) => {
     const question = text.trim();
     if (!question || get().status === "thinking" || get().status === "streaming") return;
 
@@ -173,8 +182,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const kept = lastFew(all);
     // Only what this person lets her see, and offer, in Settings.
     const sent = { wedding: within(context.wedding, currentAllow()), page, skill, messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
-    const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent };
-    set({ open: true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
+    const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent, colours: readStyle(doc.style)?.colours };
+    set({ open: inPlace ? get().open : true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 
     const update = (patch: Partial<Turn>) =>
       set({ turns: get().turns.map((turn) => (turn.id === answer.id ? { ...turn, ...patch } : turn)) });
@@ -320,7 +329,8 @@ export function recoded(turns: Turn[], names: Record<string, string>, ids: Recor
 /** Her answer as it goes back to her: her cards are the app's, but a plan's tasks stay, in words, for "move the second one". */
 export function herWords(text: string): string {
   return unechoed(text)
-    .replace(/\s*\[\[(?:action|show|next|ripple):[^\]]*\]\]/g, (tag) => {
+    .replace(/\s*\[\[(?:action|show|next|ripple|style):[^\]]*\]\]/g, (tag) => {
+      if (tag.includes("[[style:")) return `\n(Styles offered, as colours, lettering, layout: ${stylesTold(tag)}.)`;
       const offer = offerIn(tag);
       if (offer?.id === "add-tasks") return `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)`;
       if (offer?.id === "tick-tasks") return `\n(Offered to tick off: ${offer.pins.map(([task]) => task).join("; ")}.)`;
@@ -332,7 +342,7 @@ export function herWords(text: string): string {
 
 /** The app's notes on her past answers (above) are hers to read, not to write: one she copies into an answer comes out. */
 export function unechoed(text: string): string {
-  return text.replace(/^[ \t]*\((?:The tasks offered|Offered to tick off|Website changes offered|They pressed it|Earlier in this conversation)\b[^\n]*\)\.?[ \t]*$/gm, "");
+  return text.replace(/^[ \t]*\((?:The tasks offered|Offered to tick off|Website changes offered|Styles offered|They pressed it|Earlier in this conversation)\b[^\n]*\)\.?[ \t]*$/gm, "");
 }
 
 /**

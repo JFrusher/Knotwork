@@ -19,9 +19,14 @@ export function PiecesBar() {
   const confirm = useConfirm();
   // Which piece's name is being typed, if any.
   const [renaming, setRenaming] = useState<string | null>(null);
-  // The website sends couples here for their style.
+  // The website and Charis send couples here for their style, from this page too.
   const toStyle = useSearchParams().get("designs") === "style";
-  const [gallery, setGallery] = useState<"cards" | "style" | null>(toStyle ? "style" : null);
+  const [gallery, setGallery] = useState(false);
+  const closeGallery = () => {
+    setGallery(false);
+    // Or the same link would open nothing the next time.
+    if (toStyle) window.history.replaceState(null, "", window.location.pathname);
+  };
 
   const active = pieces.find((p) => p.id === pieceId)!;
 
@@ -83,10 +88,10 @@ export function PiecesBar() {
         </button>
       </div>
 
-      <button type="button" data-tour="stationery.designs" className={styles.designs} onClick={() => setGallery("cards")}>
+      <button type="button" data-tour="stationery.designs" className={styles.designs} onClick={() => setGallery(true)}>
         Designs
       </button>
-      {gallery && <DesignsGallery opensOn={gallery} onClose={() => setGallery(null)} />}
+      {(gallery || toStyle) && <DesignsGallery opensOn={toStyle ? "style" : "cards"} onClose={closeGallery} />}
 
       {(active.ours || (styled && canWear(active))) && (
         <div className={styles.look} role="group" aria-label={`The look of ${active.name}`}>

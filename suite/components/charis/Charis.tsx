@@ -16,8 +16,9 @@ import { wantsInterview } from "@/lib/seating/questions";
 import { briefWrite, readSeatingBrief } from "@/lib/seating/brief";
 import { Remembered } from "./Remembered";
 import { useAllow } from "@/lib/assistant/useAllow";
-import { mayDo } from "@/lib/assistant/allow";
+import { mayChange, mayDo } from "@/lib/assistant/allow";
 import { SinceLast } from "./SinceLast";
+import { StyleOffers } from "./StyleOffers";
 import { RippleCard } from "./RippleCard";
 import { Shows } from "./Show";
 import { showsIn } from "@/lib/assistant/show";
@@ -26,7 +27,7 @@ import { Rehearse } from "./Rehearse";
 import { nextIn } from "@/lib/assistant/next";
 import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
 import { nextMessage, pageName, suggestionsFor, walk } from "./suggestions";
-import { siteChangesIn, unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
+import { siteChangesIn, stylesOffered, unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
@@ -811,7 +812,7 @@ export function newEdit(was: { at: number } | undefined, last: { at: number } | 
 /** An answer as the person reads it: names back, the tags for cards taken out. */
 export function answerText(turn: Turn, live = false): string {
   // Only her tags: a "[[" in her words is words.
-  return reveal(unechoed(turn.text).replace(/\s*\[\[(?:action|show|next|ripple):[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[(?:action|show|next|ripple):[^\]]*$/, ""), turn.names ?? {}, live).trim();
+  return reveal(unechoed(turn.text).replace(/\s*\[\[(?:action|show|next|ripple|style):[^\]]*\]\]\s*/g, "\n").replace(/\s*\[\[(?:action|show|next|ripple|style):[^\]]*$/, ""), turn.names ?? {}, live).trim();
 }
 
 function AssistantTurn({
@@ -835,6 +836,8 @@ function AssistantTurn({
   const offer = found && mayDo(allow, found.id) ? found : null;
   // `[[ripple:N]]` is the app's own: the what-if card, to turn up and down.
   const rippled = /\[\[ripple:(-?\d+)\]\]/.exec(turn.text);
+  // `[[style:…]]` too: styles to try on in Stationery.
+  const styled = !live && mayChange(allow, "style") ? stylesOffered(turn) : [];
   const shown = showsIn(turn.text).length > 0;
   const text = answerText(turn, live);
   const steer = useMemo<Steer>(() => {
@@ -897,6 +900,8 @@ function AssistantTurn({
           {shown ? <Shows text={turn.text} ids={turn.ids ?? {}} onGo={onGo} /> : null}
           {offer ? (
             <ActionCard id={offer.id} steer={steer} turn={turn.id} onNext={onNext} />
+          ) : styled.length > 0 ? (
+            <StyleOffers offers={styled} onGo={onGo} />
           ) : rippled ? (
             <RippleCard start={Number(rippled[1])} />
           ) : shown ? null : (

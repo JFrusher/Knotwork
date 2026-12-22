@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { LOOK_NAMES, LOOKS, readLook, readOurs, type Look } from "@/lib/site/site";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS, type Palette } from "@/lib/style/kit";
+import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS } from "@/lib/style/kit";
 import { paletteOf, readStyle, withStyle, type Style } from "@/lib/style/style";
 import { canWear } from "../state/ourStyle";
 import { useStationery } from "../state/store";
+import { StyleCharis } from "./StyleCharis";
+import { Choice, Swatch } from "./StyleParts";
 import { familyOf, SCENES, StyleScene, type SceneId } from "./StyleScene";
 import styles from "./OurStyle.module.css";
 
@@ -122,6 +124,7 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
       </div>
 
       <div className={styles.trays}>
+        <StyleCharis style={draft} tryOn={pick} />
         <Tray title="Colours" className={styles.colours}>
           {COLOUR_IDS.map((id) => (
             <Choice key={id} on={draft.colours === id} pick={() => pick({ colours: id })}>
@@ -179,20 +182,6 @@ const Tray = ({ title, className, children }: { title: string; className: string
     <h3 className={styles.title}>{title}</h3>
     <div className={className}>{children}</div>
   </section>
-);
-
-const Choice = ({ on, pick, children }: { on: boolean; pick: () => void; children: ReactNode }) => (
-  <button type="button" className={styles.choice} aria-pressed={on} onClick={pick}>
-    {children}
-  </button>
-);
-
-const Swatch = ({ palette }: { palette: Pick<Palette, "ground" | "line" | "accent"> }) => (
-  <span aria-hidden className={styles.swatch}>
-    {[palette.ground, palette.line, palette.accent].map((colour, i) => (
-      <span key={i} style={{ background: colour } as CSSProperties} />
-    ))}
-  </span>
 );
 
 function LayoutPicture({ layout }: { layout: Look }) {

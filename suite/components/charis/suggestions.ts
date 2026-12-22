@@ -6,7 +6,7 @@ const BY_PAGE: Record<string, string[]> = {
   "/": ["What should I do next?", "What's left before the day?", "How many days to go?"],
   "/guests": ["Who hasn't replied yet?", "What dietary needs should the caterer know?", "How many are coming?"],
   "/seating": ["Who's still without a table?", "Are any tables over-full?", "Is anyone sat with someone they shouldn't be?"],
-  "/stationery": ["Is everyone ready for place cards?", "Who still needs a table before I print?"],
+  "/stationery": ["Help us find our style", "Is everyone ready for place cards?", "Who still needs a table before I print?"],
   "/timeline": ["What's left to do?", "Is anything on the day missing a place?"],
   "/delegation": ["Which jobs have nobody on them?", "What's left to do?"],
   "/website": ["Fill in what you already know, and ask me the rest", "What should our website say that it doesn't yet?"],

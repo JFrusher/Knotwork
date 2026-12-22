@@ -45,9 +45,10 @@ describe("within", () => {
     expect(sent.guests.rows.map((row) => row[0])).toEqual(wedding.guests.rows.map((row) => row[0]));
   });
 
-  it("still sends what is left to do when only the website is off: none of it is about the website", () => {
+  it("still sends what is left to do when only the website or the style is off: none of it is about them", () => {
     const some = { ...wedding, todo: [{ severity: "warn", what: "A guest has no table" }] as unknown as typeof wedding.todo };
     expect(within(some, off("website")).todo).toHaveLength(1);
+    expect(within(some, off("style")).todo).toHaveLength(1);
     expect(within(some, off("money")).todo).toEqual([]);
   });
 

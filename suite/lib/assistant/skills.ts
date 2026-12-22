@@ -1,4 +1,5 @@
 import type { AssistantContext } from "./context";
+import { KIT_GUIDE } from "./style";
 
 /**
  * What Charis can do, one skill at a time.
@@ -15,7 +16,7 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "website", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "website", "style", "breathe"] as const;
 /** The Binder's own skill: never routed to and never in the picker, only asked for by the Binder. */
 export const BINDER_SKILL = "binder";
 export type SkillId = (typeof SKILL_IDS)[number] | typeof BINDER_SKILL;
@@ -46,7 +47,7 @@ export interface Skill {
   /** Of the guest list, only these columns: it is the biggest part of the prompt, and the free tier allows few tokens a minute. */
   guestColumns?: readonly string[];
   /** Answered as a draft the app checks, not streamed words. */
-  draft?: "tasks" | "nudge" | "moments" | "jobs" | "quote" | "brief" | "site";
+  draft?: "tasks" | "nudge" | "moments" | "jobs" | "quote" | "brief" | "site" | "style";
   /** Facts the app works out for the question before she answers it. */
   facts?: "ripple";
 }
@@ -357,13 +358,14 @@ export const SKILLS: Record<SkillId, Skill> = {
     label: "Website",
     hint: "Build and change your wedding website",
     placeholder: "Add places to stay? Make it simpler?",
-    when: "Anything about the couple's own wedding website: filling it in, adding, removing, moving or rewording a section, or its design.",
+    when: "Anything about the couple's own wedding website: filling it in, adding, removing, moving or rewording a section.",
     reads: ["date", "venue", "couple", "english", "site"],
     alone: true,
     guide: [
       "Draft changes to their wedding website. The app shows them as a card, with a tick for each; never say they are made.",
       "`site.sections` is the site in order: `on` says whether guests see it. The names, date and venue are at the top by themselves, and `day` fills itself from `site.day`: never write those out again.",
-      "Each change has a `do`. `add`: put a section on the site. `remove`: take it off, or with `entry`, take out that one entry. `move`: `to` is the id of the section it goes after, or \"first\". `words`: a new `heading`, a new `text`, or both; only gifts, story and note have a `text`. `entry`: in travel, stay or know, a new entry with `entry` \"\", or the `entry` id of one to reword; `heading` is its title. `layout`: for day, `to` is full or times. `look`: `to` is classic, modern or script, and `section` is \"\".",
+      "Each change has a `do`. `add`: put a section on the site. `remove`: take it off, or with `entry`, take out that one entry. `move`: `to` is the id of the section it goes after, or \"first\". `words`: a new `heading`, a new `text`, or both; only gifts, story and note have a `text`. `entry`: in travel, stay or know, a new entry with `entry` \"\", or the `entry` id of one to reword; `heading` is its title. `layout`: for day, `to` is full or times.",
+      "How it looks is not yours to change: they choose the design at the top of the Website page. Say so in `say` if they ask.",
       "Leave what a change does not use as \"\". In `words` and `entry`, a \"\" keeps what is there. A section that is off needs an `add` before its words.",
       "Guests read these words. Use only facts in the data or in what the couple wrote: never a made-up time, number, place, price, name or promise. If something is missing, leave it out and ask for it in `say`: no placeholder, such as an entry called \"Hotel\" for a hotel they have not named.",
       "Name nobody but the two of them, by their codes. No links, emails, phone numbers or postcodes: say in `say` that they type those in themselves. Who to ask is theirs to fill in too.",
@@ -379,6 +381,33 @@ export const SKILLS: Record<SkillId, Skill> = {
     effort: "medium",
     max: 1024,
     draft: "site",
+  },
+  style: {
+    label: "Our style",
+    hint: "Colours, lettering and a layout for your cards and website",
+    placeholder: "Relaxed or grand? Any colours fixed already?",
+    when: "How their wedding looks on paper and on screen: choosing or changing its colours or palette, fonts or lettering, layout, theme or style, or the design of their cards, invitations or website.",
+    reads: ["date", "venue", "couple", "english", "style"],
+    alone: true,
+    guide: [
+      "Help them choose \"Our style\": one set of colours, one lettering and one layout that their website and printed cards share. The app draws each style you offer; they try it on and keep it, or not.",
+      "These are all the parts there are. Any goes with any.",
+      ...KIT_GUIDE,
+      "`style.now` is the one they have, or are trying on; null when they have none. `own` colours are two they put in themselves: use `own` only when `style.now.colours` is own.",
+      "To choose well you need three things: the feel they want, any colours already fixed (a dress, the flowers), and how formal the day is. If they have told you none of it, ask what is missing in `say`, all at once in one short message, with `styles` empty. Once they have told you any of it, or ask you to surprise them, offer styles: do not ask again.",
+      "Offer three styles, each truly different from the others: not three with the same lettering or the same layout.",
+      "When they like one, or ask to change one part (\"softer lettering\"), keep every other part exactly as it is, in it or in `style.now`, and offer one to three that change only that part.",
+      "If they name a colour the kit does not have, offer the closest set and say in `say` that it is the closest, not a match, and that Our own, under Colours, takes any two colours of theirs.",
+      "`why`: one short plain sentence, under 120 characters, on why it suits what they told you, their season or their venue. Only facts in the data or in what they wrote: no made-up place, name or number. Name nobody but the two of them, by their codes.",
+      "`say` is you, Charis, speaking to the couple: one or two warm sentences. Do not list the styles in it; the app shows them. Nothing is changed until they keep one, so never say it is.",
+      'Example: asked "help us find our style" with nothing said yet → {"say":"Let us find it together. What feel are you after, are any colours fixed already, and is the day relaxed or formal?","styles":[]}',
+      'Example: `style.now` is navy, bold, script; asked "same but softer lettering" → {"say":"Two softer hands, with everything else as it is.","styles":[{"colours":"navy","lettering":"elegant","layout":"script","why":"Thin and tall, so it stays smart but lighter."},{"colours":"navy","lettering":"handwritten","layout":"script","why":"The softest and friendliest of them."}]}',
+    ],
+    steps: ["Looking at your style", "Putting styles together", "Checking each one"],
+    model: "big",
+    effort: "medium",
+    max: 1024,
+    draft: "style",
   },
   breathe: {
     label: "Breathe",

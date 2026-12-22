@@ -6,6 +6,7 @@ import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
 import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
 import { SITE, siteProblems, siteReply, siteSentSchema, siteWords, type SiteDraft, type SiteFacts } from "./site";
+import { STYLES, styleProblems, styleReply, styleSentSchema, type StyleDraft, type StyleFacts } from "./style";
 import { ripple, rippleLines } from "./ripple";
 import { showsIn } from "./show";
 
@@ -31,6 +32,7 @@ export const weddingSchema = z.looseObject({
   venue: z.string(),
   couple: z.array(z.string()),
   site: siteSentSchema,
+  style: styleSentSchema,
   now: z.object({ date: z.string(), time: z.string() }),
   counts: z.looseObject({ waiting: z.number(), yes: z.number(), dietary: z.record(z.string(), z.number()) }),
   guests: z.looseObject({ rows: z.array(z.array(z.string().nullable())) }),
@@ -196,6 +198,15 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     send({ step: spec.steps[2]! });
     // Off for changes only: a question about it still gets its answer.
     send(!site.mayChange && draft.changes.length > 0 ? off : { text: siteReply(draft, known) });
+  } else if (spec.draft === "style") {
+    const { style, couple, date, venue } = turn.wedding;
+    if (!style.mayChange) return send({ text: "Offering you styles is turned off for me. You can turn it on in Settings, under Charis." });
+    // Only the couple's words, as for the website.
+    const known: StyleFacts = { style, couple, date, said: [venue, ...turn.messages.flatMap((m) => (m.role === "user" ? [m.content] : []))] };
+    send({ step: spec.steps[1]! });
+    const draft = await drafted<StyleDraft>(turn, skill, chat, STYLES, (d) => [...styleProblems(d, known).values()], send);
+    send({ step: spec.steps[2]! });
+    send({ text: styleReply(draft, known) });
   } else if (spec.draft === "nudge") {
     if (turn.wedding.counts.waiting === 0) {
       send({ text: "Everyone has replied, so there is nobody to chase. That is a lovely place to be." });
@@ -303,8 +314,8 @@ function codesIn(text: string): string[] {
   return text.match(/\b[GPCS]\d+\b/g) ?? [];
 }
 
-/** How a tag begins. Ripple is the app's own, never hers: it is listed so the check drops it. */
-const TAGS = ["[[action:", "[[show:", "[[next:", "[[ripple:"];
+/** How a tag begins. Ripple and style are the app's own, never hers: they are listed so the check drops them. */
+const TAGS = ["[[action:", "[[show:", "[[next:", "[[ripple:", "[[style:"];
 
 /**
  * Tags in streamed words, held back until whole and checked: an action the
