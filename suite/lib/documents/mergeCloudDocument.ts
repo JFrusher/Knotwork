@@ -143,6 +143,75 @@ function dayInputs(parts: ReadonlyMap<string, unknown>): string {
 }
 
 /**
+ * A seat is stored twice, on the guest and on the table, and the two merge
+ * apart, so a settled merge, or an undo, can leave a deleted guest in a chair,
+ * a guest at two tables, or a table that does not list somebody sitting at it.
+ * The account refuses some of those for good. The guest's own record decides,
+ * and the tables follow. Returns `raw` itself where they already agree.
+ */
+export function settleSeats(raw: Record<string, unknown>): Record<string, unknown> {
+  const seating = record(raw["seating"]);
+  const guests = { ...record(raw["guests"]) };
+  const tables = { ...record(seating["tables"]) };
+  if (!raw["guests"]) return raw;
+
+  const chairs = (table: unknown): unknown[] => {
+    const seated = record(table)["assignedGuestIds"];
+    return Array.isArray(seated) ? seated : [];
+  };
+  const numbered = (table: unknown) => record(table)["seatMode"] === "seat";
+  const seatOf = (id: string) => record(guests[id])["assignedTableId"];
+  const placed = new Set<unknown>();
+  let changed = false;
+
+  for (const [tableId, table] of Object.entries(tables)) {
+    const seated = chairs(table);
+    const kept = seated.map((id) => {
+      if (typeof id !== "string" || id === "") return null;
+      // A guest with no record of a seat at all is left where the table has them.
+      const stays = id in guests && !placed.has(id) && (seatOf(id) === undefined || seatOf(id) === tableId);
+      if (stays) placed.add(id);
+      return stays ? id : null;
+    });
+    if (kept.every((id, i) => id === seated[i] || (id === null && !seated[i]))) continue;
+    // A seat-numbered table keeps its holes.
+    tables[tableId] = { ...record(table), assignedGuestIds: numbered(table) ? kept : kept.filter((id) => id !== null) };
+    changed = true;
+  }
+
+  for (const id of Object.keys(guests)) {
+    const tableId = seatOf(id);
+    if (typeof tableId !== "string" || placed.has(id)) continue;
+    const table = record(tables[tableId]);
+    const seated = [...chairs(table)];
+    const capacity = typeof table["capacity"] === "number" ? table["capacity"] : Infinity;
+    const hole = numbered(table) ? seated.findIndex((taken) => !taken) : -1;
+    if (tableId in tables && seated.filter(Boolean).length < capacity) {
+      if (hole === -1) seated.push(id);
+      else seated[hole] = id;
+      tables[tableId] = { ...table, assignedGuestIds: seated };
+    } else {
+      guests[id] = { ...record(guests[id]), assignedTableId: null, assignedSeatId: null };
+    }
+    changed = true;
+  }
+
+  // A numbered seat is its place in the table's list, and two guests cannot hold one.
+  for (const [tableId, table] of Object.entries(tables)) {
+    if (!numbered(table)) continue;
+    chairs(table).forEach((id, index) => {
+      const seat = `seat_${tableId}_${index}`;
+      if (typeof id !== "string" || !(id in guests) || record(guests[id])["assignedSeatId"] === seat) return;
+      if (seatOf(id) === undefined) return;
+      guests[id] = { ...record(guests[id]), assignedSeatId: seat };
+      changed = true;
+    });
+  }
+
+  return changed ? { ...raw, guests, seating: { ...seating, tables } } : raw;
+}
+
+/**
  * @param publishDay  the day as published from a document's timeline and event;
  *                    used only when the merged timeline is neither side's own
  */
@@ -221,9 +290,15 @@ export function mergeCloudDocument(
     }
   }
 
+  // Records of a slice this side lacks altogether bring the rest of it with them.
+  for (const key of [...merged.keys()]) {
+    const { slice } = partInfo(key);
+    if (key !== slice && !merged.has(slice) && theirs.has(slice)) merged.set(slice, theirs.get(slice));
+  }
+
   // Seeded from the server and overlaid with this side, so a key only the
   // server has survives; every slice with parts is then set from them.
-  const raw = assemble(merged, { ...serverRaw, ...localRaw });
+  let raw = assemble(merged, { ...serverRaw, ...localRaw });
 
   // The published day follows whichever timeline and event it is: this
   // side's, the server's, or — when they were merged from both — worked out
@@ -248,6 +323,15 @@ export function mergeCloudDocument(
     if (marked) agreed[EXAMPLE_MARK] = fingerprint(true);
     else delete agreed[EXAMPLE_MARK];
     if (marked !== markHere) adopted = true;
+  }
+
+  // Not while a question is open: the seat answered for may be either one.
+  if (conflicts.length === 0) {
+    const settled = settleSeats(raw);
+    if (settled !== raw) {
+      raw = settled;
+      adopted = true;
+    }
   }
 
   return { raw, conflicts, agreed, adopted };

@@ -30,6 +30,8 @@ const { useKnotworkStore, flushPersist } = await import("./useKnotworkStore");
 const { emptyKnotwork } = await import("@jfrusher/knotwork");
 const { fingerprintParts } = await import("@/lib/documents/mergeCloudDocument");
 const { fingerprint } = await import("@/lib/documents/fingerprint");
+const { checkCrossSlice } = await import("@/lib/documents/crossSliceValidation");
+const { publishDay, readTimeline } = await import("@/lib/model/slices");
 
 /** Long enough for the 250ms cloud-push timer, and the push it ends in, to run. */
 const PAST_THE_PERSIST_DELAY_MS = 400;
@@ -610,4 +612,70 @@ test("a guest removed while offline is sent on the next start", async () => {
   await settle();
 
   expect(server.document.guests).toEqual({ g1: { id: "g1" } });
+});
+
+test("undo takes back this device's change and leaves what a partner added since", async () => {
+  const guest = (id: string, name: string) => ({ id, name });
+  const base = { ...(emptyKnotwork() as unknown as Record<string, unknown>), guests: { a: guest("a", "Ann") } };
+  useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 2 });
+  useKnotworkStore.getState().setSlice("guests", { a: guest("a", "Annie") });
+  await settle();
+  const theirs = { ...useKnotworkStore.getState().raw, guests: { a: guest("a", "Annie"), b: guest("b", "Bob") } };
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", version: 3, document: theirs });
+  await useKnotworkStore.getState().pullFromCloud();
+
+  useKnotworkStore.getState().undo();
+  expect(useKnotworkStore.getState().raw.guests).toEqual({ a: guest("a", "Ann"), b: guest("b", "Bob") });
+  useKnotworkStore.getState().redo();
+  expect(useKnotworkStore.getState().raw.guests).toEqual({ a: guest("a", "Annie"), b: guest("b", "Bob") });
+});
+
+test("undoing a seat leaves a partner's later guest at the same table", async () => {
+  const guest = (id: string, assignedTableId: string | null) => ({ id, assignedTableId });
+  const wedding = (g: string | null, h: string | null, seated: string[]) => ({
+    ...(emptyKnotwork() as unknown as Record<string, unknown>),
+    guests: { g: guest("g", g), h: guest("h", h) },
+    seating: { tables: { t1: { id: "t1", capacity: 8, assignedGuestIds: seated } } },
+  });
+  const base = wedding(null, null, []);
+  useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 2 });
+  const mine = wedding("t1", null, ["g"]);
+  useKnotworkStore.getState().setSlices([["guests", mine.guests], ["seating", mine.seating]]);
+  await settle();
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", version: 3, document: wedding("t1", "t1", ["g", "h"]) });
+  await useKnotworkStore.getState().pullFromCloud();
+
+  useKnotworkStore.getState().undo();
+  expect(useKnotworkStore.getState().raw.guests).toEqual(wedding(null, "t1", []).guests);
+  expect((useKnotworkStore.getState().raw.seating as { tables: { t1: { assignedGuestIds: string[] } } }).tables.t1.assignedGuestIds).toEqual(["h"]);
+});
+
+test("undo after taking a partner's answer keeps their answer", async () => {
+  const at = (venue: string, couple: string) => ({ ...(emptyKnotwork() as unknown as Record<string, unknown>), event: { coupleNames: couple, venue } });
+  const base = at("A", "x");
+  useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  pushDocumentMock.mockResolvedValue({ ok: false, reason: "conflict", version: 2, document: at("C", "x") });
+  useKnotworkStore.getState().setSlice("event", at("B", "x").event);
+  await settle();
+  useKnotworkStore.getState().resolveConflicts(["event"], "theirs");
+  useKnotworkStore.getState().undo();
+  expect((useKnotworkStore.getState().raw.event as { venue: string }).venue).toBe("C");
+});
+
+test("undo after taking a partner's date still publishes that date", async () => {
+  const on = (date: string) => {
+    const empty = emptyKnotwork();
+    const doc = { ...empty, event: { ...empty.event, coupleNames: "x", date } };
+    return { ...doc, day: publishDay(doc, readTimeline(doc)) } as unknown as Record<string, unknown>;
+  };
+  const base = on("2027-01-01");
+  useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  pushDocumentMock.mockResolvedValue({ ok: false, reason: "conflict", version: 2, document: on("2027-03-03") });
+  useKnotworkStore.getState().setSlices([["event", on("2027-02-02").event], ["day", on("2027-02-02").day]]);
+  await settle();
+  useKnotworkStore.getState().resolveConflicts(["event"], "theirs");
+  useKnotworkStore.getState().undo();
+  expect(checkCrossSlice(useKnotworkStore.getState().raw).errors).toEqual([]);
 });

@@ -118,3 +118,11 @@ test("each household has its own QR code, one open at a time, and a way to print
   expect(screen.queryByRole("img", { name: "QR code for the Example link" })).toBeNull();
   expect(screen.getByRole("link", { name: "Print an invitation for each household" }).getAttribute("href")).toBe("/stationery?piece=invitation-household");
 });
+
+test("taking a link down with a reply still waiting says why it stays up", () => {
+  const link = { linkId: "all", token: "tok", key: "key", fingerprint: "f", closesAt: null, acceptsLate: false, publishedAt: "2026-12-01T00:00:00Z" };
+  useRsvpLinks.setState({ links: [link], answers: [{ linkId: "all", appliedAt: null } as never] });
+  render(<ConfirmProvider><RsvpSetup open onClose={() => {}} /></ConfirmProvider>);
+  press("Take it down");
+  expect(screen.getByRole("alert").textContent).toContain("not in your guest list yet");
+});

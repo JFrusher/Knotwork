@@ -10,7 +10,7 @@ import { readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
 import { pastedHints, startingRoom, SEATS, tablesFor, withPasted, type StartingTable } from "@/lib/setup/draft";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
+import { fingerprintParts, isExampleWedding, mergeCloudDocument } from "@/lib/documents/mergeCloudDocument";
 import { reportError } from "@/lib/sentry/report";
 import { startYourOwnWedding } from "@/lib/tour/exampleWedding";
 import { Button, SelectField, TextField } from "@/components/ui/controls";
@@ -85,30 +85,50 @@ function FromExample() {
   );
 }
 
+interface Held {
+  weddingId: string | null;
+  /** The wedding as it was when the draft began, so saving adds only what was changed here. */
+  base: Record<string, unknown>;
+  start: Draft;
+  draft: Draft;
+  step: Step;
+  replyLink: boolean;
+}
+
+// Unsaved entries outlive the page, so tapping away and back loses nothing. A reload still asks first.
+let held: Held | null = null;
+
+function begin(): Held {
+  const { doc, raw, weddingId } = useKnotworkStore.getState();
+  if (held && held.weddingId === weddingId) return held;
+  const seating = raw["seating"];
+  // From the wedding as it is: running setup again adds to it.
+  const start: Draft = {
+    partners: doc.event.partners,
+    date: doc.event.date,
+    venue: doc.event.venueName,
+    words: wordsOf(doc.event),
+    guests: readGuests(doc),
+    seating: typeof seating === "object" && seating !== null ? (seating as Record<string, unknown>) : {},
+  };
+  return { weddingId, base: raw, start, draft: start, step: "you", replyLink: false };
+}
+
 function Setup() {
-  // From the wedding as it is: running setup again adds to it, and never
-  // throws away what is there.
-  const [draft, setDraft] = useState<Draft>(() => {
-    const { doc, raw } = useKnotworkStore.getState();
-    const seating = raw["seating"];
-    return {
-      partners: doc.event.partners,
-      date: doc.event.date,
-      venue: doc.event.venueName,
-      words: wordsOf(doc.event),
-      guests: readGuests(doc),
-      seating: typeof seating === "object" && seating !== null ? (seating as Record<string, unknown>) : {},
-    };
-  });
-  const [step, setStep] = useState<Step>("you");
+  const [from] = useState(begin);
+  const [draft, setDraft] = useState<Draft>(from.draft);
+  const [step, setStep] = useState<Step>(from.step);
   // Asked for on the guests step, opened once the draft is saved: the link is made from the saved guest list.
-  const [replyLink, setReplyLink] = useState(false);
+  const [replyLink, setReplyLink] = useState(from.replyLink);
   const at = STEPS.findIndex((s) => s.id === step);
   const next = () => setStep(STEPS[at + 1]!.id);
   // The draft is written only at the room step: until then a reload or a
   // closed tab loses it, so the browser asks first.
-  const started = useRef(draft);
-  useWarnBeforeLeaving(step !== "together" && draft !== started.current);
+  const unsaved = step !== "together" && draft !== from.start;
+  useWarnBeforeLeaving(unsaved);
+  useEffect(() => {
+    held = unsaved ? { ...from, draft, step, replyLink } : null;
+  }, [from, draft, step, replyLink, unsaved]);
 
   return (
     <div className="mx-auto max-w-xl px-6 py-12 sm:py-16">
@@ -125,7 +145,7 @@ function Setup() {
       <div className="mt-6">
         {step === "you" ? <You draft={draft} setDraft={setDraft} onNext={next} /> : null}
         {step === "guests" ? <Guests draft={draft} setDraft={setDraft} onNext={next} replyLink={replyLink} setReplyLink={setReplyLink} /> : null}
-        {step === "room" ? <Room draft={draft} onDone={next} /> : null}
+        {step === "room" ? <Room draft={draft} base={from.base} start={from.start} onDone={next} /> : null}
         {step === "together" ? <Together replyLink={replyLink} /> : null}
       </div>
     </div>
@@ -263,22 +283,33 @@ function PasteHints({ repeated, several }: { repeated: string[]; several: string
   );
 }
 
-function Room({ draft, onDone }: { draft: Draft; onDone: () => void }) {
+function Room({ draft, base, start, onDone }: { draft: Draft; base: Record<string, unknown>; start: Draft; onDone: () => void }) {
   const existing = Object.keys((draft.seating["tables"] as object | undefined) ?? {}).length;
   const guests = Object.keys(draft.guests).length;
   const [choice, setChoice] = useState<StartingTable | "later">(existing > 0 ? "later" : "round");
 
   function commit() {
-    const { doc, setSlices } = useKnotworkStore.getState();
+    const { doc, raw, setSlices } = useKnotworkStore.getState();
     const seating = choice === "later" ? draft.seating : startingRoom(draft.seating, choice, tablesFor(guests, choice));
+    // Onto the wedding as it is now: a partner, or another page, may have added to it since the draft began.
+    const merged = mergeCloudDocument({ ...base, guests: draft.guests, seating }, raw, fingerprintParts(base), () => raw["day"]).raw;
+    // Only the details changed here, for the same reason.
+    const details = { partners: draft.partners, date: draft.date, venue: draft.venue, words: draft.words };
+    const changed = (key: keyof typeof details) => JSON.stringify(details[key]) !== JSON.stringify(start[key]);
     setSlices(
       [
-        ...eventChange(doc, { partners: draft.partners, date: draft.date, venueName: draft.venue, words: draft.words }),
-        ["guests", draft.guests],
-        ["seating", seating],
+        ...eventChange(doc, {
+          ...(changed("partners") ? { partners: details.partners } : {}),
+          ...(changed("date") ? { date: details.date } : {}),
+          ...(changed("venue") ? { venueName: details.venue } : {}),
+          ...(changed("words") ? { words: details.words } : {}),
+        }),
+        ["guests", merged["guests"]],
+        ["seating", merged["seating"]],
       ],
       { label: "setting up the wedding" },
     );
+    held = null;
     onDone();
   }
 

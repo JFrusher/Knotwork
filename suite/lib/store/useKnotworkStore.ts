@@ -20,7 +20,7 @@ import {
   type PushResult,
 } from "@/lib/documents/cloudSync";
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
+import { fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, settleSeats, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
 import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { syncAssets } from "@/lib/documents/assets";
@@ -287,12 +287,14 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       // Adopting the cloud's copy is `silent`, though — the user did not make
       // that change, and offering to undo it would offer to overwrite the
       // cloud with the document it just replaced.
-      past: silent
+      past: options.fromCloud
+        ? rebase(state.past, state.raw, raw)
+        : silent
         ? state.past
         : state.status === "ready"
           ? pushHistory(state.past, state.raw, options.label ?? "restore")
           : [],
-      future: silent ? state.future : [],
+      future: options.fromCloud ? rebase(state.future, state.raw, raw) : silent ? state.future : [],
     });
     persist(raw, !options.fromCloud);
   },
@@ -586,11 +588,12 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     if (settled.length === 0) return;
     const remaining = state.cloudConflicts.filter((c) => !keys.includes(c.key));
     let raw = state.raw;
-    if (choice === "theirs") {
-      for (const { key, theirs } of settled) raw = withPart(raw, key, theirs);
+    const take = (from: Record<string, unknown>) => {
+      const next = settled.reduce((doc, { key, theirs }) => withPart(doc, key, theirs), from);
       // The published day follows the timeline and the event it is made from.
-      if (settled.some(({ slice }) => slice === "timeline" || slice === "event")) raw = { ...raw, day: dayOf(raw) };
-    }
+      return settled.some(({ slice }) => slice === "timeline" || slice === "event") ? { ...next, day: dayOf(next) } : next;
+    };
+    if (choice === "theirs") raw = take(raw);
     const parts = partsOf(raw);
     const cloudAgreed = { ...state.cloudAgreed };
     for (const { key } of settled) {
@@ -599,9 +602,19 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       else delete cloudAgreed[key];
     }
 
+    // A partner's value once chosen stands in history too, or undo takes it
+    // back out; an older entry differs from both sides and would keep its own.
+    const chosen = (entries: HistoryEntry[]) =>
+      choice === "mine"
+        ? entries
+        : entries.map((entry) => ({ ...entry, raw: settleSeats(take(entry.raw)) }));
+    if (remaining.length === 0) raw = settleSeats(raw);
+
     set({
       raw,
       doc: migrate(raw),
+      past: chosen(state.past),
+      future: chosen(state.future),
       cloudConflicts: remaining,
       cloudAgreed,
       // Still "conflict" while any remain, which keeps `syncToCloud` refusing
@@ -612,6 +625,18 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     persist(raw);
   },
 }));
+
+/**
+ * History holds whole weddings, so what arrives from a partner is put into
+ * every entry, or undo takes it back out of the account.
+ *
+ * shortcut: merged part by part, so undoing an edit to one guest also undoes a
+ * partner's later edit to that same guest; merge field by field if that shows.
+ */
+function rebase(entries: HistoryEntry[], before: Record<string, unknown>, after: Record<string, unknown>): HistoryEntry[] {
+  const base = fingerprintParts(before);
+  return entries.map((entry) => ({ ...entry, raw: settleSeats(mergeCloudDocument(entry.raw, after, base, dayOf).raw) }));
+}
 
 /**
  * Add a document to the undo stack, folding it into the last entry when the two
@@ -683,7 +708,8 @@ tabs?.addEventListener("message", () => {
   void idbGet(STORAGE_KEY).then((stored) => {
     if (useKnotworkStore.getState().status !== "ready" || stored === undefined) return;
     const raw = asRecord(stored);
-    useKnotworkStore.setState({ raw, doc: migrate(raw) });
+    // This tab's history predates the other's work, and undoing into it would take that back.
+    useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
   });
 });
 

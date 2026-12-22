@@ -6,6 +6,18 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.20.1
+
+- Setup keeps what you have entered when you tap away and come back.
+- Saving setup no longer removes guests your partner added while it was open.
+- Taking a reply link down now says why it stays up when a reply is still waiting, instead of doing nothing.
+- The front page no longer tells signed-in couples that this browser holds their only copy.
+- Undo takes back only your own change. It no longer removes what your partner added since.
+- Seating the same guest on two devices no longer puts them at two tables.
+- Deleting a guest while your partner seats them no longer stops the wedding saving to your account.
+- On a phone, "Needs you" now shows in words when your wedding stops saving, not as a small dot.
+- Setting up a reply link no longer says four steps when there are seven.
+
 ## 0.20.0
 
 - Money keeps pence, shows pounds, says when a deposit is more than the cost, and no longer turns a minus into 0 without telling you.
