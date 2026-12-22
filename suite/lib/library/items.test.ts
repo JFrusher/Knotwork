@@ -21,7 +21,7 @@ describe("keeping a design from one wedding", () => {
     const cards = extract("cards", example)!;
     expect(Object.keys(cards).sort()).toEqual(["assetNames", "pieces", "snapEnabled", "uploadedIcons", "version"]);
     const [piece] = cards["pieces"] as Array<Record<string, unknown>>;
-    expect(Object.keys(piece!).sort()).toEqual(["card", "id", "name", "sheet", "template"]);
+    expect(Object.keys(piece!).sort()).toEqual(["booklet", "card", "id", "name", "sheet", "template"]);
     expect(mentionsAnyGuest(cards)).toEqual([]);
   });
 
@@ -93,6 +93,22 @@ describe("putting it into another wedding", () => {
       (applyTo("cards", content, wedding("table-card")) as Array<[string, { pieces: Array<Record<string, unknown>> }]>)[0]![1].pieces[0]!["designId"];
     expect(applied(extract("cards", wedding("floor-plan"))!)).toBe("floor-plan");
     expect(applied(extract("cards", wedding())!)).toBeUndefined();
+  });
+
+  it("keeps an order of service a booklet, and a wedding's cards cards", () => {
+    const card = { ...(extract("cards", example)!["pieces"] as Array<Record<string, unknown>>)[0]!, merged: {}, printed: null };
+    const booklet = { ...card, id: "order-of-service-classic", booklet: { output: "shop", paper: "A4" } };
+    const wedding = (pieces: unknown[]) => ({ ...other, stationery: { version: 3, pieces } });
+    const applied = (content: Record<string, unknown>, held: unknown[]) =>
+      (applyTo("cards", content, wedding(held)) as Array<[string, { pieces: Array<Record<string, unknown>> }]>)[0]![1].pieces[0]!["booklet"];
+    const kept = extract("cards", wedding([booklet]))!;
+    expect(applied(kept, [booklet])).toEqual({ output: "shop", paper: "A4" });
+    expect((applyTo("cards", kept, wedding([card])) as Array<[string, { pieces: Array<Record<string, unknown>> }]>)[0]![1].pieces.at(-1)!["booklet"]).toEqual({ output: "shop", paper: "A4" });
+    // Cards kept under a piece's id replace what it was, booklet and all.
+    expect(applied(extract("cards", wedding([{ ...card, id: booklet.id }]))!, [booklet])).toBeNull();
+    // Kept before this was, so it does not say: the booklet already here stays one.
+    const { booklet: _unsaid, ...old } = (kept["pieces"] as Array<Record<string, unknown>>)[0]!;
+    expect(applied({ ...kept, pieces: [old] }, [booklet])).toEqual({ output: "shop", paper: "A4" });
   });
 
   it("leaves a piece of the wedding's own that the kept design does not have", () => {

@@ -69,7 +69,8 @@ export function extract(kind: Kind, raw: Raw): Raw | null {
         // the list: both are about this wedding's guests.
         pieces: pieces.map((piece) => {
           const { overrides: _overrides, ...template } = record(piece["template"]);
-          return { ...pick(piece, ["id", "name", "card", "sheet", "designId"]), template };
+          // Said even when it is cards, so it replaces a booklet of the same id.
+          return { ...pick(piece, ["id", "name", "card", "sheet", "designId"]), booklet: piece["booklet"] ?? null, template };
         }),
       };
     }
@@ -205,7 +206,7 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
       // One kept before pieces knew their design must not take on the replaced piece's.
       const kept = storedPieces(content).map((piece) => ({
         designId: undefined,
-        ...pick(piece, ["id", "name", "card", "sheet", "template", "designId"]),
+        ...pick(piece, ["id", "name", "card", "sheet", "template", "designId", "booklet"]),
       })) as Raw[];
       const keptById = new Map(kept.map((piece) => [piece["id"], piece]));
       // The kept design replaces the pieces it has; every other piece of this

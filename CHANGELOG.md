@@ -11,6 +11,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Guests has a "Groups and families" view: everyone as cards of names, so you can drag a name to where it belongs, or tick a few and press "Put here". Drag a whole family into a group, and make groups, subgroups and families as you go.
 - You can now edit a group, subgroup or family from Guests: rename it, change its colour, move it with everyone in it, join it to another, or remove it. Removing one never takes anybody off the list, and removing a group or subgroup keeps the families in it.
 
+## 0.11.1
+
+- An order of service saved to your library stays a folded booklet when you use it in another wedding. One saved before today needs saving again.
+
 ## 0.11.0
 
 - Designs in Stationery shows bigger previews, in the order you need them, from save the dates to the caterers' dockets. Pick one to see it large before you add it, and the ones you already have are marked.
