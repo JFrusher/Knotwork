@@ -12,6 +12,8 @@ each family sits alongside the font files in this directory.
 | `Lato-Regular.ttf` | Lato | tyPoland Lukasz Dziedzic | `OFL-lato.txt` |
 | `GreatVibes-Regular.ttf` | Great Vibes | The Great Vibes Pro Project Authors | `OFL-greatvibes.txt` |
 | `Parisienne-Regular.ttf` | Parisienne | Brian J. Bonislawsky, Astigmatic | `OFL-parisienne.txt` |
+| `CormorantGaramond-Medium.ttf` | Cormorant Garamond | The Cormorant Project Authors | `OFL-cormorantgaramond.txt` |
+| `PlayfairDisplay-Medium.ttf` | Playfair Display | The Playfair Display Project Authors | `OFL-playfairdisplay.txt` |
 
 The same faces, cut to Latin letters and packed as WOFF2 for the wedding website,
 are in `site/`.

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.12.0
+
+- Stationery has two new fonts for names and headings: Cormorant Garamond, light and elegant, and Playfair Display, bold and formal.
+
 ## 0.11.1
 
 - An order of service saved to your library stays a folded booklet when you use it in another wedding. One saved before today needs saving again.

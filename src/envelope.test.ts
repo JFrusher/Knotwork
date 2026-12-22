@@ -46,6 +46,7 @@ describe("SLICE_NAMES", () => {
       "rsvp",
       "tally",
       "site",
+      "style",
     ]);
   });
 
