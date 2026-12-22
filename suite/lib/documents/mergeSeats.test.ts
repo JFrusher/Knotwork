@@ -44,3 +44,18 @@ test.each(["table", "seat"])("two guests put at one table (%s places) both keep 
   expect(checkCrossSlice(raw).errors).toEqual([]);
   expect(tables(raw)[0]!.filter(Boolean).sort()).toEqual([g, h].sort());
 });
+
+test.each([
+  ["mine", "seats"],
+  ["mine", "removes"],
+  ["theirs", "seats"],
+  ["theirs", "removes"],
+] as const)("seating a guest while the other side removes every table leaves a wedding that saves (%s, mine %s)", (choice, role) => {
+  const { slices, g } = start();
+  const seated = seatGuests(slices, [g], "t1");
+  const bare = { ...slices, seating: { tables: {} } } as GuestSlices;
+  const [mine, theirs] = role === "seats" ? [seated, bare] : [bare, seated];
+  const merged = merge(mine, theirs, slices);
+  const raw = answer(merged, choice);
+  expect(checkCrossSlice(raw).errors).toEqual([]);
+});

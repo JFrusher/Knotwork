@@ -153,7 +153,7 @@ export function settleSeats(raw: Record<string, unknown>): Record<string, unknow
   const seating = record(raw["seating"]);
   const guests = { ...record(raw["guests"]) };
   const tables = { ...record(seating["tables"]) };
-  if (!raw["guests"] || Object.keys(tables).length === 0) return raw;
+  if (!raw["guests"]) return raw;
 
   const chairs = (table: unknown): unknown[] => {
     const seated = record(table)["assignedGuestIds"];
