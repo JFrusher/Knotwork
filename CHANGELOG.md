@@ -6,9 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.12.0
+## 0.13.0
 
 - Stationery has two new fonts for names and headings: Cormorant Garamond, light and elegant, and Playfair Display, bold and formal.
+
+## 0.12.0
+
+- Place cards, save the dates and both invitations, for each guest or each household, now come in two more looks, Modern and Script, to match the order of service. Restyle swaps one for another.
 
 ## 0.11.1
 

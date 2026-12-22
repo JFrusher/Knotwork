@@ -1,0 +1,95 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "place-card-modern",
+  "kind": "place-card",
+  "name": "Place card — Modern, name to the left",
+  "description": "One guest per card, set from the left: the name in Marcellus beside a green edge, the table beneath it, dietary icon in the corner.",
+  "card": {
+    "widthMm": 85,
+    "heightMm": 55,
+    "fold": "none",
+    "foldPositionMm": 27.5,
+    "bleedMm": 0
+  },
+  "template": {
+    "backgroundHex": null,
+    "rowScope": {
+      "kind": "per-row"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "band",
+        "x": 0,
+        "y": 0,
+        "w": 5,
+        "h": 55,
+        "z": 0,
+        "fillHex": "#5b6b5d",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false
+      },
+      {
+        "kind": "text",
+        "id": "name",
+        "x": 13,
+        "y": 15,
+        "w": 64,
+        "h": 17,
+        "z": 1,
+        "template": "{{Known As}}",
+        "fontId": "marcellus",
+        "fontSizePt": 20,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#25302a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 10,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "table",
+        "x": 13,
+        "y": 33,
+        "w": 54,
+        "h": 7,
+        "z": 2,
+        "template": "{{Table}}",
+        "fontId": "lato",
+        "fontSizePt": 9,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#59645c",
+        "letterSpacingMm": 0.3,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "icon",
+        "id": "dietary",
+        "x": 69,
+        "y": 41,
+        "w": 8,
+        "h": 8,
+        "z": 3,
+        "sourceField": "Dietary",
+        "rules": [],
+        "fallbackIconId": null,
+        "colorHex": "#5b6b5d"
+      }
+    ]
+  }
+}

@@ -93,7 +93,7 @@ describe("the template gallery", () => {
     }
   });
 
-  it.each(["invitation-classic", "invitation-household"])("prints two to a sheet: %s", (id) => {
+  it.each(["invitation-classic", "invitation-modern", "invitation-script", "invitation-household", "invitation-household-modern", "invitation-household-script"])("prints two to a sheet: %s", (id) => {
     const entry = GALLERY.find((t) => t.id === id)!;
     expect(computeLayout({ ...defaultCard(), ...entry.card }, { ...defaultSheet(), ...entry.sheet }).perSheet).toBe(2);
   });
@@ -146,7 +146,7 @@ describe("what Designs offers", () => {
 
   it("never offers to turn place cards into a floor plan", () => {
     const placeCards = { designId: "place-card-classic", booklet: null };
-    expect(GALLERY.filter((g) => canRestyle(g, placeCards)).map((g) => g.kind)).toEqual(["place-card"]);
+    expect(GALLERY.filter((g) => canRestyle(g, placeCards)).map((g) => g.id)).toEqual(["place-card-classic", "place-card-modern", "place-card-script"]);
   });
 
   it("restyles one order of service as another, and a blank piece as any card", () => {

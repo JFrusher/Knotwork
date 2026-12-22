@@ -1,0 +1,95 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "place-card-script",
+  "kind": "place-card",
+  "name": "Place card — Script, in a frame",
+  "description": "One guest per card on blush, inside a fine frame: the name in Parisienne, the table beneath it, dietary icon in the corner.",
+  "card": {
+    "widthMm": 85,
+    "heightMm": 55,
+    "fold": "none",
+    "foldPositionMm": 27.5,
+    "bleedMm": 0
+  },
+  "template": {
+    "backgroundHex": "#f4e9e4",
+    "rowScope": {
+      "kind": "per-row"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "frame",
+        "x": 4,
+        "y": 4,
+        "w": 77,
+        "h": 47,
+        "z": 0,
+        "fillHex": null,
+        "strokeHex": "#c99a90",
+        "strokeWidthMm": 0.4,
+        "dashed": false
+      },
+      {
+        "kind": "text",
+        "id": "name",
+        "x": 9,
+        "y": 13,
+        "w": 67,
+        "h": 19,
+        "z": 1,
+        "template": "{{Known As}}",
+        "fontId": "parisienne",
+        "fontSizePt": 26,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#75493f",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 11,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "table",
+        "x": 9,
+        "y": 34,
+        "w": 67,
+        "h": 7,
+        "z": 2,
+        "template": "{{Table}}",
+        "fontId": "crimson",
+        "fontSizePt": 11,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#7d4a40",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "icon",
+        "id": "dietary",
+        "x": 70,
+        "y": 40,
+        "w": 8,
+        "h": 8,
+        "z": 3,
+        "sourceField": "Dietary",
+        "rules": [],
+        "fallbackIconId": null,
+        "colorHex": "#7d4a40"
+      }
+    ]
+  }
+}
