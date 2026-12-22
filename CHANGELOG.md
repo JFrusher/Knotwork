@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.21.0
+
+- Your wedding website can now tell guests where they sit, so one link does everything. Once you have a seat link, "Find your seat" appears on the website by itself; take that section off if you would rather not. Links and printed codes you have already sent keep working.
+
 ## 0.20.1
 
 - Setup keeps what you have entered when you tap away and come back.

@@ -3,6 +3,7 @@ import { fingerprint } from "@/lib/documents/fingerprint";
 import { fetchLinks } from "@/lib/rsvp/links";
 import { reportError } from "@/lib/sentry/report";
 import { importShareKey, newShareKey, seal, sealBytes } from "@/lib/share/crypto";
+import { fetchGuestLink } from "@/lib/share/guestLink";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { photoBytes } from "./photo";
 import { readPhoto } from "./site";
@@ -25,10 +26,10 @@ const fetchLink = async (weddingId: string) =>
 
 /** The site as it stands, and whether that is what guests already have. */
 async function standing(weddingId: string, held: SiteLink | null) {
-  // Read afresh: a partner may have set the reply form up since, and publishing without it would take it off the site.
-  const { links } = await fetchLinks(weddingId);
+  // Read afresh: a partner may have set the reply form or seat link up since, and publishing without it would take it off the site.
+  const [{ links }, seats] = await Promise.all([fetchLinks(weddingId), fetchGuestLink(weddingId)]);
   const { doc } = useKnotworkStore.getState();
-  const page = siteSnapshot(doc, replyLink(doc, links));
+  const page = siteSnapshot(doc, replyLink(doc, links), seats);
   const photoId = readPhoto(doc.site);
   const bytes = photoId && photoId !== held?.photoId ? await photoBytes(photoId) : null;
   const seen = fingerprint(page);

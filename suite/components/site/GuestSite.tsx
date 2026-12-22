@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { SiteReply } from "@/components/rsvp/RsvpPage";
+import { SeatFinder } from "@/components/share/FindMySeat";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 import { importShareKey, unseal, unsealBytes } from "@/lib/share/crypto";
 import { useLinkHash } from "@/lib/share/useLinkHash";
 import { siteSchema, type SiteSnapshot } from "@/lib/site/snapshot";
-import { SitePage, SiteReplySheet } from "./SitePage";
+import { SitePage, SiteReplySheet, SiteSeatsSheet } from "./SitePage";
 
 type Sealed = { ciphertext: string; iv: string };
 
@@ -94,6 +95,13 @@ export function GuestSite({ token }: { token: string }) {
             <SiteReplySheet>
               <SiteReply token={site.reply.token} linkKey={site.reply.key} household={hash.household} person={hash.person} />
             </SiteReplySheet>
+          ) : null
+        }
+        seats={
+          site.seats ? (
+            <SiteSeatsSheet>
+              <SeatFinder token={site.seats.token} linkKey={site.seats.key} embedded />
+            </SiteSeatsSheet>
           ) : null
         }
       />

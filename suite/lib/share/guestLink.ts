@@ -32,7 +32,7 @@ async function readJson<T>(response: Response): Promise<T> {
   return body;
 }
 
-async function fetchLink(weddingId: string): Promise<GuestLink | null> {
+export async function fetchGuestLink(weddingId: string): Promise<GuestLink | null> {
   return (await readJson<{ link: GuestLink | null }>(await fetch(`/api/share?wedding=${encodeURIComponent(weddingId)}`))).link;
 }
 
@@ -48,7 +48,7 @@ async function publishNow(weddingId: string, doc: Knotwork, key: string | null, 
   });
   if (response.status === 409) {
     // Published first from another device, under its key: use that one.
-    const published = await fetchLink(weddingId);
+    const published = await fetchGuestLink(weddingId);
     if (!published) throw new Error("The guest link could not be published.");
     return publishNow(weddingId, doc, published.key, showPlan);
   }
@@ -94,7 +94,7 @@ export const useGuestLink = create<GuestLinkState>()((set, get) => {
     weddingId: null,
     link: undefined,
     problem: null,
-    load: (weddingId) => attempt(async () => ({ weddingId, link: await fetchLink(weddingId) })),
+    load: (weddingId) => attempt(async () => ({ weddingId, link: await fetchGuestLink(weddingId) })),
     publish: (showPlan) =>
       attempt(async () => ({
         link: await publishNow(wedding(), useKnotworkStore.getState().doc, get().link?.key ?? null, showPlan),
@@ -114,7 +114,7 @@ export const useGuestLink = create<GuestLinkState>()((set, get) => {
       attempt(async () => {
         // Read again first: a partner's device may already have republished
         // this very change.
-        const current = await fetchLink(wedding());
+        const current = await fetchGuestLink(wedding());
         if (!current) return { link: null };
         const { doc } = useKnotworkStore.getState();
         if (guestView(doc, current.showPlan).fingerprint === current.fingerprint) return { link: current };

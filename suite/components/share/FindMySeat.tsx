@@ -20,6 +20,38 @@ import { reportError, reportProblem } from "@/lib/sentry/report";
  * question.
  */
 export function FindMySeat({ token }: { token: string }) {
+  const [key, setKey] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    // `location.hash` is the only place this key ever exists.
+    const held = new URLSearchParams(window.location.hash.slice(1)).get("k");
+    setKey(held);
+    setMissing(!held);
+  }, []);
+
+  if (missing) return <NotThisLink>This link is missing the part after the # that unlocks it. Copy the whole link.</NotThisLink>;
+  return key ? <SeatFinder token={token} linkKey={key} /> : <Opening />;
+}
+
+const NotThisLink = ({ children }: { children: string }) => (
+  <main className="mx-auto max-w-md px-4 py-24 text-center">
+    <h1 className="mb-3 text-2xl">Not this link</h1>
+    <p className="text-slate">{children}</p>
+  </main>
+);
+
+const Opening = () => (
+  <main className="mx-auto max-w-md px-4 py-24 text-center">
+    <p className="text-slate">Opening…</p>
+  </main>
+);
+
+/**
+ * The search itself: a seat link's own page, or `embedded` as a section of the
+ * couple's website, which brings its own heading and names them already.
+ */
+export function SeatFinder({ token, linkKey, embedded = false }: { token: string; linkKey: string; embedded?: boolean }) {
   const [snapshot, setSnapshot] = useState<ShareSnapshot | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -28,23 +60,15 @@ export function FindMySeat({ token }: { token: string }) {
     let live = true;
 
     void (async () => {
-      // Read before anything else touches the URL. `location.hash` is the only
-      // place this key ever exists.
-      const key = new URLSearchParams(window.location.hash.slice(1)).get("k");
-      if (!key) {
-        setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
-        return;
-      }
-
       try {
         const response = await fetch(`/api/share/${token}`);
         if (!response.ok) {
           reportProblem(`seat link not live: ${response.status}`);
-          setProblem("This link is not live. Ask the couple for a new one.");
+          setProblem(embedded ? "The seat finder is not available just now. Ask the couple where you are sitting." : "This link is not live. Ask the couple for a new one.");
           return;
         }
         const sealed = (await response.json()) as { ciphertext: string; iv: string };
-        const opened = (await unseal(await importShareKey(key), sealed)) as ShareSnapshot;
+        const opened = (await unseal(await importShareKey(linkKey), sealed)) as ShareSnapshot;
         if (live) setSnapshot(opened);
       } catch (cause) {
         reportError(cause, "opening a seat link");
@@ -55,45 +79,35 @@ export function FindMySeat({ token }: { token: string }) {
     return () => {
       live = false;
     };
-  }, [token]);
+  }, [token, linkKey, embedded]);
 
   const matches = useMemo(
     () => (snapshot ? findSeat(snapshot, query) : []),
     [snapshot, query],
   );
 
-  if (problem) {
-    return (
-      <main className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="mb-3 text-2xl">Not this link</h1>
-        <p className="text-slate">{problem}</p>
-      </main>
-    );
-  }
+  if (problem) return embedded ? <p role="alert" className="text-center text-slate">{problem}</p> : <NotThisLink>{problem}</NotThisLink>;
+  if (!snapshot) return embedded ? <p className="text-center text-slate">Opening…</p> : <Opening />;
 
-  if (!snapshot) {
-    return (
-      <main className="mx-auto max-w-md px-4 py-24 text-center">
-        <p className="text-slate">Opening…</p>
-      </main>
-    );
-  }
-
+  const Frame = embedded ? "div" : "main";
   return (
-    <main className="mx-auto max-w-2xl px-4 py-12 sm:py-20">
-      <header className="mb-8 text-center">
-        <h1 className="font-display text-3xl text-charcoal sm:text-4xl">
-          {snapshot.coupleNames || "The wedding"}
-        </h1>
-        <p className="mt-2 text-slate">
-          {[snapshot.venueName, formatDate(snapshot.date)].filter(Boolean).join(" · ")}
-        </p>
-      </header>
+    <Frame className={embedded ? "text-left font-body" : "mx-auto max-w-2xl px-4 py-12 sm:py-20"}>
+      {embedded ? null : (
+        <header className="mb-8 text-center">
+          <h1 className="font-display text-3xl text-charcoal sm:text-4xl">
+            {snapshot.coupleNames || "The wedding"}
+          </h1>
+          <p className="mt-2 text-slate">
+            {[snapshot.venueName, formatDate(snapshot.date)].filter(Boolean).join(" · ")}
+          </p>
+        </header>
+      )}
 
       <label className="mx-auto flex max-w-sm items-center gap-2 rounded border border-charcoal/15 bg-parchment px-3 py-2.5">
         <Search size={17} className="shrink-0 text-slate" />
         <input
-          autoFocus
+          // On the website it is one section among many, and must not pull the page down to itself.
+          autoFocus={!embedded}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Your name"
@@ -125,11 +139,11 @@ export function FindMySeat({ token }: { token: string }) {
       {/* Absent from a link published before it could carry one. */}
       {snapshot.ceremony ? <OrderOfService parts={snapshot.ceremony} /> : null}
 
-      <footer className="mt-16 text-center text-xs text-slate">
-        This page holds names and table numbers{snapshot.ceremony ? say(" and the order of service", wordsOf({ words: null })) : ""}, and nothing else. It was
+      <footer className={`${embedded ? "mt-8" : "mt-16"} text-center text-xs text-slate`}>
+        {embedded ? "The seat finder" : "This page"} holds names and table numbers{snapshot.ceremony ? say(" and the order of service", wordsOf({ words: null })) : ""}, and nothing else. It was
         published {formatDate(snapshot.publishedAt.slice(0, 10))}.
       </footer>
-    </main>
+    </Frame>
   );
 }
 

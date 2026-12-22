@@ -22,7 +22,7 @@ export interface SiteViewSection {
   /** A button out of the site: a gift list, or the venue on a map. */
   button: { label: string; href: string } | null;
   items: SiteViewItem[];
-  /** Nothing in it yet, so guests are not shown it. */
+  /** Nothing in it yet, so guests are not shown it. The reply form and seat finder are settled by their links (`snapshot.ts`). */
   empty: boolean;
 }
 
@@ -73,7 +73,7 @@ export function siteView(doc: Knotwork): SiteView {
       }
       const button = link ? { label: kind.link!, href: link } : kind.address && place ? { label: "Open in maps", href: mapLink(place) } : null;
       const text = kind.text ? section.text.trim() : "";
-      return { id: section.id, heading: section.heading.trim() || kind.heading, text, button, items, empty: section.id !== "reply" && !text && !button && items.length === 0 };
+      return { id: section.id, heading: section.heading.trim() || kind.heading, text, button, items, empty: section.id !== "reply" && section.id !== "seats" && !text && !button && items.length === 0 };
     }),
   };
 }

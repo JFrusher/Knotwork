@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRsvpLinks } from "@/lib/rsvp/links";
+import { useGuestLink } from "@/lib/share/guestLink";
 import { useSiteLink } from "@/lib/site/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -34,6 +35,10 @@ export function SiteLinkKeeper() {
       useRsvpLinks.subscribe((state, prev) => {
         const tokens = (links: typeof state.links) => links?.map((link) => link.token).sort().join();
         if (state.links && tokens(state.links) !== tokens(prev.links)) soon();
+      }),
+      // The seat finder likewise is the seat link.
+      useGuestLink.subscribe((state, prev) => {
+        if (state.link !== undefined && state.link?.token !== prev.link?.token) soon();
       }),
     ];
     return () => {

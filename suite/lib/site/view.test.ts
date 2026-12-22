@@ -59,9 +59,9 @@ test("a site in our style follows it, and one in a look of its own does not", ()
 
 test("the published page carries the style, and one published before there was a style still opens", () => {
   const style = { colours: { main: "#123a5c", second: "#f7d7da" }, lettering: "elegant", layout: "classic" };
-  const page = siteSnapshot(migrate({ ...raw, style, site: withOurs({}) }), null);
+  const page = siteSnapshot(migrate({ ...raw, style, site: withOurs({}) }), null, null);
   expect(siteSchema.parse(JSON.parse(JSON.stringify(page)))).toEqual(page);
-  const before = siteSnapshot(migrate(raw), null);
+  const before = siteSnapshot(migrate(raw), null, null);
   // No trace of it, or every published site would publish itself again.
   expect(Object.keys(before)).not.toContain("style");
   expect(siteSchema.parse(before)).toEqual(before);

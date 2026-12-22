@@ -8,7 +8,8 @@ import styles from "./site.module.css";
  * them: a look is only colours, type and frames, in `site.module.css`.
  *
  * `photo` is the cover photo as an address this browser can draw, and `reply`
- * what stands in the reply section: the form for a guest, a note for the couple.
+ * and `seats` what stand in those sections: the form and seat finder for a
+ * guest, a note for the couple.
  *
  * `controls` is the builder's: what goes above each section to edit it. With it
  * the headings sit a level down, under the page's own, and a section with
@@ -18,6 +19,7 @@ interface SitePageProps {
   view: SiteView;
   photo: string | null;
   reply: ReactNode;
+  seats: ReactNode;
   controls?: (section: SiteViewSection) => ReactNode;
 }
 
@@ -29,7 +31,7 @@ function inStyle({ look, style }: SiteView): CSSProperties | undefined {
   return { ...pages, "--ink": text, "--soft": quiet, "--line": line, "--accent": accent, "--band": accent } as CSSProperties;
 }
 
-export function SitePage({ view, photo, reply, controls }: SitePageProps) {
+export function SitePage({ view, photo, reply, seats, controls }: SitePageProps) {
   const Names = controls ? "h2" : "h1";
   return (
     <div className={styles.site} data-look={view.look} data-lettering={view.style?.lettering} style={inStyle(view)}>
@@ -45,13 +47,13 @@ export function SitePage({ view, photo, reply, controls }: SitePageProps) {
       {view.sections
         .filter((section) => controls || !section.empty)
         .map((section) => (
-          <SiteSection key={section.id} section={section} reply={reply} controls={controls} />
+          <SiteSection key={section.id} section={section} reply={reply} seats={seats} controls={controls} />
         ))}
     </div>
   );
 }
 
-function SiteSection({ section, reply, controls }: { section: SiteViewSection; reply: ReactNode; controls: ((section: SiteViewSection) => ReactNode) | undefined }) {
+function SiteSection({ section, reply, seats, controls }: { section: SiteViewSection; reply: ReactNode; seats: ReactNode; controls: ((section: SiteViewSection) => ReactNode) | undefined }) {
   const Heading = controls ? "h3" : "h2";
   const Title = controls ? "h4" : "h3";
   return (
@@ -84,6 +86,7 @@ function SiteSection({ section, reply, controls }: { section: SiteViewSection; r
           </a>
         ) : null}
         {section.id === "reply" ? reply : null}
+        {section.id === "seats" ? seats : null}
         {section.empty ? <p className={styles.hint}>Nothing here yet, so guests won’t see this section.</p> : null}
       </div>
     </section>
@@ -95,3 +98,6 @@ export const SiteHint = ({ children }: { children: ReactNode }) => <p className=
 
 /** The reply form's own sheet: plain, so its fields read the same in every look. */
 export const SiteReplySheet = ({ children }: { children: ReactNode }) => <div className={styles.reply}>{children}</div>;
+
+/** Where the seat finder sits, in the site's own colours and lettering. */
+export const SiteSeatsSheet = ({ children }: { children: ReactNode }) => <div className={styles.seats}>{children}</div>;

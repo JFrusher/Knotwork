@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the site is there before anything is typed, from what is already planned", async ({ page }) => {
-  expect(await order(page)).toEqual(["The day", "Getting there", "Good to know", "Gifts", "Will you be there?"]);
+  expect(await order(page)).toEqual(["The day", "Getting there", "Good to know", "Gifts", "Will you be there?", "Find your seat"]);
   await expect(page.getByRole("heading", { name: "Ceremony", level: 4 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in maps" })).toHaveAttribute("href", /The%20Old%20Granary/);
   // Looking writes nothing.
@@ -42,7 +42,7 @@ test("a section is added, moved and taken off from the keyboard", async ({ page 
   const add = page.getByRole("button", { name: "Places to stay" });
   await add.focus();
   await page.keyboard.press("Enter");
-  expect(await order(page)).toEqual(["The day", "Getting there", "Places to stay", "Good to know", "Gifts", "Will you be there?"]);
+  expect(await order(page)).toEqual(["The day", "Getting there", "Places to stay", "Good to know", "Gifts", "Will you be there?", "Find your seat"]);
 
   await expect(page.getByRole("button", { name: "Close Places to stay" })).toBeFocused();
 

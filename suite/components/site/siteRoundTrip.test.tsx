@@ -15,13 +15,16 @@ const { useRsvpLinks } = await import("@/lib/rsvp/links");
 const { newLink } = await import("@/lib/rsvp/settings");
 const { siteUrl, useSiteLink } = await import("@/lib/site/link");
 const { siteSchema } = await import("@/lib/site/snapshot");
-const { importShareKey, unseal } = await import("@/lib/share/crypto");
+const { importShareKey, newShareKey, seal, unseal } = await import("@/lib/share/crypto");
+const { useGuestLink } = await import("@/lib/share/guestLink");
 const { SiteBuilder } = await import("./SiteBuilder");
 const { SiteLinkKeeper } = await import("@/components/shell/SiteLinkKeeper");
 const { GuestSite } = await import("./GuestSite");
 
 const RSVP = "1".repeat(32);
 const PHOTO = "site.photo-0011";
+const SEATS = "2".repeat(32);
+let seats: { link: object; sealed: { ciphertext: string; iv: string } } | null = null;
 let store = memoryStore();
 let rsvp: { ciphertext: string; iv: string; link: object } | null = null;
 const uploadAsset = vi.fn();
@@ -48,6 +51,8 @@ async function server(url: string, init?: RequestInit) {
     rsvp = { ciphertext, iv, link: { ...link, token: RSVP, publishedAt: "2026-12-22T09:00:00Z" } };
     return Response.json({ token: RSVP, publishedAt: "2026-12-22T09:00:00Z" });
   }
+  if (url.startsWith("/api/share?")) return Response.json({ link: seats?.link ?? null });
+  if (url === `/api/share/${SEATS}`) return seats ? Response.json(seats.sealed) : Response.json({}, { status: 404 });
   const [, token, photo] = /^\/api\/site\/([^/]+)(\/photo)?$/.exec(url) ?? [];
   if (!token) throw new Error(`Not a route here: ${url}`);
   const sealed = photo ? await store.readPhoto(token) : await store.read(token);
@@ -69,6 +74,7 @@ beforeEach(() => {
   URL.revokeObjectURL = () => undefined;
   store = memoryStore();
   rsvp = null;
+  seats = null;
   beforePublish = null;
   uploadAsset.mockReset();
   kept.clear();
@@ -196,6 +202,49 @@ test("a device open since before the site was published still sends its own edit
     const { fingerprint } = (await store.linkOf("w1"))!;
     useSiteLink.setState({ link: null });
     await edit({ sections: { gifts: { text: "Changed" } } });
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    await vi.waitFor(async () => expect((await store.linkOf("w1"))!.fingerprint).not.toBe(fingerprint));
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+/** The seat link a couple publish from Settings, holding one seated guest. */
+async function publishSeats() {
+  const { key, encoded } = await newShareKey();
+  const sealed = await seal(key, { coupleNames: "Alex & Sam", venueName: "", date: "", publishedAt: "2026-12-22T09:00:00Z", tables: null, guests: [{ name: "Ada Example", table: "Table 3", seat: 2 }] });
+  seats = { sealed, link: { token: SEATS, key: encoded, showPlan: false, fingerprint: "x", publishedAt: "2026-12-22T09:00:00Z" } };
+}
+
+test("with a seat link, a guest finds their table on the website itself, and taking the section off takes its key off", async () => {
+  await edit({});
+  await publishSeats();
+  await act(() => useSiteLink.getState().publish());
+  const { token, key } = useSiteLink.getState().link!;
+  window.location.hash = `#k=${key}`;
+  const guest = render(<GuestSite token={token} />);
+  fireEvent.change(await screen.findByRole("textbox", { name: "Your name" }), { target: { value: "ada" } });
+  expect(screen.getByText("Table 3")).toBeTruthy();
+  expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "Your name" }));
+  guest.unmount();
+
+  await edit({ sections: { seats: { on: false } } });
+  await act(() => useSiteLink.getState().keepCurrent());
+  const page = siteSchema.parse(await unseal(await importShareKey(key), (await store.read(token))!));
+  expect(page.seats).toBeNull();
+  expect(page.sections.map((section) => section.id)).not.toContain("seats");
+});
+
+test("a seat link made after the website was published appears on it by itself", async () => {
+  await edit({});
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    await act(() => useSiteLink.getState().publish());
+    const { fingerprint } = (await store.linkOf("w1"))!;
+    render(<SiteLinkKeeper />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await publishSeats();
+    await act(async () => useGuestLink.setState({ link: seats!.link as never }));
     await act(() => vi.advanceTimersByTimeAsync(3000));
     await vi.waitFor(async () => expect((await store.linkOf("w1"))!.fingerprint).not.toBe(fingerprint));
   } finally {

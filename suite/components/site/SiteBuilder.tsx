@@ -14,6 +14,7 @@ import { useStatus } from "@/lib/model/useSuite";
 import { KINDS, LOOKS, LOOK_NAMES, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readPhoto, readSections, webLink, withLook, withOurs, withPhoto, type Section, type SectionId } from "@/lib/site/site";
 import { readStyle, siteStyle } from "@/lib/style/style";
 import { useRsvpLinks } from "@/lib/rsvp/links";
+import { useGuestLink } from "@/lib/share/guestLink";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { reportError } from "@/lib/sentry/report";
 import { keepPhoto, photoBytes } from "@/lib/site/photo";
@@ -72,6 +73,7 @@ export function SiteBuilder() {
   if (status !== "ready") return null;
 
   const reply = <ReplyNote />;
+  const seats = <SeatNote />;
 
   if (answer && preview && preview.steps.length > 0) {
     const changed = new Set(preview.steps.map((step) => step.section));
@@ -90,6 +92,7 @@ export function SiteBuilder() {
             view={siteView({ ...doc, site: preview.slice })}
             photo={photo.url}
             reply={reply}
+            seats={seats}
             controls={({ id }) => (changed.has(id) ? <p className="border-y border-gold bg-gold/15 px-3 py-2 text-left font-body text-sm text-charcoal">Changed by Charis</p> : null)}
           />
         </div>
@@ -165,6 +168,7 @@ export function SiteBuilder() {
           view={view}
           photo={photo.url}
           reply={reply}
+          seats={seats}
           controls={({ id, heading }) => {
             const at = on.findIndex((section) => section.id === id);
             const section = on[at]!;
@@ -248,6 +252,26 @@ function ReplyNote() {
     </SiteHint>
   ) : (
     <SiteHint>Guests will answer here, on the form you set up in Guests.</SiteHint>
+  );
+}
+
+/** Where guests search for their seat, what the couple need to know about it. */
+function SeatNote() {
+  const link = useGuestLink((s) => s.link);
+  const problem = useGuestLink((s) => s.problem);
+  const weddingId = useKnotworkStore((s) => s.weddingId);
+  // Not read yet is not "none": it would tell a couple who have a link to make one.
+  if (weddingId !== null && link === undefined) return <SiteHint>{problem ?? "Checking for your seat link…"}</SiteHint>;
+  return link ? (
+    <SiteHint>Guests will search for their name here, and see their table. It follows your seating plan by itself.</SiteHint>
+  ) : (
+    <SiteHint>
+      You have no seat link yet, so guests won’t see this section.{" "}
+      <Link href="/settings?tab=account#guest-link" className="underline">
+        Make one in Settings
+      </Link>{" "}
+      once your tables are planned.
+    </SiteHint>
   );
 }
 
