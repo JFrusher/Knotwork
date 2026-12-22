@@ -4,5 +4,5 @@
     { "path": "/api/cron/countdown", "schedule": "17 8 * * *" },
     { "path": "/api/cron/usage", "schedule": "23 3 * * *" }
   ],
-  "git": { "deploymentEnabled": { "dependabot/**": false } }
+  "git": { "deploymentEnabled": { "**": false, "main": true, "production": true, "preview/**": true } }
 }
