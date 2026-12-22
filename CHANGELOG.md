@@ -8,6 +8,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.20.1
 
+- Setup keeps what you have entered when you tap away and come back.
+- Saving setup no longer removes guests your partner added while it was open.
 - Taking a reply link down now says why it stays up when a reply is still waiting, instead of doing nothing.
 - The front page no longer tells signed-in couples that this browser holds their only copy.
 - Undo takes back only your own change. It no longer removes what your partner added since.
