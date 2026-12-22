@@ -114,7 +114,7 @@ function readPiece(
     sheet: { tilePaper: "A4", ...(source["sheet"] as object) } as Piece["sheet"],
     template: source["template"] as Template,
     booklet: readBooklet(source["booklet"]),
-    designId: readDesignId(source["designId"], id),
+    designId: readDesignId(source["designId"], id, source["card"] as Piece["card"]),
   };
   if (!legacy) {
     const merged = source["merged"] ?? {};
@@ -144,11 +144,15 @@ function readPiece(
   return { ...design, ...moved, printed: null };
 }
 
-/** The design a piece came from. Pieces saved before this was kept have it in their id, when they were opened from Designs. */
-function readDesignId(value: unknown, pieceId: string): string | null {
+/**
+ * The design a piece came from. One saved before this was kept says it in its
+ * id, unless its size says it was restyled as something else since.
+ */
+function readDesignId(value: unknown, pieceId: string, card: Piece["card"]): string | null {
   if (typeof value === "string" || value === null) return value;
-  if (pieceId === FIRST_PIECE.id) return FIRST_DESIGN;
-  return GALLERY.some((entry) => entry.id === pieceId) ? pieceId : null;
+  const id = pieceId === FIRST_PIECE.id ? FIRST_DESIGN : pieceId;
+  const entry = GALLERY.find((g) => g.id === id);
+  return entry?.card.widthMm === card.widthMm && entry.card.heightMm === card.heightMm ? id : null;
 }
 
 /** A booklet's print choice, or null for a piece of cards: anything unreadable is cards. */

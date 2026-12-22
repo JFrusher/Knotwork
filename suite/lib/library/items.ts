@@ -69,7 +69,7 @@ export function extract(kind: Kind, raw: Raw): Raw | null {
         // the list: both are about this wedding's guests.
         pieces: pieces.map((piece) => {
           const { overrides: _overrides, ...template } = record(piece["template"]);
-          return { ...pick(piece, ["id", "name", "card", "sheet"]), template };
+          return { ...pick(piece, ["id", "name", "card", "sheet", "designId"]), template };
         }),
       };
     }
@@ -202,7 +202,11 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
       // pieces first, so its combined cards are moved over rather than lost.
       const { pieces: held, ...sharedNow } = readSuite({ raw, doc: migrate(raw) }).suite;
       const { version: _version, pieces: _pieces, ...shared } = content;
-      const kept = storedPieces(content).map((piece) => pick(piece, ["id", "name", "card", "sheet", "template"]));
+      // One kept before pieces knew their design must not take on the replaced piece's.
+      const kept = storedPieces(content).map((piece) => ({
+        designId: undefined,
+        ...pick(piece, ["id", "name", "card", "sheet", "template", "designId"]),
+      })) as Raw[];
       const keptById = new Map(kept.map((piece) => [piece["id"], piece]));
       // The kept design replaces the pieces it has; every other piece of this
       // wedding stays. A piece it already has keeps who shares a card and what

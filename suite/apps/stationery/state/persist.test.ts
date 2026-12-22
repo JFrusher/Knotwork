@@ -62,9 +62,14 @@ describe("load", () => {
     const opened = load(good());
     if (opened.status !== "ok") throw new Error("the fixture did not load");
     const { designId: _none, ...old } = opened.data.pieces[0]!;
-    const pieces = [old, { ...old, id: "floor-plan" }, { ...old, id: "abc" }, { ...old, id: "def", designId: "table-card" }];
+    const plan = { ...old.card, widthMm: 841, heightMm: 594 };
+    const pieces = [old, { ...old, id: "floor-plan", card: plan }, { ...old, id: "abc" }, { ...old, id: "def", designId: "table-card" }];
     const again = load({ ...opened.data, pieces });
     expect(again.status === "ok" && again.data.pieces.map((p) => p.designId)).toEqual(["place-card-classic", "floor-plan", null, "table-card"]);
+
+    // Place cards that had been restyled as the floor plan are not place cards any more.
+    const restyled = load({ ...opened.data, pieces: [{ ...old, card: plan }] });
+    expect(restyled.status === "ok" && restyled.data.pieces[0]!.designId).toBeNull();
   });
 
   it("discards a save from another version rather than half-applying it", () => {
