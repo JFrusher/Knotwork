@@ -68,8 +68,8 @@ export function DataButton({ onOpen }: { onOpen: () => void }) {
             className={`absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full ring-1 ring-parchment ${DOT[state.tone]}`}
           />
         </span>
-        {/* The word stays in the accessible name when it does not fit on screen. */}
-        <span className="sr-only sm:not-sr-only">{needsYou ? state.label : "Data"}</span>
+        {/* "Needs you" shows at every width: a dot alone let a phone go on unsaved. "Data" does not fit on one. */}
+        <span className={needsYou ? undefined : "sr-only sm:not-sr-only"}>{needsYou ? state.label : "Data"}</span>
       </button>
       {/* Announced only when it needs someone. "Synced" after every keystroke
           would be read aloud after every keystroke. */}

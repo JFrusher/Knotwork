@@ -176,7 +176,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     if (!editing) {
       return (
         <div className="text-sm">
-          <p className="text-slate">I will set up a reply link for your guests in four steps. It takes a couple of minutes, and nothing is shared until you copy the link.</p>
+          <p className="text-slate">I will set up a reply link for your guests. Here are the main parts; it takes a couple of minutes, and nothing is shared until you copy the link.</p>
           <ol className="mt-3 space-y-2.5">
             {HOW.map(([t, text], i) => (
               <li key={t} className="flex gap-2.5">
