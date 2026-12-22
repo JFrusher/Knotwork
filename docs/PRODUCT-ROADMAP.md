@@ -136,6 +136,8 @@ against, not a discussion to reopen without a reason.
   stay desktop.
 - **2026-09-28.** RSVPs stay with Joy and similar services; Knotwork imports
   the result through one importer that never unseats or silently deletes.
+  *Changed 2026-12-21: guests can also reply to a link from Knotwork itself
+  ([spec](design/specs/2026-12-21-rsvp-link.md)). The importer stays.*
 - **2026-09-28.** The guest link moves onto the account with no passphrase,
   and stays current by itself once published. `lib/sync` goes when it does.
 - **2026-09-28.** Privacy promise restated: data may leave the device; nobody

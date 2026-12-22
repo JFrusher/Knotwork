@@ -111,8 +111,6 @@ So nobody spends a weekend on something that will be declined:
 
 - **A paid tier, premium features or upsells.** This is the reason the
   project exists.
-- **RSVP collection.** Joy and similar services do this well. Knotwork
-  imports the result and never unseats or silently deletes a guest.
 - **An admin panel or support login** that can browse weddings.
 - **An official Docker image**, for now. The app is one Node process and an
   optional Supabase project. If a container would make your setup genuinely
