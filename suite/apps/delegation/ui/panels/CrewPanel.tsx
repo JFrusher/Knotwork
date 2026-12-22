@@ -45,7 +45,7 @@ export function CrewPanel() {
   const helperLinks = useHelperLinks((state) => state.links);
   const helperLinked = new Set((helperLinks ?? []).map((link) => link.personId));
 
-  const job = doc.jobs.find((entry) => entry.id === selectedJobId) ?? null;
+  const job = doc.jobs.find((entry) => entry.id === selectedJobId && entry.blockId !== null) ?? null;
   const unteamed = doc.people.filter((person) => person.teamId === null);
 
   const personRow = (person: Person) => {

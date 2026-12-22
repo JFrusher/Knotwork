@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useMemo } from "react";
 import { assigneeNames, type DelegationDoc, type Job } from "../../core/model/types";
 import type { Warning } from "../../core/jobs/coverage";
@@ -35,17 +34,14 @@ export function Board() {
       const held = job.teamId === filter.teamId || job.personIds.some((id) => members.includes(id));
       if (!held) return false;
     }
-    // Jobs on the day with nobody on them: a task before it is the couple's own.
-    if (filter.unassignedOnly && (job.personIds.length > 0 || job.blockId === null)) return false;
+    if (filter.unassignedOnly && job.personIds.length > 0) return false;
     return true;
   };
 
   const filtering =
     filter.personId !== null || filter.teamId !== null || filter.unassignedOnly;
 
-  // These look identical to a filter and mean opposite things. A job with no
-  // block was never on the day; a job whose block has gone is a problem.
-  const tasks = doc.jobs.filter((job) => job.blockId === null && shown(job));
+  // Only the day is here: a job with no block is a task, and the Checklist's.
   const orphans = doc.jobs.filter(
     (job) =>
       job.blockId !== null && !blocks.some((block) => block.id === job.blockId) && shown(job),
@@ -65,26 +61,6 @@ export function Board() {
 
   return (
     <div className={styles.board}>
-      {/* Folded: the tasks before the day are the Checklist's, and here only
-          to hand one to somebody. Open while filtering, or with one picked. */}
-      {tasks.length > 0 && (
-        <details className={styles.tasks} open={filtering || tasks.some((job) => job.id === selectedJobId)}>
-          <summary className={styles.tasksHead}>
-            Before the day — {tasks.length} task{tasks.length === 1 ? "" : "s"}
-          </summary>
-          <p className={styles.tasksNote}>
-            Kept on the <Link href="/checklist" className="underline">
-              Checklist
-            </Link>. Pick one to give it to somebody.
-          </p>
-          <ul className={styles.jobs}>
-            {tasks.map((job) => (
-              <JobRow key={job.id} doc={doc} trouble={cover.byJob.get(job.id) ?? []} job={job} selected={job.id === selectedJobId} onSelect={select} />
-            ))}
-          </ul>
-        </details>
-      )}
-
       {orphans.length > 0 && (
         <section className={styles.orphans}>
           <h2 className={styles.orphanHead}>
@@ -181,12 +157,9 @@ function JobRow({
     <li data-charis={`job:${job.id}`} className={[styles.job, selected ? styles.selected : "", severity].filter(Boolean).join(" ")}>
       <button type="button" className={styles.pick} onClick={() => onSelect(job.id)}>
         <span className={styles.jobLabel}>{job.label}</span>
-        {/* A task with nobody named is the couple's own, not a gap. */}
-        {who.length > 0 || job.blockId !== null ? (
-          <span className={who.length > 0 ? styles.who : styles.nobody}>
-            {who.length > 0 ? who.join(", ") : "nobody yet"}
-          </span>
-        ) : null}
+        <span className={who.length > 0 ? styles.who : styles.nobody}>
+          {who.length > 0 ? who.join(", ") : "nobody yet"}
+        </span>
         {worst && <span className={worst.severity === "conflict" ? styles.warning : styles.note}>{worst.message}</span>}
       </button>
     </li>

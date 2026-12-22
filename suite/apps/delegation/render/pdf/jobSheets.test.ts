@@ -175,3 +175,20 @@ describe("a box on its carrier's sheet", () => {
     expect(crewSlice(readSlice(doc))).toEqual({ teams: crew.teams, people: crew.people, jobs: crew.jobs, budget: crew.budget });
   });
 });
+
+describe("a task before the day", () => {
+  const task = { id: "t", blockId: null, label: "Collect the suits", notes: "", teamId: null, personIds: ["per-ana"], dueOn: "2027-03-01" };
+  const doc: DelegationDoc = { ...sampleDoc(), jobs: [...sampleDoc().jobs, task] };
+
+  it("is left off the job list, which is the day's", async () => {
+    const { text } = await textOf(await renderJobList(doc, options));
+    expect(text).not.toContain("Collect the suits");
+  });
+
+  it("says when it is wanted by on the person's own sheet, not that its block was deleted", async () => {
+    const { text } = await textOf(await renderPersonSheet(doc, "per-ana", options));
+    expect(text).toContain("Collect the suits");
+    expect(text).toContain("By 1 March 2027");
+    expect(text).not.toContain("block deleted");
+  });
+});

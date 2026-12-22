@@ -6,6 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.22.0
+
+- A Checklist task can be given to a person or a team on the Checklist itself. Delegation now shows only the jobs on the day.
+- The Checklist says when a helper has ticked a task done from their link.
+- The printed job list no longer includes every Checklist task, and a task on someone's own sheet no longer says its part of the day was deleted.
+- The Privacy Policy now says a helper's link shows the tasks you have given that helper.
+
 ## 0.20.1
 
 - Setup keeps what you have entered when you tap away and come back.

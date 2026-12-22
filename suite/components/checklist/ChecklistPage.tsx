@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ListPlus, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { readCrew } from "@/lib/model/slices";
-import { addTask, assigneeNames, patchJob, removeJob, setJobStatus } from "@/lib/model/crewActions";
+import { personName, readCrew, readGuests } from "@/lib/model/slices";
+import { useHelperLinks } from "@/lib/helpers/links";
+import { addTask, assigneeNames, patchJob, removeJob, setJobStatus, toggleAssignment } from "@/lib/model/crewActions";
 import type { Crew, Job } from "@/lib/model/types";
 import { checklist, isTask, USUAL_TASKS, withUsualTasks } from "@/lib/checklist/checklist";
 import { barErrands, withErrandDone, type Errand } from "@/lib/checklist/barErrands";
@@ -26,23 +27,26 @@ function write(change: (crew: Crew) => Crew, label: string) {
 
 /**
  * What to have done before the day: the crew's jobs with no block, each with
- * a date to be done by. The jobs on the day are Delegation's, and so is who
- * does what — a task can be given to somebody there; with nobody named it is
- * the couple's own.
+ * a date to be done by and, if not the couple's own, who is doing it. The jobs
+ * on the day are Delegation's, and so are the people and teams themselves.
  */
 export function ChecklistPage() {
   const status = useKnotworkStore((s) => s.status);
   const doc = useKnotworkStore((s) => s.doc);
   const today = todayIso();
   const words = useWords();
+  const ticks = useHelperLinks((s) => s.ticks);
 
-  const crew = readCrew(doc);
-  const list = useMemo(() => checklist(crew, today), [crew, today]);
+  const stored = readCrew(doc);
+  // Someone who is also a guest goes by the guest list's spelling, as in Delegation.
+  const guests = readGuests(doc);
+  const crew = { ...stored, people: stored.people.map((person) => ({ ...person, name: personName(person, guests) })) };
+  const list = useMemo(() => checklist(readCrew(doc), today), [doc, today]);
   const errands = useMemo(() => barErrands(doc), [doc]);
   const missing = useMemo(() => {
-    const have = new Set(crew.jobs.filter(isTask).map((task) => task.label.trim().toLowerCase()));
+    const have = new Set(readCrew(doc).jobs.filter(isTask).map((task) => task.label.trim().toLowerCase()));
     return USUAL_TASKS.filter((task) => !have.has(say(task.label, words).toLowerCase())).length;
-  }, [crew, words]);
+  }, [doc, words]);
 
   if (status !== "ready") return <div className="mx-auto mt-10 h-40 max-w-4xl animate-pulse rounded-lg bg-stone" />;
 
@@ -61,7 +65,7 @@ export function ChecklistPage() {
 
       <h1 className="font-display text-3xl text-charcoal">Checklist</h1>
       <p className="mt-1 text-sm text-slate">
-        What to have done before the day. The jobs on the day itself, and who does them, are in{" "}
+        What to have done before the day, and who is doing it. The jobs on the day itself are in{" "}
         <Link href="/delegation" className="underline">
           Delegation
         </Link>
@@ -100,7 +104,7 @@ export function ChecklistPage() {
                 </h2>
                 <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-parchment">
                   {section.tasks.map((task) => (
-                    <TaskRow key={task.id} task={task} who={assigneeNames(crew, task)} />
+                    <TaskRow key={task.id} task={task} crew={crew} tickedBy={ticks[task.id]} />
                   ))}
                 </ul>
               </section>
@@ -112,7 +116,7 @@ export function ChecklistPage() {
               </summary>
               <ul className="mt-2 divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-parchment">
                 {list.done.map((task) => (
-                  <TaskRow key={task.id} task={task} who={assigneeNames(crew, task)} />
+                  <TaskRow key={task.id} task={task} crew={crew} tickedBy={ticks[task.id]} />
                 ))}
               </ul>
             </details>
@@ -195,7 +199,7 @@ function NewTask() {
   );
 }
 
-function TaskRow({ task, who }: { task: Job; who: string[] }) {
+function TaskRow({ task, crew, tickedBy }: { task: Job; crew: Crew; tickedBy: string | undefined }) {
   const done = task.status === "done";
   return (
     <li data-charis={`job:${task.id}`} className="flex flex-wrap items-center gap-3 px-4 py-2">
@@ -219,7 +223,6 @@ function TaskRow({ task, who }: { task: Job; who: string[] }) {
         }}
         className={`min-w-48 flex-1 border-0 bg-transparent px-0 text-sm focus:ring-0 ${done ? "text-slate line-through" : "text-charcoal"}`}
       />
-      {who.length > 0 ? <span className="text-xs text-slate">{who.join(", ")}</span> : null}
       <input
         type="date"
         aria-label={`${task.label}: done by`}
@@ -236,6 +239,64 @@ function TaskRow({ task, who }: { task: Job; who: string[] }) {
       >
         <Trash2 size={15} aria-hidden />
       </button>
+      {tickedBy !== undefined ? (
+        <p className="w-full text-xs text-slate">
+          ✓ Ticked done on their link by {crew.people.find((person) => person.id === tickedBy)?.name ?? "a helper"}
+        </p>
+      ) : null}
+      <Who task={task} crew={crew} />
     </li>
+  );
+}
+
+/** Who is doing a task: a team, people, or both. Nobody is the couple's own. */
+function Who({ task, crew }: { task: Job; crew: Crew }) {
+  const names = assigneeNames(crew, task);
+  return (
+    <details className="w-full text-xs text-slate">
+      <summary className="cursor-pointer">
+        {names.length > 0 ? names.join(", ") : "Who?"}
+        <span className="sr-only"> is doing “{task.label}”</span>
+      </summary>
+      {crew.teams.length === 0 && crew.people.length === 0 ? (
+        <p className="mt-2">
+          Nobody to pick yet.{" "}
+          <Link href="/delegation" className="underline">
+            Add people in Delegation
+          </Link>
+          .
+        </p>
+      ) : (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {crew.teams.length > 0 ? (
+            <label className="flex items-center gap-2">
+              Team
+              <select
+                value={task.teamId ?? ""}
+                onChange={(event) => write((current) => patchJob(current, task.id, { teamId: event.target.value || null }), "who is on a task")}
+                className={CONTROL}
+              >
+                <option value="">No team</option>
+                {crew.teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {crew.people.map((person) => (
+            <label key={person.id} className="flex min-h-6 items-center gap-1.5 text-sm text-charcoal">
+              <input
+                type="checkbox"
+                checked={task.personIds.includes(person.id)}
+                onChange={() => write((current) => toggleAssignment(current, task.id, person.id), "who is on a task")}
+              />
+              {person.name}
+            </label>
+          ))}
+        </div>
+      )}
+    </details>
   );
 }

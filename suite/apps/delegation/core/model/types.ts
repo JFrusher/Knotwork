@@ -93,6 +93,8 @@ export interface Job {
   teamId: string | null;
   /** More than one, because some jobs take more than one pair of hands. */
   personIds: string[];
+  /** A task's done-by date, the Checklist's. Read here only to print it. */
+  dueOn?: string;
 }
 
 export interface DelegationDoc {

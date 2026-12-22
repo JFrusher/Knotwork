@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { seedExampleWedding } from "./wedding";
+import AxeBuilder from "@axe-core/playwright";
+import { seedExampleWedding, storedDocument } from "./wedding";
 
 /*
  * The Checklist is the crew's jobs with no block: what to have done before the
@@ -25,6 +26,30 @@ test("a task is added, dated and ticked off, and Delegation still counts only th
 
   await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Delegation" }).click();
   await expect(page.getByText("9 jobs, all covered")).toBeVisible();
+});
+
+test("a task is given to someone on the Checklist, by keyboard, and Delegation shows only the day", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/checklist");
+
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: "Set the budget: done" }) });
+  // The example has it done, so it is folded away under Done.
+  await page.getByText(/^Done \(/).click();
+  await row.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await row.getByRole("checkbox", { name: "Ines Ashdown" }).focus();
+  await page.keyboard.press("Space");
+  await expect(row.locator("summary")).toContainText("Ines Ashdown");
+  await expect
+    .poll(async () => ((await storedDocument(page)).crew.jobs as Array<{ label: string; personIds: string[] }>).find((job) => job.label === "Set the budget")?.personIds)
+    .toEqual(["p_ex00q"]);
+
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.goto("/delegation");
+  await expect(page.getByRole("button", { name: /^Bring the rings/ })).toBeVisible();
+  await expect(page.getByText("Set the budget")).toHaveCount(0);
 });
 
 test("the usual tasks come dated back from the day, and only once", async ({ page }) => {
