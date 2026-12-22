@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { openSeating, seedExampleWedding, storedDocument } from "./wedding";
 
@@ -405,4 +406,21 @@ test("dragging an element writes the wedding when it is let go, not on every fra
 
   await page.mouse.up();
   await expect.poll(firstX).not.toBe(before);
+});
+
+test("the household invitation makes a card a household, and its naming is chosen from the keyboard", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/stationery?piece=invitation-household");
+  const card = page.getByRole("region", { name: "Card" });
+  await expect(card.getByText("Alex, Helen and David Morgan", { exact: true })).toBeVisible();
+
+  const naming = page.getByRole("group", { name: "Name each household by" });
+  await naming.getByRole("radio", { name: /^Everyone/ }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(naming.getByRole("radio", { name: /^The family name/ })).toBeChecked();
+  await expect(card.getByText("The Morgan family", { exact: true })).toBeVisible();
+  await expect(card.getByText("Alex, Helen and David Morgan", { exact: true })).toBeHidden();
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
 });

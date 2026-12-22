@@ -11,7 +11,7 @@ export const keyId = (secret: string, guestId: string) => `${secret}:${guestId}`
 /**
  * The reply link to print for these guests (one, or a card's several): the
  * oldest published link that is for all of them, opening on their household
- * when they share one, and on the person when it is one. Empty when no link is
+ * when they share one, and on the person when only one of them answers. Empty when no link is
  * for them, so a card never carries a link that would not list their name.
  */
 export function personalLink(doc: Knotwork, guestIds: string[], links: RsvpLink[], keys: ReadonlyMap<string, string>, origin: string): string {
@@ -29,6 +29,7 @@ export function personalLink(doc: Knotwork, guestIds: string[], links: RsvpLink[
   if (!link) return "";
   const households = new Set(guests.map((g) => g.familyId));
   const household = households.size === 1 ? [...households][0] : null;
-  const person = named.length === 1 && guests[0] === named[0] ? keys.get(keyId(readSecret(doc) ?? "", guests[0]!.id)) : undefined;
+  // One person to answer, for themselves and any plus-one: straight to them.
+  const person = guests.length === 1 && named.includes(guests[0]!) ? keys.get(keyId(readSecret(doc) ?? "", guests[0]!.id)) : undefined;
   return rsvpUrl(link, origin, { ...(household ? { household } : {}), ...(person ? { person } : {}) });
 }

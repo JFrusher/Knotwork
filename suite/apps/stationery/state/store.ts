@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { DEFAULT_FONT_ID } from "../assets/fonts";
-import type { RowIssue, GuestRow } from "../core/data/rows";
+import { idColumn, type RowIssue, type GuestRow } from "../core/data/rows";
 import { defaultFoldPosition } from "../core/geometry/fold";
 import { sideOf } from "../core/imposition/duplex";
 import type { LayoutSuggestion } from "../core/geometry/suggestLayouts";
@@ -40,7 +40,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { useKnotworkStore, type WriteOptions } from "@/lib/store/useKnotworkStore";
 import { DESIGN_KEYS, designFor, designOf, initialSuite, newPiece, withDesign, type Design, type Suite } from "./design";
 import { readDesign, readSuite, writeDesign, writeSuite } from "./sliceBridge";
-import { roomRows, withMerges, type Merged } from "./fromRoom";
+import { HOUSEHOLD_TOKEN, roomRows, withMerges, type Merged } from "./fromRoom";
 import { roomScene } from "./roomScene";
 import { bookletData } from "./fromCeremony";
 import { PAGE_ROLE_COLUMN } from "../core/data/booklet";
@@ -182,6 +182,8 @@ export interface StationeryState extends Design, RoomData {
   setChairName: (pattern: string) => void;
   /** Changing scope changes how many artefacts exist, so pagination resets. */
   setRowScope: (scope: RowScope) => void;
+  /** Which column says who a household is, wherever this design names one. */
+  nameHouseholds: (column: string) => void;
   /** Applies a gallery design over the current data, rebinding its tokens (F2). */
   applyGalleryTemplate: (entry: GalleryTemplate) => void;
 
@@ -279,10 +281,11 @@ function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "bo
   const room = roomRows(wedding.doc);
   const merges = withMerges(room, merged, { chairName });
   const replies = replyLinksFor(wedding.doc, merges.rowIds, merged);
+  const householdReplies = householdLinksFor(wedding.doc, room.rowIds, merges, merged);
   const data = {
     headers: room.headers,
     rowIds: merges.rowIds,
-    rows: merges.rows.map((row, i) => ({ ...row, ...(link ? { "Guest Link": link } : {}), "RSVP Link": replies[i] ?? "" })),
+    rows: merges.rows.map((row, i) => ({ ...row, ...(link ? { "Guest Link": link } : {}), "RSVP Link": replies[i] ?? "", "Household RSVP Link": householdReplies[i] ?? "" })),
     rowIssues: room.issues,
     room: roomScene(wedding.doc),
     service: null,
@@ -491,6 +494,14 @@ export const useStationery = create<StationeryState>()((set, get) => {
         template: { ...s.template, rowScope },
         page: 0,
         previewGuestIndex: 0,
+      })),
+
+    nameHouseholds: (column) =>
+      commit("how households are named", (s) => ({
+        template: {
+          ...s.template,
+          elements: s.template.elements.map((el) => (el.kind === "text" ? { ...el, template: el.template.replace(HOUSEHOLD_TOKEN, `{{${column}}}`) } : el)),
+        },
       })),
 
     // Combine and split change who shares a card, which is all of the guest
@@ -909,13 +920,26 @@ function replyLinksFor(doc: Knotwork, rowIds: string[], merged: Record<string, s
   const links = useRsvpLinks.getState().links;
   const secret = readSecret(doc);
   if (!links?.length || !secret || typeof window === "undefined") return rowIds.map(() => "");
-  const missing = rowIds.filter((id) => !merged[id] && !replyKeys.has(keyId(secret, id)));
+  const missing = rowIds.flatMap((id) => merged[id] ?? [id]).filter((id) => !replyKeys.has(keyId(secret, id)));
   if (missing.length > 0) {
     void Promise.all(missing.map(async (id) => replyKeys.set(keyId(secret, id), await responseKey(secret, id)))).then(() => follow(useKnotworkStore.getState()));
   }
   // A combined card may name guests since removed: it carries a link for the ones still on the list.
   const here = readGuests(doc);
   return rowIds.map((id) => personalLink(doc, (merged[id] ?? [id]).filter((g) => here[g]), links, replyKeys, window.location.origin));
+}
+
+/** What `{{Household RSVP Link}}` says on each card: one link for everyone on that guest's invitation. */
+function householdLinksFor(doc: Knotwork, invited: string[], { rows, rowIds }: Pick<RoomData, "rows" | "rowIds">, merged: Merged): string[] {
+  const links = useRsvpLinks.getState().links;
+  if (!links?.length || typeof window === "undefined") return rowIds.map(() => "");
+  const coming = new Set(invited);
+  const homeAt = (index: number) => rows[index]![idColumn("Household")]!;
+  const homes = Map.groupBy(rowIds.keys(), homeAt);
+  return rowIds.map((_, index) => {
+    const people = homes.get(homeAt(index))!.flatMap((i) => merged[rowIds[i]!] ?? [rowIds[i]!]);
+    return personalLink(doc, people.filter((id) => coming.has(id)), links, replyKeys, window.location.origin);
+  });
 }
 
 /** The published guest link's address, or empty: what `{{Guest Link}}` says. */

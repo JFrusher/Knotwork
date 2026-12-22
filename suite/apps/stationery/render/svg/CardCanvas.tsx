@@ -424,6 +424,10 @@ export function CardCanvas({
 
   return (
     <div
+      // A card taller than the pane scrolls, so the keyboard has to be able to reach it.
+      tabIndex={0}
+      role="group"
+      aria-label="Card preview"
       ref={viewportRef}
       className={panning ? `${styles.viewport} ${styles.panning}` : styles.viewport}
       onPointerDown={beginPan}
