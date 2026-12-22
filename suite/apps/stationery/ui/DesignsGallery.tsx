@@ -8,6 +8,7 @@ import { SheetPreview } from "../render/svg/SheetPreview";
 import { galleryPreview } from "../state/galleryPreview";
 import { useStationery } from "../state/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { cardStyle, takesStyle } from "../state/ourStyle";
 import type { Style } from "@/lib/style/style";
 import { OurStyle } from "./OurStyle";
 import styles from "./DesignsGallery.module.css";
@@ -51,6 +52,9 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   const [showing, setShowing] = useState(opensOn);
   // Kept here, so a look at the card designs loses none of it.
   const [picks, setPicks] = useState<Partial<Style>>({});
+  const style = useMemo(() => cardStyle(doc), [doc]);
+  // A couple with a style mostly want the next card in it.
+  const [asDesigned, setAsDesigned] = useState(false);
   const [chosen, setChosen] = useState<GalleryTemplate | null>(null);
 
   useEffect(() => {
@@ -82,6 +86,8 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   };
 
   const held = chosen && heldAs(chosen);
+  const ours = !asDesigned && style !== null && chosen !== null && takesStyle(chosen);
+  const large = useMemo(() => chosen && ours && galleryPreview(chosen, doc, fonts, room, style), [chosen, ours, doc, fonts, room, style]);
 
   return (
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="designs-title" onClose={onClose}>
@@ -107,7 +113,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
       {showing === "cards" && chosen && (
         <section className={styles.detail} aria-label={say(chosen.name)}>
           <div className={styles.large} aria-hidden>
-            <SheetPreview sheet={previews.get(chosen.id)!} fonts={fonts} />
+            <SheetPreview sheet={large || previews.get(chosen.id)!} fonts={fonts} />
           </div>
           <div className={styles.about}>
             <button ref={back} type="button" className={styles.button} onClick={() => setChosen(null)}>
@@ -116,18 +122,28 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
             <h3 className={styles.detailName}>{say(nameParts(chosen)[0])}</h3>
             <p className={styles.sub}>{say(nameParts(chosen)[1])}</p>
             <p className={styles.description}>{say(chosen.description)}</p>
+            {style && takesStyle(chosen) && (
+              <div className={styles.pages} role="group" aria-label="Make it">
+                <button type="button" className={styles.button} aria-pressed={ours} onClick={() => setAsDesigned(false)}>
+                  In our style
+                </button>
+                <button type="button" className={styles.button} aria-pressed={!ours} onClick={() => setAsDesigned(true)}>
+                  As designed
+                </button>
+              </div>
+            )}
             {held ? (
               <button type="button" className={styles.primary} onClick={() => choose(() => switchPiece(held.id))}>
                 Open {held.name}
               </button>
             ) : (
-              <button type="button" className={styles.primary} onClick={() => choose(() => addFromGallery(chosen))}>
+              <button type="button" className={styles.primary} onClick={() => choose(() => addFromGallery(chosen, ours))}>
                 Add to your stationery
               </button>
             )}
             {canRestyle(chosen, { designId, booklet }) && (
               <>
-                <button type="button" className={styles.button} onClick={() => choose(() => applyGalleryTemplate(chosen))}>
+                <button type="button" className={styles.button} onClick={() => choose(() => applyGalleryTemplate(chosen, ours))}>
                   Restyle {current.name}
                 </button>
                 <p className={styles.description}>

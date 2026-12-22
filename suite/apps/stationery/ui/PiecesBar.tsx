@@ -1,7 +1,10 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/Confirm";
+import { canWear } from "../state/ourStyle";
 import { useStationery } from "../state/store";
+import { readStyle } from "@/lib/style/style";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DesignsGallery } from "./DesignsGallery";
 import styles from "./PiecesBar.module.css";
 
@@ -12,7 +15,7 @@ import styles from "./PiecesBar.module.css";
 export function PiecesBar() {
   const pieces = useStationery((s) => s.pieces);
   const pieceId = useStationery((s) => s.pieceId);
-  const { switchPiece, addPiece, duplicatePiece, renamePiece, removePiece } = useStationery.getState();
+  const { switchPiece, addPiece, duplicatePiece, renamePiece, removePiece, setOurs } = useStationery.getState();
   const confirm = useConfirm();
   // Which piece's name is being typed, if any.
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -21,6 +24,8 @@ export function PiecesBar() {
   const [gallery, setGallery] = useState<"cards" | "style" | null>(toStyle ? "style" : null);
 
   const active = pieces.find((p) => p.id === pieceId)!;
+
+  const styled = useKnotworkStore((s) => readStyle(s.doc.style) !== null);
 
   const add = () => {
     addPiece("New piece");
@@ -82,6 +87,17 @@ export function PiecesBar() {
         Designs
       </button>
       {gallery && <DesignsGallery opensOn={gallery} onClose={() => setGallery(null)} />}
+
+      {styled && canWear(active) && (
+        <div className={styles.look} role="group" aria-label={`The look of ${active.name}`}>
+          <button type="button" aria-pressed={!active.ours} onClick={() => active.ours && setOurs([active.id], false)}>
+            Current look
+          </button>
+          <button type="button" aria-pressed={active.ours} onClick={() => active.ours || setOurs([active.id], true)}>
+            Our style
+          </button>
+        </div>
+      )}
 
       <div className={styles.actions}>
         <button type="button" onClick={() => setRenaming(active.id)}>

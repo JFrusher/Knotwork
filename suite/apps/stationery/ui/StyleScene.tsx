@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { longDate } from "@/lib/dates";
 import { readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { LETTERING, type ColourId } from "@/lib/style/kit";
+import { FACE_SCALE, LETTERING, type ColourId } from "@/lib/style/kit";
 import { paletteOf, type Style } from "@/lib/style/style";
 import { wordsOf } from "@/lib/words/words";
 import { BUNDLED_FONTS } from "../assets/fonts";
@@ -78,9 +78,6 @@ function warp(w: number, h: number, corners: Corners): string {
   const k = (ax * sy - sx * ay) / d;
   return `matrix3d(${[(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + k * x3) / h, (y3 - y0 + k * y3) / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].join()})`;
 }
-
-/** Type sizes of a card, in its own pixels. Display fonts run large or small for their size, so each has a scale. */
-const SCALE: Record<Style["lettering"], number> = { flowing: 1.12, handwritten: 0.98, clean: 0.82, bookish: 0.9, elegant: 0.98, bold: 0.8 };
 
 interface Words {
   names: string;
@@ -233,7 +230,7 @@ export function StyleScene({ scene, style, label }: { scene: SceneId; style: Sty
     "--names-ink": style.layout === "script" ? palette.accent : palette.text,
     "--names": `"${familyOf(lettering.heading)}"`,
     "--words": `"${familyOf(lettering.body)}"`,
-    "--scale": SCALE[style.lettering],
+    "--scale": FACE_SCALE[lettering.heading],
   } as CSSProperties;
 
   return (

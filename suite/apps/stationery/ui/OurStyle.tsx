@@ -4,6 +4,8 @@ import { LOOK_NAMES, LOOKS, readLook, readOurs, type Look } from "@/lib/site/sit
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS, type Palette } from "@/lib/style/kit";
 import { paletteOf, readStyle, withStyle, type Style } from "@/lib/style/style";
+import { canWear } from "../state/ourStyle";
+import { useStationery } from "../state/store";
 import { familyOf, SCENES, StyleScene, type SceneId } from "./StyleScene";
 import styles from "./OurStyle.module.css";
 
@@ -37,6 +39,9 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
   // Only what they picked is laid over the saved style: the rest may change under them, from another device.
   const draft: Style = { ...(style ?? FROM_LOOK[readLook(site)]), ...picks };
   const changed = PARTS.filter((part) => !style || !same(style, draft, part));
+  const pieces = useStationery((s) => s.pieces);
+  const cards = pieces.filter(canWear);
+  const toChange = cards.filter((piece) => !piece.ours);
   const own = typeof draft.colours === "string" ? null : draft.colours;
   const palette = paletteOf(draft);
   const pick = (part: Partial<Style>) => {
@@ -56,6 +61,12 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
     useKnotworkStore.getState().undo();
     setNote("Put back.");
     // Undo goes once it has nothing left to take back, and the keyboard's place with it.
+    saveButton.current!.focus();
+  };
+
+  const putAllIn = () => {
+    useStationery.getState().setOurs(toChange.map((piece) => piece.id), true);
+    setNote("All your cards are in our style.");
     saveButton.current!.focus();
   };
 
@@ -90,6 +101,18 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
             {saveError ? `Not saved on this device. ${saveError}` : note}
           </p>
         </div>
+        {style && cards.length > 0 && (
+          <div className={styles.save}>
+            {toChange.length > 0 && (
+              <button type="button" className={styles.choice} onClick={putAllIn}>
+                Put all your cards in our style
+              </button>
+            )}
+            <p className={styles.note}>
+              {toChange.length === 0 ? "All your cards are in our style, and change with it." : `${cards.length - toChange.length} of your ${cards.length} cards ${cards.length - toChange.length === 1 ? "is" : "are"} in our style. The rest keep the look they have.`}
+            </p>
+          </div>
+        )}
         {style && (
           <p className={styles.note}>
             {readOurs(site) ? "Your website is in our style, and changes with it. " : "Your website has a look of its own. To use our style there, choose it as the design. "}

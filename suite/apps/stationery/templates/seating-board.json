@@ -39,7 +39,10 @@
         "fillHex": null,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 1.2,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "text",
@@ -62,6 +65,11 @@
           "minFontSizePt": 40,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -74,7 +82,10 @@
         "z": 2,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 0.6,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "grid",
@@ -105,8 +116,18 @@
           "anchor": "align"
         },
         "sortBy": "",
-        "layout": "cells"
+        "layout": "cells",
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "headingFontId": "heading",
+          "headingColorHex": "accent",
+          "colorHex": "text"
+        }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

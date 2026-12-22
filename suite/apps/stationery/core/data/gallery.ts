@@ -1,5 +1,6 @@
 import { rebindTemplate } from "../template/rebind";
-import type { Booklet, CardSpec, SheetSpec, Template } from "../types";
+import type { Look } from "@/lib/site/site";
+import type { Booklet, CardElement, CardSpec, SheetSpec, Template } from "../types";
 import escortCard from "../../templates/escort-card.json";
 import finder from "../../templates/finder.json";
 import floorPlan from "../../templates/floor-plan.json";
@@ -45,6 +46,8 @@ export interface GalleryTemplate {
   id: string;
   /** What it makes — a place card, an invitation. Designs of one kind are looks for the same thing. */
   kind: string;
+  /** Which of a style's layouts it is, for a kind drawn in all of them. */
+  layout?: Look;
   name: string;
   description: string;
   card: Pick<CardSpec, "widthMm" | "heightMm" | "fold" | "foldPositionMm" | "bleedMm">;
@@ -156,11 +159,14 @@ export function fromGallery(
   sheet: SheetSpec,
   headers: string[],
 ): { designId: string; card: CardSpec; sheet: SheetSpec; template: Template; booklet: Booklet | null } {
+  // What each part is for is the design's to say: a piece takes it on only when it is put in Our style.
+  const { roles: _roles, ...template } = entry.template;
+  const elements = template.elements.map(({ roles: _own, ...el }) => el as CardElement);
   return {
     designId: entry.id,
     booklet: entry.booklet ?? null,
     card: { ...card, ...entry.card },
     sheet: { ...sheet, ...entry.sheet },
-    template: rebindTemplate({ ...entry.template, overrides: {} }, SAMPLE_HEADERS, headers).template,
+    template: rebindTemplate({ ...template, elements, overrides: {} }, SAMPLE_HEADERS, headers).template,
   };
 }

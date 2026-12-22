@@ -21,6 +21,11 @@ export interface Design {
   booklet: Booklet | null;
   /** The gallery design this piece was last made or restyled from; null for one started blank. */
   designId: string | null;
+  /**
+   * Set while the piece is in Our style: the look of its own it had before,
+   * untouched, for when it goes back. See `ourStyle.ts`.
+   */
+  currentLook: CurrentLook | null;
   /** Guests printed together on one card. See `withMerges`. */
   merged: Merged;
   /** What this piece last went to the printer as, or null if it never has. */
@@ -33,12 +38,16 @@ export interface Design {
   sheetCollapsed: boolean;
 }
 
+/** A look of a piece's own, all of it. */
+export type CurrentLook = Pick<Design, "card" | "sheet" | "template" | "designId">;
+
 export const DESIGN_KEYS = [
   "card",
   "sheet",
   "template",
   "booklet",
   "designId",
+  "currentLook",
   "merged",
   "printed",
   "uploadedIcons",
@@ -55,6 +64,7 @@ export function initialDesign(): Design {
     template: { elements: [], backgroundHex: null },
     booklet: null,
     designId: null,
+    currentLook: null,
     merged: {},
     printed: null,
     uploadedIcons: {},
@@ -70,7 +80,7 @@ export function designOf(source: Design): Design {
 }
 
 /** What each piece has of its own. Everything else in a `Design` is shared by the suite. */
-const PIECE_KEYS = ["card", "sheet", "template", "booklet", "designId", "merged", "printed"] as const satisfies readonly (keyof Design)[];
+const PIECE_KEYS = ["card", "sheet", "template", "booklet", "designId", "currentLook", "merged", "printed"] as const satisfies readonly (keyof Design)[];
 
 type PieceDesign = Pick<Design, (typeof PIECE_KEYS)[number]>;
 type SharedDesign = Omit<Design, (typeof PIECE_KEYS)[number]>;
@@ -101,10 +111,14 @@ export function newPiece(id: string, name: string): Piece {
   return { id, name, ...splitDesign(initialDesign()).pieces[0]! };
 }
 
-/** The flat view the editor works on: one piece, with what every piece shares. */
-export function designFor(suite: Suite, pieceId: string): Design {
+export function pieceOf(suite: Suite, pieceId: string): Piece {
   const piece = suite.pieces.find((p) => p.id === pieceId);
   if (!piece) throw new Error(`No piece "${pieceId}" in the stationery.`);
+  return piece;
+}
+
+/** The flat view the editor works on: one piece, with what every piece shares. */
+export function designFor(suite: Suite, piece: Piece): Design {
   const { pieces: _pieces, ...shared } = suite;
   const { id: _id, name: _name, ...own } = piece;
   return { ...shared, ...own };

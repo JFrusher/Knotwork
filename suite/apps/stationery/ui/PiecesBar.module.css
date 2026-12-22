@@ -84,3 +84,34 @@
 .designs:hover {
   background: var(--grey-1);
 }
+
+/* Which look the piece on screen has: its own, or the couple's style. */
+.look {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.look button {
+  border: 1px solid var(--border-strong);
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--surface);
+  color: var(--grey-8);
+  font: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.look button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.look button:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.look button[aria-pressed="true"] {
+  background: var(--grey-2);
+  font-weight: 600;
+}

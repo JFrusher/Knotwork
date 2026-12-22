@@ -3,6 +3,7 @@
   "version": 1,
   "id": "order-of-service-classic",
   "kind": "order-of-service",
+  "layout": "classic",
   "name": "Order of service — Classic, A5 booklet",
   "description": "A folded A5 booklet: a framed cover with your names in script, the ceremony in Crimson Text on every inside page, and a thank-you on the back.",
   "card": {
@@ -31,7 +32,10 @@
         "fillHex": null,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 0.5,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "rect",
@@ -45,7 +49,10 @@
         "fillHex": null,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 0.2,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "text",
@@ -69,6 +76,11 @@
           "minFontSizePt": 6.5,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -93,6 +105,11 @@
           "minFontSizePt": 20.0,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -106,7 +123,10 @@
         "z": 1,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 0.4,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "text",
@@ -130,6 +150,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -154,6 +179,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -168,7 +198,10 @@
         "fillHex": null,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 0.3,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "service",
@@ -197,7 +230,19 @@
         "congregationFontId": "crimson-semibold",
         "align": "center",
         "lineHeight": 1.3,
-        "gapMm": 5
+        "gapMm": 5,
+        "roles": {
+          "heading.fontId": "body",
+          "heading.fontSizePt": "body",
+          "heading.colorHex": "text",
+          "detail.fontId": "body",
+          "detail.fontSizePt": "body",
+          "detail.colorHex": "quiet",
+          "words.fontId": "body",
+          "words.fontSizePt": "body",
+          "words.colorHex": "text",
+          "congregationFontId": "strong"
+        }
       },
       {
         "kind": "text",
@@ -221,6 +266,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -235,7 +285,10 @@
         "fillHex": null,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 0.5,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "text",
@@ -259,6 +312,11 @@
           "minFontSizePt": 6.5,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -283,8 +341,16 @@
           "minFontSizePt": 12.0,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }
