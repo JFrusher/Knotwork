@@ -15,7 +15,7 @@ import { build } from "@/lib/build";
  *
  * An error logged at `error` goes to Sentry as well: a route that catches its
  * failure and answers 500 has hidden it from Sentry otherwise. The label and the
- * request id go with it; `scrubEvent` holds the message back, which stays here.
+ * request id go with it, and `scrubEvent` cuts anything personal out of the message.
  *
  * `LOG_LEVEL` is read here rather than through `env()`, so that the log works
  * when the environment does not — which is when it is needed most. Pino throws

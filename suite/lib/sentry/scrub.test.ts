@@ -82,7 +82,7 @@ const messageOf = (type: string, value: string, tags?: Record<string, unknown>) 
 
 test("the browser's own words are kept, since they say what broke", () => {
   expect(messageOf("TypeError", "Cannot read properties of undefined (reading 'kind')")).toBe("Cannot read properties of undefined (reading 'kind')");
-  expect(messageOf("Error", "Minified React error #310; visit https://react.dev/errors/310")).toBe("Minified React error #310");
+  expect(messageOf("Error", "Minified React error #310; visit https://react.dev/errors/310")).toContain("Minified React error #310");
 });
 
 test.each([
@@ -96,11 +96,53 @@ test.each([
   expect(messageOf(type, value)).not.toContain("Rowan");
 });
 
-test("a message held back still says which part failed", () => {
-  expect(messageOf("Error", "Rowan Ashdown", { where: "stationery PDF" })).toContain("stationery PDF");
+test.each([
+  ["Error", "Resend answered 500"],
+  ["Error", "Environment is not usable: SUPABASE_URL is missing"],
+  ["Error", "Could not load the font, status 404"],
+  ["TypeError", "Cannot read properties of undefined (reading 'weddingId')"],
+  ["AuthApiError", "Invalid Refresh Token: Refresh Token Not Found"],
+  ["Error", `column "rsvp_token" does not exist`],
+  ["Error", "The page couldn't reach the server, it won't retry"],
+])("the wording of a %s is sent: %s", (type, value) => {
+  expect(messageOf(type, value)).toBe(value);
 });
 
-test("a click says which element, not its label, and a thrown object is not written out", () => {
+test.each([
+  `duplicate key value: Key (name)=(Sam (Sammy) Poe) already exists.`,
+  `Gmail refused the message (400): {"to": "Sam Poe", "error": "bad"}`,
+  `Unknown guest "Sam Poe": no seat`,
+  `table "Poe family" is full`,
+  `Sam Poe has no table`,
+  `guest 'Sam O'Brien Poe' and 'Sam Po`,
+  `"{"name": Sam Poe}" is not valid JSON`,
+  `to=sam%40poe.co.uk failed`,
+  `mail sam.poe@example.com bounced`,
+])("no part of a name survives: %s", (value) => {
+  expect(messageOf("Error", value)).not.toMatch(/sam|\bpo|brien/i);
+});
+
+test.each([
+  [`Call 07700 900123 failed`, "900"],
+  [`Call 07700.900.123 failed`, "900"],
+  [`GET https://knotwork.example/rsvp/0123abcd#k=s3cret failed`, "s3cret"],
+  [`link AbCdEf0123456789AbCdEf0123 not found`, "AbCdEf"],
+  [`李 伟 is coeliac`, "李"],
+  [`李 伟 is coeliac`, "coeliac"],
+])("personal detail is cut out of a message: %s", (value, secret) => {
+  expect(messageOf("Error", value)).not.toContain(secret);
+});
+
+test("the words around a cut stay readable", () => {
+  expect(messageOf("Error", "Rowan Ashdown is assigned to table 4, which does not exist")).toBe("… is assigned to table 4, which does not exist");
+});
+
+test("a thrown object that is not an Error is kept, cleaned", () => {
+  const event = scrubEvent({ extra: { __serialized__: { code: "23505", details: "Key (name)=(Rowan) already exists.", Rowan: ["ask rowan@example.com"] } } });
+  expect(event.extra!["__serialized__"]).toEqual({ code: "23505", details: "Key (name)=(…) already exists.", "…": ["ask …@example.com"] });
+});
+
+test("a click says which element, not its label, and a query is not sent", () => {
   const event = scrubEvent({
     breadcrumbs: [
       { category: "ui.click", message: 'div.row > button.quiet[aria-label="Remove Rowan [Ro] Ashdown"][type="button"]' },
