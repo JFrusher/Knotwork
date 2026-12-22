@@ -24,11 +24,15 @@ test("the site is there before anything is typed, from what is already planned",
 test("words are stored as they are typed, and undo takes them back", async ({ page }) => {
   await page.getByRole("button", { name: "Edit Gifts" }).click();
   await page.getByRole("textbox", { name: "Words" }).fill("Having you there is plenty.");
+  await expect.poll(async () => (await section(page, "gifts"))?.text).toBe("Having you there is plenty.");
+  await page.getByRole("button", { name: /^Undo the words in Gifts/ }).click();
+  await expect(page.getByRole("textbox", { name: "Words" })).toHaveValue("");
+  await expect.poll(async () => (await section(page, "gifts"))?.text).toBeUndefined();
+
   await page.getByRole("textbox", { name: "Link to your gift list" }).fill("not a link");
   await expect(page.getByText("This is not a web address yet")).toBeVisible();
   await page.getByRole("textbox", { name: "Link to your gift list" }).fill("example.com/list");
   await expect(page.getByRole("link", { name: "See our gift list" })).toHaveAttribute("href", "https://example.com/list");
-  await expect.poll(async () => (await section(page, "gifts"))?.text).toBe("Having you there is plenty.");
   await page.getByRole("button", { name: /^Undo the words in Gifts/ }).click();
   await expect(page.getByRole("link", { name: "See our gift list" })).toHaveCount(0);
 });
@@ -74,6 +78,7 @@ test("one long word does not push the site off a phone", async ({ page }) => {
 for (const look of ["Classic", "Modern", "Script"]) {
   test(`${look}, with a section open and every kind of thing in it, has no accessibility violations`, async ({ page }) => {
     await page.getByRole("radio", { name: look }).check();
+    await expect(page.locator("[data-look]")).toHaveAttribute("data-look", look.toLowerCase());
     await page.getByRole("button", { name: "Places to stay" }).click();
     await page.getByRole("button", { name: "Add an entry" }).click();
     await page.getByRole("textbox", { name: "Title 1" }).fill("The Example Inn");

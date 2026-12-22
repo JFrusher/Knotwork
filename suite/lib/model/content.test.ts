@@ -31,6 +31,7 @@ test.each([
   ["words on the website", { site: { sections: { gifts: { text: "Thank you" } } } }],
   ["a design for the website", { site: { look: "script" } }],
   ["a section taken off the website", { site: { sections: { gifts: { on: false } } } }],
+  ["the day shown another way on the website", { site: { sections: { day: { layout: "times" } } } }],
 ])("%s is content", (_, part) => {
   expect(hasContent(summarise({ ...empty, ...part }))).toBe(true);
 });

@@ -98,10 +98,10 @@ export const readSections = (slice: unknown): Section[] => orderOf(slice).filter
 export const written = (section: Section): boolean =>
   [section.heading, section.text, section.link, section.address, ...section.items.flatMap((item) => [item.title, item.text, item.link])].some((typed) => typed.trim() !== "");
 
-/** Choices the couple made that are not words: a design, an order, a section added or taken off. */
+/** Choices the couple made that are not words: a design, an order, a section added, taken off or shown another way. */
 export const siteChoices = (slice: unknown): number => {
   const { look, order, sections } = recordOf(slice);
-  return [look, order, ...Object.values(recordOf(sections)).map((section) => recordOf(section)["on"])].filter((choice) => choice !== undefined).length;
+  return [look, order, ...Object.values(recordOf(sections)).flatMap((section) => [recordOf(section)["on"], recordOf(section)["layout"]])].filter((choice) => choice !== undefined).length;
 };
 
 export const withLook = (slice: unknown, look: Look): Raw => ({ ...recordOf(slice), look });
