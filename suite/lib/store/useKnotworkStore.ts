@@ -588,11 +588,12 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     if (settled.length === 0) return;
     const remaining = state.cloudConflicts.filter((c) => !keys.includes(c.key));
     let raw = state.raw;
-    if (choice === "theirs") {
-      for (const { key, theirs } of settled) raw = withPart(raw, key, theirs);
+    const take = (from: Record<string, unknown>) => {
+      const next = settled.reduce((doc, { key, theirs }) => withPart(doc, key, theirs), from);
       // The published day follows the timeline and the event it is made from.
-      if (settled.some(({ slice }) => slice === "timeline" || slice === "event")) raw = { ...raw, day: dayOf(raw) };
-    }
+      return settled.some(({ slice }) => slice === "timeline" || slice === "event") ? { ...next, day: dayOf(next) } : next;
+    };
+    if (choice === "theirs") raw = take(raw);
     const parts = partsOf(raw);
     const cloudAgreed = { ...state.cloudAgreed };
     for (const { key } of settled) {
@@ -606,10 +607,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const chosen = (entries: HistoryEntry[]) =>
       choice === "mine"
         ? entries
-        : entries.map((entry) => ({
-            ...entry,
-            raw: settleSeats(settled.reduce((doc, { key, theirs }) => withPart(doc, key, theirs), entry.raw)),
-          }));
+        : entries.map((entry) => ({ ...entry, raw: settleSeats(take(entry.raw)) }));
     if (remaining.length === 0) raw = settleSeats(raw);
 
     set({
