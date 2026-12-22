@@ -6,6 +6,16 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.19.0
+
+- Send your style to your florist, caterer or printer. In Designs, once you have saved your style, download one page with your colours and their codes, your fonts and a sample invitation. No guest's name is on it.
+- The front page now has a button to make or change your style.
+
+## 0.18.0
+
+- Charis can help you find your style. Ask her in Designs, beside the colours and lettering, or in her own panel: tell her the feel you want and she offers styles to try on your cards. Nothing changes until you keep one.
+- To change your website's design, use the buttons on the Website page. Charis no longer switches it for you.
+
 ## 0.17.0
 
 - Your cards can wear your style. Each card in Stationery has two choices, Current look and Our style, and those in Our style change together whenever you change the style. Go back to Current look and its own colours, lettering and layout return, with any words you changed since.

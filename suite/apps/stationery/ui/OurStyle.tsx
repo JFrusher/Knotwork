@@ -1,11 +1,17 @@
 import Link from "next/link";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { download } from "@/lib/data/file";
+import { reportError } from "@/lib/sentry/report";
+import { useSay } from "@/lib/words/useWords";
 import { LOOK_NAMES, LOOKS, readLook, readOurs, type Look } from "@/lib/site/site";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS, type Palette } from "@/lib/style/kit";
+import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS } from "@/lib/style/kit";
 import { paletteOf, readStyle, withStyle, type Style } from "@/lib/style/style";
+import { styleSheet } from "../export/styleSheet";
 import { canWear } from "../state/ourStyle";
 import { useStationery } from "../state/store";
+import { StyleCharis } from "./StyleCharis";
+import { Choice, Swatch } from "./StyleParts";
 import { familyOf, SCENES, StyleScene, type SceneId } from "./StyleScene";
 import styles from "./OurStyle.module.css";
 
@@ -34,6 +40,9 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
   const saveButton = useRef<HTMLButtonElement>(null);
   const [scene, setScene] = useState<SceneId>("invite");
   const [note, setNote] = useState("");
+  // Apart from the note, which a failed save takes over.
+  const [sheetError, setSheetError] = useState("");
+  const say = useSay();
 
   const style = readStyle(saved);
   // Only what they picked is laid over the saved style: the rest may change under them, from another device.
@@ -70,6 +79,20 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
     saveButton.current!.focus();
   };
 
+  const getSheet = async () => {
+    setSheetError("");
+    setNote("Making the sheet…");
+    try {
+      const bytes = await styleSheet(useKnotworkStore.getState().doc, style!, useStationery.getState().fonts);
+      download("our-style.pdf", new Blob([bytes as BlobPart], { type: "application/pdf" }));
+      setNote("Sheet downloaded.");
+    } catch (cause) {
+      reportError(cause, "making the style sheet");
+      setNote("");
+      setSheetError(`The sheet could not be made. ${cause instanceof Error ? cause.message : ""}`);
+    }
+  };
+
   const colourName = own ? "your own colours" : COLOURS[draft.colours as keyof typeof COLOURS].title.toLowerCase();
 
   return (
@@ -101,6 +124,19 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
             {saveError ? `Not saved on this device. ${saveError}` : note}
           </p>
         </div>
+        {style && (
+          <div className={styles.save}>
+            <button type="button" className={styles.choice} onClick={() => void getSheet()}>
+              Download a sheet for suppliers (PDF)
+            </button>
+            <p className={styles.note}>{say("One page: your saved colours and their codes, your fonts and a sample card.")}</p>
+            {sheetError && (
+              <p role="alert" className={styles.note}>
+                {sheetError}
+              </p>
+            )}
+          </div>
+        )}
         {style && cards.length > 0 && (
           <div className={styles.save}>
             {toChange.length > 0 && (
@@ -122,6 +158,7 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
       </div>
 
       <div className={styles.trays}>
+        <StyleCharis style={draft} chosen={style !== null || Object.keys(picks).length > 0} tryOn={pick} />
         <Tray title="Colours" className={styles.colours}>
           {COLOUR_IDS.map((id) => (
             <Choice key={id} on={draft.colours === id} pick={() => pick({ colours: id })}>
@@ -179,20 +216,6 @@ const Tray = ({ title, className, children }: { title: string; className: string
     <h3 className={styles.title}>{title}</h3>
     <div className={className}>{children}</div>
   </section>
-);
-
-const Choice = ({ on, pick, children }: { on: boolean; pick: () => void; children: ReactNode }) => (
-  <button type="button" className={styles.choice} aria-pressed={on} onClick={pick}>
-    {children}
-  </button>
-);
-
-const Swatch = ({ palette }: { palette: Pick<Palette, "ground" | "line" | "accent"> }) => (
-  <span aria-hidden className={styles.swatch}>
-    {[palette.ground, palette.line, palette.accent].map((colour, i) => (
-      <span key={i} style={{ background: colour } as CSSProperties} />
-    ))}
-  </span>
 );
 
 function LayoutPicture({ layout }: { layout: Look }) {

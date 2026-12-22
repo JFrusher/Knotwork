@@ -1,6 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { z } from "zod";
-import { KINDS, LOOKS, LOOK_NAMES, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { KINDS, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readSections, webLink, type Section, type SectionId } from "@/lib/site/site";
 import { siteStyle } from "@/lib/style/style";
 import { dayItems } from "@/lib/site/view";
 import { hiddenToolIds, withTool } from "@/lib/model/toolbox";
@@ -65,18 +65,17 @@ export function siteSent(doc: Knotwork, clean: (text: string) => string): SiteSe
 
 // ── What she may draft ───────────────────────────────────────────────────────
 
-const DOES = ["add", "remove", "move", "words", "entry", "layout", "look"] as const;
+const DOES = ["add", "remove", "move", "words", "entry", "layout"] as const;
 const LAYOUTS = ["full", "times"] as const;
 
 const changeSchema = z.object({
   do: z.enum(DOES),
-  /** "" for a change of look. */
-  section: z.enum([...SECTION_IDS, ""]),
+  section: z.enum(SECTION_IDS),
   /** An entry's id; "" for a new one, or for the section itself. */
   entry: z.string(),
   heading: z.string(),
   text: z.string(),
-  /** For a move, the section it goes after or "first"; for a layout or a look, which. */
+  /** For a move, the section it goes after or "first"; for a layout, which. */
   to: z.string(),
 });
 export type SiteChange = z.infer<typeof changeSchema>;
@@ -102,7 +101,7 @@ export const SITE: Schema = {
           required: ["do", "section", "entry", "heading", "text", "to"],
           properties: {
             do: { type: "string", enum: [...DOES] },
-            section: { type: "string", enum: [...SECTION_IDS, ""] },
+            section: { type: "string", enum: [...SECTION_IDS] },
             entry: { type: "string" },
             heading: { type: "string" },
             text: { type: "string" },
@@ -158,8 +157,6 @@ export function siteProblems(draft: SiteDraft, facts: SiteFacts): Map<number, st
 
 function shapeProblem(change: SiteChange, { site }: SiteFacts, added: ReadonlySet<string>): string | null {
   const { do: does, section: id, entry, heading, text, to } = change;
-  if (does === "look") return isOneOf(LOOKS, to) ? null : `\`to\` must be one of ${LOOKS.join(", ")}.`;
-  if (id === "" || !(id in KINDS)) return "`section` is not a section of the site.";
   const kind = KINDS[id];
   const now = site.sections.find((s) => s.id === id);
   if (does === "add") return heading.trim() || text.trim() ? "an `add` holds no words: give them in a `words` or `entry` change after it." : null;
@@ -187,12 +184,22 @@ function wordsProblem({ do: does, section, heading, text }: SiteChange, facts: S
   const contact = contactDetails(both);
   if (contact) return `it has ${contact} in it: take it out, the couple put those in themselves.`;
   if (/\(removed\)/i.test(both)) return 'it says "(removed)", which stands for a contact detail: leave it out.';
-  if ((both.match(CODE) ?? []).some((code) => !facts.couple.includes(code))) return "it names someone. Guests read this: name nobody but the couple.";
+  if (strangerIn(both, facts.couple)) return "it names someone. Guests read this: name nobody but the couple.";
   if (does === "entry" && section === "stay" && UNNAMED.test(heading.trim())) return `"${heading.trim()}" is a placeholder. Take this change out of \`changes\`, and the \`add\` for the section if nothing else goes in it (no \`remove\`), and ask them in \`say\` which place they mean.`;
   // A place to stay is called what it is called: even its first word must be known.
   const unknown = unknownIn(heading, known, does === "entry" && section === "stay") ?? unknownIn(text, known, false);
   return unknown ? `"${unknown}" is not in the wedding or in what they wrote. Take it out, and ask them in \`say\` if it matters.` : null;
 }
+
+/**
+ * What a line says that nobody told her: someone who is not one of the couple, or a
+ * figure or name that nothing said accounts for. Null when it is all known.
+ */
+export function madeUp(text: string, facts: Pick<SiteFacts, "said" | "date" | "couple">): string | null {
+  return strangerIn(text, facts.couple) ?? unknownIn(text, knownFrom(facts), false);
+}
+
+const strangerIn = (text: string, couple: string[]): string | null => (text.match(CODE) ?? []).find((code) => !couple.includes(code)) ?? null;
 
 interface Known {
   figures: ReadonlySet<string>;
@@ -237,7 +244,7 @@ function figuresIn(text: string): Array<{ as: string; means: string[] }> {
   return found;
 }
 
-function knownFrom({ said, date }: SiteFacts): Known {
+function knownFrom({ said, date }: Pick<SiteFacts, "said" | "date">): Known {
   const figures = new Set<string>();
   const words = new Set<string>();
   // A person's code is not a figure: C2 is not two o'clock.
@@ -294,7 +301,7 @@ export function siteReply(draft: SiteDraft, facts: SiteFacts): string {
   if (good.length === 0 && checked.length > 0) return "Your website is already like that, so there is nothing to change. What would you like to do next?";
   if (good.length === 0) return say || "What would you like to change on your website?";
   const note = left > 0 ? `\n\nI left out ${left === 1 ? "one change" : `${left} changes`} I could not check against your wedding. Tell me the details and I'll add ${left === 1 ? "it" : "them"}.` : "";
-  return `${say}${note}\n[[action:edit-site${good.map((change) => `|${change.do}>${packed(change)}`).join("")}]]`;
+  return `${say}${note}\n[[action:edit-site${good.map((change) => `|${change.do}>${packed(oneLine(change))}`).join("")}]]`;
 }
 
 /** The kinds of change that carry words. */
@@ -302,7 +309,6 @@ const WORDED: ReadonlySet<string> = new Set(["words", "entry"]);
 
 /** A change that would change nothing: the card would have nothing to show for it. */
 function alreadySo({ do: does, section: id, entry, heading, text, to }: SiteChange, draft: SiteDraft, site: SiteSent): boolean {
-  if (does === "look") return site.look === to;
   const now = site.sections.find((s) => s.id === id);
   if (!now) return false;
   const same = (words: string, is: string) => !words.trim() || words.trim() === is;
@@ -317,9 +323,12 @@ function alreadySo({ do: does, section: id, entry, heading, text, to }: SiteChan
   return to === "first" ? on[0] === id : on.includes(to) && on[on.indexOf(to) + 1] === id;
 }
 
-/** A change as it travels in the tag: JSON, with the characters the tag is made of escaped, and a new line as one that does not end the event. */
-const packed = (change: SiteChange): string =>
-  JSON.stringify({ ...change, heading: change.heading.replace(/\n/g, "\u2028"), text: change.text.replace(/\n/g, "\u2028") }).replace(/[[\]|>]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+/** A new line as one that does not end the event. */
+const oneLine = (change: SiteChange): SiteChange => ({ ...change, heading: change.heading.replace(/\n/g, "\u2028"), text: change.text.replace(/\n/g, "\u2028") });
+
+/** Anything as it travels in a tag: JSON, with the characters the tag is made of escaped. */
+export const packed = (value: unknown): string =>
+  JSON.stringify(value).replace(/[[\]|>]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 /** The inverse of `siteReply`'s tag, with the couple's names back in. */
 export const siteChangesFrom = (pins: Array<[string, string]>, reveal: (text: string) => string): SiteChange[] =>
@@ -339,29 +348,27 @@ export const siteChangesTold = (changes: SiteChange[]): string =>
 // ── What they do ─────────────────────────────────────────────────────────────
 
 /** The `site` slice with her changes in it, bar those left out, and what each one is. Nothing is written: the preview draws this. */
-export function siteWith(doc: Knotwork, changes: SiteChange[], leave: ReadonlySet<string>): { slice: Record<string, unknown>; steps: Array<Step & { section: SectionId | null }> } {
+export function siteWith(doc: Knotwork, changes: SiteChange[], leave: ReadonlySet<string>): { slice: Record<string, unknown>; steps: Array<Step & { section: SectionId }> } {
   let slice = (doc.site ?? {}) as Record<string, unknown>;
-  const steps: Array<Step & { section: SectionId | null }> = [];
+  const steps: Array<Step & { section: SectionId }> = [];
   const keyed = changes.map((change, i) => ({ change, key: `${i}:${change.do}` }));
   // A section comes on before anything is put in it.
   const order = [...keyed.filter(({ change }) => change.do === "add"), ...keyed.filter(({ change }) => change.do !== "add")];
   for (const { change, key } of order) {
     if (leave.has(key)) continue;
-    const made = change.do === "look" ? withNewLook(slice, change.to as Look, siteStyle({ ...doc, site: slice }) !== null) : change.section === "" ? null : withChange(slice, change.section, change);
+    const made = withChange(slice, change);
     if (!made) continue;
     slice = made.slice;
-    steps.push({ key, section: change.section || null, ...made.step });
+    steps.push({ key, section: change.section, ...made.step });
   }
   return { slice, steps };
 }
 
 type Made = { slice: Record<string, unknown>; step: Omit<Step, "key"> } | null;
 
-const withNewLook = (slice: Record<string, unknown>, look: Look, styled: boolean): Made =>
-  readLook(slice) === look && !styled ? null : { slice: withLook(slice, look), step: { name: "The design", to: LOOK_NAMES[look], why: "the whole site, with the same words" } };
-
 /** One change to one section, or null where it is so already, or there is no longer anything to change. */
-function withChange(slice: Record<string, unknown>, id: SectionId, change: SiteChange): Made {
+function withChange(slice: Record<string, unknown>, change: SiteChange): Made {
+  const id = change.section;
   const kind = KINDS[id];
   const section = readSections(slice).find((s) => s.id === id)!;
   const heading = change.heading.trim();

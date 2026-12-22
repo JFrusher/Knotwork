@@ -119,3 +119,27 @@ test("cards wear the style by keyboard, follow each change, say when a print is 
   await expect(look.getByRole("button", { name: "Our style" })).toHaveAttribute("aria-pressed", "true");
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 });
+
+test("from the front page to a sheet for suppliers, by keyboard", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Make our style" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("link", { name: "Make our style" }).press("Enter");
+
+  const designs = page.getByRole("dialog", { name: "Designs" });
+  const sheet = designs.getByRole("button", { name: "Download a sheet for suppliers (PDF)" });
+  // Nothing to send until a style is saved.
+  await expect(designs.getByRole("button", { name: "Use as our style" })).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  await designs.getByRole("button", { name: "Use as our style" }).press("Enter");
+
+  const downloading = page.waitForEvent("download");
+  await sheet.press("Enter");
+  expect((await downloading).suggestedFilename()).toBe("our-style.pdf");
+  await expect(designs.getByRole("status")).toHaveText("Sheet downloaded.");
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Change our style" })).toBeVisible();
+});

@@ -23,6 +23,7 @@ export const AREAS = [
   { id: "checklist", title: "Checklist", reads: "tasks and their dates" },
   { id: "day", title: "The day", reads: "the timeline, its places and who does each job" },
   { id: "website", title: "Website", reads: "your website's design and words, and the parts of the day guests are shown" },
+  { id: "style", title: "Our style", reads: "your colours, lettering and layout; changing it is only ever styles for you to try" },
 ] as const;
 export type Area = (typeof AREAS)[number]["id"];
 
@@ -68,8 +69,10 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
 export function mayDo(allow: Allow, id: ActionId): boolean {
   const area = ACTION_AREA[id];
   if (area === "outward") return allow.level === "full";
-  return (allow.level === "nudges" || allow.level === "full") && allow.changes[area] && allow.reads[area];
+  return mayChange(allow, area);
 }
+
+export const mayChange = (allow: Allow, area: Area): boolean => (allow.level === "nudges" || allow.level === "full") && allow.changes[area] && allow.reads[area];
 
 /**
  * The wedding as she may see it: areas turned off are sent empty, and named in
@@ -96,10 +99,11 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     helpers: reads.day ? wedding.helpers : [],
     boxes: reads.day ? wedding.boxes : [],
     site: reads.website ? { ...wedding.site, mayChange: mayDo(allow, "edit-site"), day: reads.day ? wedding.site.day : [] } : { look: "", sections: [], day: [], mayChange: false },
+    style: { now: reads.style ? wedding.style.now : null, mayChange: mayChange(allow, "style") },
     ceremony: reads.day ? wedding.ceremony : [],
     // shortcut: what is left to do carries no area, so any area off sends none of it; tag each item if a partial list is wanted.
-    // Nothing in it comes from the website.
-    todo: hidden.some((area) => area !== "website") ? [] : wedding.todo,
+    // Nothing in it comes from the website or the style.
+    todo: hidden.some((area) => area !== "website" && area !== "style") ? [] : wedding.todo,
     actions: wedding.actions.filter((action) => mayDo(allow, action.id)),
     notes: allow.remember ? wedding.notes : [],
   };

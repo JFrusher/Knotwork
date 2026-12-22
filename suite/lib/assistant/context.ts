@@ -9,6 +9,7 @@ import { drinksEstimate } from "@/lib/money/drinks";
 import { seatingFacts, type SeatingFacts } from "@/lib/seating/facts";
 import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
 import { siteSent, type SiteSent } from "./site";
+import { styleSent, type StyleSent } from "./style";
 import { matcher, redact, type Matcher, type Named } from "./mentions";
 import { readNotes } from "./notes";
 import { readEvents, readRsvp } from "@/lib/rsvp/settings";
@@ -88,6 +89,8 @@ export interface AssistantContext {
     ceremony: Array<{ group: string; cue: string; song: string | null }>;
     /** Their website: its design, its sections and their words, and the day as guests see it. Never a link, an address or who to ask. */
     site: SiteSent;
+    /** Our style: which of the kit's colours, lettering and layout they have. */
+    style: StyleSent;
     todo: Array<{ severity: string; message: string }>;
     /** What Charis can offer to do right now. Counts only, no names. */
     actions: Array<{ id: ActionId; does: string }>;
@@ -261,6 +264,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
       })),
       ceremony: (walkingOrder(doc)?.groups ?? []).map((group) => ({ group: clean(group.label), cue: clean(group.cue), song: group.song === null ? null : clean(group.song) })),
       site: siteSent(doc, clean),
+      style: styleSent(doc),
       now: { date: today, time },
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
       actions: offers(doc),
