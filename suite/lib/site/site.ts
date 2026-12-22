@@ -22,7 +22,7 @@ export const LOOKS = ["classic", "modern", "script"] as const;
 export type Look = (typeof LOOKS)[number];
 export const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script" };
 
-export const SECTION_IDS = ["day", "travel", "stay", "know", "gifts", "story", "ask", "note", "reply"] as const;
+export const SECTION_IDS = ["day", "travel", "stay", "know", "gifts", "story", "ask", "note", "reply", "seats"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 const words = z.string().catch("");
@@ -70,6 +70,7 @@ export const KINDS: Record<SectionId, Kind> = {
   ask: { heading: "Who to ask", source: "Your own words. Guests will see any number or email you put here.", items: { max: 4, title: "Name", text: "How to reach them" }, startsOn: false },
   note: { heading: "A note from us", source: "Your own words.", text: true, startsOn: false },
   reply: { heading: "Will you be there?", source: "Your reply form. It can move, but it always stays on the site.", startsOn: true },
+  seats: { heading: "Find your seat", source: "Your seat link: each guest’s name and table. Set it up in Settings.", startsOn: false },
 };
 
 type Raw = Record<string, unknown>;

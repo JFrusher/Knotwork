@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.22.0
+
+- Your wedding website can now tell guests where they sit, so one link does everything. Add "Find your seat" to it, and guests look up their table there, using your seat link. Links and printed codes you have already sent keep working.
+
 ## 0.21.0
 
 - The front page has one "Waiting for you" list: changes you and your partner need to choose between, replies to accept, and the next tasks.

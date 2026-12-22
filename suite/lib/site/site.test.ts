@@ -40,7 +40,7 @@ test("a change keeps what this build cannot read, where it was", () => {
   const next = withLook(patchSection(slice, "gifts", { text: "Thank you" }), "script");
   expect(next).toEqual({ ...slice, look: "script", sections: { ...slice.sections, gifts: { on: true, colour: "red", text: "Thank you" } } });
   expect(readSections(next).find((section) => section.id === "stay")!.items.map((item) => item.title)).toEqual(["The Example Inn", "The Other Inn"]);
-  expect(moveSection(slice, "gifts", -1)["order"]).toEqual(["gifts", "day", "playlist", "reply", "travel", "stay", "know", "story", "ask", "note"]);
+  expect(moveSection(slice, "gifts", -1)["order"]).toEqual(["gifts", "day", "playlist", "reply", "travel", "stay", "know", "story", "ask", "note", "seats"]);
 });
 
 test("an entry is changed and removed by its own place, past one that cannot be read", () => {
