@@ -1,0 +1,69 @@
+import { contrastRatio } from "@/apps/stationery/core/print/contrast";
+
+/**
+ * The parts a couple's style is made of. Any colour set goes with any lettering
+ * and any layout, so every set must be readable by itself (`kit.test.ts`).
+ */
+
+/** One set of colours, by the job each does. */
+export interface Palette {
+  /** Behind everything. */
+  ground: string;
+  /** Behind a part that stands apart from the page. */
+  panel: string;
+  text: string;
+  quiet: string;
+  accent: string;
+  /** Rules, borders and shapes. Often too pale to read, so never for words. */
+  line: string;
+}
+
+export const COLOUR_IDS = ["gold", "sage", "blush", "navy", "terracotta", "burgundy", "dusty-blue", "mono"] as const;
+export type ColourId = (typeof COLOUR_IDS)[number];
+
+export const COLOURS: Record<ColourId, Palette & { title: string }> = {
+  gold: { title: "Gold and ivory", ground: "#fffdf8", panel: "#f6efdf", text: "#2b2620", quiet: "#625d55", accent: "#4a3b22", line: "#b49a6a" },
+  sage: { title: "Sage", ground: "#ffffff", panel: "#eef2ec", text: "#25302a", quiet: "#59645c", accent: "#46564a", line: "#a9b5a8" },
+  blush: { title: "Blush", ground: "#f4e9e4", panel: "#fffaf7", text: "#3a2622", quiet: "#75493f", accent: "#7d4a40", line: "#c99a90" },
+  navy: { title: "Navy and silver", ground: "#fbfcfd", panel: "#eef1f5", text: "#1b2536", quiet: "#545f70", accent: "#26406b", line: "#a9b4c4" },
+  terracotta: { title: "Terracotta", ground: "#fdf6f0", panel: "#f8e8dc", text: "#33231b", quiet: "#74564a", accent: "#96432a", line: "#d3a084" },
+  burgundy: { title: "Burgundy", ground: "#fdf8f6", panel: "#f6eaea", text: "#2f1a1e", quiet: "#6e5257", accent: "#6f1d34", line: "#c39aa2" },
+  "dusty-blue": { title: "Dusty blue", ground: "#f5f8fa", panel: "#e6eef3", text: "#22303a", quiet: "#54646f", accent: "#3b5f78", line: "#a3bac8" },
+  mono: { title: "Black and white", ground: "#ffffff", panel: "#f4f3f1", text: "#171613", quiet: "#595754", accent: "#171613", line: "#a8a29a" },
+};
+
+/** Fonts by their Stationery id (`apps/stationery/assets/fonts`): one for names and headings, one for the rest. */
+export const LETTERING_IDS = ["flowing", "handwritten", "clean", "bookish", "elegant", "bold"] as const;
+export type LetteringId = (typeof LETTERING_IDS)[number];
+
+export const LETTERING: Record<LetteringId, { title: string; heading: string; body: string }> = {
+  flowing: { title: "Flowing", heading: "great-vibes", body: "crimson" },
+  handwritten: { title: "Handwritten", heading: "parisienne", body: "crimson" },
+  clean: { title: "Clean", heading: "marcellus", body: "lato" },
+  bookish: { title: "Bookish", heading: "crimson-semibold", body: "crimson" },
+  elegant: { title: "Elegant", heading: "cormorant", body: "lato" },
+  bold: { title: "Bold", heading: "playfair", body: "lato" },
+};
+
+/** What words need against the colour behind them (WCAG AA). */
+export const READABLE = 4.5;
+
+/** `by` of the way from one `#rrggbb` to another. */
+function mix(from: string, to: string, by: number): string {
+  const at = (hex: string, i: number) => Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(at(from, i) + (at(to, i) - at(from, i)) * by).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * A palette from the couple's own two colours, such as a dress and a ribbon.
+ *
+ * `second` is kept exactly, because nothing is read in it. `main` carries
+ * words, so it is kept only if it can be read, and otherwise darkened until it can.
+ */
+export function ownPalette(main: string, second: string): Palette {
+  const ground = mix(main, "#ffffff", 0.96);
+  const panel = mix(main, "#ffffff", 0.88);
+  const readable = (ink: string): string =>
+    Math.min(contrastRatio(ink, ground), contrastRatio(ink, panel)) >= READABLE ? ink : readable(mix(ink, "#000000", 0.05));
+  return { ground, panel, text: readable(mix(main, "#000000", 0.8)), quiet: readable(mix(main, "#000000", 0.5)), accent: readable(main), line: second };
+}

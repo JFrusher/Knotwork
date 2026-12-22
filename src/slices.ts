@@ -45,6 +45,8 @@ export const outboxSchema = z.looseObject({}).default(() => ({}));
 export const rsvpSchema = z.looseObject({}).default(() => ({}));
 /** The couple's website: its look, and its sections in order with their own words. Facts such as the date stay in `event` and `timeline`. The suite's own. */
 export const siteSchema = z.looseObject({}).default(() => ({}));
+/** "Our style": the colours, lettering and layout the couple chose for their website and stationery to share. The suite's own. */
+export const styleSchema = z.looseObject({}).default(() => ({}));
 /** What the couple told Charis about their seating, the rules made of it, and who is pinned where. The suite's own. */
 export const seatingBriefSchema = z.looseObject({}).default(() => ({}));
 /**
@@ -75,5 +77,6 @@ export type OutboxSlice = z.infer<typeof outboxSchema>;
 export type SeatingBriefSlice = z.infer<typeof seatingBriefSchema>;
 export type RsvpSlice = z.infer<typeof rsvpSchema>;
 export type SiteSlice = z.infer<typeof siteSchema>;
+export type StyleSlice = z.infer<typeof styleSchema>;
 export type TallySlice = z.infer<typeof tallySchema>;
 export type Tools = z.infer<typeof toolsSchema>;

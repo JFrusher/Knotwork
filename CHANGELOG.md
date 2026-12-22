@@ -9,6 +9,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.14.1
 
 - Changes made on a phone or laptop that was already open when your partner published your wedding website now reach your guests too, without reloading the page.
+## 0.15.0
+
+- Stationery has two new fonts for names and headings: Cormorant Garamond, light and elegant, and Playfair Display, bold and formal.
+- A font you upload yourself no longer loses letters in the PDF. Some fonts printed with gaps in names.
 
 ## 0.14.0
 
