@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.13.1
+
+- Under your wedding website, guests now see one small line about Knotwork instead of the whole footer.
+
 ## 0.13.0
 
 - Your wedding can have a website: one private link for your guests, made from what you have already planned. Pick one of three designs, add a cover photo and your own words, and guests reply on the same page. Add Website from the toolbox to start.
