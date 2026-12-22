@@ -29,7 +29,7 @@ const record = (v: unknown): Record<string, number> =>
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 
 /** The wedding's tally, with anything missing or malformed read as nothing. */
-export function readTally(doc: Knotwork): Tally {
+export function readTally(doc: Pick<Knotwork, "tally">): Tally {
   const t: Record<string, unknown> = doc.tally;
   const byHour = Array.isArray(t["byHour"]) ? t["byHour"] : [];
   return {
@@ -50,10 +50,7 @@ const add = (into: Record<string, number>, from: Record<string, number>) => {
   for (const [k, v] of Object.entries(from)) into[k] = (into[k] ?? 0) + v;
 };
 
-/**
- * The tally with `pending` added.
- * shortcut: two partners writing at once keep the later tally and lose the other's recent minutes; fine for a keepsake, upgrade if it matters.
- */
+/** The tally with `pending` added. */
 export function withPending(tally: Tally, pending: Pending): Tally {
   const next: Tally = {
     minutes: { ...tally.minutes },
@@ -68,6 +65,27 @@ export function withPending(tally: Tally, pending: Pending): Tally {
   add(next.edits, pending.edits);
   add(next.moves, pending.moves);
   return next;
+}
+
+/**
+ * Two people's copies of one tally, each added to since they last matched, as one.
+ * shortcut: of two additions to one count the smaller is lost; count per person if Wrapped must be exact.
+ */
+export function larger(a: Tally, b: Tally): Tally {
+  const most = (x: Record<string, number>, y: Record<string, number>) => {
+    const out = { ...x };
+    for (const [k, v] of Object.entries(y)) out[k] = Math.max(out[k] ?? 0, v);
+    return out;
+  };
+  return {
+    minutes: most(a.minutes, b.minutes),
+    edits: most(a.edits, b.edits),
+    undos: Math.max(a.undos, b.undos),
+    moves: most(a.moves, b.moves),
+    plans: Math.max(a.plans, b.plans),
+    byHour: a.byHour.map((m, h) => Math.max(m, b.byHour[h]!)),
+    days: [...new Set([...a.days, ...b.days])].sort(),
+  };
 }
 
 /** Guests who had a table and now have another one (not none), from two raw `guests` slices. */

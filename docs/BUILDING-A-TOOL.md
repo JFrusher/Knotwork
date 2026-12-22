@@ -394,6 +394,37 @@ npm run build -w suite && npm run e2e -w suite          # the browser tests
 
 ---
 
+### A feature that is not a tool
+
+RSVP, families, household invitations and the website each touched as much of
+the wedding as a tool does. Settle these before opening the pull request; a
+"no" is a fine answer when it is a decided one.
+
+- **Its data.** A new slice follows [The data](#the-data), steps 1 to 6. The
+  typecheck then asks for its name in `lib/documents/describe.ts`, what a shared
+  template keeps of it (`lib/data/template.ts`), whether Claude may replace it
+  (`MAY_EDIT` in `lib/connector/tools.ts`), and its line in
+  `lib/model/integration.test.ts`.
+- **A record it points at can vanish.** A group merged, a guest deleted, a block
+  removed: say what the couple then see.
+- **Two people at once.** Something the app writes by itself must never ask
+  the couple to choose between versions.
+- **Charis.** What she is told (`lib/assistant/context.ts`: codes, never names),
+  which skills read it (`lib/assistant/skills.ts`), and which switch in Settings
+  turns it off (`AREAS` in `lib/assistant/allow.ts`). A changed skill is worth a
+  run of `npm run eval:charis -w suite`, which spends much of a day's free tokens.
+- **Who may.** Partner, planner and assistant, and anyone holding a link. The
+  database decides, in a policy or a `security definer` function with a test.
+- **Nothing there yet.** What it says when empty, without an account, and on a
+  wedding whose date has passed.
+- **Being found.** The front page, What is left, Ctrl+K, and a tip or spotlight.
+- **Privacy.** Anything newly sent or stored goes in the Privacy Policy
+  (`lib/legal.ts`) in the same pull request.
+- **The docs that said otherwise.** Search `ROADMAP.md`, `CONTRIBUTING.md` and
+  `docs/` for the feature's name, and correct what is no longer true.
+
+---
+
 ## 6. Before you open the pull request
 
 - [ ] The idea passed [section 1](#1-is-it-a-tool). The spec and plan are

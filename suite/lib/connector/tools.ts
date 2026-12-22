@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { mergeSlice, migrate, SLICE_NAMES, type Knotwork } from "@jfrusher/knotwork";
+import { mergeSlice, migrate, SLICE_NAMES, type Knotwork, type SliceName } from "@jfrusher/knotwork";
 import { planAction, type ActionId, type Steer } from "@/lib/assistant/actions";
 import { readSeating } from "@/lib/model/slices";
 import type { AccountsStore } from "@/lib/accounts/store";
@@ -24,8 +24,30 @@ export interface Context {
   now: string;
 }
 
-/** Slices Claude may replace. `day` is worked out from the others; the tray only takes drafts; the tally is the couple's own use, counted by the app. */
-const EDITABLE = SLICE_NAMES.filter((slice) => slice !== "day" && slice !== "outbox" && slice !== "tally") as [string, ...string[]];
+/** Whether Claude may replace each slice. `day` is worked out from the others; the tray only takes drafts; the tally is the couple's own use, counted by the app. */
+const MAY_EDIT: Record<SliceName, boolean> = {
+  event: true,
+  guests: true,
+  seating: true,
+  day: false,
+  crew: true,
+  stationery: true,
+  shots: true,
+  timeline: true,
+  tools: true,
+  cast: true,
+  ceremony: true,
+  boxes: true,
+  bar: true,
+  charis: true,
+  outbox: false,
+  seatingBrief: true,
+  rsvp: true,
+  tally: false,
+  site: true,
+  style: true,
+};
+const EDITABLE = SLICE_NAMES.filter((slice) => MAY_EDIT[slice]) as [string, ...string[]];
 
 const wedding = z.string().uuid().describe("A wedding id from list_weddings.");
 
