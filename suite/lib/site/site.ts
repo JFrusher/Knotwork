@@ -136,6 +136,13 @@ export function moveSection(slice: unknown, id: SectionId, by: -1 | 1): Raw {
   return { ...recordOf(slice), order: [...rest.slice(0, to), id, ...rest.slice(to)] };
 }
 
+/** A section straight after another, or first when `after` is null. */
+export function placeSection(slice: unknown, id: SectionId, after: SectionId | null): Raw {
+  const rest = orderOf(slice).filter((other) => other !== id);
+  const at = after === null ? 0 : rest.indexOf(after) + 1;
+  return { ...recordOf(slice), order: [...rest.slice(0, at), id, ...rest.slice(at)] };
+}
+
 /** A typed web address as one safe to put on a page, or null when it is not one. */
 export function webLink(typed: string): string | null {
   const text = typed.trim();

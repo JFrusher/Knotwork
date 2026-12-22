@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Banknote, CalendarPlus, Check, Clock, ListChecks, Mail, Package, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowRight, Banknote, CalendarPlus, Check, Clock, ListChecks, Mail, Package, PanelsTopLeft, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
@@ -12,7 +12,7 @@ import { TableGlyph } from "./Answer";
 import { BriefBox } from "./BriefBox";
 import { PinBox } from "./PinBox";
 import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
-import { useCharis } from "./useCharis";
+import { siteOffer, useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
 import { readCrew } from "@/lib/model/slices";
@@ -35,13 +35,15 @@ const EMPHASIS_LABEL = { "families-tight": "Families together", "mix-sides": "Si
 
 export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; steer?: Steer; turn?: number; onNext?: (task: string) => void }) {
   const doc = useKnotworkStore((s) => s.doc);
+  // Website changes: what they had done with this card before she was closed.
+  const [before] = useState(() => (id === "edit-site" && turn !== undefined ? siteOffer(useCharis.getState().site, turn) : null));
   // "Try another": the next emphasis for this plan only. Nothing is saved until the plan is applied.
   const [tried, setTried] = useState(0);
   const saved = readSeatingBrief(doc).emphasis;
   const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
   const steer = useMemo(() => (emphasis ? { ...given, emphasis } : given), [given, emphasis]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
-  const [left, setLeft] = useState<Step[]>([]);
+  const [left, setLeft] = useState<Step[]>(before?.left ?? []);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
   const full = useMemo(() => planAction(id, doc, steer), [id, doc, steer]);
   const live = useMemo(() => (left.length ? planAction(id, doc, { ...steer, leave: left.map((s) => s.key) }) : full), [id, doc, steer, left, full]);
@@ -49,7 +51,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   // The history entry this card's change made: Undo is offered while it is still the latest.
   const [entry, setEntry] = useState<unknown>(null);
   const key = useId();
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(before?.settled ?? false);
   const [all, setAll] = useState(false);
   // The messages this card saved: "In To send" while any of them still is, through Undo and Redo alike.
   const [keptIds, setKeptIds] = useState<string[]>([]);
@@ -73,6 +75,13 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
     return () => useCharis.getState().setPreview(key, null);
   }, [key, showing]);
 
+  // Website changes on offer are drawn on the website's page, from her latest answer.
+  const latest = useCharis((s) => turn !== undefined && s.turns.at(-1)?.id === turn);
+  /** Told to the website's page, and kept for when this card is opened again. */
+  const tellSite = (patch: Parameters<ReturnType<typeof useCharis.getState>["setSite"]>[1]) => {
+    if (id === "edit-site" && turn !== undefined) useCharis.getState().setSite(turn, patch);
+  };
+
   if (!plan || dismissed) return null;
 
   const apply = async () => {
@@ -93,6 +102,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
       await navigator.clipboard.writeText(plan.text);
     }
     setDone(plan);
+    tellSite({ settled: true });
     // So she knows, next question, what was done: not only what she offered.
     if (turn !== undefined) useCharis.getState().pressed(turn, `${plan.done}: ${plan.steps.map((step) => step.name).join("; ")}`, made);
   };
@@ -108,13 +118,19 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const keepable = live?.kind === "copy" && live.steps.some((step) => step.outgoing);
 
   const rows = done ? done.steps.map((step) => ({ step, left: false })) : rowsOf(plan, live, left);
-  const steps = all ? rows : rows.slice(0, SHOWN);
+  // Words for guests are read whole before they go in.
+  const whole = plan.id === "edit-site";
+  const steps = all || whole ? rows : rows.slice(0, SHOWN);
   const more = rows.length - steps.length;
   // A wish has no destination to point at: saving it is the whole change.
   const doable = live !== null && (live.kind === "copy" || live.id === "save-brief" || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
-  const toggle = (step: Step) => setLeft(left.some((s) => s.key === step.key) ? left.filter((s) => s.key !== step.key) : [...left, step]);
+  const toggle = (step: Step) => {
+    const next = left.some((s) => s.key === step.key) ? left.filter((s) => s.key !== step.key) : [...left, step];
+    setLeft(next);
+    tellSite({ left: next });
+  };
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
   return (
@@ -168,6 +184,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                   onClick={() => {
                     useKnotworkStore.getState().undo();
                     setDone(null);
+                    tellSite({ settled: false });
                     if (turn !== undefined) useCharis.getState().pressed(turn, null);
                   }}
                   className="flex items-center gap-1.5 rounded-full border border-charcoal/10 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold/60 disabled:opacity-40"
@@ -217,8 +234,8 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                       })() : initials(step.name)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-charcoal">{step.name}</span>
-                      <span className="block truncate text-[0.72rem] text-slate">{step.why}</span>
+                      <span className={`block text-sm text-charcoal ${whole ? "break-words" : "truncate"}`}>{step.name}</span>
+                      <span className={`block text-[0.72rem] text-slate ${whole ? "break-words whitespace-pre-line" : "truncate"}`}>{step.why}</span>
                     </span>
                     {left ? (
                       <span className="shrink-0 text-xs text-slate">Left out</span>
@@ -260,6 +277,20 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                     See it on the floor plan
                   </Link>
                 )
+              ) : null}
+
+              {plan.id === "edit-site" && live && latest ? (
+                <Link
+                  href="/website"
+                  onClick={() => {
+                    // Again, if they had stopped looking.
+                    tellSite({ shown: true });
+                    useCharis.getState().hide();
+                  }}
+                  className="mt-2 inline-block text-xs text-slate underline underline-offset-2 hover:text-charcoal"
+                >
+                  See it on your website first
+                </Link>
               ) : null}
 
               {plan.id === "seat-unseated" || plan.id === "reseat-all" ? (
@@ -308,7 +339,11 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                     <Share2 size={14} /> Share
                   </button>
                 ) : null}
-                <button type="button" onClick={() => setDismissed(true)} className="rounded-full px-3 py-2 text-sm text-slate transition hover:text-charcoal">
+                <button type="button" onClick={() => {
+                    setDismissed(true);
+                    tellSite({ settled: true });
+                  }}
+                  className="rounded-full px-3 py-2 text-sm text-slate transition hover:text-charcoal">
                   Not now
                 </button>
               </div>
@@ -427,6 +462,7 @@ const THING: Partial<Record<ActionId, LucideIcon>> = {
   "fill-bar": Wine,
   "seed-boxes": Package,
   "read-quote": Banknote,
+  "edit-site": PanelsTopLeft,
 };
 
 /** Where what she made lives, to go and see it. */
@@ -437,4 +473,5 @@ const MADE_IN: Partial<Record<ActionId, { href: string; name: string }>> = {
   "fill-bar": { href: "/bar", name: "the drinks calculator" },
   "seed-boxes": { href: "/boxes", name: "Boxes" },
   "read-quote": { href: "/money", name: "Money" },
+  "edit-site": { href: "/website", name: "your website" },
 };

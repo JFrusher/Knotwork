@@ -18,7 +18,12 @@ type Slice = keyof Wedding;
 export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "breathe"] as const;
 /** The Binder's own skill: never routed to and never in the picker, only asked for by the Binder. */
 export const BINDER_SKILL = "binder";
-export type SkillId = (typeof SKILL_IDS)[number] | typeof BINDER_SKILL;
+/**
+ * The website's skill: chosen only on the website's own page, and not in the picker.
+ * shortcut: until the website is on the front page; then move it into SKILL_IDS.
+ */
+export const SITE_SKILL = "website";
+export type SkillId = (typeof SKILL_IDS)[number] | typeof BINDER_SKILL | typeof SITE_SKILL;
 
 export interface Skill {
   /** For the couple, in the composer's picker. */
@@ -41,10 +46,12 @@ export interface Skill {
   max: number;
   /** Changes nothing: no actions offered, so no cards that would edit the wedding. */
   readOnly?: true;
+  /** Reads only what `reads` names, without the basics: what she writes is for guests, so she is shown nothing they should not see. */
+  alone?: true;
   /** Of the guest list, only these columns: it is the biggest part of the prompt, and the free tier allows few tokens a minute. */
   guestColumns?: readonly string[];
   /** Answered as a draft the app checks, not streamed words. */
-  draft?: "tasks" | "nudge" | "moments" | "jobs" | "quote" | "brief";
+  draft?: "tasks" | "nudge" | "moments" | "jobs" | "quote" | "brief" | "site";
   /** Facts the app works out for the question before she answers it. */
   facts?: "ripple";
 }
@@ -351,6 +358,33 @@ export const SKILLS: Record<SkillId, Skill> = {
     effort: "medium",
     max: 4096,
   },
+  website: {
+    label: "Website",
+    hint: "Build and change your wedding website",
+    placeholder: "Add places to stay? Make it simpler?",
+    when: "Anything about the couple's own wedding website: filling it in, adding, removing, moving or rewording a section, or its design.",
+    reads: ["date", "venue", "couple", "english", "site"],
+    alone: true,
+    guide: [
+      "Draft changes to their wedding website. The app shows them as a card, with a tick for each; never say they are made.",
+      "`site.sections` is the site in order: `on` says whether guests see it. The names, date and venue are at the top by themselves, and `day` fills itself from `site.day`: never write those out again.",
+      "Each change has a `do`. `add`: put a section on the site. `remove`: take it off, or with `entry`, take out that one entry. `move`: `to` is the id of the section it goes after, or \"first\". `words`: a new `heading`, a new `text`, or both; only gifts, story and note have a `text`. `entry`: in travel, stay or know, a new entry with `entry` \"\", or the `entry` id of one to reword; `heading` is its title. `layout`: for day, `to` is full or times. `look`: `to` is classic, modern or script, and `section` is \"\".",
+      "Leave what a change does not use as \"\". In `words` and `entry`, a \"\" keeps what is there. A section that is off needs an `add` before its words.",
+      "Guests read these words. Use only facts in the data or in what the couple wrote: never a made-up time, number, place, price, name or promise. If something is missing, leave it out and ask for it in `say`: no placeholder, such as an entry called \"Hotel\" for a hotel they have not named.",
+      "Name nobody but the two of them, by their codes. No links, emails, phone numbers or postcodes: say in `say` that they type those in themselves. Who to ask is theirs to fill in too.",
+      "In `heading` and `text`, write as the couple (\"we\"), in short, warm, plain sentences. Headings in sentence case. Times like 2pm.",
+      "Asked to fill it in or for a first draft: use only what the data holds, make few changes, and in `say` ask for the two or three things guests will need most, such as parking, what to wear or whether children are invited.",
+      'Example: asked "fill it in" with nothing new to go on → {"say":"Your names, date, venue and the day are on your site already. Where can guests park, what should they wear, and are children invited?","changes":[]}',
+      "No changes when they are only asking: then `changes` is empty and `say` answers.",
+      "`say` is you, Charis, speaking to the couple (\"you\"; never \"we\" or \"us\"): one or two warm sentences. Nothing is on their site until they press the button, so say it is ready to look at, never that it is added. Do not repeat the changes; the app shows them.",
+      'Example: asked "say there is parking behind the barn and take gifts off" → {"say":"Both are ready below. Is there room for everyone to leave a car overnight?","changes":[{"do":"entry","section":"travel","entry":"","heading":"By car","text":"There is parking behind the barn.","to":""},{"do":"remove","section":"gifts","entry":"","heading":"","text":"","to":""}]}',
+    ],
+    steps: ["Reading your website", "Drafting the changes", "Checking every fact"],
+    model: "big",
+    effort: "medium",
+    max: 1024,
+    draft: "site",
+  },
   breathe: {
     label: "Breathe",
     hint: "Feeling it? Talk it through",
@@ -378,7 +412,7 @@ export const SKILLS: Record<SkillId, Skill> = {
  */
 export function focus(wedding: Wedding, skill: SkillId): Record<string, unknown> {
   const spec = SKILLS[skill];
-  const keys = new Set<Slice>([...BASICS, ...spec.reads]);
+  const keys = new Set<Slice>([...(spec.alone ? [] : BASICS), ...spec.reads]);
   // Nothing to offer, so the list of offers is only tokens.
   if (spec.readOnly) keys.delete("actions");
   const guests = ({ guests }: Wedding) => {

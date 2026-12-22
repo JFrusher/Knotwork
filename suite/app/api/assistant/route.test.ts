@@ -24,6 +24,9 @@ const ask = (body: unknown, ip = "203.0.113.1") =>
   POST(new Request("http://localhost/api/assistant", { method: "POST", body: JSON.stringify(body), headers: { "x-forwarded-for": ip } }));
 const WEDDING = {
   date: "2027-06-12",
+  venue: "",
+  couple: [],
+  site: { look: "classic", sections: [], day: [], mayChange: true },
   now: { date: "2027-01-10", time: "10:00" },
   counts: { waiting: 0, yes: 1, dietary: {} },
   guests: { columns: ["code"], rows: [["G1"]] },

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Armchair, Banknote, CalendarHeart, CalendarPlus, CircleCheck, ClipboardList, Clock, FileText, Heart, ListChecks, MessageCircle, PenLine, Send, Sparkles, Share, Users, Waves, X, type LucideIcon } from "lucide-react";
+import { Armchair, Banknote, CalendarHeart, CalendarPlus, CircleCheck, ClipboardList, Clock, FileText, Heart, ListChecks, MessageCircle, PanelsTopLeft, PenLine, Send, Sparkles, Share, Users, Waves, X, type LucideIcon } from "lucide-react";
 import { SKILL_IDS, SKILLS, type SkillId } from "@/lib/assistant/skills";
 
 /**
@@ -28,6 +28,8 @@ export const SKILL_ICON: Record<SkillId, LucideIcon> = {
   jobs: ClipboardList,
   write: PenLine,
   breathe: Heart,
+  // Not in the picker yet: only on the website's own page.
+  website: PanelsTopLeft,
   // Never in the picker: the Binder asks for this one itself.
   binder: Clock,
 };

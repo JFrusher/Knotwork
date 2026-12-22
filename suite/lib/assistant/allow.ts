@@ -22,6 +22,7 @@ export const AREAS = [
   { id: "money", title: "Money", reads: "budget, what is agreed and paid, what falls due" },
   { id: "checklist", title: "Checklist", reads: "tasks and their dates" },
   { id: "day", title: "The day", reads: "the timeline, its places and who does each job" },
+  { id: "website", title: "Website", reads: "your website's design and words, and the parts of the day guests are shown" },
 ] as const;
 export type Area = (typeof AREAS)[number]["id"];
 
@@ -60,6 +61,7 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
   "fill-bar": "money",
   "seed-boxes": "day",
   "read-quote": "money",
+  "edit-site": "website",
 };
 
 /** Whether she may offer this action at all. */
@@ -93,9 +95,11 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     day: reads.day ? wedding.day : [],
     helpers: reads.day ? wedding.helpers : [],
     boxes: reads.day ? wedding.boxes : [],
+    site: reads.website ? { ...wedding.site, mayChange: mayDo(allow, "edit-site"), day: reads.day ? wedding.site.day : [] } : { look: "", sections: [], day: [], mayChange: false },
     ceremony: reads.day ? wedding.ceremony : [],
     // shortcut: what is left to do carries no area, so any area off sends none of it; tag each item if a partial list is wanted.
-    todo: hidden.length ? [] : wedding.todo,
+    // Nothing in it comes from the website.
+    todo: hidden.some((area) => area !== "website") ? [] : wedding.todo,
     actions: wedding.actions.filter((action) => mayDo(allow, action.id)),
     notes: allow.remember ? wedding.notes : [],
   };
