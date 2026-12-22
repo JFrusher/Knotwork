@@ -32,11 +32,11 @@ import { useBar, useEvent, useStatus, useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { BAR_KINDS, CROWDS, POURS, SHOPS, type Bar, type BarKind, type Figure, type MixedPart, type Pour } from "@/lib/model/types";
 import { reportError } from "@/lib/sentry/report";
+import { pounds } from "@/lib/money/pounds";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
 const number = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
-const money = (n: number) => Math.round(n).toLocaleString("en-GB");
 
 const PART_WORDS: Record<MixedPart, string> = { reception: "at the reception", evening: "in the evening" };
 
@@ -428,7 +428,7 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
         />
         <span className="ml-1 text-xs text-slate">{info.per}</span>
       </td>
-      <td className="py-1.5 text-right text-charcoal tabular-nums">{line.cost === null ? "" : money(line.cost)}</td>
+      <td className="py-1.5 text-right text-charcoal tabular-nums">{line.cost === null ? "" : pounds(Math.round(line.cost))}</td>
       <td className="py-1.5 pl-3">
         <select
           aria-label={`Where ${line.name.toLowerCase()} is bought`}

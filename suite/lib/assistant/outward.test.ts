@@ -46,7 +46,7 @@ describe("the supplier desk", () => {
         "- Dietary needs: 1 vegan",
         "- Your part of the day:",
         "  - 14:00–15:00 Ceremony (St Mary's): Arch flowers",
-        "- Balance of 900 due 1 May 2028",
+        "- Balance of £900 due 1 May 2028",
         "",
         "Could you let us know you have everything you need?",
         "",

@@ -14,6 +14,7 @@ import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { pounds } from "@/lib/money/pounds";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
@@ -24,8 +25,6 @@ function storedCrew(): Record<string, unknown> {
   const { raw } = useKnotworkStore.getState();
   return isRecord(raw["crew"]) ? raw["crew"] : {};
 }
-
-const amount = (n: number) => n.toLocaleString();
 
 /**
  * What the wedding costs, what has been paid, and what is still to pay.
@@ -67,19 +66,20 @@ export function MoneyPage() {
           <NumberInput
             label="Budget"
             value={accounts.budget}
+            step={0.01}
             onCommit={(budget) => write(changeBudget(storedCrew(), budget), "the budget")}
             className={`${CONTROL} mt-2 w-full text-2xl`}
           />
         </div>
-        <Figure label="Committed" value={amount(accounts.committed)}>
+        <Figure label="Committed" value={pounds(accounts.committed)}>
           {accounts.left === null ? null : accounts.left < 0 ? (
-            <span className="text-danger">{amount(-accounts.left)} over the budget</span>
+            <span className="text-danger">{pounds(-accounts.left)} over the budget</span>
           ) : (
-            `${amount(accounts.left)} of the budget left`
+            `${pounds(accounts.left)} of the budget left`
           )}
         </Figure>
-        <Figure label="Paid" value={amount(accounts.paid)} />
-        <Figure label="Still to pay" value={amount(accounts.owed)} />
+        <Figure label="Paid" value={pounds(accounts.paid)} />
+        <Figure label="Still to pay" value={pounds(accounts.owed)} />
       </section>
 
       {drinks === null ? null : (
@@ -89,12 +89,12 @@ export function MoneyPage() {
           <Link href="/bar" className="underline">
             Bar
           </Link>
-          : about {amount(Math.round(drinks))}, planned rather than committed or paid.
+          : about {pounds(Math.round(drinks))}, planned rather than committed or paid.
           {accounts.left === null
             ? null
             : accounts.left - drinks < 0
-              ? ` With them, ${amount(Math.round(drinks - accounts.left))} over the budget.`
-              : ` With them, ${amount(Math.round(accounts.left - drinks))} of the budget left.`}
+              ? ` With them, ${pounds(Math.round(drinks - accounts.left))} over the budget.`
+              : ` With them, ${pounds(Math.round(accounts.left - drinks))} of the budget left.`}
         </p>
       )}
 
@@ -136,7 +136,7 @@ export function MoneyPage() {
                       <span className="min-w-0 flex-1 text-charcoal">
                         {payment.team} — {payment.kind}
                       </span>
-                      <span className="text-charcoal tabular-nums">{amount(payment.amount)}</span>
+                      <span className="text-charcoal tabular-nums">{pounds(payment.amount)}</span>
                       <Button onClick={() => paid(payment)}>Paid today</Button>
                     </li>
                   );
@@ -162,22 +162,24 @@ export function MoneyPage() {
                 </thead>
                 <tbody>
                   {crew.teams.map((team) => {
-                    const balance = team.cost === null ? null : team.cost - (team.deposit ?? 0);
+                    const balance = accounts.suppliers.find((s) => s.team.id === team.id)?.balance ?? null;
                     return (
                       <tr key={team.id} className="border-t border-charcoal/10">
                         <th scope="row" className="px-3 py-1.5 font-normal text-charcoal">
                           {team.name}
                         </th>
                         <td className="px-3 py-1.5">
-                          <NumberInput label={`${team.name}: cost`} value={team.cost} onCommit={(cost) => change(team.id, { cost })} className={`${CONTROL} w-24`} />
+                          <NumberInput label={`${team.name}: cost`} step={0.01} value={team.cost} onCommit={(cost) => change(team.id, { cost })} className={`${CONTROL} w-24`} />
                         </td>
                         <td className="px-3 py-1.5">
-                          <NumberInput label={`${team.name}: deposit`} value={team.deposit} onCommit={(deposit) => change(team.id, { deposit })} className={`${CONTROL} w-24`} />
+                          <NumberInput label={`${team.name}: deposit`} step={0.01} value={team.deposit} onCommit={(deposit) => change(team.id, { deposit })} className={`${CONTROL} w-24`} />
                         </td>
                         <td className="px-3 py-1.5">
                           <DateInput label={`${team.name}: deposit paid on`} value={team.depositPaidOn} onChange={(depositPaidOn) => change(team.id, { depositPaidOn })} />
                         </td>
-                        <td className="px-3 py-1.5 text-charcoal tabular-nums">{balance === null ? "—" : amount(balance)}</td>
+                        <td className="px-3 py-1.5 text-charcoal tabular-nums">{balance === null ? "—" : pounds(balance)}
+                          {team.cost !== null && (team.deposit ?? 0) > team.cost ? <span className="block text-xs text-danger">The deposit is more than the cost</span> : null}
+                        </td>
                         <td className="px-3 py-1.5">
                           <DateInput label={`${team.name}: balance due on`} value={team.balanceDueOn} onChange={(balanceDueOn) => change(team.id, { balanceDueOn })} />
                         </td>

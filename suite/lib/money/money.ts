@@ -41,7 +41,7 @@ interface Money {
 
 function supplier(team: Team): SupplierMoney {
   const deposit = team.deposit ?? 0;
-  const balance = team.cost === null ? null : team.cost - deposit;
+  const balance = team.cost === null ? null : Math.max(0, team.cost - deposit);
   const paid = (team.depositPaidOn !== "" ? deposit : 0) + (team.balancePaidOn !== "" && balance !== null ? balance : 0);
   return { team, balance, paid, owed: Math.max(0, (team.cost ?? 0) - paid) };
 }
@@ -69,7 +69,7 @@ export function money(crew: Crew): Money {
     budget: crew.budget,
     committed,
     paid,
-    owed: committed - paid,
+    owed: suppliers.reduce((sum, s) => sum + s.owed, 0),
     left: crew.budget === null ? null : crew.budget - committed,
     suppliers,
     toPay,

@@ -232,13 +232,13 @@ describe("payments", () => {
   it("says a balance falling due within a month is coming", () => {
     const item = on("2028-05-01", "2028-05-18").find((entry) => entry.id === "payments-due");
     expect(item).toMatchObject({ severity: "advisory", href: "/money" });
-    expect(item?.message).toBe("Granary Kitchen’s balance of 7,400 is due on 18 May 2028.");
+    expect(item?.message).toBe("Granary Kitchen’s balance of £7,400 is due on 18 May 2028.");
   });
 
   it("holds an overdue balance up as a problem", () => {
     const item = on("2028-05-19", "2028-05-18").find((entry) => entry.id === "payments-overdue");
     expect(item).toMatchObject({ severity: "blocking", href: "/money" });
-    expect(item?.message).toBe("Granary Kitchen’s balance of 7,400 was due on 18 May 2028.");
+    expect(item?.message).toBe("Granary Kitchen’s balance of £7,400 was due on 18 May 2028.");
   });
 
   it("says nothing of a balance months away, or one already paid", () => {

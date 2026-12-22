@@ -158,7 +158,7 @@ describe("a turn", () => {
     expect(system).toContain("## The ripple of +10 guests, worked out by the app");
     expect(system).toContain("- Guests: 10 expected now, 20 then.");
     expect(system).toContain("- Seats: 12 short then, about 2 more tables of the usual size.");
-    expect(system).toContain("up to 5,000 more (estimate)");
+    expect(system).toContain("up to £5,000 more (estimate)");
     expect(all.at(-1)).toEqual({ text: "\n[[ripple:10]]" });
   });
 

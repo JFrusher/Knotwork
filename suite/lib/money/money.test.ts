@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { pounds } from "./pounds";
 import { describe, expect, it } from "vitest";
 import type { Crew, Team } from "@/lib/model/types";
 import { money } from "./money";
@@ -57,5 +58,18 @@ describe("money", () => {
 
   it("says a budget is overspent as a negative left", () => {
     expect(money(crew([team("Band", { cost: 1400 })], 1000)).left).toBe(-400);
+  });
+});
+
+describe("a deposit larger than the cost", () => {
+  it("never makes the balance or what is still to pay go below nothing", () => {
+    const team = { id: "t", name: "Band", cost: 100, deposit: 187, depositPaidOn: "2026-01-01", balancePaidOn: "", balanceDueOn: "" };
+    const accounts = money({ budget: null, teams: [team] } as never);
+    expect(accounts.suppliers[0]!.balance).toBe(0);
+    expect(accounts.owed).toBe(0);
+  });
+
+  it("is written in pounds, with pence only where there are some", () => {
+    expect([pounds(0.5), pounds(24000), pounds(-12.34)]).toEqual(["£0.50", "£24,000", "-£12.34"]);
   });
 });

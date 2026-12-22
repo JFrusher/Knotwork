@@ -10,6 +10,7 @@ import { DUE_SOON_DAYS, money } from "@/lib/money/money";
 import { daysUntil, longDate, todayIso } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 import { storedPieces } from "@/apps/stationery/state/suite";
+import { pounds } from "@/lib/money/pounds";
 
 /**
  * What is left to do, across the whole wedding.
@@ -337,7 +338,7 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
     out.push({
       id: "over-budget",
       severity: "advisory",
-      message: `Committed ${accounts.committed.toLocaleString()} against a budget of ${accounts.budget.toLocaleString()}.`,
+      message: `Committed ${pounds(accounts.committed)} against a budget of ${pounds(accounts.budget)}.`,
       href: "/money",
       action: "Look at the costs",
     });
@@ -365,7 +366,7 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
     return days >= 0 && days <= DUE_SOON_DAYS;
   });
   const one = (payment: (typeof balances)[number], tense: "was" | "is") =>
-    `${payment.team}’s balance of ${payment.amount.toLocaleString()} ${tense} due on ${longDate(payment.dueOn)}.`;
+    `${payment.team}’s balance of ${pounds(payment.amount)} ${tense} due on ${longDate(payment.dueOn)}.`;
   if (overdue.length > 0) {
     out.push({
       id: "payments-overdue",

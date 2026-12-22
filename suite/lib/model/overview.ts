@@ -12,6 +12,7 @@ import { lengthOf } from "@/lib/ceremony/checks";
 import { barSum } from "@/lib/bar/sum";
 import { LOOK_NAMES, siteChoices, readSections, written } from "@/lib/site/site";
 import { siteView } from "@/lib/site/view";
+import { pounds } from "@/lib/money/pounds";
 
 /**
  * How far along each part of the wedding is, for the front page.
@@ -71,9 +72,9 @@ function costs(doc: Knotwork): Area {
     id: "money",
     summary:
       accounts.budget === null
-        ? `${accounts.committed.toLocaleString()} committed`
-        : `${accounts.committed.toLocaleString()} of ${accounts.budget.toLocaleString()}`,
-    detail: `${accounts.paid.toLocaleString()} paid · ${accounts.owed.toLocaleString()} to pay`,
+        ? `${pounds(accounts.committed)} committed`
+        : `${pounds(accounts.committed)} of ${pounds(accounts.budget)}`,
+    detail: `${pounds(accounts.paid)} paid · ${pounds(accounts.owed)} to pay`,
     // Paid of what is agreed: how far through the paying the wedding is. A deposit larger than the cost is still all of it.
     progress: accounts.committed > 0 ? Math.min(1, accounts.paid / accounts.committed) : null,
   };
@@ -228,7 +229,7 @@ function boxes(doc: Knotwork): Area {
 function bar(doc: Knotwork): Area {
   const { heads, spend, unpriced } = barSum(doc);
   if (heads.people + heads.evening === 0) return { id: "bar", summary: "No guests to buy for yet", detail: "", progress: null };
-  const priced = spend > 0 ? `About ${Math.round(spend).toLocaleString()}${unpriced > 0 ? `, ${plural(unpriced, "line", "lines")} with no price` : ""}` : "No prices yet";
+  const priced = spend > 0 ? `About ${pounds(Math.round(spend))}${unpriced > 0 ? `, ${plural(unpriced, "line", "lines")} with no price` : ""}` : "No prices yet";
   return {
     id: "bar",
     summary: `Drinks for ${heads.people}${heads.evening > 0 ? `, and ${heads.evening} in the evening` : ""}`,

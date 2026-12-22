@@ -12,7 +12,7 @@ describe("the ripple", () => {
     expect(rippleLines(ripple(WEDDING, 10))).toEqual([
       "Guests: 100 expected now, 110 then.",
       "Seats: 10 short then, about 1 more table of the usual size.",
-      "Spend: up to 2,000 more (estimate), at 200 a guest agreed so far; costs that do not grow with numbers make it less. Budget left then: 3,000.",
+      "Spend: up to £2,000 more (estimate), at £200 a guest agreed so far; costs that do not grow with numbers make it less. Budget left then: £3,000.",
       "Drinks: about 300 more on the bar's estimate.",
       "Dietary needs: about 1 more, at the share there is now.",
       "Invitations: 10 more to send.",
