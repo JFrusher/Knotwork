@@ -24,7 +24,17 @@ test("the overview lists the next tasks, late ones first", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2028-02-20T10:00:00Z"));
   await seedExampleWedding(page);
   await page.goto("/");
-  const coming = page.getByRole("region", { name: "Coming up" });
+  const coming = page.getByRole("region", { name: "Waiting for you" });
   await expect(coming.getByRole("listitem")).toHaveCount(4);
   await expect(coming.getByRole("listitem").first()).toContainText("late");
+});
+
+test("the overview leads to the page of private links, reachable by keyboard", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "Your private links, and which are on" });
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/tab=links/);
+  await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Links" })).toHaveAttribute("aria-current", "page");
 });

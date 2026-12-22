@@ -90,6 +90,10 @@ export const useGuestLink = create<GuestLinkState>()((set, get) => {
     return weddingId;
   };
 
+  useKnotworkStore.subscribe((state, previous) => {
+    if (state.weddingId !== previous.weddingId) set({ weddingId: null, link: undefined, problem: null });
+  });
+
   return {
     weddingId: null,
     link: undefined,
