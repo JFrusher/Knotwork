@@ -39,12 +39,12 @@ import type { PrinterProfile } from "../core/print/printerProfile";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { useKnotworkStore, type WriteOptions } from "@/lib/store/useKnotworkStore";
 import { DESIGN_KEYS, designFor, designOf, initialSuite, newPiece, pieceOf, withDesign, type Design, type Suite } from "./design";
-import { designIn, readDesign, readSuite, writeDesign, writeSuite } from "./sliceBridge";
+import { designIn, readDesign, readSuite, writeChange, writeSuite } from "./sliceBridge";
 import { HOUSEHOLD_TOKEN, roomRows, withMerges, type Merged } from "./fromRoom";
 import { roomScene } from "./roomScene";
 import { bookletData } from "./fromCeremony";
 import { PAGE_ROLE_COLUMN } from "../core/data/booklet";
-import { handChanged, putOn, takeOff } from "./ourStyle";
+import { backOf, handChanged, putOn, takeOff } from "./ourStyle";
 import { recordPrint, type PrintBasis } from "./printed";
 import { normalise, type Artefact } from "../core/data/artefacts";
 import { artefactsOf } from "../core/data/parts";
@@ -319,7 +319,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
       else local[key as keyof StationeryState] = value;
     }
     if (Object.keys(design).length > 0) {
-      writeDesign({ ...designOf(s), ...(design as Partial<Design>) }, s.pieceId, options);
+      writeChange(designOf(s), design as Partial<Design>, s.pieceId, options);
     }
     if (Object.keys(local).length > 0) set(local as Partial<StationeryState>);
   };
@@ -690,8 +690,8 @@ export const useStationery = create<StationeryState>()((set, get) => {
         const fronts = s.template.elements.filter((el) => sideOf(el) === "front");
         if (fronts.length === 0) return {};
 
-        const copyIdFor = new Map(fronts.map((el) => [el.id, newId()]));
-        const backs = fronts.map((el) => ({ ...el, id: copyIdFor.get(el.id)!, side: "back" as const }));
+        const backs = fronts.map(backOf);
+        const copyIdFor = new Map(fronts.map((el, i) => [el.id, backs[i]!.id]));
 
         const overrides = Object.fromEntries(
           Object.entries(s.template.overrides ?? {}).map(([rowId, byElement]) => [
@@ -758,12 +758,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
           images,
           imageNames,
           assetNames,
-          template: {
-            ...s.template,
-            elements: s.template.elements.map((el) =>
-              el.kind === "image" && el.imageId === id ? { ...el, imageId: null } : el,
-            ),
-          },
+          ...inBothLooks(s, (el) => (el.kind === "image" && el.imageId === id ? { ...el, imageId: null } : el)),
         };
       }),
 
@@ -796,21 +791,18 @@ export const useStationery = create<StationeryState>()((set, get) => {
           fontLabels,
           assetNames,
           uploadedFontIds: s.uploadedFontIds.filter((existing) => existing !== id),
-          template: {
-            ...s.template,
-            elements: s.template.elements.map((el) => {
-              if (el.kind === "grid") {
-                return {
-                  ...el,
-                  fontId: el.fontId === id ? DEFAULT_FONT_ID : el.fontId,
-                  headingFontId: el.headingFontId === id ? DEFAULT_FONT_ID : el.headingFontId,
-                };
-              }
-              return (el.kind === "text" || el.kind === "list" || el.kind === "room") && el.fontId === id
-                ? { ...el, fontId: DEFAULT_FONT_ID }
-                : el;
-            }),
-          },
+          ...inBothLooks(s, (el) => {
+            if (el.kind === "grid") {
+              return {
+                ...el,
+                fontId: el.fontId === id ? DEFAULT_FONT_ID : el.fontId,
+                headingFontId: el.headingFontId === id ? DEFAULT_FONT_ID : el.headingFontId,
+              };
+            }
+            return (el.kind === "text" || el.kind === "list" || el.kind === "room") && el.fontId === id
+              ? { ...el, fontId: DEFAULT_FONT_ID }
+              : el;
+          }),
         };
       }),
 
@@ -1025,6 +1017,12 @@ function summarise(suite: Suite, previous: PieceSummary[]): PieceSummary[] {
     previous.length === suite.pieces.length &&
     suite.pieces.every((p, i) => previous[i]!.id === p.id && previous[i]!.name === p.name && previous[i]!.designId === p.designId && previous[i]!.ours === (p.currentLook !== null));
   return same ? previous : suite.pieces.map(({ id, name, designId, currentLook }) => ({ id, name, designId, ours: currentLook !== null }));
+}
+
+/** A change to every element of a piece, in the look it has and in the one kept for when it leaves Our style. */
+function inBothLooks({ template, currentLook }: Design, change: (el: CardElement) => CardElement): Pick<Design, "template" | "currentLook"> {
+  const changed = (one: Template): Template => ({ ...one, elements: one.elements.map(change) });
+  return { template: changed(template), currentLook: currentLook && { ...currentLook, template: changed(currentLook.template) } };
 }
 
 function nextZ(template: Template): number {

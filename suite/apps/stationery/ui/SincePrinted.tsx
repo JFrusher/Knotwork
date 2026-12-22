@@ -24,8 +24,9 @@ export function SincePrinted({
   const template = useStationery((s) => s.template);
   const room = useStationery((s) => s.room);
   const currentLook = useStationery((s) => s.currentLook);
+  const designId = useStationery((s) => s.designId);
   const doc = useKnotworkStore((s) => s.doc);
-  const style = useMemo(() => styleOnPaper({ currentLook }, doc), [currentLook, doc]);
+  const style = useMemo(() => styleOnPaper({ currentLook, designId }, doc), [currentLook, designId, doc]);
   const since = useMemo(
     () =>
       printed

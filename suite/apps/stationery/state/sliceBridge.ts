@@ -60,6 +60,18 @@ export function writeDesign(design: Design, pieceId: string, options: WriteOptio
 }
 
 /**
+ * Writes a change made to one piece as it is `shown`. A piece in Our style is
+ * written as it is drawn only when its look is what changed: printing it, or
+ * folding a pane away, leaves it as it was.
+ */
+export function writeChange(shown: Design, change: Partial<Design>, pieceId: string, options: WriteOptions): void {
+  const { suite } = readSuite(useKnotworkStore.getState());
+  const look = (["card", "sheet", "template", "designId", "currentLook"] as const).some((key) => key in change);
+  const from = look ? shown : designFor(suite, pieceOf(suite, pieceId));
+  writeSuite(withDesign(suite, pieceId, { ...from, ...change }), options);
+}
+
+/**
  * The guest an old save's row printed, by name — the only thing a stored row
  * and a guest have in common. A name two guests share matches neither. Built
  * on first use: only a save from before version 3 asks.

@@ -21,7 +21,7 @@ describe("keeping a design from one wedding", () => {
     const cards = extract("cards", example)!;
     expect(Object.keys(cards).sort()).toEqual(["assetNames", "pieces", "snapEnabled", "uploadedIcons", "version"]);
     const [piece] = cards["pieces"] as Array<Record<string, unknown>>;
-    expect(Object.keys(piece!).sort()).toEqual(["booklet", "card", "id", "name", "sheet", "template"]);
+    expect(Object.keys(piece!).sort()).toEqual(["booklet", "card", "currentLook", "id", "name", "sheet", "template"]);
     expect(mentionsAnyGuest(cards)).toEqual([]);
   });
 

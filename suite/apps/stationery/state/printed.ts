@@ -32,7 +32,7 @@ export function printing(artefacts: Artefact[], printOnly: string[] | null): Art
   return printOnly ? artefacts.filter((artefact) => printOnly.includes(artefact.key)) : artefacts;
 }
 
-export function printBasis(template: Template, room: RoomScene, style: Style | null = null): PrintBasis {
+export function printBasis(template: Template, room: RoomScene, style: Partial<Style> | null = null): PrintBasis {
   const inStyle = style ? `${fingerprint(style)}|` : "";
   const columns = columnsUsed(template);
   // Whoever is in the chairs the design names, as it names them.

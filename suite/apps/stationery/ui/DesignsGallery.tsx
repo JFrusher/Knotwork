@@ -86,8 +86,10 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   };
 
   const held = chosen && heldAs(chosen);
-  const ours = !asDesigned && style !== null && chosen !== null && takesStyle(chosen);
-  const large = useMemo(() => chosen && ours && galleryPreview(chosen, doc, fonts, room, style), [chosen, ours, doc, fonts, room, style]);
+  // One they have already opens as it is; only a new or restyled one is a choice.
+  const making = chosen && (!held || canRestyle(chosen, { designId, booklet }));
+  const ours = (making ? !asDesigned : held?.ours) && style !== null && chosen !== null && takesStyle(chosen);
+  const large = chosen && ours && galleryPreview(chosen, doc, fonts, room, style);
 
   return (
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="designs-title" onClose={onClose}>
@@ -122,7 +124,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
             <h3 className={styles.detailName}>{say(nameParts(chosen)[0])}</h3>
             <p className={styles.sub}>{say(nameParts(chosen)[1])}</p>
             <p className={styles.description}>{say(chosen.description)}</p>
-            {style && takesStyle(chosen) && (
+            {style && making && takesStyle(chosen) && (
               <div className={styles.pages} role="group" aria-label="Make it">
                 <button type="button" className={styles.button} aria-pressed={ours} onClick={() => setAsDesigned(false)}>
                   In our style

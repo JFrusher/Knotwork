@@ -14,7 +14,7 @@ import { defaultCard, defaultSheet } from "../core/template/defaults";
 import { makeResolveOptions } from "../core/template/resolve";
 import { loadFont } from "../core/text/measure";
 import type { TextElement } from "../core/types";
-import { inStyle, putOn, takeOff, takesStyle } from "./ourStyle";
+import { inStyle, putOn, styleOnPaper, takesStyle } from "./ourStyle";
 import { ROOM_COLUMNS } from "./fromRoom";
 import { BOOKLET_COLUMNS } from "./weddingFacts";
 
@@ -126,6 +126,128 @@ describe("a piece in Our style", () => {
     stationery().setOurs(["invitation-classic"], false);
     expect(stationery().designId).toBe("invitation-classic");
     expect(box("couple").fontId).toBe("great-vibes");
+  });
+});
+
+describe("what a couple changed by hand", () => {
+  const wear = (patch: Partial<Style>) => wedding().setSlice("style", { ...NAVY, ...patch }, { label: "our style" });
+  const own = () => stationery().setOurs([first()], false);
+  const ours = () => stationery().setOurs([first()], true);
+  const patchOf = (id: string) => stationery().template.overrides?.["g1"]?.[id];
+
+  it("one guest's words on an added box keep the box where it is, and come back with the card", () => {
+    stationery().addFromGallery(design("invitation-classic"), true);
+    stationery().addElement("text");
+    const added = stationery().selectedId!;
+    stationery().overrideForRow("g1", added, { template: "Dear Ada" });
+    stationery().overrideForRow("g1", "host", { template: "With love", x: 9 });
+    wear({ layout: "script" });
+    expect(patchOf(added)).toEqual({ template: "Dear Ada" });
+    expect(patchOf("host")).toEqual({ template: "With love" });
+    own();
+    expect(patchOf(added)).toEqual({ template: "Dear Ada" });
+    expect(patchOf("host")).toEqual({ template: "With love" });
+  });
+
+  it("how it is printed survives a change of layout, and going back", () => {
+    wear({ layout: "classic" });
+    stationery().addFromGallery(design("order-of-service-classic"), true);
+    stationery().setBooklet({ ...stationery().booklet!, output: "shop" });
+    wear({ layout: "modern" });
+    const shop = { card: { bleedMm: 3 }, sheet: { page: "FIT", cropMarks: true }, booklet: { output: "shop" } };
+    expect(stationery()).toMatchObject({ ...shop, designId: "order-of-service-modern" });
+    own();
+    expect(stationery()).toMatchObject({ ...shop, designId: "order-of-service-classic" });
+  });
+
+  it("the back of a card stays the same as its front, in every style and out of it", () => {
+    const twins = () => {
+      const { elements } = stationery().template;
+      const [fronts, backs] = [elements.filter((el) => el.side !== "back"), elements.filter((el) => el.side === "back")];
+      expect(backs.map((el) => ({ ...el, id: el.id.replace("back:", ""), side: undefined }))).toEqual(fronts.map((el) => ({ ...el, side: undefined })));
+      expect(backs.length).toBeGreaterThan(0);
+    };
+    ours();
+    stationery().copyFrontToBack();
+    twins();
+    wear({ layout: "script", lettering: "flowing" });
+    twins();
+    own();
+    twins();
+    expect(stationery().sheet.duplex).toBe(true);
+    ours();
+    twins();
+    expect(stationery().template.elements.some((el) => el.id === "back:name")).toBe(true);
+  });
+
+  it("a copy of a line grows and shrinks with the line", () => {
+    ours();
+    stationery().duplicateElement("name");
+    const copy = stationery().selectedId!;
+    wear({ lettering: "flowing" });
+    expect(box(copy).fontSizePt).toBeCloseTo(box("name").fontSizePt, 0);
+  });
+
+  it("a picture behind the words stays behind them", () => {
+    stationery().addFromGallery(design("invitation-classic"), true);
+    stationery().addElement("image");
+    const photo = stationery().selectedId!;
+    stationery().lowerElement(photo);
+    wear({ layout: "script" });
+    const lowest = () => [...stationery().template.elements].sort((a, b) => a.z - b.z)[0]!.id;
+    expect(lowest()).toBe(photo);
+    own();
+    expect(lowest()).toBe(photo);
+  });
+
+  it("words put back to the design's own stay that way", () => {
+    stationery().addFromGallery(design("invitation-classic"));
+    const standard = box("host").template;
+    stationery().updateElement("host", { template: "With their parents" });
+    ours();
+    stationery().updateElement("host", { template: standard });
+    own();
+    expect(box("host").template).toBe(standard);
+  });
+
+  it("every other setting of a box goes with it to another layout", () => {
+    stationery().addFromGallery(design("invitation-classic"), true);
+    stationery().updateElement("host", { lineHeight: 1.7 });
+    wear({ layout: "script" });
+    expect(box("host").lineHeight).toBe(1.7);
+  });
+
+  it("a plan whose names became boxes does not name the chairs twice when it goes back", () => {
+    stationery().addFromGallery(design("floor-plan"), true);
+    const plan = stationery().template.elements.find((el) => el.kind === "room")!;
+    stationery().updateElement(plan.id, { namesAtChairs: false });
+    own();
+    expect(stationery().template.elements.find((el) => el.id === plan.id)).toMatchObject({ namesAtChairs: false });
+  });
+
+  it("is not written over by a layout being tried on while a pane is folded away", () => {
+    wear({ layout: "classic" });
+    stationery().addFromGallery(design("invitation-classic"), true);
+    stationery().updateElement("host", { x: 1 });
+    wear({ layout: "script" });
+    stationery().toggleSheetCollapsed();
+    wear({ layout: "classic" });
+    expect(box("host").x).toBe(1);
+  });
+
+  it("a font taken away is gone from the look kept aside too", () => {
+    stationery().updateElement(stationery().template.elements[0]!.id, { fontId: "uploaded" });
+    ours();
+    stationery().removeFont("uploaded");
+    own();
+    expect(JSON.stringify(stationery().template)).not.toContain("uploaded");
+  });
+
+  it("only what a card is drawn with makes a print of it out of date", () => {
+    stationery().addFromGallery(design("table-card"), true);
+    expect(styleOnPaper(stationery(), wedding().doc)).toEqual({ colours: "navy", lettering: "bold" });
+    stationery().addFromGallery(design("invitation-classic"), true);
+    expect(styleOnPaper(stationery(), wedding().doc)).toEqual(NAVY);
   });
 });
 

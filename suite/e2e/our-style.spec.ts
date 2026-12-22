@@ -69,3 +69,53 @@ test("on a phone the website says where a style is made, instead of a link that 
   await expect(page.getByText("Make a style of your own on a laptop or tablet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Make a style of your own" })).toHaveCount(0);
 });
+
+test("cards wear the style by keyboard, follow each change, say when a print is out of date, and go back as they were", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/stationery");
+  const pieces = page.getByRole("navigation", { name: "Pieces" });
+  const look = pieces.getByRole("group", { name: "The look of Place cards" });
+  const paper = async () => {
+    const stationery = (await storedDocument(page)).stationery as { pieces: Array<{ template: unknown }> };
+    return stationery.pieces[0]!.template;
+  };
+  // Nothing to wear until a style is saved.
+  await expect(look).toHaveCount(0);
+
+  const designs = page.getByRole("dialog", { name: "Designs" });
+  const wear = async (part: string) => {
+    await pieces.getByRole("button", { name: "Designs" }).click();
+    await designs.getByRole("button", { name: "Our style" }).click();
+    await designs.getByRole("button", { name: part }).click();
+    await designs.getByRole("button", { name: "Use as our style" }).click();
+  };
+  await wear("Burgundy");
+  await expect(designs.getByText("0 of your 1 cards are in our style.")).toBeVisible();
+  await designs.getByRole("button", { name: "Put all your cards in our style" }).press("Enter");
+  await expect(designs.getByText("All your cards are in our style, and change with it.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const name = page.getByRole("region", { name: "Card" }).getByText("Alex Morgan", { exact: true }).first();
+  const inkOf = () => name.evaluate((el) => getComputedStyle(el).color + getComputedStyle(el).fontFamily + (el.getAttribute("fill") ?? ""));
+  await expect(look.getByRole("button", { name: "Our style" })).toHaveAttribute("aria-pressed", "true");
+  const burgundy = await inkOf();
+  expect((await new AxeBuilder({ page }).include("nav[aria-label=Pieces]").analyze()).violations).toEqual([]);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download print-ready PDF" }).click();
+  await page.getByRole("button", { name: /^Download all \d+ sheets$/ }).click();
+  await download;
+  await expect(page.getByText("The style has changed since this was printed")).toHaveCount(0);
+  await wear("Bold");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("The style has changed since this was printed")).toBeVisible();
+  await expect.poll(inkOf).not.toBe(burgundy);
+
+  // Back to its own look, exactly, and into the style again.
+  await look.getByRole("button", { name: "Current look" }).press("Enter");
+  await expect(look.getByRole("button", { name: "Current look" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => JSON.stringify(await paper())).not.toContain('"roles"');
+  await look.getByRole("button", { name: "Our style" }).press("Enter");
+  await expect(look.getByRole("button", { name: "Our style" })).toHaveAttribute("aria-pressed", "true");
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+});

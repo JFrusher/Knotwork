@@ -88,7 +88,7 @@ export function PiecesBar() {
       </button>
       {gallery && <DesignsGallery opensOn={gallery} onClose={() => setGallery(null)} />}
 
-      {styled && canWear(active) && (
+      {(active.ours || (styled && canWear(active))) && (
         <div className={styles.look} role="group" aria-label={`The look of ${active.name}`}>
           <button type="button" aria-pressed={!active.ours} onClick={() => active.ours && setOurs([active.id], false)}>
             Current look
