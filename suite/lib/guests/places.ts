@@ -4,6 +4,8 @@
  * names them through here, so they read the same everywhere.
  */
 
+import type { Knotwork } from "@jfrusher/knotwork";
+
 export type PlaceKind = "group" | "subgroup" | "family";
 
 export interface Place {
@@ -62,4 +64,27 @@ export function placesIn({ groups, subgroups, families }: Placed): Place[] {
 /** The closest place a guest is in: their family, else their subgroup, else their group, else "". */
 export function placeOf(guest: { groupId: string | null; subgroupId: string | null; familyId: string | null }, places: readonly Place[]): string {
   return [guest.familyId, guest.subgroupId, guest.groupId].find((id) => id && places.some((p) => p.id === id)) ?? "";
+}
+
+/** A place with the places in it: a group's subgroups, then the families in either. */
+export interface NestedPlace extends Place {
+  within: NestedPlace[];
+}
+
+/** Every place under what it sits in, groups first. One whose holder is not itself a place stands under the next holder up, or on its own, so none goes unseen. */
+export function nestPlaces(places: readonly Place[]): NestedPlace[] {
+  const holderOf = (place: Place) => [place.subgroupId, place.groupId].find((id) => id && places.some((p) => p.id === id)) ?? "";
+  const under = (holder: string): NestedPlace[] =>
+    PLACE_KINDS.flatMap(({ kind }) => places.filter((place) => place.kind === kind && holderOf(place) === holder)).map((place) => ({ ...place, within: under(place.id) }));
+  return under("");
+}
+
+/** Whether one place can sit in another: a family in a group or subgroup, a subgroup in a group. */
+export const sitsIn = (kind: PlaceKind, holder: PlaceKind): boolean => (kind === "family" ? holder !== "family" : kind === "subgroup" && holder === "group");
+
+/** The parts of the wedding, besides the room, that pick people by one of these places, as a couple would call them. */
+export function namedBy(doc: Knotwork, going: readonly Pick<Place, "id">[]): string[] {
+  // Looked for by id anywhere in the slice: links, events, questions and shots each keep it in a different spot.
+  const naming = (slice: unknown) => going.some(({ id }) => (JSON.stringify(slice) ?? "").includes(JSON.stringify(id)));
+  return [...(naming(doc.rsvp) ? ["Your reply links or their questions"] : []), ...(naming([doc.shots, doc.cast]) ? ["Your group shots"] : [])];
 }

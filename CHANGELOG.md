@@ -6,9 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.13.2
+## 0.14.1
 
 - Changes made on a phone or laptop that was already open when your partner published your wedding website now reach your guests too, without reloading the page.
+
+## 0.14.0
+
+- Guests has a "Groups and families" view: everyone as cards of names, so you can drag a name to where it belongs, or tick a few and press "Put here". Drag a whole family into a group, and make groups, subgroups and families as you go.
+- You can now edit a group, subgroup or family from Guests: rename it, change its colour, move it with everyone in it, join it to another, or remove it. Removing one never takes anybody off the list, and removing a group or subgroup keeps the families in it.
 
 ## 0.13.1
 
