@@ -30,8 +30,8 @@
         "h": 164,
         "z": 0,
         "fillHex": null,
-        "strokeHex": "#84554c",
-        "strokeWidthMm": 0.3,
+        "strokeHex": "#c99a90",
+        "strokeWidthMm": 0.4,
         "dashed": false
       },
       {
@@ -48,7 +48,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#84554c",
+        "colorHex": "#7d4a40",
         "letterSpacingMm": 0.3,
         "fit": {
           "mode": "shrink",
@@ -71,7 +71,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#75493f",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -88,16 +88,16 @@
         "w": 99,
         "h": 15,
         "z": 3,
-        "template": "invite {{Known As}} to celebrate their wedding",
+        "template": "invite {{Known As}}\nto celebrate their wedding",
         "fontId": "crimson",
         "fontSizePt": 13,
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#3a2622",
         "letterSpacingMm": 0,
         "fit": {
-          "mode": "shrink",
+          "mode": "shrink-then-wrap",
           "minFontSizePt": 6,
           "maxLines": 2,
           "anchor": "align"
@@ -117,7 +117,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#3a2622",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -140,7 +140,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#3a2622",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -163,7 +163,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#84554c",
+        "colorHex": "#7d4a40",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -186,7 +186,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#84554c",
+        "colorHex": "#7d4a40",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -204,7 +204,7 @@
         "h": 24,
         "z": 8,
         "data": "{{RSVP Link}}",
-        "colorHex": "#2b2620"
+        "colorHex": "#3a2622"
       }
     ]
   }

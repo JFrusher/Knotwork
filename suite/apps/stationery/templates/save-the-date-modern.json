@@ -48,7 +48,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#6f6d68",
+        "colorHex": "#59645c",
         "letterSpacingMm": 0.9,
         "fit": {
           "mode": "shrink",
@@ -71,7 +71,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -106,7 +106,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -129,7 +129,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -152,7 +152,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#6f6d68",
+        "colorHex": "#59645c",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",

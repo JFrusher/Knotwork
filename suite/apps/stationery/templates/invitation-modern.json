@@ -48,7 +48,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#6f6d68",
+        "colorHex": "#59645c",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -71,7 +71,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -88,16 +88,16 @@
         "w": 96,
         "h": 16,
         "z": 3,
-        "template": "invite {{Known As}} to celebrate their wedding",
+        "template": "invite {{Known As}}\nto celebrate their wedding",
         "fontId": "lato",
         "fontSizePt": 11.5,
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
-          "mode": "shrink",
+          "mode": "shrink-then-wrap",
           "minFontSizePt": 6,
           "maxLines": 2,
           "anchor": "align"
@@ -129,7 +129,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -152,7 +152,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -175,7 +175,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -198,7 +198,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#6f6d68",
+        "colorHex": "#59645c",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -216,7 +216,7 @@
         "h": 24,
         "z": 9,
         "data": "{{RSVP Link}}",
-        "colorHex": "#2b2620"
+        "colorHex": "#25302a"
       }
     ]
   }

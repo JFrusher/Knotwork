@@ -30,8 +30,8 @@
         "h": 93,
         "z": 0,
         "fillHex": null,
-        "strokeHex": "#84554c",
-        "strokeWidthMm": 0.3,
+        "strokeHex": "#c99a90",
+        "strokeWidthMm": 0.4,
         "dashed": false
       },
       {
@@ -48,7 +48,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#84554c",
+        "colorHex": "#7d4a40",
         "letterSpacingMm": 0.3,
         "fit": {
           "mode": "shrink",
@@ -71,7 +71,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#75493f",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -94,7 +94,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#3a2622",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -117,7 +117,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#84554c",
+        "colorHex": "#7d4a40",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
@@ -140,7 +140,7 @@
         "align": "center",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#84554c",
+        "colorHex": "#7d4a40",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",

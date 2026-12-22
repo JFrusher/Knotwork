@@ -45,12 +45,12 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#2b2620",
+        "colorHex": "#25302a",
         "letterSpacingMm": 0,
         "fit": {
           "mode": "shrink",
           "minFontSizePt": 10,
-          "maxLines": 2,
+          "maxLines": 1,
           "anchor": "align"
         }
       },
@@ -68,7 +68,7 @@
         "align": "left",
         "vAlign": "middle",
         "lineHeight": 1.2,
-        "colorHex": "#6f6d68",
+        "colorHex": "#59645c",
         "letterSpacingMm": 0.3,
         "fit": {
           "mode": "shrink",
