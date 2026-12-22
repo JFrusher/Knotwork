@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog } from "@/components/ui/Dialog";
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
@@ -64,6 +65,7 @@ export function GuestsPage() {
   const [gathered, setGathered] = useState<GatherBy | "">("");
   const [view, setView] = useState<"list" | "places">("list");
   const [editing, setEditing] = useState<Place | null>(null);
+  const [renaming, setRenaming] = useState<GuestRow["guest"] | null>(null);
   const [making, setMaking] = useState<{ start: NewPlace; ids: readonly string[] } | null>(null);
   // A link to one guest, group or family — the command palette's — opens the
   // list found to them. By id: a name is looked up here, never in the address.
@@ -410,7 +412,7 @@ export function GuestsPage() {
             </div>
           ) : (
           <div data-tour="guests.list" className="mt-4 overflow-x-auto rounded-lg border border-charcoal/10">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm max-sm:block [&_thead]:max-sm:block [&_tbody]:max-sm:block [&_thead_tr]:max-sm:flex [&_thead_tr]:max-sm:flex-wrap">
               <thead className="bg-stone/60 text-xs tracking-wide text-slate uppercase">
                 <tr>
                   <th scope="col" className="w-10 px-3 py-2">
@@ -475,6 +477,7 @@ export function GuestsPage() {
                         onChange={(what, label) => change([row.guest.id], what, label)}
                         onSeat={(tableId) => seat([row.guest.id], tableId)}
                         onPlace={(value) => choosePlace([row.guest.id], value)}
+                        onRename={() => setRenaming(row.guest)}
                       />
                     ))}
                   </tbody>
@@ -485,6 +488,42 @@ export function GuestsPage() {
           </div>
           )}
           <ThankYous />
+          <Dialog open={renaming !== null} onClose={() => setRenaming(null)} labelledBy="rename-guest-title" width="max-w-md">
+            {renaming ? (
+              <form
+                className="p-6"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const typed = new FormData(event.currentTarget);
+                  const [firstName, lastName, email] = ["firstName", "lastName", "email"].map((key) => String(typed.get(key)).trim()) as [string, string, string];
+                  change([renaming.id], { firstName, lastName, email }, "a name");
+                  setRenaming(null);
+                }}
+              >
+                <h2 id="rename-guest-title" className="font-display text-2xl text-charcoal">
+                  Name and email
+                </h2>
+                {(
+                  [
+                    ["firstName", "First name", "text"],
+                    ["lastName", "Last name", "text"],
+                    ["email", "Email", "email"],
+                  ] as const
+                ).map(([key, label, type]) => (
+                  <label key={key} className="mt-3 block text-xs">
+                    {label}
+                    <input name={key} type={type} required={key === "firstName"} defaultValue={renaming[key]} className={`${CONTROL} mt-1 w-full`} />
+                  </label>
+                ))}
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button onClick={() => setRenaming(null)}>Cancel</Button>
+                  <button type="submit" className="rounded border border-gold bg-gold/15 px-3 py-1.5 text-sm text-charcoal hover:bg-gold/25">
+                    Save
+                  </button>
+                </div>
+              </form>
+            ) : null}
+          </Dialog>
         </>
       )}
     </div>
@@ -558,6 +597,7 @@ function GuestLine({
   onChange,
   onSeat,
   onPlace,
+  onRename,
 }: {
   row: GuestRow;
   ticked: boolean;
@@ -568,16 +608,20 @@ function GuestLine({
   onSeat: (tableId: string | null) => void;
   places: Place[];
   onPlace: (value: string) => void;
+  onRename: () => void;
 }) {
   const { guest, name } = row;
   const at = placeOf(guest, places);
   return (
-    <tr data-charis={`guest:${guest.id}`} className={`border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
-      <td className="px-3 py-1.5">
+    <tr data-charis={`guest:${guest.id}`} className={`max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:py-2 max-sm:[&>td]:order-2 border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
+      <td className="px-3 py-1.5 max-sm:!order-none">
         <input type="checkbox" aria-label={`Tick ${name}`} checked={ticked} onChange={onTick} />
       </td>
-      <th scope="row" className="px-3 py-1.5 font-normal text-charcoal">
-        {name}
+      <th scope="row" className="px-3 py-1.5 font-normal text-charcoal max-sm:order-1 max-sm:w-[calc(100%-3.5rem)]">
+        <span className="flex items-center justify-between gap-2">
+          {name}
+          <IconButton icon={Pencil} label={`Edit ${name}’s name and email`} onClick={onRename} />
+        </span>
         {row.plusOne ? <span className="block text-xs text-slate">{row.plusOne}</span> : null}
       </th>
       <td className="px-3 py-1.5">
@@ -597,7 +641,7 @@ function GuestLine({
           className={`${CONTROL} w-32`}
         />
       </td>
-      <td className="px-3 py-1.5">
+      <td className="px-3 py-1.5 max-sm:!order-1">
         <span className="flex items-center gap-2">
           <select aria-label={`Reply from ${name}`} value={guest.rsvpStatus} onChange={(event) => onChange({ rsvpStatus: event.target.value as RsvpStatus }, "a reply")} className={CONTROL}>
             {REPLIES.map((reply) => (
@@ -650,7 +694,7 @@ function GuestLine({
           <span className="ml-2 text-xs text-slate">{dietaryLabel(guest.dietary as DietaryKey)}</span>
         ) : null}
       </td>
-      <td className="px-3 py-1.5">
+      <td className="px-3 py-1.5 max-sm:!order-1">
         <select aria-label={`${name}’s table`} value={guest.assignedTableId ?? ""} onChange={(event) => onSeat(event.target.value === "" ? null : event.target.value)} className={CONTROL}>
           <option value="">No table</option>
           {tables.map((table) => (
