@@ -32,7 +32,7 @@ describe("the front page's measures", () => {
     expect(areas.ceremony).toMatchObject({ summary: "12 parts, 36 minutes", detail: "6 groups walking" });
     expect(areas.website).toMatchObject({ summary: "6 sections", detail: "Modern design" });
     // 100 coming and 30 for the evening; fizz, wine and beer priced, and 4 lines not.
-    expect(areas.bar).toMatchObject({ summary: "Drinks for 100, and 30 in the evening", detail: "About 1,206, 4 lines with no price" });
+    expect(areas.bar).toMatchObject({ summary: "Drinks for 100, and 30 in the evening", detail: "About £1,206, 4 lines with no price" });
   });
 
   it("leaves out the areas of tools the wedding does not show, and always keeps the guests", () => {
