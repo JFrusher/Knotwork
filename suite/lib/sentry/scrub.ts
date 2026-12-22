@@ -14,6 +14,7 @@
  *
  * So every URL leaving here loses its fragment, wherever it appears.
  */
+import { WORDS } from "./words";
 
 /** The part after `#`, which is where every key in this app lives. */
 export function stripFragment(url: string): string {
@@ -26,25 +27,32 @@ export function redactRsvpToken(url: string): string {
   return url.replace(/(\/(?:api\/)?rsvp\/)[^/?#]+/, "$1redacted");
 }
 
-/** Errors whose message the browser or Node wrote, not this app or a database. */
-const ENGINE_ERRORS = new Set(["TypeError", "ReferenceError", "RangeError", "QuotaExceededError", "InvalidStateError", "NotFoundError", "NotAllowedError", "UnknownError"]);
-
 /**
- * An error's message, if it cannot name a guest.
- *
- * This app's own messages do ("Alex is assigned to table 4"), and so do a
- * failed parse, which quotes the text, and a database's. What is left is what
- * the engine wrote, less the places where it quotes a value.
+ * A message with everything that could be about a person cut out. Only the
+ * words of `WORDS` and short numbers stay, so this needs no list of who is in
+ * which wedding, and works the same on a guest's page and on the server.
  */
-function safeMessage(type: string | undefined, message: string, where: unknown): string {
-  const react = /Minified React error #\d+/.exec(message);
-  if (react) return react[0];
-  if (type === undefined || !ENGINE_ERRORS.has(type)) return `${typeof where === "string" ? where : "error"} (message held back: it could name a guest)`;
-  return redactRsvpToken(message)
-    .replace(/#k=\S*/g, "#redacted")
-    .replace(/( on (?:string|number|boolean) | in |got )["'][\s\S]*$/, "$1[value]")
-    .replace(/(operator to search for )[\s\S]*$/, "$1[value]")
-    .replace(/^["'][\s\S]*["']( is not )/, "[value]$1");
+function sanitise(text: string): string {
+  return (
+    redactRsvpToken(text)
+      // A phone number written in groups would otherwise pass as short numbers.
+      .replace(/\+?\d(?:[ ().]?\d){8,}/g, "…")
+      .replace(/[\p{L}\p{M}\p{N}]+/gu, (chunk) => {
+        if (/^\d{1,5}$/.test(chunk) || WORDS.has(chunk.toLowerCase())) return chunk;
+        if (/\d/.test(chunk)) return "…";
+        // A name in code, such as `weddingId`, is kept word by word.
+        return chunk.replace(/\p{Lu}?\p{Ll}+|\p{Lu}+(?!\p{Ll})|[^\p{Lu}\p{Ll}]+/gu, (word) => (WORDS.has(word.toLowerCase()) ? word : "…"));
+      })
+      .replace(/…(?:[ '’.-]?…)+/g, "…")
+  );
+}
+
+function sanitiseDeep(value: unknown): unknown {
+  if (typeof value === "string") return sanitise(value);
+  if (Array.isArray(value)) return value.map(sanitiseDeep);
+  // A key can be a name or an address too, in an object filed by one.
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, inner]) => [sanitise(key), sanitiseDeep(inner)]));
+  return value;
 }
 
 interface Breadcrumb {
@@ -96,19 +104,18 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   }
 
   // `reportProblem` sends fixed words, which the SDK repeats as an exception
-  // with no type, and Sentry then titles the report "<anonymous>". Any other
-  // message is something thrown that was not an Error, and could name a guest.
+  // with no type, and Sentry then titles the report "<anonymous>".
   if (event.tags?.["problem"] !== undefined) delete event.exception;
-  else if (event.message) event.message = safeMessage(undefined, event.message, event.tags?.["where"]);
+  else if (event.message) event.message = sanitise(event.message);
 
   for (const error of event.exception?.values ?? []) {
-    if (error.value) error.value = safeMessage(error.type, error.value, event.tags?.["where"]);
+    if (error.value) error.value = sanitise(error.value);
   }
 
   if (event.extra) {
     scrubRecord(event.extra);
-    // A thrown object that is not an Error, written out whole.
-    delete event.extra["__serialized__"];
+    // A thrown object that is not an Error, such as a database's, written out whole.
+    if ("__serialized__" in event.extra) event.extra["__serialized__"] = sanitiseDeep(event.extra["__serialized__"]);
   }
 
   const path = event.contexts?.["nextjs"]?.["request_path"];
