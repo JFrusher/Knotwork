@@ -1,5 +1,6 @@
 import { emptyKnotwork, mergeSlice, migrate, SLICE_NAMES, type Knotwork, type SliceName } from "@jfrusher/knotwork";
-import { readBar, readBoxes, readCeremony, readCrew, readShots } from "@/lib/model/slices";
+import { extract } from "@/lib/library/items";
+import { readBar, readBoxes, readCeremony, readCrew, readShots, readTimeline } from "@/lib/model/slices";
 import type { ShotMember } from "@/lib/model/types";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -24,6 +25,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
   const tables = isRecord(seating["tables"]) ? seating["tables"] : {};
   const crew = readCrew(doc);
   const ceremony = readCeremony(doc);
+  const { lanes, blocks, outputs, styles, fonts, travel, tagDetails, day } = readTimeline(doc);
 
   const slices: Array<[SliceName, unknown]> = [
     ["event", blank.event],
@@ -39,6 +41,8 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
       "seating",
       {
         ...seating,
+        // An old copy of the names, the venue and the date.
+        meta: {},
         tables: Object.fromEntries(
           Object.entries(tables).map(([id, table]) => {
             const t = isRecord(table) ? table : {};
@@ -108,7 +112,29 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     ],
     ["boxes", { ...readBoxes(doc), boxes: readBoxes(doc).boxes.map((box) => ({ ...box, personIds: [] })) }],
     ["bar", { ...readBar(doc), people: null }],
-    ["day", doc.day ? { ...doc.day, day: { ...doc.day.day, date: "", coupleNames: "", venueName: "" } } : null],
+    ["timeline", {
+      lanes,
+      blocks,
+      outputs,
+      styles,
+      fonts,
+      travel,
+      // Which supplier does what, without who they are or how to ring them.
+      tagDetails: tagDetails.map(({ tag, arrivalMin }) => ({ tag, arrivalMin })),
+      day: { curfewMin: day.curfewMin },
+    }],
+    // As the planners' library keeps them: without what was retyped for one guest.
+    ["stationery", extract("cards", raw) ?? blank.stationery],
+    [
+      "day",
+      doc.day
+        ? {
+            ...doc.day,
+            day: { ...doc.day.day, date: "", coupleNames: "", venueName: "" },
+            teams: doc.day.teams.map(({ tag, arrivalMin }) => ({ tag, arrivalMin })),
+          }
+        : null,
+    ],
   ];
 
   // Only the slices this suite knows: another app's data could name anyone.
