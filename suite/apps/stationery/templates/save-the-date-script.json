@@ -1,0 +1,154 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "save-the-date-script",
+  "kind": "save-the-date",
+  "name": "Save the date — Script, A6 card",
+  "description": "One card per guest on blush, inside a fine frame: the couple in Parisienne, then the date and the venue, from the wedding's details.",
+  "card": {
+    "widthMm": 148,
+    "heightMm": 105,
+    "fold": "none",
+    "foldPositionMm": 52.5,
+    "bleedMm": 0
+  },
+  "sheet": {
+    "orientation": "portrait"
+  },
+  "template": {
+    "backgroundHex": "#f4e9e4",
+    "rowScope": {
+      "kind": "per-row"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "frame",
+        "x": 6,
+        "y": 6,
+        "w": 136,
+        "h": 93,
+        "z": 0,
+        "fillHex": null,
+        "strokeHex": "#c99a90",
+        "strokeWidthMm": 0.4,
+        "dashed": false
+      },
+      {
+        "kind": "text",
+        "id": "kicker",
+        "x": 14,
+        "y": 15,
+        "w": 120,
+        "h": 8,
+        "z": 1,
+        "template": "Save the date",
+        "fontId": "crimson",
+        "fontSizePt": 13,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#7d4a40",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "couple",
+        "x": 12,
+        "y": 27,
+        "w": 124,
+        "h": 32,
+        "z": 2,
+        "template": "{{Couple}}",
+        "fontId": "parisienne",
+        "fontSizePt": 42,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#75493f",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 21,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "date",
+        "x": 14,
+        "y": 64,
+        "w": 120,
+        "h": 10,
+        "z": 3,
+        "template": "{{Date}}",
+        "fontId": "crimson",
+        "fontSizePt": 16,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#3a2622",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 8,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "venue",
+        "x": 14,
+        "y": 74,
+        "w": 120,
+        "h": 8,
+        "z": 4,
+        "template": "{{Venue}}",
+        "fontId": "crimson",
+        "fontSizePt": 12,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#7d4a40",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "later",
+        "x": 14,
+        "y": 86,
+        "w": 120,
+        "h": 6,
+        "z": 5,
+        "template": "Formal invitation to follow",
+        "fontId": "crimson",
+        "fontSizePt": 9.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#7d4a40",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 5,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      }
+    ]
+  }
+}

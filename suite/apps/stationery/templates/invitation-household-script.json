@@ -1,0 +1,258 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "invitation-household-script",
+  "kind": "household-invitation",
+  "name": "Household invitation — Script, 5 × 7 in",
+  "description": "One invitation for each household, naming everyone in it, the family, or both, on blush inside a fine frame, with a code that opens your reply link on just their names. Someone in no family gets their own. Two to a sheet of A4.",
+  "card": {
+    "widthMm": 127,
+    "heightMm": 178,
+    "fold": "none",
+    "foldPositionMm": 89.0,
+    "bleedMm": 0
+  },
+  "sheet": {
+    "orientation": "landscape"
+  },
+  "template": {
+    "backgroundHex": "#f4e9e4",
+    "rowScope": {
+      "kind": "per-group",
+      "byColumn": "Household"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "frame",
+        "x": 7,
+        "y": 7,
+        "w": 113,
+        "h": 164,
+        "z": 0,
+        "fillHex": null,
+        "strokeHex": "#c99a90",
+        "strokeWidthMm": 0.4,
+        "dashed": false
+      },
+      {
+        "kind": "text",
+        "id": "host",
+        "x": 14,
+        "y": 20,
+        "w": 99,
+        "h": 8,
+        "z": 1,
+        "template": "Together with their families",
+        "fontId": "crimson",
+        "fontSizePt": 12,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#7d4a40",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "couple",
+        "x": 11,
+        "y": 29,
+        "w": 105,
+        "h": 32,
+        "z": 2,
+        "template": "{{Couple}}",
+        "fontId": "parisienne",
+        "fontSizePt": 42,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#75493f",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 21,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "invite",
+        "x": 14,
+        "y": 63,
+        "w": 99,
+        "h": 6,
+        "z": 3,
+        "template": "invite",
+        "fontId": "crimson",
+        "fontSizePt": 13,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#3a2622",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink-then-wrap",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "household",
+        "x": 14,
+        "y": 69,
+        "w": 99,
+        "h": 14,
+        "z": 4,
+        "template": "{{Household}}",
+        "fontId": "crimson",
+        "fontSizePt": 16,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#3a2622",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink-then-wrap",
+          "minFontSizePt": 7,
+          "maxLines": 2,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "celebrate",
+        "x": 14,
+        "y": 83,
+        "w": 99,
+        "h": 6,
+        "z": 5,
+        "template": "to celebrate their wedding",
+        "fontId": "crimson",
+        "fontSizePt": 13,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#3a2622",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "date",
+        "x": 14,
+        "y": 95,
+        "w": 99,
+        "h": 10,
+        "z": 6,
+        "template": "{{Date}}",
+        "fontId": "crimson",
+        "fontSizePt": 18,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#3a2622",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 9,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "time",
+        "x": 14,
+        "y": 105,
+        "w": 99,
+        "h": 8,
+        "z": 7,
+        "template": "{{Time}}",
+        "fontId": "crimson",
+        "fontSizePt": 13,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#3a2622",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "venue",
+        "x": 14,
+        "y": 113,
+        "w": 99,
+        "h": 8,
+        "z": 8,
+        "template": "{{Venue}}",
+        "fontId": "crimson",
+        "fontSizePt": 13,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#7d4a40",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "reply",
+        "x": 14,
+        "y": 131,
+        "w": 99,
+        "h": 8,
+        "z": 9,
+        "template": "Kindly let us know if you can come",
+        "fontId": "crimson",
+        "fontSizePt": 11,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#7d4a40",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "qr",
+        "id": "reply-code",
+        "x": 51.5,
+        "y": 141,
+        "w": 24,
+        "h": 24,
+        "z": 10,
+        "data": "{{Household RSVP Link}}",
+        "colorHex": "#3a2622"
+      }
+    ]
+  }
+}
