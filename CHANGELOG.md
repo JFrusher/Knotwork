@@ -13,6 +13,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - The printed job list no longer includes every Checklist task, and a task on someone's own sheet no longer says its part of the day was deleted.
 - The Privacy Policy now says a helper's link shows the tasks you have given that helper.
 
+## 0.21.0
+
+- The front page has one "Waiting for you" list: changes you and your partner need to choose between, replies to accept, and the next tasks.
+- Settings has a new Links tab showing all your private links, who each is for and whether it is on.
+
 ## 0.20.1
 
 - Setup keeps what you have entered when you tap away and come back.

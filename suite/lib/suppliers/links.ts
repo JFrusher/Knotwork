@@ -127,6 +127,10 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
   };
   const others = (teamId: string) => (get().links ?? []).filter((link) => link.teamId !== teamId);
 
+  useKnotworkStore.subscribe((state, previous) => {
+    if (state.weddingId !== previous.weddingId) set({ weddingId: null, links: undefined, problem: null });
+  });
+
   return {
     weddingId: null,
     links: undefined,
