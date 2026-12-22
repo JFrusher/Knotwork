@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.13.2
+
+- Changes made on a phone or laptop that was already open when your partner published your wedding website now reach your guests too, without reloading the page.
+
 ## 0.13.1
 
 - Under your wedding website, guests now see one small line about Knotwork instead of the whole footer.

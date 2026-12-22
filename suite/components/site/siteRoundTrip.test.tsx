@@ -184,6 +184,25 @@ test("a site whose first read failed is still kept current after the next edit",
   }
 });
 
+test("a device open since before the site was published still sends its own edits to guests", async () => {
+  await edit({});
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    render(<SiteLinkKeeper />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(useSiteLink.getState().link).toBeNull();
+    // Published from the partner's device: only the account hears of it, and this one still thinks there is no site.
+    await act(() => useSiteLink.getState().publish());
+    const { fingerprint } = (await store.linkOf("w1"))!;
+    useSiteLink.setState({ link: null });
+    await edit({ sections: { gifts: { text: "Changed" } } });
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    await vi.waitFor(async () => expect((await store.linkOf("w1"))!.fingerprint).not.toBe(fingerprint));
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("a photo that cannot reach the account is not kept, and says so", async () => {
   await edit({});
   builder();
