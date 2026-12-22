@@ -8,6 +8,7 @@ import { money } from "@/lib/money/money";
 import { drinksEstimate } from "@/lib/money/drinks";
 import { seatingFacts, type SeatingFacts } from "@/lib/seating/facts";
 import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
+import { siteSent, type SiteSent } from "./site";
 import { matcher, redact, type Matcher, type Named } from "./mentions";
 import { readNotes } from "./notes";
 import { readEvents, readRsvp } from "@/lib/rsvp/settings";
@@ -85,6 +86,8 @@ export interface AssistantContext {
     boxes: Array<{ number: number; name: string; where: string | null; bringers: string[]; /** What is packed in it, by name, so "where are the place cards?" can be found. */ items: string[] }>;
     /** Who walks at the ceremony, in order: the group, when they set off and the music. No individual names; the card names them on the device. */
     ceremony: Array<{ group: string; cue: string; song: string | null }>;
+    /** Their website: its design, its sections and their words, and the day as guests see it. Never a link, an address or who to ask. */
+    site: SiteSent;
     todo: Array<{ severity: string; message: string }>;
     /** What Charis can offer to do right now. Counts only, no names. */
     actions: Array<{ id: ActionId; does: string }>;
@@ -257,6 +260,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         items: box.items.map((item) => clean(item.label)),
       })),
       ceremony: (walkingOrder(doc)?.groups ?? []).map((group) => ({ group: clean(group.label), cue: clean(group.cue), song: group.song === null ? null : clean(group.song) })),
+      site: siteSent(doc, clean),
       now: { date: today, time },
       todo: readiness(doc, raw, today).map((item) => ({ severity: item.severity, message: clean(item.message) })),
       actions: offers(doc),

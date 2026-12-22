@@ -67,7 +67,8 @@ export function siteView(doc: Knotwork): SiteView {
   };
 }
 
-function dayItems(doc: Knotwork, places: boolean): SiteViewItem[] {
+/** The parts of the day guests are shown. */
+export function dayItems(doc: Knotwork, places: boolean): SiteViewItem[] {
   const day = dayPlaces(doc);
   return readTimeline(doc)
     .blocks.filter((block) => block.outputs.includes("order-of-day"))

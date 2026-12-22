@@ -7,6 +7,7 @@ import { calendar, message, type Reach } from "./reach";
 import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
+import { editSite, type SiteChange } from "./site";
 import { addJobs, addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
 import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
@@ -46,7 +47,8 @@ export type ActionId =
   | "save-brief"
   | "fill-bar"
   | "seed-boxes"
-  | "read-quote";
+  | "read-quote"
+  | "edit-site";
 
 export interface Step {
   /** What this step is about (a guest's id, a job's, a task's label): the person can leave it out. */
@@ -103,6 +105,7 @@ const ALL: ActionId[] = [
   "fill-bar",
   "seed-boxes",
   "read-quote",
+  "edit-site",
 ];
 
 /** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
@@ -131,6 +134,8 @@ export interface Steer {
   quote?: Record<string, string>;
   /** Wishes Charis drafted for the seating plan, guests already as ids. */
   rules?: NewRule[];
+  /** Changes Charis drafted for the website, names already back in. */
+  site?: SiteChange[];
   /** What matters most in the seating plan, for this run only: the saved answer is not changed. */
   emphasis?: Emphasis;
   /** Steps the person unticked, by key: the plan is made again without them. */
@@ -209,6 +214,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return seedBoxes(doc, leave);
     case "read-quote":
       return readQuote(doc, steer.quote ?? {}, leave);
+    case "edit-site":
+      return editSite(doc, steer.site ?? [], leave);
   }
 }
 

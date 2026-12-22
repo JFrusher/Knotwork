@@ -9,6 +9,7 @@ const BY_PAGE: Record<string, string[]> = {
   "/stationery": ["Is everyone ready for place cards?", "Who still needs a table before I print?"],
   "/timeline": ["What's left to do?", "Is anything on the day missing a place?"],
   "/delegation": ["Which jobs have nobody on them?", "What's left to do?"],
+  "/website": ["Fill in what you already know, and ask me the rest", "What should our website say that it doesn't yet?"],
   "/money": ["Am I on budget?", "What's left to do?"],
 };
 

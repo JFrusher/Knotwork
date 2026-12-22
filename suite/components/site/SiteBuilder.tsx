@@ -1,10 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button, IconButton, SelectField, TextArea, TextField } from "@/components/ui/controls";
+import { siteChangesIn, siteOffer, useCharis } from "@/components/charis/useCharis";
+import { siteWith } from "@/lib/assistant/site";
+import { useAllow } from "@/lib/assistant/useAllow";
+import { mayDo } from "@/lib/assistant/allow";
 import { useStatus } from "@/lib/model/useSuite";
 import { KINDS, LOOKS, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
 import { siteView } from "@/lib/site/view";
@@ -17,6 +21,13 @@ const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern",
 function change(next: (slice: unknown) => Record<string, unknown>, label: string) {
   const { doc, setSlice } = useKnotworkStore.getState();
   setSlice("site", next(doc.site), { label });
+}
+
+/** Her first draft: only what the wedding already holds, and questions for the rest. */
+function askCharis() {
+  const { doc, raw } = useKnotworkStore.getState();
+  useCharis.getState().show();
+  void useCharis.getState().ask("Fill in what you already know, and ask me the rest", doc, raw, "website", { skill: "website" });
 }
 
 /**
@@ -33,7 +44,41 @@ export function SiteBuilder() {
   const more = useRef<HTMLHeadingElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
+  // What Charis has on offer, drawn here until it is put in or turned down.
+  const allow = useAllow();
+  const charis = useCharis((s) => s.available) && mayDo(allow, "edit-site");
+  const answer = useCharis((s) => (s.status === "idle" ? s.turns.at(-1) : undefined));
+  const kept = useCharis((s) => s.site);
+  const changes = useMemo(() => (charis && answer ? siteChangesIn(answer) : null), [charis, answer]);
+  const preview = useMemo(() => {
+    if (!changes || !answer) return null;
+    const { left, shown, settled } = siteOffer(kept, answer.id);
+    return shown && !settled ? siteWith(doc, changes, new Set(left.map((step) => step.key))) : null;
+  }, [doc, changes, answer, kept]);
+
   if (status !== "ready") return null;
+
+  if (answer && preview && preview.steps.length > 0) {
+    const changed = new Set(preview.steps.map((step) => step.section));
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-6">
+        <h1 className="text-2xl text-charcoal">Your website</h1>
+        <div role="status" className="sticky top-[calc(var(--shell-header-h,3.5rem)+0.5rem)] z-10 my-4 flex flex-wrap items-center gap-2 rounded border border-gold bg-parchment p-3 text-sm text-charcoal">
+          <p className="min-w-0 flex-1 basis-60">This is how it would look with Charis’s changes. Nothing is saved yet.</p>
+          <Button icon={Sparkles} onClick={() => useCharis.getState().show()}>
+            Back to Charis
+          </Button>
+          <Button onClick={() => useCharis.getState().setSite(answer.id, { shown: false })}>Stop looking</Button>
+        </div>
+        <div className="border border-charcoal/15">
+          <SitePage
+            view={siteView({ ...doc, site: preview.slice })}
+            controls={({ id }) => (changed.has(id) ? <p className="border-y border-gold bg-gold/15 px-3 py-2 text-left font-body text-sm text-charcoal">Changed by Charis</p> : null)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   const look = readLook(doc.site);
   const off = sections.filter((section) => !section.on);
@@ -57,6 +102,13 @@ export function SiteBuilder() {
       <ToolUndo />
       <h1 className="text-2xl text-charcoal">Your website</h1>
       <p className="mt-1 text-sm text-slate">Made from the wedding you have planned. Only people who can open this wedding see it for now: sending it to guests is on its way.</p>
+      {charis ? (
+        <div className="mt-3">
+          <Button icon={Sparkles} onClick={askCharis}>
+            Ask Charis to fill it in
+          </Button>
+        </div>
+      ) : null}
       {!view.names || !view.date || !view.venue ? (
         <p className="mt-2 text-sm text-slate">
           Your names, date and venue come from your{" "}

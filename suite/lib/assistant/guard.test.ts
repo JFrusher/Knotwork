@@ -39,3 +39,11 @@ it("still finds an address with a very long name before the @", () => {
 it("still finds an address whose first domain label is very long", () => {
   expect(contactDetails(`me@${"d".repeat(307)}.com`)).toBe("an email address");
 });
+
+it("takes the whole of a link out, with or without its https", () => {
+  for (const link of ["https://gifts.example/alex?a=1", "www.gifts.example/alex", "gifts.example/alex"]) {
+    expect(contactDetails(`Our list is at ${link}`)).toBe("a link");
+    expect(withoutContacts(`Our list is at ${link} for now`)).toBe("Our list is at (removed) for now");
+  }
+  expect(contactDetails("Vegan and/or halal, e.g. 1/2 a table")).toBeNull();
+});

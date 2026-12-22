@@ -26,7 +26,7 @@ import { Rehearse } from "./Rehearse";
 import { nextIn } from "@/lib/assistant/next";
 import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
 import { nextMessage, pageName, suggestionsFor, walk } from "./suggestions";
-import { unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
+import { siteChangesIn, unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
@@ -851,10 +851,11 @@ function AssistantTurn({
       jobs: pins.map(([block, label]): [string, string] => [reveal(block, turn.names ?? {}), reveal(label, turn.names ?? {})]),
       // Seating wishes: guest codes and zone labels back as ids.
       rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), Object.values(readSeating(doc).tables), (text) => redact(text, people)),
+      site: siteChangesIn(turn) ?? undefined,
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
     };
-  }, [doc, turn.ids, turn.names, turn.text, text]);
+  }, [doc, turn, text]);
 
   if (turn.error) {
     return (

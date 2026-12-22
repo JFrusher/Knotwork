@@ -1,6 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
-import { assistantContext } from "@/lib/assistant/context";
+import { assistantContext, reveal } from "@/lib/assistant/context";
 import { within } from "@/lib/assistant/allow";
 import { currentAllow } from "@/lib/assistant/useAllow";
 import { currentOwnKey } from "@/lib/assistant/useOwnKey";
@@ -9,7 +9,8 @@ import { withoutContacts } from "@/lib/assistant/guard";
 import type { HarnessEvent } from "@/lib/assistant/harness";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
-import { offerIn } from "@/lib/assistant/actions";
+import { offerIn, type Step } from "@/lib/assistant/actions";
+import { siteChangesFrom, siteChangesTold, type SiteChange } from "@/lib/assistant/site";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { reportError } from "@/lib/sentry/report";
 
@@ -71,6 +72,9 @@ interface CharisState {
   /** For each card on show, table id to the ids of the guests it would seat there: lit on the floor plan. */
   preview: Record<string, Record<string, string[]> | undefined>; // card → table id → the guests it would seat there
   setPreview: (card: string, lit: Record<string, string[]> | null) => void;
+  /** What they have done with an answer's website changes, kept when a phone closes her to look at them. */
+  site: SiteOffer | null;
+  setSite: (turn: number, patch: Partial<Omit<SiteOffer, "turn">>) => void;
   /** Pointing at something in the page to ask about it. */
   pointing: boolean;
   point: (on: boolean) => void;
@@ -92,6 +96,24 @@ interface CharisState {
   stop: () => void;
 }
 
+interface SiteOffer {
+  turn: number;
+  /** The steps they unticked. */
+  left: Step[];
+  /** Drawn on the website's page. */
+  shown: boolean;
+  /** Put in, or turned down. */
+  settled: boolean;
+}
+
+export const siteOffer = (site: SiteOffer | null, turn: number): SiteOffer => (site?.turn === turn ? site : { turn, left: [], shown: true, settled: false });
+
+/** The website changes in one of her answers, names back in, or null. */
+export function siteChangesIn(turn: Turn): SiteChange[] | null {
+  const offer = turn.role === "assistant" ? offerIn(turn.text) : null;
+  return offer?.id === "edit-site" ? siteChangesFrom(offer.pins, (words) => reveal(words, turn.names ?? {})) : null;
+}
+
 let nextId = 1;
 let inFlight: AbortController | null = null;
 
@@ -102,6 +124,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
   status: "idle",
   turns: [],
   preview: {},
+  site: null,
+  setSite: (turn, patch) => set({ site: { ...siteOffer(get().site, turn), ...patch } }),
   landed: {},
   pointing: false,
   point: (pointing) => set({ pointing }),
@@ -300,6 +324,7 @@ export function herWords(text: string): string {
       const offer = offerIn(tag);
       if (offer?.id === "add-tasks") return `\n(The tasks offered: ${offer.pins.map(([task, due]) => `${task} by ${due}`).join("; ")}.)`;
       if (offer?.id === "tick-tasks") return `\n(Offered to tick off: ${offer.pins.map(([task]) => task).join("; ")}.)`;
+      if (offer?.id === "edit-site") return `\n(Website changes offered: ${siteChangesTold(siteChangesFrom(offer.pins, (words) => words))}.)`;
       return "";
     })
     .trim();
@@ -307,7 +332,7 @@ export function herWords(text: string): string {
 
 /** The app's notes on her past answers (above) are hers to read, not to write: one she copies into an answer comes out. */
 export function unechoed(text: string): string {
-  return text.replace(/^[ \t]*\((?:The tasks offered|Offered to tick off|They pressed it|Earlier in this conversation)\b[^\n]*\)\.?[ \t]*$/gm, "");
+  return text.replace(/^[ \t]*\((?:The tasks offered|Offered to tick off|Website changes offered|They pressed it|Earlier in this conversation)\b[^\n]*\)\.?[ \t]*$/gm, "");
 }
 
 /**
