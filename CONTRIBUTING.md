@@ -57,9 +57,8 @@ field". Then:
   an existing tool, and that is a good outcome.
 
 Some things are ruled out on purpose and will be closed with a pointer to the
-reason. These include RSVP collection (Joy and similar do it well, and
-Knotwork imports the result), a paid tier of any kind, and an admin panel
-that can browse weddings.
+reason. These include a paid tier of any kind, and an admin panel that can
+browse weddings.
 
 ---
 

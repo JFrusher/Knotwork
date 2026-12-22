@@ -61,4 +61,5 @@ ECC is a plugin, not copied in. Where its rules differ, this file wins:
 - Change under `suite/lib/accounts`, `suite/app/api`, auth, `proxy.ts` or Charis prompts: `security-reviewer` agent before the PR.
 - Change under `src/` (contract): additive only; run `npm run verify` and `/code-review`.
 - New page, dialog or front-page button: `e2e-runner` for a Playwright spec, and keep axe green.
+- New feature, or a new slice, table or page: work through "A feature that is not a tool" in `docs/BUILDING-A-TOOL.md`. When `suite/lib/model/integration.test.ts` fails, decide the answer; do not just write a reason to get green.
 - Entry appears under **Open** in `docs/BUG-BACKLOG.md`: `/work-backlog`.

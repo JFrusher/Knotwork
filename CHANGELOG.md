@@ -16,6 +16,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Make a style of your own. In Stationery, open Designs and press Our style: pick colours, or bring your own two, then lettering and a layout, and see them on an invitation, a table setting and a welcome banner with your names on.
 - Your website can wear it: choose Our style as its design, and it follows every change you make to the style.
 
+## 0.15.1
+
+- Two of you can work on the wedding at the same time without Knotwork stopping to ask which "tally" to keep. That was its own count of your time for Wedding Wrapped, and nothing saved until you chose.
+- "Export as a template" now takes out the phone numbers and notes kept against suppliers in Timeline, old copies of your own names, your thank-you message, and anything retyped on one guest's card. Supplier names in Delegation, and notes you typed on moments, jobs and boxes, still go with it. Export again before sharing one made earlier.
+
 ## 0.14.1
 
 - Importing a guest list keeps first names when the file has a Family column, reads a Reply column, and puts Food under dietary needs. Families, groups and tags in the file come in too.

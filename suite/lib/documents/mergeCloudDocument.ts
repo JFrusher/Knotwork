@@ -1,4 +1,5 @@
 import { SLICE_NAMES, type SliceName } from "@jfrusher/knotwork";
+import { larger, readTally } from "@/lib/tally/tally";
 import { fingerprint } from "./fingerprint";
 import { assemble, DERIVED, partInfo, partsOf } from "./parts";
 
@@ -46,6 +47,15 @@ interface MergeResult {
    */
   adopted: boolean;
 }
+
+/**
+ * The one part the app writes by itself, whenever a tab is hidden. Two people
+ * at work both change it, and asking them to choose would stop saving over
+ * something they cannot see: the larger of each count is kept.
+ */
+const COUNTER = "tally" satisfies SliceName;
+
+const record = (value: unknown) => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
 
 /** Stands for a part one side does not have, so absence can be compared like a value. */
 const ABSENT = "absent";
@@ -171,6 +181,12 @@ export function mergeCloudDocument(
     const base = agreedBefore[key] ?? ABSENT;
     const changedHere = !isAsAgreed(mine, key, base);
     const changedThere = !isAsAgreed(theirs, key, base);
+    if (changedHere && changedThere && key === COUNTER) {
+      merged.set(key, larger(readTally({ tally: record(mine.get(key)) }), readTally({ tally: record(theirs.get(key)) })));
+      agreed[key] = theirFp;
+      adopted = true;
+      continue;
+    }
     if (changedHere && changedThere) {
       conflicts.push({ key, slice: partInfo(key).slice, mine: mine.get(key), theirs: theirs.get(key) });
       if (mine.has(key)) merged.set(key, mine.get(key));
