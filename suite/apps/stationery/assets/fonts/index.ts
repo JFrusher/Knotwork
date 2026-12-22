@@ -2,7 +2,7 @@
  * The bundled faces. Metadata only — no binaries are imported here, so this
  * module is safe for both the browser and the Node test run.
  *
- * All six are SIL Open Font License 1.1. See LICENSES.md.
+ * All are SIL Open Font License 1.1. See LICENSES.md.
  */
 
 export type FontCategory = "serif" | "sans" | "display" | "script";
@@ -59,6 +59,20 @@ export const BUNDLED_FONTS: BundledFont[] = [
     label: "Parisienne",
     category: "script",
     file: "Parisienne-Regular.ttf",
+  },
+  {
+    id: "cormorant",
+    family: "Cormorant Garamond",
+    label: "Cormorant Garamond",
+    category: "serif",
+    file: "CormorantGaramond-Medium.ttf",
+  },
+  {
+    id: "playfair",
+    family: "Playfair Display",
+    label: "Playfair Display",
+    category: "display",
+    file: "PlayfairDisplay-Medium.ttf",
   },
 ];
 
