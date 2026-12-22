@@ -21,10 +21,23 @@ const slices = (): GuestSlices => ({
 describe("changing guests from the list", () => {
   it("sets a reply on several at once, and keeps every field it did not change", () => {
     const next = changeGuests(slices(), ["g1", "g2"], { rsvpStatus: "declined" });
-    expect(next.guests["g1"]).toMatchObject({ rsvpStatus: "declined", seatingOnly: "kept", assignedTableId: "t1" });
+    expect(next.guests["g1"]).toMatchObject({ rsvpStatus: "declined", seatingOnly: "kept" });
     expect(next.guests["g2"]).toMatchObject({ rsvpStatus: "declined" });
     expect(next.guests["g3"]).toEqual(slices().guests["g3"]);
-    expect(next.seating).toEqual(slices().seating);
+  });
+
+  it("empties the chair of someone who says no, and of nobody else", () => {
+    const tables = (s: GuestSlices) => s.seating["tables"] as Record<string, { assignedGuestIds: unknown[] }>;
+    const next = changeGuests(slices(), ["g1", "g3"], { rsvpStatus: "declined" });
+    expect(next.guests["g1"]).toMatchObject({ assignedTableId: null });
+    expect(next.guests["g3"]).toMatchObject({ assignedTableId: null, assignedSeatId: null });
+    expect(tables(next)["t1"]!.assignedGuestIds).toEqual([]);
+    expect(tables(next)["t2"]!.assignedGuestIds).toEqual([null, null, null, null]);
+
+    const before = slices();
+    const yes = changeGuests(before, ["g1"], { rsvpStatus: "confirmed" });
+    expect(yes.guests["g1"]).toMatchObject({ assignedTableId: "t1" });
+    expect(yes.seating).toBe(before.seating);
   });
 
   it("reads a requirement from the guest's own words, as Seating does", () => {
@@ -143,6 +156,11 @@ describe("adding a guest by hand", () => {
     expect(next.guests["g1"]).toEqual(slices().guests["g1"]);
     const tables = next.seating["tables"] as Record<string, { assignedGuestIds: unknown[] }>;
     expect(tables["t1"]!.assignedGuestIds).toHaveLength(2);
+  });
+
+  it("gives no chair to someone who is not coming", () => {
+    const next = addOneGuest(slices(), { firstName: "Joan", rsvpStatus: "declined" }, "t1");
+    expect(next.seating).toEqual(slices().seating);
   });
 
   it("leaves them without a table when none is given", () => {

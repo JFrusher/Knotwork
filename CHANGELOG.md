@@ -10,6 +10,16 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Two of you can work on the wedding at the same time without Knotwork stopping to ask which "tally" to keep. That was its own count of your time for Wedding Wrapped, and nothing saved until you chose.
 - "Export as a template" now takes out the phone numbers and notes kept against suppliers in Timeline, old copies of your own names, your thank-you message, and anything retyped on one guest's card. Supplier names in Delegation, and notes you typed on moments, jobs and boxes, still go with it. Export again before sharing one made earlier.
+- Importing a guest list keeps first names when the file has a Family column, reads a Reply column, and puts Food under dietary needs. Families, groups and tags in the file come in too.
+- The guest list you download imports back without doubling anyone, and now has each guest's email, side, known-as name, main course and notes.
+- When a guest says No, their chair is free straight away, whether you set the reply, import it or it comes from your reply link. Undo puts them back.
+- The Guests page no longer lets you put more people at a table than it has chairs.
+- A wedding with no date says "No date yet" instead of showing a date nobody picked.
+- Changes made on a phone or laptop that was already open when your partner published your wedding website now reach your guests too, without reloading the page.
+## 0.15.0
+
+- Stationery has two new fonts for names and headings: Cormorant Garamond, light and elegant, and Playfair Display, bold and formal.
+- A font you upload yourself no longer loses letters in the PDF. Some fonts printed with gaps in names.
 
 ## 0.14.0
 

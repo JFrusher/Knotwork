@@ -551,7 +551,9 @@ export const updateGuest =
     if (!guest) return null
     const next = { ...guest, ...patch }
     next.fullName = patch.fullName || `${next.firstName} ${next.lastName}`.trim() || next.fullName
-    return { type: 'UPDATE_GUEST', label: 'Edit guest', payload: { guests: { [id]: next } } }
+    // Someone who is not coming does not keep a chair.
+    const freed = patch.rsvpStatus === 'declined' ? unassignGuest(id)({ ...plan, guests: { ...plan.guests, [id]: next } }) : null
+    return { type: 'UPDATE_GUEST', label: 'Edit guest', payload: freed ? freed.payload : { guests: { [id]: next } } }
   }
 
 /**

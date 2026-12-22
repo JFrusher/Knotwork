@@ -35,7 +35,7 @@ export interface Item extends Opened {
   kind: Kind;
   /** The guest it is from, when they are on the list. */
   guestId: string | null;
-  /** Said no, and still has a table. Kept, and the couple is told. */
+  /** Said no, and has a table. Putting the answer in empties their chair, and the couple is told. */
   seated: boolean;
   /** Applies with no one looking: a first answer from a named guest, on a link set to add them. */
   straight: boolean;

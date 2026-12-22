@@ -93,6 +93,8 @@ export function DayPanel() {
           ? "Enter the venue's latitude and longitude to see sunset and golden hour."
           : doc.day.utcOffsetMin === null
           ? "Set the clocks to see sunset and golden hour."
+          : doc.day.date === ""
+          ? "Set the wedding's date to see sunset and golden hour."
           : sun?.sunsetMin == null
           ? "The sun does not set at this latitude on this date."
           : `Sunset ${formatClock(sun.sunsetMin)}, golden hour from ${formatClock(sun.goldenHourStartMin ?? sun.sunsetMin)}.`}

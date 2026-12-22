@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { longDate } from "@/lib/dates";
 import { formatClock } from "@/lib/minutes";
 import { useDelegationDoc } from "../../state/store";
 import { Panel } from "@/components/ui/fields";
@@ -25,7 +26,7 @@ export function DayPanel() {
           <dt>Venue</dt>
           <dd>{day.venueName || "—"}</dd>
           <dt>Date</dt>
-          <dd>{day.date}</dd>
+          <dd>{day.date ? longDate(day.date) : "No date yet"}</dd>
           <dt>Blocks</dt>
           <dd>
             {day.blocks.length}, {formatClock(spanOf(day.blocks).fromMin)} to{" "}

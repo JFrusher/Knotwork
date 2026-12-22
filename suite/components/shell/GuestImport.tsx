@@ -31,8 +31,8 @@ import { EYEBROW } from "@/components/ui/eyebrow";
  * Three steps: the file, what its columns and RSVP answers mean, and a preview
  * of exactly what will change — who is new, who is updated, whose name is
  * shared so nobody can tell which they are, and who is on the list but not in
- * the file. Nothing is written until the last button, and nobody is removed or
- * unseated unless they are ticked.
+ * the file. Nothing is written until the last button, and nobody is removed
+ * unless they are ticked.
  */
 export function GuestImport() {
   const open = useGuestImport((s) => s.open);
@@ -103,6 +103,8 @@ function Steps({ onClose }: { onClose: () => void }) {
       target.read().guests,
     );
   }, [step, loaded, mapping, meaning, sideMeaning, target]);
+
+  const leaving = plan?.updated.filter((guest) => guest.rsvpStatus === "declined" && guest.assignedTableId).length ?? 0;
 
   function commit() {
     if (!plan) return;
@@ -235,8 +237,9 @@ function Steps({ onClose }: { onClose: () => void }) {
         <div className="mt-4 space-y-5">
           <p className="text-sm text-charcoal">
             {plan.added.length} new, {plan.updated.length} updated, {plan.unchanged} unchanged
-            {plan.skipped > 0 ? `, and ${plan.skipped} ${plan.skipped === 1 ? "row" : "rows"} with no name skipped` : ""}.
-            Nobody is unseated.
+            {plan.skipped > 0 ? `, and ${plan.skipped} ${plan.skipped === 1 ? "row" : "rows"} with no name skipped` : ""}.{" "}
+            {leaving === 0 ? "Nobody is unseated." : `${leaving === 1 ? "One guest is" : `${leaving} guests are`} not coming and ${leaving === 1 ? "leaves" : "leave"} their seat.`}
+            {plan.places.length > 0 ? ` ${plan.places.length === 1 ? "One guest joins" : `${plan.places.length} guests join`} the family or group in the file.` : ""}
           </p>
 
           <Names title="New" guests={plan.added} />

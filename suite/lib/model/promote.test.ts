@@ -41,6 +41,12 @@ describe("opening a collected wedding", () => {
     expect(filled).toEqual(["2 guests", "1 tables", "2 parts of the day"]);
   });
 
+  it("takes the date from the day when only the day has it, but never the old placeholder", () => {
+    const dated = (date: string) => promoteSources({ ...collected, event: { coupleNames: "Jacob and Charis" }, day: { ...collected.day, day: { date, curfewMin: 1500 } } }).raw["event"];
+    expect(dated("2027-05-01")).toEqual({ coupleNames: "Jacob and Charis", date: "2027-05-01" });
+    expect(dated("2026-06-20")).toEqual({ coupleNames: "Jacob and Charis" });
+  });
+
   it("rebuilds a day that resolves to the times it already had", () => {
     const timeline = promoteSources(collected).raw["timeline"] as {
       blocks: Array<{ id: string; anchorMin: number; durationMin: number; lane: string }>;

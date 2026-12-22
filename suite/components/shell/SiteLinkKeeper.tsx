@@ -8,7 +8,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 /** After the last edit, so an evening on the website republishes a few times, not hundreds. */
 const REPUBLISH_DELAY_MS = 3000;
 
-/** Keeps a published website current from whichever page is open. Nothing happens while it is not published. */
+/** Keeps a published website current from whichever page is open. Nothing is sent while it is not published. */
 export function SiteLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useSiteLink((s) => s.load);
@@ -21,9 +21,8 @@ export function SiteLinkKeeper() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => {
-      // Not yet read (the first read failed) is tried again; not published is left alone.
-      const { weddingId: open, link } = useSiteLink.getState();
-      if (!open || link === null) return;
+      // Not published as far as this device knows is asked again too: a partner may have published since it last looked.
+      if (!useSiteLink.getState().weddingId) return;
       clearTimeout(timer);
       timer = setTimeout(() => void useSiteLink.getState().keepCurrent(), REPUBLISH_DELAY_MS);
     };

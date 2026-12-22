@@ -505,7 +505,7 @@ export function readTimeline(doc: Knotwork): Timeline {
       appVersion: base.appVersion,
       day: {
         // From the envelope, which owns these. Timeline's copy is an echo.
-        date: doc.event.date || str(storedDay["date"], fallbackDay.date),
+        date: doc.event.date,
         coupleNames: doc.event.coupleNames || str(storedDay["coupleNames"]),
         venueName: doc.event.venueName || str(storedDay["venueName"]),
         curfewMin: doc.event.curfewMin ?? num(storedDay["curfewMin"], fallbackDay.curfewMin),
@@ -642,7 +642,7 @@ export function publishDay(doc: Knotwork, timeline: Timeline): Record<string, un
     ...timeline,
     day: {
       ...timeline.day,
-      date: doc.event.date || timeline.day.date,
+      date: doc.event.date,
       coupleNames: doc.event.coupleNames || timeline.day.coupleNames,
       venueName: doc.event.venueName || timeline.day.venueName,
       curfewMin: doc.event.curfewMin ?? timeline.day.curfewMin,

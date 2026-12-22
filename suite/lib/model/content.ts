@@ -1,6 +1,7 @@
 import { migrate } from "@jfrusher/knotwork";
 import { choices } from "@/lib/bar/actions";
 import { readSections, siteChoices, written } from "@/lib/site/site";
+import { readStyle } from "@/lib/style/style";
 import { readBar, readBoxes, readCeremony, readCrew, readGuests, readSeating, readShots } from "./slices";
 
 /**
@@ -32,6 +33,8 @@ interface WeddingSummary {
   site: number;
   /** Its design, order, and what was added or taken off. */
   siteChoices: number;
+  /** 1 once the couple have saved a style. */
+  style: number;
 }
 
 export function summarise(raw: unknown): WeddingSummary {
@@ -53,6 +56,7 @@ export function summarise(raw: unknown): WeddingSummary {
     money: (crew.budget === null ? 0 : 1) + crew.plan.length,
     site: readSections(doc.site).filter(written).length,
     siteChoices: siteChoices(doc.site),
+    style: readStyle(doc.style) ? 1 : 0,
   };
 }
 
@@ -84,6 +88,7 @@ export function describe(summary: WeddingSummary): string {
     summary.bar && plural(summary.bar, "choice", "choices") + " for the bar",
     summary.money && "a budget",
     summary.site ? `${plural(summary.site, "section")} of the website` : summary.siteChoices && "a website design",
+    summary.style && "a style",
   ].filter(Boolean);
   const name = summary.names || "A wedding with no names yet";
   return parts.length > 0 ? `${name} — ${parts.join(", ")}` : name;

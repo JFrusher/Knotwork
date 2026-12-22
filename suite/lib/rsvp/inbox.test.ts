@@ -37,14 +37,14 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-test("an answer is opened, put in the guest list with the seat kept, and then marked applied", async () => {
+test("an answer is opened, put in the guest list with the chair of a no emptied, and then marked applied", async () => {
   const answer = await sealed("Ada Example", "ada");
   const { items, unreadable } = await openAnswers(base, [link()], [answer]);
   expect(unreadable).toEqual([]);
   expect(items[0]).toMatchObject({ kind: "reply", straight: true, seated: true });
   await acceptAnswers(items);
   const ada = useKnotworkStore.getState().doc.guests["ada"]!;
-  expect(ada).toMatchObject({ rsvpStatus: "declined", assignedTableId: "t1", rsvpAt: "2026-12-21T10:00:00.000Z" });
+  expect(ada).toMatchObject({ rsvpStatus: "declined", assignedTableId: null, rsvpAt: "2026-12-21T10:00:00.000Z" });
   expect(calls.find(([, method]) => method === "PATCH")![2]).toEqual({ weddingId: "w1", answers: [{ responseKey: answer.responseKey, submittedAt: answer.submittedAt }] });
 });
 
