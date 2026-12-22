@@ -4,6 +4,9 @@ import { emptyKnotwork } from "@jfrusher/knotwork";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { GuestLinkKeeper } from "./GuestLinkKeeper";
+import { HelperLinkKeeper } from "./HelperLinkKeeper";
+import { SupplierLinkKeeper } from "./SupplierLinkKeeper";
+import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { RsvpLinkKeeper } from "./RsvpLinkKeeper";
 
@@ -31,6 +34,8 @@ afterEach(() => {
 test.each([
   ["seat", GuestLinkKeeper, "/api/share?wedding=w1"],
   ["reply", RsvpLinkKeeper, "/api/rsvp?wedding=w1"],
+  ["helper", HelperLinkKeeper, "/api/helpers?wedding=w1"],
+  ["supplier", SupplierLinkKeeper, "/api/suppliers?wedding=w1"],
 ])("a device open since before the first %s link was published looks for it after an edit", async (_, Keeper, url) => {
   render(<Keeper />);
   await act(() => vi.advanceTimersByTimeAsync(100));
@@ -50,4 +55,16 @@ test("a look that finds no seat link does not hide one published while it was lo
   answer(Response.json({ link: null }));
   await looking;
   expect(useGuestLink.getState().link).toEqual(published);
+});
+
+test("a look that finds no supplier link does not hide one published while it was looking", async () => {
+  let answer!: (response: Response) => void;
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+  useSupplierLinks.setState({ weddingId: "w1", links: [] });
+  const looking = useSupplierLinks.getState().keepCurrent();
+  const published = { teamId: "a", token: "t", key: "k", fingerprint: "f" } as never;
+  useSupplierLinks.setState({ links: [published] });
+  answer(Response.json({ links: [] }));
+  await looking;
+  expect(useSupplierLinks.getState().links).toEqual([published]);
 });

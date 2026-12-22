@@ -13,7 +13,7 @@ const TICKS_MS = 60_000;
  * Keeps helpers' links current, from whichever page is open: reads them once
  * the wedding is known, then republishes a few seconds after a change, and
  * reads what helpers have ticked every minute.
- * Nothing at all happens while there are none.
+ * Before any wedding is on an account, nothing happens.
  */
 export function HelperLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
@@ -31,7 +31,8 @@ export function HelperLinkKeeper() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = useKnotworkStore.subscribe((state, prev) => {
-      if (state.doc === prev.doc || !useHelperLinks.getState().links?.length) return;
+      // None known to this device is asked about too: a partner may have published since it last looked.
+      if (state.doc === prev.doc || !useHelperLinks.getState().weddingId) return;
       clearTimeout(timer);
       timer = setTimeout(() => void useHelperLinks.getState().keepCurrent(), REPUBLISH_DELAY_MS);
     });

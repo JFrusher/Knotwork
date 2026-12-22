@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.23.2
+
+- A phone or laptop left open now keeps helper and supplier links up to date too.
+
 ## 0.23.1
 
 - A phone or laptop left open now keeps your seat and reply links up to date, even when they were published from another device after it was opened.
