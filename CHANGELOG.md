@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.9.3
+
+- Knotwork works out for itself whether you are in the example wedding: change the couple's names and it is yours, so the "This is my wedding" button is gone.
+
 ## 0.9.2
 
 - Changing one guest no longer counts as changing every guest, so a wedding open on two devices stops asking you about each guest on the list.

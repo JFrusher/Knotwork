@@ -20,7 +20,7 @@ import {
   type PushResult,
 } from "@/lib/documents/cloudSync";
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { EXAMPLE_MARK, fingerprintParts, mergeCloudDocument, partFingerprint, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
+import { fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
 import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { syncAssets } from "@/lib/documents/assets";
@@ -253,7 +253,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       (acc, [slice, value]) => mergeSlice(acc, slice, value),
       state.raw,
     );
-    if (!options.silent && !options.fromCloud && !state.raw[EXAMPLE_MARK] === true) noteEdit(entries.map(([slice]) => slice), state.raw, raw);
+    if (!options.silent && !options.fromCloud && !isExampleWedding(state.raw)) noteEdit(entries.map(([slice]) => slice), state.raw, raw);
     set({
       raw,
       doc: migrate(raw),
@@ -304,7 +304,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     try {
       const raw = carried(state.raw, previous.raw);
       const doc = migrate(raw);
-      if (!state.raw[EXAMPLE_MARK] === true) noteUndo();
+      if (!isExampleWedding(state.raw)) noteUndo();
       set({
         raw,
         doc,
