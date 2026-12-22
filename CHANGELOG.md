@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.20.1
 
+- The front page no longer tells signed-in couples that this browser holds their only copy.
 - Undo takes back only your own change. It no longer removes what your partner added since.
 - Seating the same guest on two devices no longer puts them at two tables.
 - Deleting a guest while your partner seats them no longer stops the wedding saving to your account.
