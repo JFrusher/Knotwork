@@ -1,4 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { migrate } from "@jfrusher/knotwork";
 import { expect, test } from "vitest";
+import { guestRows, guestsCsv, type GuestRow } from "@/lib/guests/list";
+import { readGuests } from "@/lib/model/slices";
 import { parseCsv, toCsv } from "./csv";
 import { applyImport, guessMapping, guessRsvpMeaning, guessSideMeaning, planImport, rsvpAnswers, sideAnswers } from "./guestImport";
 import { newGuest } from "@/lib/model/factories";
@@ -48,6 +53,93 @@ test("a name in one column is split into first and last", () => {
     ["Eleanor", "Vane"],
     ["Madonna", ""],
   ]);
+});
+
+test("a spreadsheet with Name, Family, Reply and Food keeps names, replies and diets, and makes the families", () => {
+  const result = plan("Name,Family,Reply,Food,Tags\r\nAnn Hart,The Harts,Yes,Vegan,Uni; Choir\r\nBo Hart,The Harts,No,,\r\n");
+  expect(result.added.map((g) => [g.firstName, g.lastName, g.rsvpStatus, g.dietary, g.entree, g.tags])).toEqual([
+    ["Ann", "Hart", "confirmed", "vegan", "", ["Uni", "Choir"]],
+    ["Bo", "Hart", "declined", "", "", []],
+  ]);
+  const written = applyImport(result, { add: new Set(), remove: new Set() }, {});
+  const families = Object.values(written.seating!["families"] as Record<string, { name: string; memberIds: string[] }>);
+  expect(families).toHaveLength(1);
+  expect(families[0]).toMatchObject({ name: "The Harts", memberIds: result.added.map((g) => g.id) });
+});
+
+test("First and Family are the two halves of a name when nothing else is", () => {
+  expect(guessMapping(["First Name", "Family"])).toMatchObject({ lastName: "Family", family: null });
+  expect(guessMapping(["First Name", "Last Name", "Family"])).toMatchObject({ lastName: "Last Name", family: "Family" });
+});
+
+test("a whole name is not lost to a last name beside it", () => {
+  const { added } = plan("Full Name,Surname\r\nAnn Hart,Hart\r\n");
+  expect(added.map((g) => [g.firstName, g.lastName])).toEqual([["Ann", "Hart"]]);
+});
+
+test("Food beside a Dietary column stays the main course", () => {
+  expect(guessMapping(["Name", "Food", "Dietary"])).toMatchObject({ dietary: "Dietary", entree: "Food" });
+});
+
+test("Food beside a main course is still what they can eat", () => {
+  expect(guessMapping(["Name", "Food", "Main course"])).toMatchObject({ dietary: "Food", entree: "Main course" });
+});
+
+test("half a name in the whole-name column does not lose the other half", () => {
+  const names = (csv: string) => plan(csv).added.map((g) => [g.firstName, g.lastName]);
+  expect(names("Name,Surname\r\nAnn,Hart\r\n")).toEqual([["Ann", "Hart"]]);
+  expect(names("Name,First Name,Family\r\nAnn Hart,Ann,The Harts\r\n")).toEqual([["Ann", "Hart"]]);
+});
+
+test("a household sharing one email is told apart by name", () => {
+  const ann = newGuest({ id: "ann", firstName: "Ann", lastName: "Hart", email: "h@example.com", rsvpStatus: "declined" });
+  const bo = newGuest({ id: "bo", firstName: "Bo", lastName: "Hart", email: "h@example.com", rsvpStatus: "confirmed" });
+  const result = plan("Name,Email,Reply\r\nAnn Hart,h@example.com,No\r\nBo Hart,h@example.com,Yes\r\n", { ann, bo });
+  expect(result).toMatchObject({ added: [], updated: [], missing: [], unchanged: 2 });
+});
+
+test("our own tags keep their commas, and a spreadsheet's are split on them", () => {
+  const tags = (cell: string) => plan(`Name,Tags\r\nAnn,"${cell}"\r\n`).added[0]!.tags;
+  expect(tags("RSVP: new, check")).toEqual(["RSVP: new, check"]);
+  expect(tags("choir; RSVP: new, check")).toEqual(["choir", "RSVP: new, check"]);
+  expect(tags("choir, evening")).toEqual(["choir", "evening"]);
+});
+
+test("a family is one household, though only some of its rows say which group", () => {
+  const written = applyImport(plan("Name,Family,Group\r\nAnn H,Harts,\r\nBo H,Harts,Uni\r\n"), { add: new Set(), remove: new Set() }, {});
+  const families = Object.values(written.seating!["families"] as Record<string, { memberIds: string[] }>);
+  expect(families.map((f) => f.memberIds.length)).toEqual([2]);
+});
+
+test("a side in words nobody recognises leaves the one already set", () => {
+  const ann = newGuest({ id: "ann", firstName: "Ann", side: "a" });
+  expect(plan("Name,Side\r\nAnn,Old name’s side\r\n", { ann }).guests["ann"]!.side).toBe("a");
+  expect(guessSideMeaning(["Partner two’s side"], { partners: ["Alex", "Sam"] })).toEqual({ "Partner two’s side": "b" });
+});
+
+test("a seated guest the file says is not coming leaves their chair", () => {
+  const seated = newGuest({ id: "g1", firstName: "Ann", lastName: "Hart", rsvpStatus: "confirmed", assignedTableId: "t1" });
+  const result = plan("Name,Reply\r\nAnn Hart,No\r\n", { g1: seated });
+  const written = applyImport(result, { add: new Set(), remove: new Set() }, { tables: { t1: { id: "t1", capacity: 8, assignedGuestIds: ["g1"] } } });
+  expect(written.guests["g1"]).toMatchObject({ rsvpStatus: "declined", assignedTableId: null });
+  expect((written.seating!["tables"] as Record<string, { assignedGuestIds: string[] }>)["t1"]!.assignedGuestIds).toEqual([]);
+});
+
+test("our own download imports back: no changes onto the same wedding, and the same list onto an empty one", () => {
+  const doc = migrate(JSON.parse(readFileSync(join(process.cwd(), "public/fixtures/example-wedding.knotwork.json"), "utf8")));
+  const guests = readGuests(doc);
+  const table = parseCsv(guestsCsv(guestRows(doc), doc));
+  const mapping = guessMapping(table.headers);
+  const meanings = { rsvp: guessRsvpMeaning(rsvpAnswers(table, mapping)), side: guessSideMeaning(sideAnswers(table, mapping), doc.event) };
+
+  const same = planImport(table, mapping, meanings, guests);
+  expect(same).toMatchObject({ added: [], updated: [], missing: [], places: [], skipped: 0 });
+
+  const written = applyImport(planImport(table, mapping, meanings, {}), { add: new Set(), remove: new Set() }, {});
+  const fresh = guestRows(migrate({ ...written }));
+  const facts = (rows: GuestRow[]) =>
+    rows.map(({ guest: g, name, dietary, group, family }) => [name, g.knownAs, g.email, g.rsvpStatus, g.side, dietary, g.entree, group, family, g.tags, g.notes].join("|")).sort();
+  expect(facts(fresh)).toEqual(facts(guestRows(doc)));
 });
 
 test("re-importing an updated list keeps the seating already done", () => {
