@@ -174,7 +174,7 @@ test("a wedding saved with one design and a copy of the list opens from the room
     },
     { silent: true },
   );
-  expect(stationery().pieces).toEqual([{ id: "place-cards", name: "Place cards" }]);
+  expect(stationery().pieces).toEqual([{ id: "place-cards", name: "Place cards", designId: "place-card-classic" }]);
   expect(stationery().rows.map((row) => row["Table"])).toEqual(["Table 1", "Table 2"]);
   expect(stationery().template.overrides).toEqual({ g2: { [name]: { fontSizePt: 11 } } });
 

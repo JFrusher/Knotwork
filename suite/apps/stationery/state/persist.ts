@@ -1,9 +1,10 @@
 import type { GuestRow } from "../core/data/rows";
+import { GALLERY } from "../core/data/gallery";
 import type { Booklet, Template } from "../core/types";
 import type { Piece, Suite } from "./design";
 import type { Merged } from "./fromRoom";
 import type { Printed } from "./printed";
-import { SUITE_VERSION, isRecord, storedPieces } from "./suite";
+import { FIRST_DESIGN, FIRST_PIECE, SUITE_VERSION, isRecord, storedPieces } from "./suite";
 
 /**
  * The guest a row printed before the room was live, or null. Saves before
@@ -113,6 +114,7 @@ function readPiece(
     sheet: { tilePaper: "A4", ...(source["sheet"] as object) } as Piece["sheet"],
     template: source["template"] as Template,
     booklet: readBooklet(source["booklet"]),
+    designId: readDesignId(source["designId"], id),
   };
   if (!legacy) {
     const merged = source["merged"] ?? {};
@@ -140,6 +142,13 @@ function readPiece(
     );
   }
   return { ...design, ...moved, printed: null };
+}
+
+/** The design a piece came from. Pieces saved before this was kept have it in their id, when they were opened from Designs. */
+function readDesignId(value: unknown, pieceId: string): string | null {
+  if (typeof value === "string" || value === null) return value;
+  if (pieceId === FIRST_PIECE.id) return FIRST_DESIGN;
+  return GALLERY.some((entry) => entry.id === pieceId) ? pieceId : null;
 }
 
 /** A booklet's print choice, or null for a piece of cards: anything unreadable is cards. */

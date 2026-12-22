@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "table-menu",
+  "kind": "table-menu",
   "name": "Table menu — one per table",
   "description": "Groups the guest list by table and lists that table's guests and their choices.",
   "card": { "widthMm": 105, "heightMm": 210, "fold": "none", "foldPositionMm": 105, "bleedMm": 0 },

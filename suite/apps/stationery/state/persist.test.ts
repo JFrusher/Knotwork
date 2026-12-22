@@ -44,7 +44,7 @@ describe("load", () => {
     expect(result.data.pieces).toHaveLength(1);
     expect(result.data.pieces[0]).toMatchObject(FIRST_PIECE);
     // The rows it printed are the room's to say now; none are kept.
-    expect(Object.keys(result.data.pieces[0]!).sort()).toEqual(["booklet", "card", "id", "merged", "name", "printed", "sheet", "template"]);
+    expect(Object.keys(result.data.pieces[0]!).sort()).toEqual(["booklet", "card", "designId", "id", "merged", "name", "printed", "sheet", "template"]);
     // Cards, as every piece saved before booklets was.
     expect(result.data.pieces[0]!.booklet).toBeNull();
     expect(result.problem).toBeNull();
@@ -56,6 +56,15 @@ describe("load", () => {
     const booklet = { ...opened.data.pieces[0]!, booklet: { output: "shop", paper: "A4" } };
     const again = load({ ...opened.data, pieces: [booklet] });
     expect(again.status === "ok" && again.data.pieces[0]!.booklet).toEqual({ output: "shop", paper: "A4" });
+  });
+
+  it("knows which design a piece came from, also when it was saved before that was kept", () => {
+    const opened = load(good());
+    if (opened.status !== "ok") throw new Error("the fixture did not load");
+    const { designId: _none, ...old } = opened.data.pieces[0]!;
+    const pieces = [old, { ...old, id: "floor-plan" }, { ...old, id: "abc" }, { ...old, id: "def", designId: "table-card" }];
+    const again = load({ ...opened.data, pieces });
+    expect(again.status === "ok" && again.data.pieces.map((p) => p.designId)).toEqual(["place-card-classic", "floor-plan", null, "table-card"]);
   });
 
   it("discards a save from another version rather than half-applying it", () => {

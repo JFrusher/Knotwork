@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "escort-card",
+  "kind": "escort-card",
   "name": "Escort card — name, table and seat",
   "description": "One per guest, laid out at the door: their name, and where to go — the seat too, wherever the table numbers its seats.",
   "card": {

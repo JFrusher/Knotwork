@@ -60,6 +60,7 @@ import { readSecret } from "@/lib/rsvp/settings";
 export interface PieceSummary {
   id: string;
   name: string;
+  designId: string | null;
 }
 
 /** Every kind the registry knows about — see core/template/registry. */
@@ -154,6 +155,8 @@ export interface StationeryState extends Design, RoomData {
    * to "the floor plan" whether or not it exists yet.
    */
   openPiece: (id: string) => void;
+  /** A new piece made from a gallery design, opened. */
+  addFromGallery: (entry: GalleryTemplate) => void;
   /** A new, empty piece, opened. */
   addPiece: (name: string) => void;
   /** A copy of a piece — design and data — opened. */
@@ -376,6 +379,12 @@ export const useStationery = create<StationeryState>()((set, get) => {
       if (suite.pieces.some((p) => p.id === id)) return open(suite, id);
       const entry = GALLERY.find((g) => g.id === id);
       if (!entry) throw new Error(`No piece or design called "${id}".`);
+      get().addFromGallery(entry);
+    },
+
+    addFromGallery: (entry) => {
+      // The design's own id, so a link to it finds this piece — unless a piece already has it.
+      const id = readSuite(useKnotworkStore.getState()).suite.pieces.some((p) => p.id === entry.id) ? newId() : entry.id;
       // "Floor plan — the room to scale, A1" is called "Floor plan".
       const name = entry.name.split(" — ")[0]!;
       // Made with its design in one step, so one undo takes the whole piece back.
@@ -1002,8 +1011,8 @@ export function stampedChairs(template: Template, roomId: ElementId): string[] {
 function summarise(suite: Suite, previous: PieceSummary[]): PieceSummary[] {
   const same =
     previous.length === suite.pieces.length &&
-    suite.pieces.every((p, i) => previous[i]!.id === p.id && previous[i]!.name === p.name);
-  return same ? previous : suite.pieces.map(({ id, name }) => ({ id, name }));
+    suite.pieces.every((p, i) => previous[i]!.id === p.id && previous[i]!.name === p.name && previous[i]!.designId === p.designId);
+  return same ? previous : suite.pieces.map(({ id, name, designId }) => ({ id, name, designId }));
 }
 
 function nextZ(template: Template): number {

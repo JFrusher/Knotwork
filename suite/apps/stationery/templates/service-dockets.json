@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "service-dockets",
+  "kind": "service-dockets",
   "name": "Service dockets \u2014 one per table",
   "description": "One docket per table for the pass: every guest on that table with their dietary requirement. Grouped, so it fits a page however long the guest list is.",
   "card": {

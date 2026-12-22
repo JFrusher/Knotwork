@@ -6,7 +6,8 @@ import { openSeating, seedExampleWedding, storedDocument } from "./wedding";
 async function restyle(page: Parameters<typeof storedDocument>[0], design: string): Promise<void> {
   await page.getByRole("button", { name: "Designs", exact: true }).click();
   const gallery = page.getByRole("dialog", { name: "Designs" });
-  await gallery.getByRole("button", { name: new RegExp(`^Restyle .+ as ${design.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).click();
+  await gallery.getByRole("button", { name: design.replace(" — ", " ") }).click();
+  await gallery.getByRole("button", { name: /^Restyle / }).click();
   await expect(gallery).toBeHidden();
 }
 
@@ -343,9 +344,23 @@ test("Designs shows every design with the wedding's names, and opens one as a pi
   await page.getByRole("button", { name: "Designs", exact: true }).click();
   const gallery = page.getByRole("dialog", { name: "Designs" });
   await expect(gallery.getByRole("region", { name: "The order of service" }).getByRole("listitem")).toHaveCount(3);
-  // Only designs of the same kind can restyle the place cards; a booklet opens beside them.
-  await expect(gallery.getByRole("button", { name: /^Restyle Place cards as Order of service/ })).toHaveCount(0);
-  await gallery.getByRole("button", { name: "Open Order of service — Modern, A5 booklet" }).click();
+  await expect(gallery.getByRole("button", { name: /^Place card .*In your stationery$/ })).toBeVisible();
+
+  // The place cards can only be restyled as place cards: a board is a piece of its own.
+  const board = gallery.getByRole("button", { name: "Seating board every table, A1" });
+  await board.press("Enter");
+  await expect(gallery.getByRole("region", { name: "Seating board — every table, A1" })).toBeVisible();
+  await expect(gallery.getByRole("button", { name: /^Restyle / })).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+
+  // Back to the shelves by keyboard, on the design that was open.
+  await expect(gallery.getByRole("button", { name: "‹ All designs" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(board).toBeFocused();
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+
+  await gallery.getByRole("button", { name: "Order of service Modern, A5 booklet" }).click();
+  await gallery.getByRole("button", { name: "Add to your stationery" }).click();
   await expect(gallery).toBeHidden();
 
   const pieces = page.getByRole("navigation", { name: "Pieces" });
