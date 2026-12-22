@@ -8,7 +8,8 @@ const section = async (page: Page, id: string) => ((await storedDocument(page)).
 const order = (page: Page) => page.getByRole("main").getByRole("heading", { level: 3 }).allTextContents();
 
 test.beforeEach(async ({ page }) => {
-  await seedExampleWedding(page);
+  // One nobody has touched the website of.
+  await seedExampleWedding(page, undefined, { site: {} });
   await page.goto("/website");
   await expect(page.getByRole("heading", { name: "Alex & Sam" })).toBeVisible();
 });
@@ -18,7 +19,7 @@ test("the site is there before anything is typed, from what is already planned",
   await expect(page.getByRole("heading", { name: "Ceremony", level: 4 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in maps" })).toHaveAttribute("href", /The%20Old%20Granary/);
   // Looking writes nothing.
-  expect((await storedDocument(page)).site).toBeUndefined();
+  expect((await storedDocument(page)).site).toEqual({});
 });
 
 test("words are stored as they are typed, and undo takes them back", async ({ page }) => {

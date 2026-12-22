@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.12.0
+
+- Your wedding can have a website: one private link for your guests, made from what you have already planned. Pick one of three designs, add a cover photo and your own words, and guests reply on the same page. Add Website from the toolbox to start.
+- Charis can fill your website in and change it from any page. She shows you each change before anything is saved, and only uses facts you have given her.
+
 ## 0.11.0
 
 - Designs in Stationery shows bigger previews, in the order you need them, from save the dates to the caterers' dockets. Pick one to see it large before you add it, and the ones you already have are marked.

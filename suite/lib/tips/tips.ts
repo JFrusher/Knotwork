@@ -32,6 +32,13 @@ export const TIPS: readonly Tip[] = [
     when: (w) => w.tables > 0 && w.guests >= 10,
   },
   {
+    id: "website",
+    tool: "website",
+    title: "One link that tells guests everything",
+    body: "You have a guest list. Website makes them a page from what you have planned, with your reply form in it.",
+    when: (w) => w.guests >= 10,
+  },
+  {
     id: "ceremony",
     tool: "ceremony",
     title: "Plan the walk down the aisle",

@@ -1,7 +1,8 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { z } from "zod";
-import { KINDS, LOOKS, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { KINDS, LOOKS, LOOK_NAMES, SECTION_IDS, addItem, dropItem, patchItem, patchSection, placeSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
 import { dayItems } from "@/lib/site/view";
+import { hiddenToolIds, withTool } from "@/lib/model/toolbox";
 import type { ActionPlan, Step } from "./actions";
 import { contactDetails, withoutContacts } from "./guard";
 import { fold } from "./mentions";
@@ -336,8 +337,6 @@ export const siteChangesTold = (changes: SiteChange[]): string =>
 
 // ── What they do ─────────────────────────────────────────────────────────────
 
-const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script" };
-
 /** The `site` slice with her changes in it, bar those left out, and what each one is. Nothing is written: the preview draws this. */
 export function siteWith(doc: Knotwork, changes: SiteChange[], leave: ReadonlySet<string>): { slice: Record<string, unknown>; steps: Array<Step & { section: SectionId | null }> } {
   let slice = (doc.site ?? {}) as Record<string, unknown>;
@@ -413,13 +412,16 @@ export function editSite(doc: Knotwork, changes: SiteChange[], leave: Set<string
   if (steps.length === 0) return null;
   const n = steps.filter((step) => step.to !== null).length;
   const count = n === 1 ? "1 change" : `${n} changes`;
+  // Without its tool there would be no way back to what she made.
+  const adding = hiddenToolIds(doc).has("website");
+  const tool = adding ? ", and add Website to your tools" : "";
   return {
     id: "edit-site",
     kind: "write",
-    title: `Make ${count} to your website`,
+    title: `Make ${count} to your website${tool}`,
     verb: n === 1 ? "Make it" : `Make all ${n}`,
     done: `Made ${count} to your website`,
     steps,
-    slices: () => [["site", slice]],
+    slices: (raw) => (adding ? [["site", slice], ["tools", withTool(raw, "website", true)]] : [["site", slice]]),
   };
 }

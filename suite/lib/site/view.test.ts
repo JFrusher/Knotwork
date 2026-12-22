@@ -38,7 +38,7 @@ test("the map is a link to the venue and the address, never a map drawn on the p
 });
 
 test("a section with nothing in it says so, and a link that is not one is left out", () => {
-  expect(sectionOf(raw, "gifts")!.empty).toBe(true);
+  expect(sectionOf({ ...raw, site: {} }, "gifts")!.empty).toBe(true);
   const gifts = sectionOf({ ...raw, site: patchSection({}, "gifts", { link: "javascript:alert(1)" }) }, "gifts")!;
   expect(gifts).toMatchObject({ button: null, empty: true });
   expect(sectionOf(raw, "reply")!.empty).toBe(false);

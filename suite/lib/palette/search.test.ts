@@ -18,6 +18,7 @@ describe("finding anything by name", () => {
       "Timeline",
       "Delegation",
       "Group shots",
+      "Website",
       "Ceremony",
       "Boxes",
       "Bar",

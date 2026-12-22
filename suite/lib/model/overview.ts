@@ -10,6 +10,8 @@ import { neededAt, packingOf } from "@/lib/boxes/view";
 import { hiddenToolIds } from "./toolbox";
 import { lengthOf } from "@/lib/ceremony/checks";
 import { barSum } from "@/lib/bar/sum";
+import { LOOK_NAMES, siteChoices, readSections, written } from "@/lib/site/site";
+import { siteView } from "@/lib/site/view";
 
 /**
  * How far along each part of the wedding is, for the front page.
@@ -28,6 +30,7 @@ export type AreaId =
   | "timeline"
   | "delegation"
   | "group-shots"
+  | "website"
   | "ceremony"
   | "boxes"
   | "bar";
@@ -201,6 +204,13 @@ function ceremony(doc: Knotwork): Area {
   };
 }
 
+function website(doc: Knotwork): Area {
+  if (siteChoices(doc.site) === 0 && !readSections(doc.site).some(written)) return { id: "website", summary: "Nothing of your own in it yet", detail: "", progress: null };
+  const { look, sections } = siteView(doc);
+  const filled = sections.filter((section) => !section.empty).length;
+  return { id: "website", summary: plural(filled, "section", "sections"), detail: `${LOOK_NAMES[look]} design`, progress: null };
+}
+
 function boxes(doc: Knotwork): Area {
   const all = readBoxes(doc);
   if (all.boxes.length === 0) return { id: "boxes", summary: "No boxes yet", detail: "", progress: null };
@@ -230,7 +240,7 @@ function bar(doc: Knotwork): Area {
 /** Every area, less those of the tools the wedding has removed. */
 export function overview(doc: Knotwork, raw: unknown, today: string = todayIso()): Area[] {
   const hidden = hiddenToolIds(doc);
-  return [guests(doc), costs(doc), tasks(doc, today), seating(doc), placeCards(doc, raw), timeline(doc), delegation(doc), groupShots(doc), ceremony(doc), boxes(doc), bar(doc)].filter(
+  return [guests(doc), costs(doc), tasks(doc, today), seating(doc), placeCards(doc, raw), timeline(doc), delegation(doc), groupShots(doc), website(doc), ceremony(doc), boxes(doc), bar(doc)].filter(
     (area) => !hidden.has(area.id),
   );
 }

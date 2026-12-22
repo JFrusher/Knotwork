@@ -15,15 +15,10 @@ import type { AssistantContext } from "./context";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "website", "breathe"] as const;
 /** The Binder's own skill: never routed to and never in the picker, only asked for by the Binder. */
 export const BINDER_SKILL = "binder";
-/**
- * The website's skill: chosen only on the website's own page, and not in the picker.
- * shortcut: until the website is on the front page; then move it into SKILL_IDS.
- */
-export const SITE_SKILL = "website";
-export type SkillId = (typeof SKILL_IDS)[number] | typeof BINDER_SKILL | typeof SITE_SKILL;
+export type SkillId = (typeof SKILL_IDS)[number] | typeof BINDER_SKILL;
 
 export interface Skill {
   /** For the couple, in the composer's picker. */
