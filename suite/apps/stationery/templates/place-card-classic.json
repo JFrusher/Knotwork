@@ -3,7 +3,7 @@
   "version": 1,
   "id": "place-card-classic",
   "kind": "place-card",
-  "name": "Place card — classic centred",
+  "name": "Place card — Classic, name centred",
   "description": "One guest per card. Name centred, table beneath it, dietary icon in the corner.",
   "card": { "widthMm": 85, "heightMm": 55, "fold": "none", "foldPositionMm": 27.5, "bleedMm": 0 },
   "template": {

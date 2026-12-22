@@ -3,7 +3,7 @@
   "version": 1,
   "id": "invitation-household",
   "kind": "household-invitation",
-  "name": "Household invitation — classic, 5 × 7 in",
+  "name": "Household invitation — Classic, 5 × 7 in",
   "description": "One invitation for each household, naming everyone in it, the family, or both, with a code that opens your reply link on just their names. Someone in no family gets their own. Two to a sheet of A4.",
   "card": {
     "widthMm": 127,

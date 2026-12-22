@@ -6,10 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.12.0
+## 0.13.0
 
 - Your wedding can have a website: one private link for your guests, made from what you have already planned. Pick one of three designs, add a cover photo and your own words, and guests reply on the same page. Add Website from the toolbox to start.
 - Charis can fill your website in and change it from any page. She shows you each change before anything is saved, and only uses facts you have given her.
+
+## 0.12.0
+
+- Place cards, save the dates and both invitations, for each guest or each household, now come in two more looks, Modern and Script, to match the order of service. Restyle swaps one for another.
 
 ## 0.11.1
 
