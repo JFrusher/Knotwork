@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
+import { download } from "@/lib/data/file";
+import { reportError } from "@/lib/sentry/report";
 import { LOOK_NAMES, LOOKS, readLook, readOurs, type Look } from "@/lib/site/site";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS } from "@/lib/style/kit";
 import { paletteOf, readStyle, withStyle, type Style } from "@/lib/style/style";
+import { styleSheet } from "../export/styleSheet";
 import { canWear } from "../state/ourStyle";
 import { useStationery } from "../state/store";
 import { StyleCharis } from "./StyleCharis";
@@ -72,6 +75,18 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
     saveButton.current!.focus();
   };
 
+  const getSheet = async () => {
+    setNote("Making the sheet…");
+    try {
+      const bytes = await styleSheet(useKnotworkStore.getState().doc, style!, useStationery.getState().fonts);
+      download("our-style.pdf", new Blob([bytes as BlobPart], { type: "application/pdf" }));
+      setNote("Sheet downloaded.");
+    } catch (cause) {
+      reportError(cause, "making the style sheet");
+      setNote(`The sheet could not be made. ${cause instanceof Error ? cause.message : ""}`);
+    }
+  };
+
   const colourName = own ? "your own colours" : COLOURS[draft.colours as keyof typeof COLOURS].title.toLowerCase();
 
   return (
@@ -103,6 +118,14 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
             {saveError ? `Not saved on this device. ${saveError}` : note}
           </p>
         </div>
+        {style && (
+          <div className={styles.save}>
+            <button type="button" className={styles.choice} onClick={() => void getSheet()}>
+              Download a sheet for suppliers (PDF)
+            </button>
+            <p className={styles.note}>One page: your saved colours and their codes, your fonts and a sample card.</p>
+          </div>
+        )}
         {style && cards.length > 0 && (
           <div className={styles.save}>
             {toChange.length > 0 && (
