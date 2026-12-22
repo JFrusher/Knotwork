@@ -302,7 +302,7 @@ describe("listWeddingsHandler", () => {
     await documents.saveDocument(
       client,
       {
-        event: { coupleNames: "Robin & Kit", date: "2028-06-01" },
+        event: { coupleNames: "Robin & Kit", date: "2028-06-01", venueName: "The Old Barn" },
         guests: { r1: { id: "r1", firstName: "Robin", assignedTableId: null } },
         seating: { tables: { t1: { id: "t1", label: "Table 1", assignedGuestIds: [] } } },
         crew: { teams: [{ id: "band", name: "The Sundays", cost: 2200, deposit: 500, depositPaidOn: "2027-01-01" }] },

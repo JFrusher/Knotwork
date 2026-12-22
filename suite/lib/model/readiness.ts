@@ -44,6 +44,7 @@ export interface Readiness {
     | "/guests"
     | "/money"
     | "/checklist"
+    | "/settings?tab=wedding"
     | "/seating"
     | "/stationery"
     | "/timeline"
@@ -132,6 +133,21 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
         action: "Import a guest list",
       },
     ];
+  }
+
+  // The date and the place come before anything else: most of the rest is worked out from them.
+  if (!over && (doc.event.date === "" || doc.event.venueName.trim() === "")) {
+    out.push({
+      id: "no-date-or-venue",
+      severity: "advisory",
+      message: doc.event.date === "" ? "Your wedding has no date yet." : "Your wedding has no venue yet.",
+      href: "/settings?tab=wedding",
+      action: doc.event.date === "" ? "Set the date" : "Add the venue",
+    });
+  }
+  const tasks = checklist(crew, today);
+  if (!over && [tasks.overdue, tasks.comingUp, tasks.later, tasks.undated, tasks.done].every((list) => list.length === 0)) {
+    out.push({ id: "no-checklist", severity: "advisory", message: "No checklist yet.", href: "/checklist", action: "Start the checklist" });
   }
 
   // Somebody who is not coming has no seat to find, and no card to print.

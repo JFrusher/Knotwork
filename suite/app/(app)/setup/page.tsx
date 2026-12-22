@@ -9,6 +9,8 @@ import { readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
 import { pastedHints, startingRoom, SEATS, tablesFor, withPasted, type StartingTable } from "@/lib/setup/draft";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
+import { startYourOwnWedding } from "@/lib/tour/exampleWedding";
 import { Button, SelectField, TextField } from "@/components/ui/controls";
 import { wordsOf, type Words } from "@/lib/words/words";
 import { useGuestImport, type ImportTarget } from "@/components/shell/guestImportPanel";
@@ -44,7 +46,23 @@ interface Draft {
 export default function SetupPage() {
   const status = useKnotworkStore((s) => s.status);
   if (status !== "ready") return <div className="mx-auto mt-16 h-40 max-w-xl animate-pulse rounded-lg bg-stone" />;
-  return <Setup />;
+  return <FromExample />;
+}
+
+/** Setup over the example would file its invented guests under the couple's names, so it asks first. */
+function FromExample() {
+  const [kept, setKept] = useState(() => !isExampleWedding(useKnotworkStore.getState().raw));
+  if (kept) return <Setup />;
+  return (
+    <div className="mx-auto max-w-xl px-6 py-12 sm:py-16">
+      <h1 className="font-display text-3xl text-charcoal">You are looking at the example wedding</h1>
+      <p className="mt-3 text-sm text-slate">Start your own from empty, and the example is kept in Data. Or keep its invented guests and tables to build on.</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Button onClick={() => void startYourOwnWedding().then(() => setKept(true))}>Start empty</Button>
+        <Button onClick={() => setKept(true)}>Keep the example guests</Button>
+      </div>
+    </div>
+  );
 }
 
 function Setup() {

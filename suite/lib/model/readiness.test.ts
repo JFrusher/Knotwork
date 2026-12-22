@@ -25,6 +25,11 @@ const GUESTS = {
   g1: { id: "g1", firstName: "Charis", lastName: "Smith", assignedTableId: "t1" },
 };
 const TABLES = { seating: { tables: { t1: { id: "t1", label: "Table 1" } } } };
+// The first steps already taken, so a test of one later check hears only that one.
+const STARTED = {
+  event: { ...emptyKnotwork().event, date: "2099-06-01", venueName: "The Old Barn" },
+  crew: { teams: [], people: [], jobs: [{ id: "done", blockId: null, label: "Book the venue", personIds: [], status: "done", dueOn: "" }] },
+};
 
 describe("what is left to do", () => {
   it("asks for a guest list first, and says nothing else", () => {
@@ -33,19 +38,24 @@ describe("what is left to do", () => {
   });
 
   it("stays quiet on a wedding with nothing wrong", () => {
-    expect(ids({ guests: GUESTS, ...TABLES })).toEqual([]);
+    expect(ids({ guests: GUESTS, ...TABLES, ...STARTED })).toEqual([]);
+  });
+
+  it("asks for the date and the venue before anything about seats", () => {
+    const guests = { g1: { id: "g1", firstName: "Charis" } };
+    expect(ids({ guests, ...TABLES })[0]).toBe("no-date-or-venue");
   });
 
   it("does not count someone who is not coming as having no table", () => {
     const guests = { ...GUESTS, g2: { id: "g2", firstName: "Tobias", rsvpStatus: "declined" } };
-    expect(ids({ guests, ...TABLES })).toEqual([]);
+    expect(ids({ guests, ...TABLES, ...STARTED })).toEqual([]);
   });
 
   it("does not mention unseated guests before there are any tables", () => {
     // Nobody is seated on the day the guest list arrives, and saying so then is
     // just restating that the work has not been done yet. What is said instead
     // is the next step: draw the room.
-    expect(ids({ guests: { g1: { id: "g1", firstName: "Charis" } } })).toEqual(["room-undrawn"]);
+    expect(ids({ guests: { g1: { id: "g1", firstName: "Charis" } }, ...STARTED })).toEqual(["room-undrawn"]);
   });
 
   it("says nothing of money or tasks to a wedding that has never added Money or the Checklist", () => {
@@ -56,7 +66,7 @@ describe("what is left to do", () => {
     };
     const left = (raw: Record<string, unknown>) => wedding(raw).map((item) => item.href);
     expect(left({ guests: GUESTS, ...TABLES, crew })).toEqual(expect.arrayContaining(["/money", "/checklist"]));
-    expect(left({ guests: GUESTS, ...TABLES, crew, tools: {} })).toEqual([]);
+    expect(left({ guests: GUESTS, ...TABLES, event: STARTED.event, crew, tools: {} })).toEqual([]);
   });
 
   it("says nothing about a tool the wedding has removed", () => {
