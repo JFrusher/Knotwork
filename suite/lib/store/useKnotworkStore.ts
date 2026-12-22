@@ -287,12 +287,14 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       // Adopting the cloud's copy is `silent`, though — the user did not make
       // that change, and offering to undo it would offer to overwrite the
       // cloud with the document it just replaced.
-      past: silent
+      past: options.fromCloud
+        ? rebase(state.past, state.raw, raw)
+        : silent
         ? state.past
         : state.status === "ready"
           ? pushHistory(state.past, state.raw, options.label ?? "restore")
           : [],
-      future: silent ? state.future : [],
+      future: options.fromCloud ? rebase(state.future, state.raw, raw) : silent ? state.future : [],
     });
     persist(raw, !options.fromCloud);
   },
@@ -602,6 +604,8 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     set({
       raw,
       doc: migrate(raw),
+      past: rebase(state.past, state.raw, raw),
+      future: rebase(state.future, state.raw, raw),
       cloudConflicts: remaining,
       cloudAgreed,
       // Still "conflict" while any remain, which keeps `syncToCloud` refusing
@@ -612,6 +616,18 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     persist(raw);
   },
 }));
+
+/**
+ * History holds whole weddings, so what arrives from a partner or another tab
+ * is put into every entry, or undo takes it back out of the account.
+ *
+ * shortcut: merged part by part, so undoing an edit to one guest also undoes a
+ * partner's later edit to that same guest; merge field by field if that shows.
+ */
+function rebase(entries: HistoryEntry[], before: Record<string, unknown>, after: Record<string, unknown>): HistoryEntry[] {
+  const base = fingerprintParts(before);
+  return entries.map((entry) => ({ ...entry, raw: mergeCloudDocument(entry.raw, after, base, dayOf).raw }));
+}
 
 /**
  * Add a document to the undo stack, folding it into the last entry when the two
@@ -683,7 +699,8 @@ tabs?.addEventListener("message", () => {
   void idbGet(STORAGE_KEY).then((stored) => {
     if (useKnotworkStore.getState().status !== "ready" || stored === undefined) return;
     const raw = asRecord(stored);
-    useKnotworkStore.setState({ raw, doc: migrate(raw) });
+    const { raw: before, past, future } = useKnotworkStore.getState();
+    useKnotworkStore.setState({ raw, doc: migrate(raw), past: rebase(past, before, raw), future: rebase(future, before, raw) });
   });
 });
 

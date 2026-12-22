@@ -6,6 +6,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.19.1
+
+- Undo takes back only your own change. It no longer removes what your partner added since.
+- Seating the same guest on two devices no longer puts them at two tables.
+- Deleting a guest while your partner seats them no longer stops the wedding saving to your account.
+
 ## 0.19.0
 
 - Send your style to your florist, caterer or printer. In Designs, once you have saved your style, download one page with your colours and their codes, your fonts and a sample invitation. No guest's name is on it.

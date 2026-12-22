@@ -23,7 +23,7 @@ async function database(): Promise<PGlite> {
     "20260928000001_roles.sql",
     "20260928000002_guest_link.sql",
     "20261007000002_helper_links.sql",
-    "20261214000001_feedback.sql",
+    "20261214084022_feedback.sql",
     "20261221000001_usage_counts.sql",
   ]) {
     await db.exec(migration(name));

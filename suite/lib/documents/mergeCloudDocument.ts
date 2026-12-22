@@ -141,6 +141,40 @@ function dayInputs(parts: ReadonlyMap<string, unknown>): string {
   return fingerprint(inputs);
 }
 
+const TABLE = "seating/tables/";
+
+const chairs = (table: unknown): unknown[] => {
+  const seated = record(table)["assignedGuestIds"];
+  return Array.isArray(seated) ? seated : [];
+};
+
+/**
+ * Tables merge one at a time, so a merge can seat a guest the other side
+ * deleted, which the account refuses to save, or seat one guest at two tables.
+ * A deleted guest leaves every chair; where the account seats somebody stands.
+ */
+function reseat(merged: Map<string, unknown>, mine: ReadonlyMap<string, unknown>, theirs: ReadonlyMap<string, unknown>): void {
+  const tables = [...merged.keys()].filter((key) => key.startsWith(TABLE));
+  const onAccount = new Map<unknown, string>();
+  for (const key of tables) for (const id of chairs(theirs.get(key))) onAccount.set(id, key);
+
+  for (const key of tables) {
+    const table = record(merged.get(key));
+    const seated = chairs(table);
+    const leaves = (id: unknown) => {
+      const guest = `guests/${String(id)}`;
+      if ((mine.has(guest) || theirs.has(guest)) && !merged.has(guest)) return true;
+      const held = onAccount.get(id);
+      return typeof id === "string" && held !== undefined && held !== key && chairs(merged.get(held)).includes(id);
+    };
+    if (!seated.some(leaves)) continue;
+    // A seat-numbered table keeps its holes.
+    const assignedGuestIds =
+      table["seatMode"] === "seat" ? seated.map((id) => (leaves(id) ? null : id)) : seated.filter((id) => !leaves(id));
+    merged.set(key, { ...table, assignedGuestIds });
+  }
+}
+
 /**
  * @param publishDay  the day as published from a document's timeline and event;
  *                    used only when the merged timeline is neither side's own
@@ -219,6 +253,8 @@ export function mergeCloudDocument(
       if (fp(theirs, key) !== fp(mine, key)) adopted = true;
     }
   }
+
+  reseat(merged, mine, theirs);
 
   // Seeded from the server and overlaid with this side, so a key only the
   // server has survives; every slice with parts is then set from them.

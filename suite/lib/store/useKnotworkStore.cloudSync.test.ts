@@ -611,3 +611,20 @@ test("a guest removed while offline is sent on the next start", async () => {
 
   expect(server.document.guests).toEqual({ g1: { id: "g1" } });
 });
+
+test("undo takes back this device's change and leaves what a partner added since", async () => {
+  const guest = (id: string, name: string) => ({ id, name });
+  const base = { ...(emptyKnotwork() as unknown as Record<string, unknown>), guests: { a: guest("a", "Ann") } };
+  useKnotworkStore.setState({ raw: base, cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 2 });
+  useKnotworkStore.getState().setSlice("guests", { a: guest("a", "Annie") });
+  await settle();
+  const theirs = { ...useKnotworkStore.getState().raw, guests: { a: guest("a", "Annie"), b: guest("b", "Bob") } };
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", version: 3, document: theirs });
+  await useKnotworkStore.getState().pullFromCloud();
+
+  useKnotworkStore.getState().undo();
+  expect(useKnotworkStore.getState().raw.guests).toEqual({ a: guest("a", "Ann"), b: guest("b", "Bob") });
+  useKnotworkStore.getState().redo();
+  expect(useKnotworkStore.getState().raw.guests).toEqual({ a: guest("a", "Annie"), b: guest("b", "Bob") });
+});

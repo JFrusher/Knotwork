@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -612,4 +612,10 @@ test("a token issued to a connected app gets a role that can do nothing in the d
     "select has_function_privilege('connected_app', 'public.create_wedding(text)', 'execute') as app, has_function_privilege('authenticated', 'public.create_wedding(text)', 'execute') as person",
   );
   expect(can.rows[0]).toEqual({ app: false, person: true });
+});
+
+// Supabase records a migration by the number in front of its name, so a second one with the same number stops a new database part way.
+test("no two migrations share a number", () => {
+  const numbers = readdirSync(join(process.cwd(), "..", "supabase", "migrations")).map((file) => file.split("_")[0]);
+  expect(numbers).toEqual([...new Set(numbers)]);
 });
