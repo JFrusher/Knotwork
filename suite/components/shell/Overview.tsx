@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { todayIso } from "@/lib/dates";
+import { fortnight } from "@/lib/model/fortnight";
 import { useMemo, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowRight, Check, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -48,8 +50,14 @@ export function Overview() {
   const savedAt = useKnotworkStore((s) => s.savedAt);
 
   // Blocking first; `sort` is stable, so each keeps What is left's order.
-  const items = useMemo(
-    () => [...readiness(doc, raw)].sort((a, b) => rank(a) - rank(b)),
+  const { items, anyLeft } = useMemo(
+    () => {
+      // The fortnight card above already lists what would print wrong: said once, not twice.
+      const listed = fortnight(doc, raw, todayIso())?.open ?? [];
+      const all = readiness(doc, raw);
+      const items = all.filter((item) => !listed.some((other) => other.id === item.id)).sort((a, b) => rank(a) - rank(b));
+      return { items, anyLeft: all.length > 0 };
+    },
     [doc, raw],
   );
   const everyArea = useMemo(() => overview(doc, raw), [doc, raw]);
@@ -68,7 +76,7 @@ export function Overview() {
       <Wins areas={everyArea} />
 
       <section aria-label="Next" className="mt-8">
-        {next ? <NextStep item={next} /> : <NothingLeft />}
+        {next ? <NextStep item={next} /> : anyLeft ? null : <NothingLeft />}
       </section>
 
       <OurStyleLink saved={readStyle(doc.style) !== null} />

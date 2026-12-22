@@ -110,7 +110,7 @@ function OnAPhone({ name }: { name: string }) {
       >
         <LinkIcon size={15} aria-hidden /> {copied ? "Link copied" : "Copy the link for later"}
       </button>
-      <h2 className="mt-4 text-lg">On this phone you can</h2>
+      <h2 className="mt-4 text-lg">On this screen you can</h2>
       <ul className="grid grid-cols-2 gap-2">
         {here.map((tab) => (
           <li key={tab.href}>

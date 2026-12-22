@@ -104,7 +104,8 @@ const EXAMPLE_NAMES = "Alex & Sam";
  */
 export function isExampleWedding(raw: Record<string, unknown>): boolean {
   const event = raw["event"] as { coupleNames?: unknown } | undefined;
-  return raw[EXAMPLE_MARK] === true && event?.coupleNames === EXAMPLE_NAMES;
+  // No names at all is the sample guests from the welcome page, which carry the mark too.
+  return raw[EXAMPLE_MARK] === true && (!event?.coupleNames || event.coupleNames === EXAMPLE_NAMES);
 }
 
 export function fingerprintParts(raw: Record<string, unknown>): Agreed {

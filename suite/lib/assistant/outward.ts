@@ -6,6 +6,7 @@ import { dayPlaces, personName, readCrew, readGuests } from "@/lib/model/slices"
 import { money } from "@/lib/money/money";
 import type { ActionPlan, Step } from "./actions";
 import { calendar, call, message } from "./reach";
+import { pounds } from "@/lib/money/pounds";
 
 /**
  * Plans that reach people outside Knotwork: every supplier the final details,
@@ -60,7 +61,7 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
       `- Guests: ${yes} confirmed${waiting ? `, ${waiting} still to reply` : ""}`,
       dietary ? `- Dietary needs: ${dietary}` : "",
       ...(theirs.length ? ["- Your part of the day:", ...theirs.map((line) => `  - ${line}`)] : []),
-      ...owed.map((p) => `- ${p.kind === "deposit" ? "Deposit" : "Balance"} of ${p.amount.toLocaleString()}${p.dueOn ? ` due ${longDate(p.dueOn)}` : ""}`),
+      ...owed.map((p) => `- ${p.kind === "deposit" ? "Deposit" : "Balance"} of ${pounds(p.amount)}${p.dueOn ? ` due ${longDate(p.dueOn)}` : ""}`),
       "",
       "Could you let us know you have everything you need?",
       "",
@@ -89,7 +90,7 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
     done: "Copied every message",
     steps,
     text: suppliers.map((team) => `To ${team.name}${team.email ? ` <${team.email}>` : ""}\n\n${letter(team)}`).join("\n\n---\n\n"),
-    reach: due.length ? [calendar(due.map((p) => ({ title: `Pay ${p.team}: ${p.kind} of ${p.amount.toLocaleString()}`, date: p.dueOn })), "wedding-payments.ics")] : undefined,
+    reach: due.length ? [calendar(due.map((p) => ({ title: `Pay ${p.team}: ${p.kind} of ${pounds(p.amount)}`, date: p.dueOn })), "wedding-payments.ics")] : undefined,
   };
 }
 

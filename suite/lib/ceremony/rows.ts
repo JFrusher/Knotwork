@@ -1,7 +1,7 @@
 import { say, wordsOf } from "@/lib/words/words";
 import type { Event as WeddingEvent } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
-import { resolveMembers } from "@/lib/cast/resolve";
+import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { coupleTitle, sideLabel } from "@/lib/model/partners";
 import type { Place } from "@/lib/model/slices";
 import type { CastSlice, Ceremony, Formation, Guest, MomentKind, Seating, WalkGroup, WordsLayout } from "@/lib/model/types";
@@ -40,7 +40,7 @@ export function processionalRows(
   return processional.map((group, index) => {
     const resolved = resolveMembers(group, guests, seating, cast.roles, cast.customRoles, event);
     const side = sideLabel(group.side, event);
-    const people = resolved.people.map((person) => person.name);
+    const people = coming(resolved.people).map((person) => person.name);
     return {
       number: index + 1,
       label: resolved.label,
@@ -118,7 +118,7 @@ export function orderRows(
       title: moment.title.trim() || "A moment",
       author: moment.author.trim(),
       guestNote: moment.guestNote.trim(),
-      people: moment.members.length > 0 ? resolved.people.map((person) => person.name) : [],
+      people: moment.members.length > 0 ? coming(resolved.people).map((person) => person.name) : [],
       minutes: moment.minutes,
       cue: moment.cue.trim(),
       music: moment.song ? songName(moment.song) : "",

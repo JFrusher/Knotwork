@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Phone } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { contacts, dayClock, findBoxes, findGuests, nowAndNext, walkingOrder, runningOrder, takenKey, type BinderBlock } from "@/lib/binder/binder";
-import { resolveMembers } from "@/lib/cast/resolve";
+import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { readCast, readGuests, readSeating, readShots } from "@/lib/model/slices";
 import { formatClock } from "@/lib/minutes";
 import { clockTime, longDate } from "@/lib/dates";
@@ -312,6 +312,7 @@ function Shots() {
       shots: section.shots.map((shot) => ({
         id: shot.id,
         ...resolveMembers(shot, guests, seating, cast.roles, cast.customRoles, doc.event),
+        people: coming(resolveMembers(shot, guests, seating, cast.roles, cast.customRoles, doc.event).people),
       })),
     }));
   }, [doc]);

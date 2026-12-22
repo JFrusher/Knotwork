@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
+import { pounds } from "@/lib/money/pounds";
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined }));
 
@@ -22,10 +23,10 @@ test("the example wedding's drinks are shown as planned, and leave committed and
 
   const accounts = money(readCrew(doc));
   const figure = (label: string) => screen.getByText(label, { selector: "span" }).nextElementSibling?.textContent;
-  expect(figure("Committed")).toBe(accounts.committed.toLocaleString());
-  expect(figure("Paid")).toBe(accounts.paid.toLocaleString());
+  expect(figure("Committed")).toBe(pounds(accounts.committed));
+  expect(figure("Paid")).toBe(pounds(accounts.paid));
 
   const line = screen.getByText(/Drinks, estimated by the/);
-  expect(line.textContent).toContain(`about ${Math.round(barSum(doc).spend).toLocaleString()}, planned`);
+  expect(line.textContent).toContain(`about ${pounds(Math.round(barSum(doc).spend))}, planned`);
   expect(screen.getByRole("link", { name: "Bar" }).getAttribute("href")).toBe("/bar");
 });

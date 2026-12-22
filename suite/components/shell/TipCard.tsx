@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { hiddenToolIds, withTool } from "@/lib/model/toolbox";
 import { summarise } from "@/lib/model/content";
-import { todayIso } from "@/lib/dates";
+import { daysUntil, todayIso } from "@/lib/dates";
 import { TOOLBOX_HREF, TOOLS } from "@/lib/tools";
 import { chooseTip, readTipState, type Tip, type TipState } from "@/lib/tips/tips";
 import { chooseSpotlight, type Spotlight } from "@/lib/spotlight/spotlight";
@@ -25,6 +25,9 @@ const QUIET = "min-h-11 px-2 text-sm text-slate underline underline-offset-2 hov
  * work in a short clip (a spotlight). What it has said lives in this browser,
  * like the other nudges.
  */
+/** The wedding's date as stored, or "" where there is none. */
+const readEventDate = (raw: Record<string, unknown>) => String((raw["event"] as { date?: unknown } | undefined)?.date ?? "");
+
 export function TipCard() {
   const raw = useKnotworkStore((s) => s.raw);
   const doc = useKnotworkStore((s) => s.doc);
@@ -37,6 +40,9 @@ export function TipCard() {
   useEffect(() => {
     if (!ready || isExampleWedding(raw)) return setShown(null);
     const today = todayIso();
+    // Nobody wants a new feature in the final week.
+    const date = readEventDate(raw);
+    if (date && daysUntil(date, today) >= 0 && daysUntil(date, today) <= 7) return setShown(null);
     const tips = readTipState(localStorage.getItem(keyOf("tips", weddingId)));
     const tip = chooseTip(summarise(raw), hidden, tips, today);
     if (tip.state !== tips) localStorage.setItem(keyOf("tips", weddingId), JSON.stringify(tip.state));

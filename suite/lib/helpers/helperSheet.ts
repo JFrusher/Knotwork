@@ -4,7 +4,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
 import { runningOrder } from "@/lib/binder/binder";
-import { resolveMembers } from "@/lib/cast/resolve";
+import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { neededAt, whereBy } from "@/lib/boxes/view";
 import { dayPlaces, readBoxes, readCast, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
 import { hiddenToolIds } from "@/lib/model/toolbox";
@@ -74,7 +74,7 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
         section: section.name,
         shots: section.shots.map((shot) => {
           const resolved = resolveMembers(shot, guests, seating, cast.roles, cast.customRoles, doc.event);
-          return { id: shot.id, label: resolved.label, names: resolved.people.map((p) => p.name) };
+          return { id: shot.id, label: resolved.label, names: coming(resolved.people).map((p) => p.name) };
         }),
       }));
 

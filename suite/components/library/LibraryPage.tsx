@@ -155,7 +155,7 @@ export function LibraryPage() {
               <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-parchment">
                 {listing.items.map((item) => (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-48 flex-1">
                       <span className="block text-sm text-charcoal">{item.name}</span>
                       <span className="block text-xs text-slate">
                         {KIND_NAMES[item.kind]} · kept {longDate(item.createdAt.slice(0, 10))}
@@ -191,7 +191,7 @@ function KeepRow({
   const [name, setName] = useState(`${couple || "This wedding"} — ${KIND_NAMES[kind].toLowerCase()}`);
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <span className="min-w-0 flex-1">
+      <span className="min-w-48 flex-1">
         <span className="block text-sm text-charcoal">{KIND_NAMES[kind]}</span>
         <span className="block text-xs text-slate">{available ? say(CARRIES[kind]) : "Nothing here to keep yet."}</span>
       </span>

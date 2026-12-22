@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ClipboardPaste, FileUp, Link2 } from "lucide-react";
@@ -9,6 +10,9 @@ import { readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
 import { pastedHints, startingRoom, SEATS, tablesFor, withPasted, type StartingTable } from "@/lib/setup/draft";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
+import { reportError } from "@/lib/sentry/report";
+import { startYourOwnWedding } from "@/lib/tour/exampleWedding";
 import { Button, SelectField, TextField } from "@/components/ui/controls";
 import { wordsOf, type Words } from "@/lib/words/words";
 import { useGuestImport, type ImportTarget } from "@/components/shell/guestImportPanel";
@@ -44,7 +48,41 @@ interface Draft {
 export default function SetupPage() {
   const status = useKnotworkStore((s) => s.status);
   if (status !== "ready") return <div className="mx-auto mt-16 h-40 max-w-xl animate-pulse rounded-lg bg-stone" />;
-  return <Setup />;
+  return <FromExample />;
+}
+
+/** Setup over the example would file its invented guests under the couple's names, so it asks first. */
+function FromExample() {
+  const [kept, setKept] = useState(() => !isExampleWedding(useKnotworkStore.getState().raw));
+  const [problem, setProblem] = useState<string | null>(null);
+  if (kept) return <Setup />;
+  return (
+    <div className="mx-auto max-w-xl px-6 py-12 sm:py-16">
+      <h1 className="font-display text-3xl text-charcoal">You are looking at the example wedding</h1>
+      <p className="mt-3 text-sm text-slate">Start your own from empty, and the example is kept in Data. Or keep its invented guests and tables to build on.</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Button
+          onClick={() =>
+            void startYourOwnWedding().then(
+              () => setKept(true),
+              (cause) => {
+                reportError(cause, "replacing the example wedding");
+                setProblem(`The example could not be kept, so it is still here. ${cause instanceof Error ? cause.message : ""}`.trim());
+              },
+            )
+          }
+        >
+          Start empty
+        </Button>
+        <Button onClick={() => setKept(true)}>Keep the example guests</Button>
+      </div>
+      {problem ? (
+        <p role="alert" className="mt-4 text-sm text-danger">
+          {problem}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function Setup() {
@@ -92,16 +130,6 @@ function Setup() {
       </div>
     </div>
   );
-}
-
-/** The browser's own "Leave site?" question, while `unsaved` holds. */
-function useWarnBeforeLeaving(unsaved: boolean) {
-  useEffect(() => {
-    if (!unsaved) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [unsaved]);
 }
 
 interface StepProps {

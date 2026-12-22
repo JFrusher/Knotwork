@@ -32,11 +32,11 @@ import { useBar, useEvent, useStatus, useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { BAR_KINDS, CROWDS, POURS, SHOPS, type Bar, type BarKind, type Figure, type MixedPart, type Pour } from "@/lib/model/types";
 import { reportError } from "@/lib/sentry/report";
+import { pounds } from "@/lib/money/pounds";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
 const number = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
-const money = (n: number) => Math.round(n).toLocaleString("en-GB");
 
 const PART_WORDS: Record<MixedPart, string> = { reception: "at the reception", evening: "in the evening" };
 
@@ -405,7 +405,7 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
   return (
     <tr className="border-b border-charcoal/5 align-middle">
       <td className="py-1.5 pr-2 text-charcoal">{line.name}</td>
-      <td className="py-1.5 pr-2 text-slate tabular-nums">{line.needed === 0 ? "None" : number(line.needed)}</td>
+      <td className="py-1.5 pr-2 text-slate tabular-nums">{line.needed === 0 ? "None" : `${Math.ceil(line.needed)} ${info.units}`}</td>
       <td className="py-1.5 pr-2">
         <NumberInput
           label={`${line.name} you already have, in ${info.units}`}
@@ -428,7 +428,7 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
         />
         <span className="ml-1 text-xs text-slate">{info.per}</span>
       </td>
-      <td className="py-1.5 text-right text-charcoal tabular-nums">{line.cost === null ? "" : money(line.cost)}</td>
+      <td className="py-1.5 text-right text-charcoal tabular-nums">{line.cost === null ? "" : pounds(Math.round(line.cost))}</td>
       <td className="py-1.5 pl-3">
         <select
           aria-label={`Where ${line.name.toLowerCase()} is bought`}

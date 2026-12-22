@@ -120,7 +120,7 @@ export function WrappedPage() {
       <h2 className="mt-10 text-xl text-charcoal">One at a time</h2>
       <ul className="mt-4 flex snap-x gap-6 overflow-x-auto pb-4" aria-label="Pictures">
         {slides.map((slide, i) => (
-          <li key={slide.kicker} className="w-64 shrink-0 snap-start">
+          <li key={slide.kicker} className="relative w-64 shrink-0 snap-start">
             <canvas
               ref={(el) => {
                 canvases.current[i] = el;

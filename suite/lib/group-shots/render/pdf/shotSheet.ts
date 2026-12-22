@@ -9,7 +9,7 @@ import { paginate } from "@/lib/pdf/table";
 import { wrap } from "@/lib/pdf/text";
 import { contentBox, PAGE_SIZES, ptToMm } from "@/lib/pdf/units";
 import type { Cast, CustomRole, Guest, Seating, ShotSection } from "@/lib/model/types";
-import { resolveMembers } from "@/lib/cast/resolve";
+import { coming, resolveMembers } from "@/lib/cast/resolve";
 
 interface ShotSheetOptions {
   fontSource: FontSource;
@@ -77,7 +77,7 @@ export async function renderShotSheet(
       shotNumber += 1;
       const resolved = resolveMembers(shot, guests, seating, cast, customRoles, { partners: options.partners });
       const labelLines = wrap(resolved.label, bold, BODY_PT, labelColMm);
-      const peopleLines = wrap(resolved.people.map((p) => p.name).join(", ") || "—", regular, BODY_PT, peopleColMm);
+      const peopleLines = wrap(coming(resolved.people).map((p) => p.name).join(", ") || "—", regular, BODY_PT, peopleColMm);
       const notesLines = wrap(shot.notes, regular, BODY_PT, NOTES_COL_MM);
       const rowLines = Math.max(labelLines.length, peopleLines.length, notesLines.length, 1);
       lines.push({

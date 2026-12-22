@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Footer } from "@/components/shell/Footer";
 
 export const metadata = {
-  title: "Not found · Knotwork",
+  title: "Not found",
   robots: { index: false, follow: false },
 };
 

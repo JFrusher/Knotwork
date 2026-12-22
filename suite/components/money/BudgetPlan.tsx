@@ -7,6 +7,7 @@ import { planned, usualPlan } from "@/lib/money/plan";
 import { Button } from "@/components/ui/controls";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { pounds } from "@/lib/money/pounds";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
@@ -56,6 +57,7 @@ export function BudgetPlan({
                   className={`${CONTROL} min-w-0 flex-1`}
                 />
                 <NumberInput
+                  step={0.01}
                   label={`${line.what || "Line"}: amount`}
                   value={line.amount}
                   onCommit={(value) => change(line.id, { amount: value ?? 0 })}
@@ -77,12 +79,12 @@ export function BudgetPlan({
               Add a line
             </Button>
             <span className="tabular-nums" aria-live="polite">
-              Planned {total.toLocaleString()}
+              Planned {pounds(total)}
               {budget === null
                 ? "."
                 : total > budget
-                  ? `, ${(total - budget).toLocaleString()} more than the budget.`
-                  : `, ${(budget - total).toLocaleString()} of the budget not yet planned.`}
+                  ? `, ${pounds(total - budget)} more than the budget.`
+                  : `, ${pounds(budget - total)} of the budget not yet planned.`}
             </span>
           </div>
         </>

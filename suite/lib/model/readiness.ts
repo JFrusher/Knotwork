@@ -10,6 +10,7 @@ import { DUE_SOON_DAYS, money } from "@/lib/money/money";
 import { daysUntil, longDate, todayIso } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 import { storedPieces } from "@/apps/stationery/state/suite";
+import { pounds } from "@/lib/money/pounds";
 
 /**
  * What is left to do, across the whole wedding.
@@ -43,6 +44,7 @@ export interface Readiness {
     | "/guests"
     | "/money"
     | "/checklist"
+    | "/settings?tab=wedding"
     | "/seating"
     | "/stationery"
     | "/timeline"
@@ -131,6 +133,21 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
         action: "Import a guest list",
       },
     ];
+  }
+
+  // The date and the place come before anything else: most of the rest is worked out from them.
+  if (!over && (doc.event.date === "" || doc.event.venueName.trim() === "")) {
+    out.push({
+      id: "no-date-or-venue",
+      severity: "advisory",
+      message: doc.event.date === "" ? "Your wedding has no date yet." : "Your wedding has no venue yet.",
+      href: "/settings?tab=wedding",
+      action: doc.event.date === "" ? "Set the date" : "Add the venue",
+    });
+  }
+  const tasks = checklist(crew, today);
+  if (!over && [tasks.overdue, tasks.comingUp, tasks.later, tasks.undated, tasks.done].every((list) => list.length === 0)) {
+    out.push({ id: "no-checklist", severity: "advisory", message: "No checklist yet.", href: "/checklist", action: "Start the checklist" });
   }
 
   // Somebody who is not coming has no seat to find, and no card to print.
@@ -337,7 +354,7 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
     out.push({
       id: "over-budget",
       severity: "advisory",
-      message: `Committed ${accounts.committed.toLocaleString()} against a budget of ${accounts.budget.toLocaleString()}.`,
+      message: `Committed ${pounds(accounts.committed)} against a budget of ${pounds(accounts.budget)}.`,
       href: "/money",
       action: "Look at the costs",
     });
@@ -365,7 +382,7 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
     return days >= 0 && days <= DUE_SOON_DAYS;
   });
   const one = (payment: (typeof balances)[number], tense: "was" | "is") =>
-    `${payment.team}’s balance of ${payment.amount.toLocaleString()} ${tense} due on ${longDate(payment.dueOn)}.`;
+    `${payment.team}’s balance of ${pounds(payment.amount)} ${tense} due on ${longDate(payment.dueOn)}.`;
   if (overdue.length > 0) {
     out.push({
       id: "payments-overdue",

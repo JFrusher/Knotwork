@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { pounds } from "./pounds";
 import { describe, expect, it } from "vitest";
 import type { Crew, Team } from "@/lib/model/types";
 import { money } from "./money";
@@ -22,6 +23,10 @@ const team = (id: string, over: Partial<Team>): Team => ({
 const crew = (teams: Team[], budget: number | null = null): Crew => ({ teams, people: [], jobs: [], budget, errandsDone: [], plan: [] });
 
 describe("money", () => {
+  it("is exactly on budget when pence add up to it", () => {
+    expect(money(crew([team("a", { cost: 0.1 }), team("b", { cost: 0.2 })], 0.3)).left).toBe(0);
+  });
+
   it("adds up what is committed, paid and still to pay", () => {
     const found = money(
       crew(
@@ -57,5 +62,18 @@ describe("money", () => {
 
   it("says a budget is overspent as a negative left", () => {
     expect(money(crew([team("Band", { cost: 1400 })], 1000)).left).toBe(-400);
+  });
+});
+
+describe("a deposit larger than the cost", () => {
+  it("never makes the balance or what is still to pay go below nothing", () => {
+    const team = { id: "t", name: "Band", cost: 100, deposit: 187, depositPaidOn: "2026-01-01", balancePaidOn: "", balanceDueOn: "" };
+    const accounts = money({ budget: null, teams: [team] } as never);
+    expect(accounts.suppliers[0]!.balance).toBe(0);
+    expect(accounts.owed).toBe(0);
+  });
+
+  it("is written in pounds, with pence only where there are some", () => {
+    expect([pounds(0.5), pounds(24000), pounds(-12.34)]).toEqual(["£0.50", "£24,000", "-£12.34"]);
   });
 });

@@ -34,7 +34,7 @@ describe("a planner's list of clients", () => {
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((row) => within(row).getAllByText(/&/)[0]!.textContent)).toEqual(["Robin & Kit", "Later & Co", "Undated & Co"]);
     expect(rows[0]!.textContent).toContain("Next: Two group shots point at someone who no longer exists. (and 2 more)");
-    expect(rows[0]!.textContent).toContain("1,700 still to pay");
+    expect(rows[0]!.textContent).toContain("£1,700 still to pay");
     expect(rows[0]!.textContent).toContain("Open here");
     expect(rows[1]!.textContent).toContain("Nothing left that spans the tools.");
     expect(within(rows[1]!).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/open/a");
