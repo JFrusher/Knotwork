@@ -137,3 +137,15 @@ test("every setup step has no accessibility violations", async ({ page }) => {
   await page.getByRole("button", { name: "Save and continue" }).click();
   await noViolations(page);
 });
+
+test("the name and email box and setup over the example have no accessibility violations", async ({ page }) => {
+  await seedExampleWedding(page, undefined, { exampleWedding: true });
+  await page.goto("/guests");
+  await page.getByRole("button", { name: /name and email$/ }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await noViolations(page);
+
+  await page.goto("/setup");
+  await expect(page.getByRole("button", { name: "Keep the example guests" })).toBeVisible();
+  await noViolations(page);
+});

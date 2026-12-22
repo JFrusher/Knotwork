@@ -95,7 +95,11 @@ export function resolveMembers(
   const label =
     group.label.trim() ||
     (group.members.length > 0
-      ? group.members.map((m) => memberDescriptor(m, guests, seating, customRoles, names)).join(" + ")
+      ? group.members
+          // Somebody who said No is not named on anything printed.
+          .filter((m) => m.kind !== "guest" || guests[m.ref]?.rsvpStatus !== "declined")
+          .map((m) => memberDescriptor(m, guests, seating, customRoles, names))
+          .join(" + ") || "Untitled"
       : "Untitled");
 
   return { label, people, problems };

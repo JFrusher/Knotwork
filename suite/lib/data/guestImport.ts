@@ -205,6 +205,8 @@ interface Meanings {
 function splitFullName(full: string): { firstName: string; lastName: string } {
   // "Ann Lee +1" is Ann and somebody: the +1 is no part of her name.
   full = full.replace(/\s*(\+\s*1|\+ ?guest|and guest)\s*$/i, "");
+  // The comma in "John Smith, Jr" is not the surname-first one.
+  full = full.replace(/,(\s*(jr|sr|ii|iii|iv|phd|md|mbe|obe)\.?)$/i, "$1");
   // "Smith, John" is surname first.
   const [surname, first, ...more] = full.split(",").map((part) => part.trim());
   if (surname && first && more.length === 0) return { firstName: first, lastName: surname };

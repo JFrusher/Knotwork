@@ -34,8 +34,8 @@ export function ToolUndo() {
     const onKey = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
       if (!(event.ctrlKey || event.metaKey) || (key !== "z" && key !== "y")) return;
-      // In a field, Ctrl+Z takes back the typing.
-      if ((event.target as Element).closest("input, textarea, select, [contenteditable]")) return;
+      // In a text field, Ctrl+Z takes back the typing; behind an open dialog, nothing is in view to undo.
+      if ((event.target as Element).closest('input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable], dialog[open]')) return;
       event.preventDefault();
       const store = useKnotworkStore.getState();
       if (key === "y" || event.shiftKey) store.redo();

@@ -15,7 +15,8 @@ const listen = (changed: () => void) => {
 export function Offline() {
   const online = useSyncExternalStore(listen, () => navigator.onLine, () => true);
   return online ? null : (
-    <p role="status" className="bg-gold/15 px-4 py-1 text-center text-sm text-charcoal">
+    // Laid over the page, because the tools are sized from the header's height.
+    <p role="status" className="absolute inset-x-0 top-full border-b border-charcoal/10 bg-parchment px-4 py-1 text-center text-sm text-charcoal">
       No signal. Changes are saved on this device.
     </p>
   );

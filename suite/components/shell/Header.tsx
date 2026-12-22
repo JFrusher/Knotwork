@@ -135,6 +135,7 @@ export function Header() {
               </Link>
             </div>
             <Popover
+              align="screen"
               label={
                 <>
                   <span className="max-w-24 truncate sm:hidden">{[GUESTS, ...tools].find((tool) => tool.href === pathname)?.name ?? "Tools"}</span>

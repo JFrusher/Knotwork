@@ -48,13 +48,13 @@ export function Overview() {
   const savedAt = useKnotworkStore((s) => s.savedAt);
 
   // Blocking first; `sort` is stable, so each keeps What is left's order.
-  const items = useMemo(
+  const { items, anyLeft } = useMemo(
     () => {
       // The fortnight card above already lists what would print wrong: said once, not twice.
       const listed = fortnight(doc, raw, todayIso())?.open ?? [];
-      return readiness(doc, raw)
-        .filter((item) => !listed.some((other) => other.id === item.id))
-        .sort((a, b) => rank(a) - rank(b));
+      const all = readiness(doc, raw);
+      const items = all.filter((item) => !listed.some((other) => other.id === item.id)).sort((a, b) => rank(a) - rank(b));
+      return { items, anyLeft: all.length > 0 };
     },
     [doc, raw],
   );
@@ -74,7 +74,7 @@ export function Overview() {
       <Wins areas={everyArea} />
 
       <section aria-label="Next" className="mt-8">
-        {next ? <NextStep item={next} /> : <NothingLeft />}
+        {next ? <NextStep item={next} /> : anyLeft ? null : <NothingLeft />}
       </section>
 
       <ComingUp />

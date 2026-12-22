@@ -12,7 +12,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - On a phone there is now undo, one list naming every tool, a guest list that reads as cards, and fields that do not zoom when tapped.
 - A guest's name and email can be corrected on the Guests page.
 - A new wedding is asked for its date and venue first, then offered a checklist. The sample seating plan is marked as an example, and setup asks before building on one.
-- Guests who said No are left off the printed shot list.
+- Guests who said No are left off the printed shot list and the walking order.
 - Ctrl+Z works outside the three planning tools, a notice shows when the signal goes, and many smaller words, targets and layouts are clearer.
 
 ## 0.15.1

@@ -23,6 +23,10 @@ const team = (id: string, over: Partial<Team>): Team => ({
 const crew = (teams: Team[], budget: number | null = null): Crew => ({ teams, people: [], jobs: [], budget, errandsDone: [], plan: [] });
 
 describe("money", () => {
+  it("is exactly on budget when pence add up to it", () => {
+    expect(money(crew([team("a", { cost: 0.1 }), team("b", { cost: 0.2 })], 0.3)).left).toBe(0);
+  });
+
   it("adds up what is committed, paid and still to pay", () => {
     const found = money(
       crew(

@@ -126,4 +126,6 @@ it("leaves a guest who said No off the photographer's list", () => {
   const sections = [{ id: "s", name: "Family", shots: [{ id: "1", label: "", notes: "", members: [{ kind: "guest" as const, ref: "a" }, { kind: "guest" as const, ref: "b" }] }] }];
   const csv = shotListCsv(sections, guests, { tables: {}, groups: {}, subgroups: {}, families: {} } as never, { bride: [], groom: [] } as never, [], { partners: ["A", "B"] });
   expect(csv.split("\n")[1]).toContain(",Ada,");
+  // Nor in the name the shot is given from its members.
+  expect(csv).not.toContain("Bea");
 });

@@ -39,6 +39,9 @@ interface Money {
   toPay: Payment[];
 }
 
+/** Pence added as fractions of a pound leave crumbs: 0.1 + 0.2 is not 0.3. */
+const toPence = (amount: number) => Math.round(amount * 100) / 100;
+
 function supplier(team: Team): SupplierMoney {
   const deposit = team.deposit ?? 0;
   const balance = team.cost === null ? null : Math.max(0, team.cost - deposit);
@@ -51,7 +54,7 @@ export function money(crew: Crew): Money {
   const suppliers = crew.teams
     .filter((team) => team.cost !== null || team.deposit !== null)
     .map(supplier);
-  const committed = suppliers.reduce((sum, s) => sum + (s.team.cost ?? 0), 0);
+  const committed = toPence(suppliers.reduce((sum, s) => sum + (s.team.cost ?? 0), 0));
   const paid = suppliers.reduce((sum, s) => sum + s.paid, 0);
 
   const toPay: Payment[] = [];
@@ -70,7 +73,7 @@ export function money(crew: Crew): Money {
     committed,
     paid,
     owed: suppliers.reduce((sum, s) => sum + s.owed, 0),
-    left: crew.budget === null ? null : crew.budget - committed,
+    left: crew.budget === null ? null : toPence(crew.budget - committed),
     suppliers,
     toPay,
   };

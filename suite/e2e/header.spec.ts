@@ -66,6 +66,14 @@ test.describe("at 390px", () => {
     for (const tool of TOOLS) await expect(nav.getByRole("link", { name: tool.name })).toBeInViewport();
   });
 
+  test("the list stays on the screen beside a long couple name", async ({ page }) => {
+    await seedExampleWedding(page, undefined, { event: { coupleNames: "Christopher-James & Anastasia-Louise", date: "2028-06-10" } });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Tools" });
+    await nav.getByRole("button", { name: "All tools" }).click();
+    for (const link of await nav.getByRole("link").all()) await expect(link).toBeInViewport({ ratio: 1 });
+  });
+
   test("a next step in Seating opens its phone view, where the guests can be seated", async ({ page }) => {
     await seedExampleWedding(page);
     await page.goto("/");

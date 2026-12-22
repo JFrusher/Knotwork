@@ -22,7 +22,8 @@ export function Popover({
 }: {
   label: ReactNode;
   buttonClassName: string;
-  align?: "start" | "end";
+  /** "screen" hangs a list from the header at a phone's left edge, where one beside its button would run off. */
+  align?: "start" | "end" | "screen";
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -51,7 +52,7 @@ export function Popover({
   return (
     <div
       ref={root}
-      className="relative"
+      className={align === "screen" ? "sm:relative" : "relative"}
       onBlur={(event) => {
         if (!root.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}
@@ -73,7 +74,7 @@ export function Popover({
           if ((event.target as Element).closest("a")) setOpen(false);
         }}
         className={`absolute top-full z-50 mt-2 w-64 rounded-lg border border-charcoal/10 bg-parchment p-2 shadow-lg ${
-          align === "start" ? "left-0" : "right-0"
+          align === "end" ? "right-0" : align === "start" ? "left-0" : "left-2 sm:left-0"
         }`}
       >
         {children}
