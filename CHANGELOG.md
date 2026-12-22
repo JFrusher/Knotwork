@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.11.1
+
+- An order of service saved to your library stays a folded booklet when you use it in another wedding. One saved before today needs saving again.
+
 ## 0.11.0
 
 - Designs in Stationery shows bigger previews, in the order you need them, from save the dates to the caterers' dockets. Pick one to see it large before you add it, and the ones you already have are marked.
