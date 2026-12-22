@@ -42,9 +42,7 @@ export function Presentation() {
       <header className={styles.head}>
         <h1 className={styles.title}>{doc.day.coupleNames || "The day"}</h1>
         <p className={styles.meta}>
-          {doc.day.venueName}
-          {doc.day.venueName && " · "}
-          {doc.day.date} · carriages by {formatClock(doc.day.curfewMin)}
+          {[doc.day.venueName, doc.day.date || "No date yet"].filter(Boolean).join(" · ")} · carriages by {formatClock(doc.day.curfewMin)}
           {schedule.sun?.sunsetMin != null && ` · sunset ${formatClock(schedule.sun.sunsetMin)}`}
         </p>
       </header>

@@ -28,8 +28,7 @@ export function ExportBar() {
   const [open, setOpen] = useState(false);
   // "" is the whole day; otherwise one tag's part of it.
   const [calendarTag, setCalendarTag] = useState("");
-  // The wedding's own date. The timeline's has a placeholder until one is set,
-  // and a calendar on the wrong day is worse than none.
+  // The wedding's own date: without one there is no day to put a calendar on.
   const weddingDate = useKnotworkStore((state) => state.doc.event.date);
 
   const blocking = blockingConflicts(schedule.conflicts);

@@ -6,6 +6,7 @@ vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => unde
 
 const { migrate } = await import("@jfrusher/knotwork");
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
+const { publishDay, readTimeline } = await import("@/lib/model/slices");
 const { changeTeam } = await import("@/lib/money/edit");
 const { delegationDoc, useStore } = await import("./store");
 
@@ -28,6 +29,14 @@ beforeEach(() => {
 test("an edit is in the wedding the moment it is made", () => {
   const id = useStore.getState().addTeam({ name: "Harp and strings" });
   expect(storedTeams().find((team) => team.id === id)?.name).toBe("Harp and strings");
+});
+
+test("a wedding with no date shows none, even where a day was published with a made-up one", () => {
+  const undated = { ...example, event: { ...example.event, date: "" }, timeline: { ...example.timeline, day: { ...example.timeline.day, date: "2026-06-20" } }, day: { ...example.day, day: { ...example.day.day, date: "2026-06-20" } } };
+  const doc = migrate(undated);
+  expect(delegationDoc(doc).day?.date).toBe("");
+  expect(readTimeline(doc).day.date).toBe("");
+  expect(publishDay(doc, readTimeline(doc))).toMatchObject({ day: { date: "" } });
 });
 
 test("a change made elsewhere is what Delegation shows, and its next edit keeps it", () => {

@@ -8,6 +8,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.14.1
 
+- Importing a guest list keeps first names when the file has a Family column, reads a Reply column, and puts Food under dietary needs. Families, groups and tags in the file come in too.
+- The guest list you download imports back without doubling anyone, and now has each guest's email, side, known-as name, main course and notes.
+- When a guest says No, their chair is free straight away, whether you set the reply, import it or it comes from your reply link. Undo puts them back.
+- The Guests page no longer lets you put more people at a table than it has chairs.
+- A wedding with no date says "No date yet" instead of showing a date nobody picked.
 - Changes made on a phone or laptop that was already open when your partner published your wedding website now reach your guests too, without reloading the page.
 ## 0.15.0
 

@@ -66,6 +66,12 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready) return;
+    // The table stays chosen from one guest to the next, so it can fill up.
+    const full = reply === "declined" ? undefined : tables.find((table) => table.id === tableId && table.free <= 0);
+    if (full) {
+      setProblem(`Not added. ${full.label} is full. Choose another table.`);
+      return;
+    }
     let joined: string;
     try {
       joined = onAdd(
@@ -110,7 +116,7 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
           label="Table"
           value={tableId}
           onChange={setTableId}
-          options={[{ value: "", label: "No table yet" }, ...tables.map((t) => ({ value: t.id, label: `${t.label} — ${t.free} free` }))]}
+          options={[{ value: "", label: "No table yet" }, ...tables.map((t) => ({ value: t.id, label: `${t.label} — ${t.free > 0 ? `${t.free} free` : "full"}`, disabled: t.free <= 0 }))]}
         />
         <label className="col-span-2 block">
           <span className="mb-1 block text-xs text-slate">Group or family</span>

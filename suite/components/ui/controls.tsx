@@ -130,14 +130,14 @@ export function SelectField<T extends string>({
   label?: string;
   value: T;
   onChange: (next: T) => void;
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; label: string; disabled?: boolean }>;
 }) {
   return (
     <label className="block">
       {label ? <span className="mb-1 block text-xs text-slate">{label}</span> : null}
       <select value={value} onChange={(e) => onChange(e.target.value as T)} className={FIELD}>
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}
           </option>
         ))}
