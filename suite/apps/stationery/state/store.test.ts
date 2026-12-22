@@ -242,7 +242,7 @@ describe("clearAll", () => {
     state().addPiece("Menus");
     const before = state().pieces;
     state().clearAll();
-    expect(state().pieces).toEqual([{ id: "place-cards", name: "Place cards" }]);
+    expect(state().pieces).toEqual([{ id: "place-cards", name: "Place cards", designId: "place-card-classic" }]);
     expect(state().template.elements.some((el) => el.kind === "rect")).toBe(false);
     // The guests are the room's, not the design's: clearing the cards keeps them.
     expect(state().rows).toHaveLength(2);
@@ -365,6 +365,20 @@ describe("reprinting a few", () => {
     state().setPrintOnly(["row:g1"]);
     state().addPiece("Escort cards");
     expect(state().printOnly).toBeNull();
+  });
+});
+
+describe("a design added from Designs", () => {
+  it("is a new piece even when a restyled piece already has its id", async () => {
+    const { GALLERY } = await import("../core/data/gallery");
+    const design = (id: string) => GALLERY.find((entry) => entry.id === id)!;
+    state().openPiece("order-of-service-classic");
+    state().applyGalleryTemplate(design("order-of-service-modern"));
+    expect(state().designId).toBe("order-of-service-modern");
+
+    state().addFromGallery(design("order-of-service-classic"));
+    expect(state().pieceId).not.toBe("order-of-service-classic");
+    expect(state().pieces.map((p) => p.designId)).toEqual(["place-card-classic", "order-of-service-modern", "order-of-service-classic"]);
   });
 });
 

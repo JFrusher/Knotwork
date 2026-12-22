@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "finder",
+  "kind": "finder",
   "name": "Finder — every guest A to Z, A2",
   "description": "Every guest by surname under its letter, with their table: the quickest way to find a seat in a crowd. Carries on onto a second sheet if the list is long.",
   "card": {

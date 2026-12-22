@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "order-of-service-classic",
+  "kind": "order-of-service",
   "name": "Order of service — Classic, A5 booklet",
   "description": "A folded A5 booklet: a framed cover with your names in script, the ceremony in Crimson Text on every inside page, and a thank-you on the back.",
   "card": {

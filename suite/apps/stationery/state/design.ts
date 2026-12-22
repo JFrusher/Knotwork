@@ -1,7 +1,7 @@
 import { defaultCard, defaultSheet, defaultTemplate } from "../core/template/defaults";
 import type { Booklet, CardSpec, SheetSpec, Template } from "../core/types";
 import { ROOM_COLUMNS, type Merged } from "./fromRoom";
-import { FIRST_PIECE } from "./suite";
+import { FIRST_DESIGN, FIRST_PIECE } from "./suite";
 import type { Printed } from "./printed";
 
 /**
@@ -19,6 +19,8 @@ export interface Design {
   template: Template;
   /** Set when this piece is a booklet — the order of service — and how it is printed. */
   booklet: Booklet | null;
+  /** The gallery design this piece was last made or restyled from; null for one started blank. */
+  designId: string | null;
   /** Guests printed together on one card. See `withMerges`. */
   merged: Merged;
   /** What this piece last went to the printer as, or null if it never has. */
@@ -36,6 +38,7 @@ export const DESIGN_KEYS = [
   "sheet",
   "template",
   "booklet",
+  "designId",
   "merged",
   "printed",
   "uploadedIcons",
@@ -51,6 +54,7 @@ export function initialDesign(): Design {
     sheet: defaultSheet(),
     template: { elements: [], backgroundHex: null },
     booklet: null,
+    designId: null,
     merged: {},
     printed: null,
     uploadedIcons: {},
@@ -66,7 +70,7 @@ export function designOf(source: Design): Design {
 }
 
 /** What each piece has of its own. Everything else in a `Design` is shared by the suite. */
-const PIECE_KEYS = ["card", "sheet", "template", "booklet", "merged", "printed"] as const satisfies readonly (keyof Design)[];
+const PIECE_KEYS = ["card", "sheet", "template", "booklet", "designId", "merged", "printed"] as const satisfies readonly (keyof Design)[];
 
 type PieceDesign = Pick<Design, (typeof PIECE_KEYS)[number]>;
 type SharedDesign = Omit<Design, (typeof PIECE_KEYS)[number]>;
@@ -89,7 +93,7 @@ export interface Suite extends SharedDesign {
 export function initialSuite(): Suite {
   const { pieces: _none, ...shared } = splitDesign(initialDesign());
   const placeCards = newPiece(FIRST_PIECE.id, FIRST_PIECE.name);
-  return { ...shared, pieces: [{ ...placeCards, template: defaultTemplate([...ROOM_COLUMNS], placeCards.card) }] };
+  return { ...shared, pieces: [{ ...placeCards, designId: FIRST_DESIGN, template: defaultTemplate([...ROOM_COLUMNS], placeCards.card) }] };
 }
 
 /** An empty piece. */

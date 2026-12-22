@@ -14,7 +14,8 @@ import { unboundTokens } from "../template/rebind";
 import { fitText } from "../text/fit";
 import { loadFont, type LoadedFont } from "../text/measure";
 import { artefactsOf } from "./parts";
-import { fromGallery, GALLERY, validateGalleryTemplate } from "./gallery";
+import { canRestyle, fromGallery, GALLERY, validateGalleryTemplate } from "./gallery";
+import { SHELVES } from "../../ui/DesignsGallery";
 
 /**
  * The gallery doubles as the test corpus (F2). Every shipped design is built
@@ -132,6 +133,27 @@ describe("the template gallery", () => {
       const { warnings } = paginate(entry.template, artefacts, card, { ...defaultSheet(), ...entry.sheet }, resolveOptions);
       expect([entry.id, warnings.filter((w) => w.kind === "overflow")]).toEqual([entry.id, []]);
     }
+  });
+});
+
+describe("what Designs offers", () => {
+  const design = (id: string) => GALLERY.find((g) => g.id === id)!;
+
+  it("puts every design on one shelf", () => {
+    const shelved = SHELVES.flatMap((shelf) => shelf.kinds);
+    expect([...shelved].sort()).toEqual([...new Set(GALLERY.map((g) => g.kind))].sort());
+  });
+
+  it("never offers to turn place cards into a floor plan", () => {
+    const placeCards = { designId: "place-card-classic", booklet: null };
+    expect(GALLERY.filter((g) => canRestyle(g, placeCards)).map((g) => g.kind)).toEqual(["place-card"]);
+  });
+
+  it("restyles one order of service as another, and a blank piece as any card", () => {
+    const classic = design("order-of-service-classic");
+    expect(canRestyle(design("order-of-service-modern"), { designId: classic.id, booklet: classic.booklet! })).toBe(true);
+    expect(canRestyle(design("floor-plan"), { designId: null, booklet: null })).toBe(true);
+    expect(canRestyle(classic, { designId: null, booklet: null })).toBe(false);
   });
 });
 

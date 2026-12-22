@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "floor-plan",
+  "kind": "floor-plan",
   "name": "Floor plan — the room to scale, A1",
   "description": "The room as it is laid out in Seating, every guest's first name at their chair: the board people stand in front of.",
   "card": {

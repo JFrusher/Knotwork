@@ -35,6 +35,8 @@ export interface GalleryTemplate {
   format: typeof GALLERY_FORMAT;
   version: number;
   id: string;
+  /** What it makes — a place card, an invitation. Designs of one kind are looks for the same thing. */
+  kind: string;
   name: string;
   description: string;
   card: Pick<CardSpec, "widthMm" | "heightMm" | "fold" | "foldPositionMm" | "bleedMm">;
@@ -73,7 +75,7 @@ export function validateGalleryTemplate(value: unknown): string | null {
   const t = value as Record<string, unknown>;
   if (t["format"] !== GALLERY_FORMAT) return "format";
   if (t["version"] !== GALLERY_VERSION) return "version";
-  for (const key of ["id", "name", "description"]) {
+  for (const key of ["id", "kind", "name", "description"]) {
     if (typeof t[key] !== "string" || !t[key]) return key;
   }
   if (typeof t["card"] !== "object" || t["card"] === null) return "card";
@@ -115,6 +117,16 @@ export const GALLERY: GalleryTemplate[] = Object.entries(FILES)
   })
   .sort((a, b) => a.name.localeCompare(b.name));
 
+/**
+ * Whether `entry` can restyle a piece made from `designId`: it is another look
+ * for the same thing. A piece made from no design is not anything yet, so it
+ * can become any card or board; a booklet only ever becomes a booklet.
+ */
+export function canRestyle(entry: GalleryTemplate, piece: { designId: string | null; booklet: Booklet | null }): boolean {
+  const from = GALLERY.find((g) => g.id === piece.designId);
+  return from ? from.kind === entry.kind : Boolean(entry.booklet) === Boolean(piece.booklet);
+}
+
 /** The columns gallery designs are written against. */
 const SAMPLE_HEADERS = ["First Name", "Last Name", "Table", "Dietary"];
 
@@ -127,8 +139,9 @@ export function fromGallery(
   card: CardSpec,
   sheet: SheetSpec,
   headers: string[],
-): { card: CardSpec; sheet: SheetSpec; template: Template; booklet: Booklet | null } {
+): { designId: string; card: CardSpec; sheet: SheetSpec; template: Template; booklet: Booklet | null } {
   return {
+    designId: entry.id,
     booklet: entry.booklet ?? null,
     card: { ...card, ...entry.card },
     sheet: { ...sheet, ...entry.sheet },

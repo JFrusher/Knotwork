@@ -16,6 +16,8 @@ export const SUITE_VERSION = 3;
 
 /** The piece every wedding starts with, and what an older single design becomes. */
 export const FIRST_PIECE = { id: "place-cards", name: "Place cards" } as const;
+/** The gallery design the first piece is laid out as. */
+export const FIRST_DESIGN = "place-card-classic";
 
 type Raw = Record<string, unknown>;
 

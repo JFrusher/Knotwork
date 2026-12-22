@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "save-the-date",
+  "kind": "save-the-date",
   "name": "Save the date — A6 card",
   "description": "One card per guest with the couple, the date and the venue, from the wedding's details. Say the invitation is to follow.",
   "card": {

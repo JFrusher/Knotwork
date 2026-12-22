@@ -2,6 +2,7 @@
   "format": "plaque-template",
   "version": 1,
   "id": "table-card",
+  "kind": "table-card",
   "name": "Table card — who sits here, A5",
   "description": "One card per table: its name, its guests, and where each of them sits.",
   "card": {
