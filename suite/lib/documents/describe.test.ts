@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { SLICE_NAMES } from "@jfrusher/knotwork";
 import { describeChanges, fieldChanges, partName } from "./describe";
 
 describe("parts in words", () => {
@@ -13,6 +14,10 @@ describe("parts in words", () => {
     expect(partName("site/sections/playlist", {})).toBe("A section of the website");
     expect(partName("guests/g1", undefined)).toBe("A guest");
     expect(partName("stationery", {})).toBe("The card design");
+  });
+
+  it("never shows a slice by the name it is stored under", () => {
+    for (const slice of SLICE_NAMES) expect(partName(slice, {})).toMatch(/^[A-Z].* /);
   });
 
   it("shows where two versions of one guest differ, field by field", () => {

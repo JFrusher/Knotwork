@@ -15,7 +15,9 @@ const isRecord = (value: unknown): value is Raw =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A kept-whole slice, or the rest of a cut one, in words. */
-const WHOLE: Partial<Record<SliceName, string>> = {
+const WHOLE: Record<SliceName, string> = {
+  guests: "The guest list",
+  day: "The day as published",
   event: "The wedding’s names, date and venue",
   seating: "The room",
   timeline: "The day’s lanes and settings",
@@ -31,6 +33,8 @@ const WHOLE: Partial<Record<SliceName, string>> = {
   outbox: "Messages to send",
   rsvp: "RSVP links",
   site: "The website",
+  seatingBrief: "What Charis knows about the seating",
+  tally: "Time spent in each tool, for Wedding Wrapped",
   style: "Our style",
 };
 
@@ -68,7 +72,7 @@ export function partName(key: string, value: unknown): string {
     const noun = COLLECTION[info.record.collection]?.one ?? "record";
     return name ? `${name} (a ${noun})` : `A ${noun}`;
   }
-  return WHOLE[info.slice] ?? info.slice;
+  return WHOLE[info.slice];
 }
 
 /** Field names in words, where the stored name is not already words. */
@@ -158,7 +162,7 @@ export function describeChanges(before: Raw, after: Raw): string[] {
       continue;
     }
     // The guest list's own marker says only that there is one.
-    if (info.slice !== "guests") wholes.push(WHOLE[info.slice] ?? info.slice);
+    if (info.slice !== "guests") wholes.push(WHOLE[info.slice]);
   }
 
   const lines = [...counts.entries()].map(([collection, count]) => {

@@ -80,6 +80,19 @@ test("a top-level key only the server has survives the merge", () => {
   expect(result.adopted).toBe(true);
 });
 
+test("two people at work never have to choose between their tallies: the larger of each count is kept", () => {
+  const base = doc({ tally: { minutes: { seating: 1 } } });
+  const local = doc({ tally: { minutes: { seating: 6 }, days: ["2026-12-02"] } });
+  const server = doc({ tally: { minutes: { seating: 2, guests: 4 }, days: ["2026-12-01"] } });
+
+  const result = merge(local, server, fingerprintParts(base));
+
+  expect(result.conflicts).toEqual([]);
+  expect(result.raw.tally).toMatchObject({ minutes: { seating: 6, guests: 4 }, days: ["2026-12-01", "2026-12-02"] });
+  expect(result.agreed.tally).toBe(fingerprint(server.tally));
+  expect(result.adopted).toBe(true);
+});
+
 // Record by record ------------------------------------------------------------
 
 const guest = (id: string, rsvpStatus: string) => ({ id, firstName: id, rsvpStatus });
