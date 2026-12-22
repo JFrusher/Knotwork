@@ -1,10 +1,10 @@
 import { applyPatch } from "@/apps/seating/store/patch";
 import { addConstraint, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest, actionCreators } from "@/apps/seating/store/actions";
 import { emptyPlan, SEATING_KEYS } from "@/apps/seating/store/plan";
-import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types";
+import type { Action, Constraint, Family, Guest, Plan, Subgroup } from "@/apps/seating/store/types";
 import { normaliseDietary } from "@/lib/model/dietary";
 import type { RsvpStatus, Side } from "@/lib/model/types";
-import type { PlaceKind } from "./places";
+import { sitsIn, type PlaceKind } from "./places";
 
 /**
  * Changes the Guests page makes, as Seating makes them.
@@ -123,6 +123,101 @@ export function makePlace(slices: GuestSlices, { kind, name, inside }: NewPlace)
   const id = Object.keys(heldIn(next, key)).find((made) => !(made in heldIn(slices, key)));
   if (!id) throw new Error("The group it goes in is gone.");
   return { slices: next, id };
+}
+
+const KEYS = { group: "groups", subgroup: "subgroups", family: "families" } as const;
+
+function kindOf(slices: GuestSlices, id: string): PlaceKind {
+  const kind = (["family", "subgroup", "group"] as const).find((k) => id in heldIn(slices, KEYS[k]));
+  if (!kind) throw new Error("That group or family is gone.");
+  return kind;
+}
+
+/** Who is in a place, by what the guests themselves say, as every list shows it: in the place's own order, then any it had missed. */
+function membersOf(slices: GuestSlices, kind: PlaceKind, id: string): string[] {
+  const listed = (heldIn(slices, KEYS[kind])[id] as { memberIds?: string[] }).memberIds ?? [];
+  const saying = Object.keys(slices.guests).filter((guestId) => (slices.guests[guestId] as Raw)[`${kind}Id`] === id);
+  return [...listed.filter((guestId) => saying.includes(guestId)), ...saying.filter((guestId) => !listed.includes(guestId))];
+}
+
+/** The place with its own list put right, so Seating's commands, which go by that list, act on the people the couple can see in it. */
+function settled(slices: GuestSlices, id: string): GuestSlices {
+  const kind = kindOf(slices, id);
+  const key = KEYS[kind];
+  const held = heldIn(slices, key);
+  return { ...slices, seating: { ...slices.seating, [key]: { ...held, [id]: { ...(held[id] as Raw), memberIds: membersOf(slices, kind, id) } } } };
+}
+
+const familiesIn = (slices: GuestSlices, holds: (family: Family) => boolean) => (Object.values(heldIn(slices, "families")) as Family[]).filter(holds).map((family) => family.id);
+
+/**
+ * Move a whole family or subgroup, with everyone in it: a family into a group or
+ * subgroup, or with "" out on its own; a subgroup into another group. The place
+ * is re-hung first, and then each member joins it afresh, which is what brings
+ * their group and subgroup along.
+ */
+export function movePlace(stored: GuestSlices, id: string, inside: string): GuestSlices {
+  const slices = settled(stored, id);
+  const kind = kindOf(slices, id);
+  if (inside === "" ? kind !== "family" : !sitsIn(kind, kindOf(slices, inside))) throw new Error(`A ${kind} cannot go there.`);
+  const { addToFamily, addToSubgroup } = actionCreators;
+  const members = membersOf(slices, kind, id);
+  const hang = (label: string, payload: (plan: Plan) => Partial<Pick<Plan, "families" | "subgroups">>): Action => (plan) => ({ type: "MOVE_PLACE", label, payload: payload(plan) });
+
+  if (kind === "family") {
+    const subgroup = heldIn(slices, "subgroups")[inside] as Subgroup | undefined;
+    const parents = { parentGroupId: subgroup ? subgroup.parentGroupId : inside || null, parentSubgroupId: subgroup ? inside : null };
+    return run(slices, [hang("Move family", (plan) => ({ families: { [id]: { ...plan.families[id]!, ...parents } } })), ...members.map((guestId) => addToFamily(id, guestId))]);
+  }
+  const own = familiesIn(slices, (family) => family.parentSubgroupId === id);
+  return run(slices, [
+    hang("Move subgroup", (plan) => ({
+      subgroups: { [id]: { ...plan.subgroups[id]!, parentGroupId: inside } },
+      families: Object.fromEntries(own.map((familyId) => [familyId, { ...plan.families[familyId]!, parentGroupId: inside }])),
+    })),
+    ...members.map((guestId): Action => (plan) => {
+      const familyId = plan.guests[guestId]!.familyId;
+      return (familyId && own.includes(familyId) ? addToFamily(familyId, guestId) : addToSubgroup(id, guestId))(plan);
+    }),
+  ]);
+}
+
+/** Give a place its name, its colour and what it sits in, all at once. */
+export function editPlace(slices: GuestSlices, id: string, { name, colour, inside }: { name: string; colour: string; inside: string }): GuestSlices {
+  const called = name.trim();
+  if (!called) throw new Error("Give it a name.");
+  const kind = kindOf(slices, id);
+  const a = actionCreators;
+  const [rename, recolour] = kind === "group" ? [a.renameGroup, a.recolourGroup] : kind === "subgroup" ? [a.renameSubgroup, a.recolourSubgroup] : [a.renameFamily, a.recolourFamily];
+  const next = run(slices, [rename(id, called), ...(colour ? [recolour(id, colour)] : [])]);
+  const { parentGroupId, parentSubgroupId } = heldIn(next, KEYS[kind])[id] as Partial<Family>;
+  return kind === "group" || inside === (parentSubgroupId || parentGroupId || "") ? next : movePlace(next, id, inside);
+}
+
+/**
+ * Take a place away and leave everyone in it on the list. The families in it
+ * are kept, a step further out: a family is who shares an invitation and a
+ * reply link, and undoing a group is no reason to undo those.
+ */
+export function removePlace(stored: GuestSlices, id: string): GuestSlices {
+  const slices = settled(stored, id);
+  const kind = kindOf(slices, id);
+  if (kind === "family") return run(slices, [actionCreators.dissolveFamily(id)]);
+  const { subgroups, groups } = { subgroups: heldIn(slices, "subgroups") as Record<string, Subgroup>, groups: heldIn(slices, "groups") };
+  const outer = kind === "subgroup" ? (subgroups[id]!.parentGroupId ?? "") : "";
+  const held = familiesIn(slices, (f) => f.parentSubgroupId === id || f.parentGroupId === id || (f.parentSubgroupId !== null && subgroups[f.parentSubgroupId ?? ""]?.parentGroupId === id));
+  const kept = held.reduce((so, familyId) => movePlace(so, familyId, outer in groups ? outer : ""), slices);
+  return run(kept, [kind === "group" ? actionCreators.dissolveGroup(id) : actionCreators.dissolveSubgroup(id)]);
+}
+
+/** Put everyone and everything in one place into another of its kind, and take the emptied one away. */
+export function joinPlaces(stored: GuestSlices, from: string, into: string): GuestSlices {
+  const slices = settled(stored, from);
+  const kind = kindOf(slices, from);
+  if (from === into || kind !== kindOf(slices, into)) throw new Error("Only two of a kind can be joined.");
+  if (kind === "group") return run(slices, [actionCreators.mergeGroups(from, into)]);
+  const moved = familiesIn(slices, (f) => kind === "subgroup" && f.parentSubgroupId === from).reduce((so, familyId) => movePlace(so, familyId, into), slices);
+  return removePlace(placeGuests(moved, membersOf(moved, kind, from), into), from);
 }
 
 /** Seat them at a table, or with `null` take them off whichever they are at. */

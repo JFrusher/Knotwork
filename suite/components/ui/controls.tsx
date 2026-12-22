@@ -243,6 +243,7 @@ export function Segmented<T extends string>({
         <button
           key={o.value}
           type="button"
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={`flex-1 rounded border px-2 py-1 text-xs transition ${
             value === o.value
