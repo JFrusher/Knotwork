@@ -7,7 +7,7 @@ import { allow, ASSISTANT_LIMIT, OWN_KEY_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } 
 import { requestLog } from "@/lib/server/log";
 import { contactDetails } from "@/lib/assistant/guard";
 import { answer, weddingSchema } from "@/lib/assistant/harness";
-import { BINDER_SKILL, SITE_SKILL, SKILL_IDS } from "@/lib/assistant/skills";
+import { BINDER_SKILL, SKILL_IDS } from "@/lib/assistant/skills";
 import { MODELS, type Key } from "@/lib/assistant/provider";
 import { ownKey, ownKeySchema } from "@/lib/assistant/ownKey";
 import { recordUsage, roomToday } from "@/lib/assistant/usage";
@@ -32,7 +32,7 @@ const askSchema = z.object({
     .max(40)
     .refine((messages) => messages.at(-1)!.role === "user", "The last message must be the question."),
   /** The skill the couple chose in the composer; otherwise the harness picks one. */
-  skill: z.enum([...SKILL_IDS, BINDER_SKILL, SITE_SKILL]).optional(),
+  skill: z.enum([...SKILL_IDS, BINDER_SKILL]).optional(),
   /** The person's own AI key, from their browser. Used for this question only, never logged or kept. */
   ownKey: ownKeySchema.optional(),
 });

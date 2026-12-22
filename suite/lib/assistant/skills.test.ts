@@ -4,7 +4,7 @@ import { routerPrompt } from "./prompt";
 
 it("keeps the Binder's skill out of what the router and the picker can choose, and read-only", () => {
   expect(SKILL_IDS).not.toContain(BINDER_SKILL);
-  expect(routerPrompt(false, SKILL_IDS)).not.toContain(`- ${BINDER_SKILL}:`);
+  expect(routerPrompt(false)).not.toContain(`- ${BINDER_SKILL}:`);
   expect(SKILLS[BINDER_SKILL].readOnly).toBe(true);
 });
 

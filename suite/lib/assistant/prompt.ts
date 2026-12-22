@@ -1,5 +1,5 @@
 import { GUESTS, TOOLS } from "@/lib/tools";
-import { SKILLS, type SkillId } from "./skills";
+import { SKILL_IDS, SKILLS, type SkillId } from "./skills";
 
 /**
  * What the model is told: who Charis is, the privacy rules, how to answer, the
@@ -86,7 +86,7 @@ function showing(): string[] {
 }
 
 /** For the small model that picks the skill: the skills, and of the wedding only whether it is today. */
-export function routerPrompt(weddingDay: boolean, skills: readonly SkillId[]): string {
+export function routerPrompt(weddingDay: boolean): string {
   return [
     "Pick the one skill that best answers the person's latest message in the conversation below, reading the rest of it for what they mean.",
     "A question for a fact, a number or a name goes to the skill whose part of the wedding holds it, not to talk.",
@@ -95,6 +95,6 @@ export function routerPrompt(weddingDay: boolean, skills: readonly SkillId[]): s
     "Working out which jobs the day needs, or what jobs they may have missed, goes to jobs; handing the jobs that are there to people goes to do.",
     ...(weddingDay ? ["Today is their wedding day."] : []),
     "",
-    ...skills.map((id) => `- ${id}: ${SKILLS[id].when}`),
+    ...SKILL_IDS.map((id) => `- ${id}: ${SKILLS[id].when}`),
   ].join("\n");
 }

@@ -28,7 +28,6 @@ export const SKILL_ICON: Record<SkillId, LucideIcon> = {
   jobs: ClipboardList,
   write: PenLine,
   breathe: Heart,
-  // Not in the picker yet: only on the website's own page.
   website: PanelsTopLeft,
   // Never in the picker: the Binder asks for this one itself.
   binder: Clock,

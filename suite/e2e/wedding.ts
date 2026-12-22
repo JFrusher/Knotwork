@@ -3,13 +3,14 @@ import { expect, type Page } from "@playwright/test";
 /**
  * Puts the example wedding in this browser's storage, where the app reads it
  * on load: 100 guests, 13 tables, a day of 27 blocks. `shown` replaces the
- * tools it shows.
+ * tools it shows, and `parts` whole parts of it.
  */
-export async function seedExampleWedding(page: Page, shown?: string[]): Promise<void> {
+export async function seedExampleWedding(page: Page, shown?: string[], parts: Record<string, unknown> = {}): Promise<void> {
   await page.goto("/");
-  await page.evaluate(async (shown) => {
+  await page.evaluate(async ({ shown, parts }) => {
     const wedding = await (await fetch("/fixtures/example-wedding.knotwork.json")).json();
     if (shown) wedding.tools = { shown };
+    Object.assign(wedding, parts);
     await new Promise<void>((resolve, reject) => {
       const open = indexedDB.open("keyval-store");
       open.onupgradeneeded = () => open.result.createObjectStore("keyval");
@@ -21,7 +22,7 @@ export async function seedExampleWedding(page: Page, shown?: string[]): Promise<
         tx.onerror = () => reject(tx.error);
       };
     });
-  }, shown);
+  }, { shown, parts });
 }
 
 /** Opens Seating and waits for the room to be drawn. */
