@@ -6,6 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.16.0
+
+- Money keeps pence, shows pounds, says when a deposit is more than the cost, and no longer turns a minus into 0 without telling you.
+- On a phone there is now undo, one list naming every tool, a guest list that reads as cards, and fields that do not zoom when tapped.
+- A guest's name and email can be corrected on the Guests page.
+- A new wedding is asked for its date and venue first, then offered a checklist. The sample seating plan is marked as an example, and setup asks before building on one.
+- Guests who said No are left off the printed shot list.
+- Ctrl+Z works outside the three planning tools, a notice shows when the signal goes, and many smaller words, targets and layouts are clearer.
+
 ## 0.14.1
 
 - Importing a guest list keeps first names when the file has a Family column, reads a Reply column, and puts Food under dietary needs. Families, groups and tags in the file come in too.
