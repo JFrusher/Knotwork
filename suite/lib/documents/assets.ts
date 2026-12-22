@@ -14,6 +14,12 @@ interface AssetSyncResult {
 
 const BUCKET = "wedding-assets";
 
+/** One file onto the account now, and an error if it did not get there: `syncAssets` leaves a failed one for next time. */
+export async function uploadAsset(weddingId: string, id: string, bytes: Uint8Array): Promise<void> {
+  const { error } = await browserClient()!.storage.from(BUCKET).upload(`${weddingId}/${id}`, bytes, { upsert: true });
+  if (error) throw new Error("That picture could not be saved to your account. Check your connection and try again.", { cause: error });
+}
+
 export async function syncAssets(weddingId: string): Promise<AssetSyncResult> {
   const client = browserClient();
   if (!client) return { uploaded: 0, downloaded: 0 };

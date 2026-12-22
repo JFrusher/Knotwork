@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { clockTime, daysUntil, linksRunOut, longDate, savedStamp } from "./dates";
+import { clockTime, daysUntil, linksRunOut, longDate, savedStamp, siteRunsOut } from "./dates";
 
 it("counts days to a date, negative once passed, across a change of clocks", () => {
   expect(daysUntil("2028-05-18", "2028-05-01")).toBe(17);
@@ -30,4 +30,13 @@ it("links run out when the database says they do, and never without a date", () 
   expect(linksRunOut("2028-06-01", Date.parse("2028-06-02T09:59:59Z"))).toBe(false);
   expect(linksRunOut("2028-06-01", Date.parse("2028-06-02T10:00:00Z"))).toBe(true);
   expect(linksRunOut("")).toBe(false);
+});
+
+it("a website closes one month after the day, once that date has ended everywhere", () => {
+  expect(siteRunsOut("2028-06-01", Date.parse("2028-07-02T09:59:59Z"))).toBe(false);
+  expect(siteRunsOut("2028-06-01", Date.parse("2028-07-02T10:00:00Z"))).toBe(true);
+  expect(siteRunsOut("2027-01-31", Date.parse("2027-03-01T09:59:59Z"))).toBe(false);
+  expect(siteRunsOut("2027-01-31", Date.parse("2027-03-01T10:00:00Z"))).toBe(true);
+  expect(siteRunsOut("2027-12-15", Date.parse("2028-01-10T00:00:00Z"))).toBe(false);
+  expect(siteRunsOut("")).toBe(false);
 });

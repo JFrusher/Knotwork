@@ -27,9 +27,11 @@ interface Sealed {
  * and destroys the authentication guarantee. Generated here rather than passed
  * in so no caller can supply a stale one.
  */
-export async function seal(key: CryptoKey, value: unknown): Promise<Sealed> {
+export const seal = (key: CryptoKey, value: unknown): Promise<Sealed> => sealBytes(key, encoder.encode(JSON.stringify(value)));
+
+/** `seal` for a file's own bytes, which JSON would swell by a third. */
+export async function sealBytes(key: CryptoKey, plaintext: Uint8Array<ArrayBuffer>): Promise<Sealed> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const plaintext = encoder.encode(JSON.stringify(value));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
   return { ciphertext: toBase64(new Uint8Array(ciphertext)), iv: toBase64(iv) };
 }
@@ -41,14 +43,11 @@ export async function seal(key: CryptoKey, value: unknown): Promise<Sealed> {
  * ciphertext fails rather than decrypting to rubbish. The caller treats that as a
  * link copied only in part, which is what it almost always is.
  */
-export async function unseal(key: CryptoKey, sealed: Sealed): Promise<unknown> {
-  const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(sealed.iv) },
-    key,
-    fromBase64(sealed.ciphertext),
-  );
-  return JSON.parse(decoder.decode(plaintext));
-}
+export const unseal = async (key: CryptoKey, sealed: Sealed): Promise<unknown> => JSON.parse(decoder.decode(await unsealBytes(key, sealed)));
+
+/** `unseal` for a file's own bytes. */
+export const unsealBytes = (key: CryptoKey, sealed: Sealed): Promise<ArrayBuffer> =>
+  crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(sealed.iv) }, key, fromBase64(sealed.ciphertext));
 
 /** A fresh key for a guest link, encoded to travel in the URL fragment. */
 export async function newShareKey(): Promise<{ key: CryptoKey; encoded: string }> {

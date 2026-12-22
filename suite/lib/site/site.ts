@@ -11,7 +11,9 @@ import { newId } from "@/lib/model/ids";
  *
  * A section taken off keeps its place and its words, for if it comes back.
  *
- *   { look, order: [section ids], sections: { <id>: { on, heading, text, … } } }
+ *   { look, photo, order: [section ids], sections: { <id>: { on, heading, text, … } } }
+ *
+ * `photo` is the cover photo's id; its bytes are kept beside the wedding (`photo.ts`).
  *
  * Only what the couple changed is stored. Defaults are not, or two partners'
  * first edits would clash over sections neither of them touched.
@@ -34,6 +36,8 @@ const sectionSchema = z.object({
   address: words,
   /** The day only: each part with its place, or just times and names. */
   layout: z.enum(["full", "times"]).catch("full"),
+  /** The reply form only: which RSVP link's form, when there are several. */
+  form: words,
 });
 
 /** `at` is its place in the stored list, which may hold entries this build cannot read. */
@@ -81,6 +85,15 @@ const isSectionId = (id: unknown): id is SectionId => (SECTION_IDS as readonly u
 
 export const readLook = (slice: unknown): Look => z.enum(LOOKS).catch("classic").parse(recordOf(slice)["look"]);
 
+/** The cover photo's id, or null for none. */
+export const readPhoto = (slice: unknown): string | null => {
+  const id = recordOf(slice)["photo"];
+  return typeof id === "string" && id !== "" ? id : null;
+};
+
+/** Null takes it off, and is stored, so a partner's older copy does not bring it back. */
+export const withPhoto = (slice: unknown, photo: string | null): Raw => ({ ...recordOf(slice), photo });
+
 function readSection(slice: unknown, id: SectionId): Section {
   const raw = storedSection(slice, id);
   return {
@@ -98,10 +111,10 @@ export const readSections = (slice: unknown): Section[] => orderOf(slice).filter
 export const written = (section: Section): boolean =>
   [section.heading, section.text, section.link, section.address, ...section.items.flatMap((item) => [item.title, item.text, item.link])].some((typed) => typed.trim() !== "");
 
-/** Choices the couple made that are not words: a design, an order, a section added, taken off or shown another way. */
+/** Choices the couple made that are not words: a design, a photo, an order, a section added, taken off or shown another way. */
 export const siteChoices = (slice: unknown): number => {
   const { look, order, sections } = recordOf(slice);
-  return [look, order, ...Object.values(recordOf(sections)).flatMap((section) => [recordOf(section)["on"], recordOf(section)["layout"]])].filter((choice) => choice !== undefined).length;
+  return [look, order, readPhoto(slice) ?? undefined, ...Object.values(recordOf(sections)).flatMap((section) => [recordOf(section)["on"], recordOf(section)["layout"]])].filter((choice) => choice !== undefined).length;
 };
 
 export const withLook = (slice: unknown, look: Look): Raw => ({ ...recordOf(slice), look });
