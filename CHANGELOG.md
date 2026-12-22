@@ -13,6 +13,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - When a guest says No, their chair is free straight away, whether you set the reply, import it or it comes from your reply link. Undo puts them back.
 - The Guests page no longer lets you put more people at a table than it has chairs.
 - A wedding with no date says "No date yet" instead of showing a date nobody picked.
+- Changes made on a phone or laptop that was already open when your partner published your wedding website now reach your guests too, without reloading the page.
+## 0.15.0
+
+- Stationery has two new fonts for names and headings: Cormorant Garamond, light and elegant, and Playfair Display, bold and formal.
+- A font you upload yourself no longer loses letters in the PDF. Some fonts printed with gaps in names.
 
 ## 0.14.0
 

@@ -31,6 +31,7 @@ const WHOLE: Partial<Record<SliceName, string>> = {
   outbox: "Messages to send",
   rsvp: "RSVP links",
   site: "The website",
+  style: "Our style",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {

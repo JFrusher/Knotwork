@@ -1,4 +1,4 @@
-import fontkit from "@pdf-lib/fontkit";
+import fontkit from "@/lib/pdf/fontkit";
 import type { PDFDocument, PDFFont } from "pdf-lib";
 
 export interface FontBytes {
