@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as timeline from "@/apps/timeline/state/syncAssets";
 import * as stationery from "@/apps/stationery/state/syncAssets";
+import * as site from "@/lib/site/photo";
 
 /**
  * Ids are routed home by prefix, which is the kind of agreement that breaks
@@ -9,13 +10,14 @@ import * as stationery from "@/apps/stationery/state/syncAssets";
  * opens the wedding on a second machine and finds a hole in their run sheet.
  */
 
-const SOURCES = { stationery, timeline };
+const SOURCES = { stationery, timeline, site };
 
 const IDS = {
   "plaque.font.abc123": "stationery",
   "plaque.image.def456": "stationery",
   "cadence.blob.font-a1b2c3d4e5": "timeline",
   "cadence.blob.logo-99887766": "timeline",
+  "site.photo-a1b2c3d4e5f6a7b8c9d0": "site",
 } as const;
 
 describe("asset ownership", () => {

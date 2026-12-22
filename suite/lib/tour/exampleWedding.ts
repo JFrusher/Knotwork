@@ -50,15 +50,10 @@ export async function loadExampleWedding(confirm: Confirm): Promise<"loaded" | "
   //
   // Marked, so the front page can offer the way back out: someone looking
   // around must be able to start their own wedding without knowing to clear
-  // the browser. Edits keep the mark (a write merges into the raw document);
-  // anything that replaces the whole document drops it.
+  // the browser. Edits keep the mark (a write merges into the raw document),
+  // but it only counts while the names are still the example's.
   useKnotworkStore.getState().replaceDocument({ ...document, [EXAMPLE_MARK]: true }, { silent: true });
   return "loaded";
-}
-
-/** Whether this is (an edited copy of) the example wedding. */
-export function isExampleWedding(raw: Record<string, unknown>): boolean {
-  return raw[EXAMPLE_MARK] === true;
 }
 
 /**
@@ -71,11 +66,4 @@ export async function startYourOwnWedding(): Promise<void> {
   const { raw, replaceDocument } = useKnotworkStore.getState();
   await useCopies.getState().keep(raw, "The example wedding, kept when you started your own.");
   replaceDocument({}, { label: "starting your own wedding" });
-}
-
-/** Take the example mark off: what was started as the example is now the couple's own. */
-export function keepAsMyWedding(): void {
-  const { raw, replaceDocument } = useKnotworkStore.getState();
-  const { [EXAMPLE_MARK]: _mark, ...own } = raw;
-  replaceDocument(own, { label: "keeping this as your wedding" });
 }

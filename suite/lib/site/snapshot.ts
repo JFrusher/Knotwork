@@ -1,0 +1,55 @@
+import type { Knotwork } from "@jfrusher/knotwork";
+import { z } from "zod";
+import { readRsvp } from "@/lib/rsvp/settings";
+import type { RsvpLink } from "@/lib/rsvp/store";
+import { LOOKS, SECTION_IDS, readSections } from "./site";
+import { siteView } from "./view";
+
+/** A web address, and nothing a click could run. */
+const href = z.string().regex(/^https?:\/\//);
+
+/**
+ * What a website's link opens: the page as guests read it, sealed under the
+ * link's key. The guest's browser parses what it opens; a sealed value is
+ * still input, and an old tab may hold an older shape.
+ */
+export const siteSchema = z.object({
+  v: z.literal(1),
+  look: z.enum(LOOKS),
+  words: z.enum(["uk", "us"]),
+  names: z.string(),
+  date: z.string(),
+  venue: z.string(),
+  sections: z.array(
+    z.object({
+      id: z.enum(SECTION_IDS),
+      heading: z.string(),
+      text: z.string(),
+      button: z.object({ label: z.string(), href }).nullable(),
+      items: z.array(z.object({ time: z.string(), title: z.string(), text: z.string(), link: href.nullable() })),
+      empty: z.boolean(),
+    }),
+  ),
+  /** The RSVP link whose form is drawn in the page, or null for no form. */
+  reply: z.object({ token: z.string().regex(/^[0-9a-f]{32}$/), key: z.string() }).nullable(),
+});
+export type SiteSnapshot = z.infer<typeof siteSchema>;
+
+/** The RSVP link behind the site's form: the couple's choice while it is live, else the widest, oldest one. */
+export function replyLink(doc: Knotwork, links: RsvpLink[]): RsvpLink | null {
+  const chosen = readSections(doc.site).find((section) => section.id === "reply")!.form;
+  const settings = readRsvp(doc).links;
+  const everyone = (link: RsvpLink) => (settings[link.linkId]?.scope.kind === "all" ? 0 : 1);
+  return links.find((link) => link.linkId === chosen) ?? [...links].sort((a, b) => everyone(a) - everyone(b) || a.publishedAt.localeCompare(b.publishedAt))[0] ?? null;
+}
+
+/** `siteView` names every field that may leave the wedding; here the sections with nothing for a guest go too. */
+export function siteSnapshot(doc: Knotwork, reply: RsvpLink | null): SiteSnapshot {
+  const view = siteView(doc);
+  return {
+    v: 1,
+    ...view,
+    sections: view.sections.filter((section) => (section.id === "reply" ? reply !== null : !section.empty)),
+    reply: reply ? { token: reply.token, key: reply.key } : null,
+  };
+}

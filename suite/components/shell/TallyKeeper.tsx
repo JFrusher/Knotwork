@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { isExampleWedding } from "@/lib/tour/exampleWedding";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
 import { placeOf, readTally, withPending } from "@/lib/tally/tally";
 import { noteMinutes, takePending } from "@/lib/tally/tracker";
 

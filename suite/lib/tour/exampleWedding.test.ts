@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import shipped from "@/public/fixtures/example-wedding.knotwork.json";
 
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
@@ -7,11 +8,13 @@ vi.mock("idb-keyval", () => ({
 }));
 
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
-const { isExampleWedding, isWeddingEmpty, loadExampleWedding, startYourOwnWedding } = await import("./exampleWedding");
+const { isExampleWedding } = await import("@/lib/documents/mergeCloudDocument");
+const { isWeddingEmpty, loadExampleWedding, startYourOwnWedding } = await import("./exampleWedding");
 const { emptyKnotwork } = await import("@jfrusher/knotwork");
 const { useCopies } = await import("@/lib/store/copies");
 
-const example = { event: { coupleNames: "Alex & Sam" }, guests: { g1: { id: "g1" } } };
+// The names come from the file couples load, so renaming the example there fails here.
+const example = { event: { coupleNames: shipped.event.coupleNames }, guests: { g1: { id: "g1" } } };
 
 beforeEach(() => {
   const doc = emptyKnotwork();

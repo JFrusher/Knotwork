@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button, IconButton, SelectField, TextArea, TextField } from "@/components/ui/controls";
@@ -9,11 +9,19 @@ import { siteChangesIn, siteOffer, useCharis } from "@/components/charis/useChar
 import { siteWith } from "@/lib/assistant/site";
 import { useAllow } from "@/lib/assistant/useAllow";
 import { mayDo } from "@/lib/assistant/allow";
+import { uploadAsset } from "@/lib/documents/assets";
 import { useStatus } from "@/lib/model/useSuite";
-import { KINDS, LOOKS, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readSections, webLink, withLook, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { KINDS, LOOKS, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readPhoto, readSections, webLink, withLook, withPhoto, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { useRsvpLinks } from "@/lib/rsvp/links";
+import { readRsvp } from "@/lib/rsvp/settings";
+import { reportError } from "@/lib/sentry/report";
+import { keepPhoto, photoBytes } from "@/lib/site/photo";
+import { replyLink } from "@/lib/site/snapshot";
+import { usePhoto } from "@/lib/site/usePhoto";
 import { siteView } from "@/lib/site/view";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { SitePage } from "./SitePage";
+import { SiteHint, SitePage } from "./SitePage";
+import { SiteShare } from "./SiteShare";
 
 const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script" };
 
@@ -40,6 +48,8 @@ export function SiteBuilder() {
   const doc = useKnotworkStore((s) => s.doc);
   const view = useMemo(() => siteView(doc), [doc]);
   const sections = useMemo(() => readSections(doc.site), [doc]);
+  const photoId = readPhoto(doc.site);
+  const photo = usePhoto(photoId);
   const [openId, setOpenId] = useState<SectionId | null>(null);
   const more = useRef<HTMLHeadingElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -58,6 +68,8 @@ export function SiteBuilder() {
 
   if (status !== "ready") return null;
 
+  const reply = <ReplyNote />;
+
   if (answer && preview && preview.steps.length > 0) {
     const changed = new Set(preview.steps.map((step) => step.section));
     return (
@@ -73,6 +85,8 @@ export function SiteBuilder() {
         <div className="border border-charcoal/15">
           <SitePage
             view={siteView({ ...doc, site: preview.slice })}
+            photo={photo.url}
+            reply={reply}
             controls={({ id }) => (changed.has(id) ? <p className="border-y border-gold bg-gold/15 px-3 py-2 text-left font-body text-sm text-charcoal">Changed by Charis</p> : null)}
           />
         </div>
@@ -101,7 +115,7 @@ export function SiteBuilder() {
     <div className="mx-auto max-w-3xl px-4 py-6">
       <ToolUndo />
       <h1 className="text-2xl text-charcoal">Your website</h1>
-      <p className="mt-1 text-sm text-slate">Made from the wedding you have planned. Only people who can open this wedding see it for now: sending it to guests is on its way.</p>
+      <p className="mt-1 text-sm text-slate">Made from the wedding you have planned. Guests see nothing until you publish it.</p>
       {charis ? (
         <div className="mt-3">
           <Button icon={Sparkles} onClick={askCharis}>
@@ -128,9 +142,12 @@ export function SiteBuilder() {
         ))}
       </fieldset>
 
+      <CoverPhoto id={photoId} missing={photo.missing} />
       <div className="border border-charcoal/15">
         <SitePage
           view={view}
+          photo={photo.url}
+          reply={reply}
           controls={({ id, heading }) => {
             const at = on.findIndex((section) => section.id === id);
             const section = on[at]!;
@@ -195,6 +212,90 @@ export function SiteBuilder() {
           </Button>
         ))}
       </div>
+      <SiteShare />
+    </div>
+  );
+}
+
+/** Where guests have the reply form, what the couple need to know about it. */
+function ReplyNote() {
+  const none = useRsvpLinks((s) => s.links?.length === 0);
+  const weddingId = useKnotworkStore((s) => s.weddingId);
+  return none || weddingId === null ? (
+    <SiteHint>
+      You have no reply form yet, so guests won’t see this section.{" "}
+      <Link href="/guests" className="underline">
+        Set one up in Guests
+      </Link>
+      .
+    </SiteHint>
+  ) : (
+    <SiteHint>Guests will answer here, on the form you set up in Guests.</SiteHint>
+  );
+}
+
+/** The one photo at the top of the site. */
+function CoverPhoto({ id, missing }: { id: string | null; missing: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const choose = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const keep = async (file: File) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const photo = await keepPhoto(file);
+      const { weddingId } = useKnotworkStore.getState();
+      // On the account before the wedding names it, so a partner's device never looks for a photo that is not there yet.
+      if (weddingId) await uploadAsset(weddingId, photo, (await photoBytes(photo))!);
+      change((slice) => withPhoto(slice, photo), "the cover photo");
+    } catch (cause) {
+      reportError(cause, "keeping a cover photo");
+      setProblem(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div ref={choose} tabIndex={-1} role="group" aria-label="Cover photo" className="my-4 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button icon={ImagePlus} disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? "Adding…" : id ? "Change the cover photo" : "Add a cover photo"}
+        </Button>
+        {id ? (
+          <Button
+            icon={Trash2}
+            tone="danger"
+            onClick={() => {
+              // The button that was pressed goes with the photo.
+              choose.current?.focus();
+              change((slice) => withPhoto(slice, null), "taking off the cover photo");
+            }}
+          >
+            Take the photo off
+          </Button>
+        ) : null}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        aria-label="Cover photo file"
+        className="hidden"
+        onChange={(e) => {
+          const [file] = e.target.files ?? [];
+          e.target.value = "";
+          if (file) void keep(file);
+        }}
+      />
+      {problem ? <p role="alert" className="mt-1 text-danger">{problem}</p> : null}
+      {missing ? (
+        <p role="status" className="mt-1 text-slate">
+          Your cover photo is not on this device. Open the wedding on the one it was added from, or choose it again.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -221,6 +322,7 @@ function SectionFields({ section }: { section: Section }) {
           ]}
         />
       ) : null}
+      {section.id === "reply" ? <ReplyForm onChange={(form) => patch({ form })} /> : null}
       {kind.address ? <TextField label="Address or postcode, for the map" value={section.address} onChange={(address) => patch({ address })} /> : null}
       {kind.text ? <TextArea label="Words" value={section.text} onChange={(text) => patch({ text })} /> : null}
       {kind.link ? <LinkField label="Link to your gift list" value={section.link} onChange={(link) => patch({ link })} /> : null}
@@ -263,6 +365,22 @@ function SectionFields({ section }: { section: Section }) {
         </>
       ) : null}
     </>
+  );
+}
+
+/** Which form guests answer on, asked only when there are several. */
+function ReplyForm({ onChange }: { onChange: (form: string) => void }) {
+  const links = useRsvpLinks((s) => s.links);
+  const doc = useKnotworkStore((s) => s.doc);
+  if (!links || links.length < 2) return null;
+  const settings = readRsvp(doc).links;
+  return (
+    <SelectField
+      label="Reply form"
+      value={replyLink(doc, links)!.linkId}
+      onChange={onChange}
+      options={links.map(({ linkId }) => ({ value: linkId, label: settings[linkId]?.name || "RSVP link" }))}
+    />
   );
 }
 

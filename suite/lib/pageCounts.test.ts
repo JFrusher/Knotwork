@@ -8,6 +8,7 @@ test("a counted page view carries the route, never a link's token, a wedding's i
   expect(countedUrl("https://knotwork.app/supplier/def456#key")).toBe("https://knotwork.app/supplier/[token]");
   expect(countedUrl("https://knotwork.app/helper/fed654#k=key")).toBe("https://knotwork.app/helper/[token]");
   expect(countedUrl("https://knotwork.app/rsvp/fed654#k=key&h=house")).toBe("https://knotwork.app/rsvp/[token]");
+  expect(countedUrl("https://knotwork.app/site/fed654#k=key&h=house")).toBe("https://knotwork.app/site/[token]");
   expect(countedUrl("https://knotwork.app/invite/0a1b2c")).toBe("https://knotwork.app/invite/[token]");
   expect(countedUrl("https://knotwork.app/open/7f3e-wedding")).toBe("https://knotwork.app/open/[wedding]");
   expect(countedUrl("https://knotwork.app/guests?select=g_42")).toBe("https://knotwork.app/guests");

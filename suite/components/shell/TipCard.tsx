@@ -9,7 +9,7 @@ import { todayIso } from "@/lib/dates";
 import { TOOLBOX_HREF, TOOLS } from "@/lib/tools";
 import { chooseTip, readTipState, type Tip, type TipState } from "@/lib/tips/tips";
 import { chooseSpotlight, type Spotlight } from "@/lib/spotlight/spotlight";
-import { isExampleWedding } from "@/lib/tour/exampleWedding";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
 
 /** A wedding with no account has no id: it is the one on this device. */
 const keyOf = (kind: "tips" | "spotlight", weddingId: string | null) => `knotwork.${kind}.${weddingId ?? "device"}`;

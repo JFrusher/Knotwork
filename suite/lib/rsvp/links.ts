@@ -18,7 +18,7 @@ async function readJson<T>(response: Response): Promise<T> {
   return body;
 }
 
-const fetchLinks = async (weddingId: string) =>
+export const fetchLinks = async (weddingId: string) =>
   readJson<{ links: RsvpLink[]; answers: SealedAnswer[] }>(await fetch(`/api/rsvp?wedding=${encodeURIComponent(weddingId)}`));
 
 /** Seal the form as it stands and publish it, under the link's own key once it has one. */
