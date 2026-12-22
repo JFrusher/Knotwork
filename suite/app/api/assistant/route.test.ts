@@ -27,6 +27,7 @@ const WEDDING = {
   venue: "",
   couple: [],
   site: { look: "classic", sections: [], day: [], mayChange: true },
+  style: { now: null, mayChange: true },
   now: { date: "2027-01-10", time: "10:00" },
   counts: { waiting: 0, yes: 1, dietary: {} },
   guests: { columns: ["code"], rows: [["G1"]] },

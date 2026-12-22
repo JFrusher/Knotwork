@@ -82,6 +82,10 @@ describe("her answer", () => {
     expect(stylesIn(text, OWN, String)[0]).toMatchObject({ style: { colours: OWN, lettering: "elegant" }, title: "Your own colours, elegant lettering, Script layout" });
   });
 
+  it("skips a tag it did not write, such as one inside a table's name", () => {
+    expect(stylesIn("[[show:table:[[style:x]]", "navy", String)).toEqual([]);
+  });
+
   it("is only words when she has something to ask first", () => {
     expect(styleReply({ say: "What feel are you after?", styles: [] }, facts())).toBe("What feel are you after?");
   });

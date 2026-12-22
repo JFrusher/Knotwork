@@ -156,7 +156,8 @@ export function styleReply(draft: StyleDraft, facts: StyleFacts): string {
   return `${say || "Here is what I would try."}\n[[style:${good.map((offer) => packed({ ...offer, why: offer.why.trim().replace(/\s+/g, " ") })).join("|")}]]`;
 }
 
-const offersFrom = (text: string): Offer[] => (/\[\[style:([^\]]*)\]\]/.exec(text)?.[1]?.split("|") ?? []).map((one) => offerSchema.parse(JSON.parse(one)));
+// Only what `styleReply` writes: her other tags carry the couple's words, which may look like the start of one.
+const offersFrom = (text: string): Offer[] => (/\[\[style:(\{"[^\]]*\})\]\]/.exec(text)?.[1]?.split("|") ?? []).map((one) => offerSchema.parse(JSON.parse(one)));
 
 export interface StyleOffer {
   style: Style;

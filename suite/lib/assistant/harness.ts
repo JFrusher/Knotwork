@@ -200,13 +200,16 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     send(!site.mayChange && draft.changes.length > 0 ? off : { text: siteReply(draft, known) });
   } else if (spec.draft === "style") {
     const { style, couple, date, venue } = turn.wedding;
-    if (!style.mayChange) return send({ text: "Offering you styles is turned off for me. You can turn it on in Settings, under Charis." });
+    const off = { text: "Offering you styles is turned off for me. You can turn it on in Settings, under Charis." };
+    // With reading it turned off too, or none saved, there is nothing to answer from.
+    if (!style.mayChange && !style.now) return send(off);
     // Only the couple's words, as for the website.
     const known: StyleFacts = { style, couple, date, said: [venue, ...turn.messages.flatMap((m) => (m.role === "user" ? [m.content] : []))] };
     send({ step: spec.steps[1]! });
     const draft = await drafted<StyleDraft>(turn, skill, chat, STYLES, (d) => [...styleProblems(d, known).values()], send);
     send({ step: spec.steps[2]! });
-    send({ text: styleReply(draft, known) });
+    // Off for offers only: a question about the style they have still gets its answer.
+    send(!style.mayChange && draft.styles.length > 0 ? off : { text: styleReply(draft, known) });
   } else if (spec.draft === "nudge") {
     if (turn.wedding.counts.waiting === 0) {
       send({ text: "Everyone has replied, so there is nobody to chase. That is a lovely place to be." });

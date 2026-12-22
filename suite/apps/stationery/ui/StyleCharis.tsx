@@ -1,4 +1,5 @@
-import { useState } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 import { AnswerText } from "@/components/charis/Answer";
 import { answerText } from "@/components/charis/Charis";
 import { stylesOffered, useCharis } from "@/components/charis/useCharis";
@@ -17,7 +18,8 @@ const NEXT = ["Softer lettering", "Bolder", "Show us three more"];
  * is the same conversation: what she offered there can be tried on here. She
  * is asked about the style on show, saved or not.
  */
-export function StyleCharis({ style, tryOn }: { style: Style; tryOn: (style: Style) => void }) {
+export function StyleCharis({ style, chosen, tryOn }: { style: Style; chosen: boolean; tryOn: (style: Style) => void }) {
+  const input = useRef<HTMLInputElement>(null);
   const available = useCharis((s) => s.available);
   const allowed = mayChange(useAllow(), "style");
   const turns = useCharis((s) => s.turns);
@@ -36,7 +38,10 @@ export function StyleCharis({ style, tryOn }: { style: Style; tryOn: (style: Sty
     if (busy || !text.trim()) return;
     const { doc, raw } = useKnotworkStore.getState();
     setDraft("");
-    void useCharis.getState().ask(text, { ...doc, style: withStyle(doc.style, style) }, raw, "our style", { skill: "style", inPlace: true });
+    // The button pressed goes while she answers: the keyboard stays in the box.
+    input.current!.focus();
+    void useCharis.getState().ask(text, // Until they have saved or picked something, what is on show is ours, not theirs.
+    { ...doc, style: chosen ? withStyle(doc.style, style) : doc.style }, raw, "our style", { skill: "style", inPlace: true });
   };
 
   return (
@@ -47,7 +52,9 @@ export function StyleCharis({ style, tryOn }: { style: Style; tryOn: (style: Sty
         {waiting ? (
           <p className={styles.note}>{answer?.steps?.at(-1) ?? "Thinking"}…</p>
         ) : answer?.error ? (
-          <p>{answer.error}</p>
+          <p>
+            {answer.error} {answer.fix && <Link href={answer.fix.href}>{answer.fix.label}</Link>}
+          </p>
         ) : answer ? (
           <AnswerText text={answerText(answer)} />
         ) : null}
@@ -78,7 +85,7 @@ export function StyleCharis({ style, tryOn }: { style: Style; tryOn: (style: Sty
           ask(draft);
         }}
       >
-        <input type="text" aria-label="Ask Charis" autoComplete="off" placeholder="Relaxed, in a barn, with sage dresses" value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <input ref={input} type="text" aria-label="Ask Charis" autoComplete="off" placeholder="Relaxed, in a barn, with sage dresses" value={draft} onChange={(event) => setDraft(event.target.value)} />
         <button type="submit" className={styles.primary} aria-disabled={busy || !draft.trim()}>
           Ask
         </button>

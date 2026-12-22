@@ -124,7 +124,7 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
       </div>
 
       <div className={styles.trays}>
-        <StyleCharis style={draft} tryOn={pick} />
+        <StyleCharis style={draft} chosen={style !== null || Object.keys(picks).length > 0} tryOn={pick} />
         <Tray title="Colours" className={styles.colours}>
           {COLOUR_IDS.map((id) => (
             <Choice key={id} on={draft.colours === id} pick={() => pick({ colours: id })}>
