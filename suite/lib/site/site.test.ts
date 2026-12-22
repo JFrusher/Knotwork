@@ -6,14 +6,14 @@ import { SECTION_IDS, addItem, dropItem, moveSection, patchItem, patchSection, r
 const showing = (slice: unknown) => readSections(slice).filter((section) => section.on).map((section) => section.id);
 
 test("a wedding that never touched its site starts with the usual sections, in a design", () => {
-  expect(showing({})).toEqual(["day", "travel", "know", "gifts", "reply", "seats"]);
+  expect(showing({})).toEqual(["day", "travel", "know", "gifts", "reply"]);
   expect(readLook({})).toBe("classic");
 });
 
 test("a section taken off keeps its words and its place for when it comes back", () => {
   const written = patchSection({}, "gifts", { text: "Having you there is plenty." });
   const off = patchSection(written, "gifts", { on: false });
-  expect(showing(off)).toEqual(["day", "travel", "know", "reply", "seats"]);
+  expect(showing(off)).toEqual(["day", "travel", "know", "reply"]);
   const back = patchSection(off, "gifts", { on: true });
   expect(showing(back)).toEqual(showing({}));
   expect(readSections(back)).toEqual(readSections(written));
@@ -21,10 +21,10 @@ test("a section taken off keeps its words and its place for when it comes back",
 
 test("moving steps past the sections that are off, and stops at the ends", () => {
   const down = moveSection({}, "travel", 1);
-  expect(showing(down)).toEqual(["day", "know", "travel", "gifts", "reply", "seats"]);
+  expect(showing(down)).toEqual(["day", "know", "travel", "gifts", "reply"]);
   expect(showing(moveSection(down, "travel", -1))).toEqual(showing({}));
   expect(showing(moveSection({}, "day", -1))).toEqual(showing({}));
-  expect(showing(moveSection({}, "seats", 1))).toEqual(showing({}));
+  expect(showing(moveSection({}, "reply", 1))).toEqual(showing({}));
 });
 
 test("the reply form is on the site whatever the file says", () => {

@@ -134,10 +134,10 @@ export function SeatFinder({ token, linkKey, embedded = false }: { token: string
         )}
       </div>
 
-      {snapshot.tables ? <GuestRoom snapshot={snapshot} highlight={matches[0] ?? null} /> : null}
+      {snapshot.tables ? <GuestRoom snapshot={snapshot} highlight={matches[0] ?? null} heading={embedded ? "h3" : "h2"} /> : null}
 
       {/* Absent from a link published before it could carry one. */}
-      {snapshot.ceremony ? <OrderOfService parts={snapshot.ceremony} /> : null}
+      {snapshot.ceremony ? <OrderOfService parts={snapshot.ceremony} embedded={embedded} /> : null}
 
       <footer className={`${embedded ? "mt-8" : "mt-16"} text-center text-xs text-slate`}>
         {embedded ? "The seat finder" : "This page"} holds names and table numbers{snapshot.ceremony ? say(" and the order of service", wordsOf({ words: null })) : ""}, and nothing else. It was
@@ -168,16 +168,18 @@ function Match({ guest }: { guest: SharedGuest }) {
 }
 
 /** The order of service, as the guests' booklet prints it, for a guest following along on their phone. */
-function OrderOfService({ parts }: { parts: SharedPart[] }) {
+function OrderOfService({ parts, embedded }: { parts: SharedPart[]; embedded: boolean }) {
+  const Heading = embedded ? "h3" : "h2";
+  const Title = embedded ? "h4" : "h3";
   return (
     <section aria-labelledby="order-of-service" className="mt-14 text-center">
-      <h2 id="order-of-service" className={`mb-6 text-slate ${EYEBROW}`}>
+      <Heading id="order-of-service" className={`mb-6 text-slate ${EYEBROW}`}>
         The ceremony
-      </h2>
+      </Heading>
       <ol className="space-y-6">
         {parts.map((part, index) => (
           <li key={index}>
-            {part.title && <h3 className="font-display text-xl text-charcoal">{part.title}</h3>}
+            {part.title && <Title className="font-display text-xl text-charcoal">{part.title}</Title>}
             {[part.author, part.note, part.people.join(" and "), ...part.music, ...part.lines].filter(Boolean).map((line, n) => (
               <p key={n} className="text-sm text-slate">
                 {line}

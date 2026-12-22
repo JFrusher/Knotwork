@@ -27,7 +27,7 @@ const MIN_ZOOM_WIDTH = 440;
  * wants to know where somebody else sits can search for them by name like
  * anybody else.
  */
-export function GuestRoom({ snapshot, highlight }: { snapshot: ShareSnapshot; highlight: SharedGuest | null }) {
+export function GuestRoom({ snapshot, highlight, heading: Heading = "h2" }: { snapshot: ShareSnapshot; highlight: SharedGuest | null; heading?: "h2" | "h3" }) {
   const ppu = snapshot.room?.pixelsPerUnit || DEFAULT_PPU;
   const boxes = useMemo(
     () => (snapshot.tables ?? []).map((table) => ({ table, geometry: getTableGeometry(newTable({ ...table }), ppu) })),
@@ -91,7 +91,7 @@ export function GuestRoom({ snapshot, highlight }: { snapshot: ShareSnapshot; hi
 
   return (
     <section className="mt-12" aria-label="The room">
-      <h2 className={`mb-3 text-center text-slate ${EYEBROW}`}>The room</h2>
+      <Heading className={`mb-3 text-center text-slate ${EYEBROW}`}>The room</Heading>
       <div className="overflow-hidden rounded-lg border border-charcoal/10 bg-stone/60" style={{ aspectRatio: ratio }}>
         <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block h-full w-full ${animate ? "" : styles.still}`} role="img" aria-label={description}>
           {snapshot.room?.spaces.map((sp) =>
@@ -191,7 +191,7 @@ function TableShape({
           <circle className={styles.ripple} cx={seatAt.x} cy={seatAt.y} r={SEAT_RADIUS} />
           <g className={styles.pin}>
             <circle cx={seatAt.x} cy={seatAt.y} r={SEAT_RADIUS} fill="var(--color-gold)" stroke="var(--color-charcoal)" strokeWidth={2} />
-            <text transform={`translate(${seatAt.x} ${seatAt.y}) rotate(${-table.rotation})`} textAnchor="middle" y={4.5} fontSize={13} fontWeight={700} fill="var(--color-charcoal)">
+            <text transform={`translate(${seatAt.x} ${seatAt.y}) rotate(${-table.rotation})`} textAnchor="middle" y={4.5} fontSize={13} fontWeight={700} fill="var(--pin-ink, var(--color-charcoal))">
               {seat}
             </text>
           </g>

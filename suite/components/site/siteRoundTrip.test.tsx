@@ -220,6 +220,11 @@ test("with a seat link, a guest finds their table on the website itself, and tak
   await edit({});
   await publishSeats();
   await act(() => useSiteLink.getState().publish());
+  // Nobody's name goes on a website the couple have not added the finder to.
+  const bare = useSiteLink.getState().link!;
+  expect(siteSchema.parse(await unseal(await importShareKey(bare.key), (await store.read(bare.token))!)).seats).toBeNull();
+  await edit({ sections: { seats: { on: true } } });
+  await act(() => useSiteLink.getState().keepCurrent());
   const { token, key } = useSiteLink.getState().link!;
   window.location.hash = `#k=${key}`;
   const guest = render(<GuestSite token={token} />);
@@ -235,8 +240,8 @@ test("with a seat link, a guest finds their table on the website itself, and tak
   expect(page.sections.map((section) => section.id)).not.toContain("seats");
 });
 
-test("a seat link made after the website was published appears on it by itself", async () => {
-  await edit({});
+test("a seat link made after the finder was added appears on the website by itself", async () => {
+  await edit({ sections: { seats: { on: true } } });
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     await act(() => useSiteLink.getState().publish());

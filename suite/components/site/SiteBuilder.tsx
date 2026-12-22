@@ -257,9 +257,10 @@ function ReplyNote() {
 
 /** Where guests search for their seat, what the couple need to know about it. */
 function SeatNote() {
-  const link = useGuestLink((s) => s.link);
-  const problem = useGuestLink((s) => s.problem);
   const weddingId = useKnotworkStore((s) => s.weddingId);
+  // The store keeps the last wedding's link until this one's is read.
+  const link = useGuestLink((s) => (s.weddingId === weddingId ? s.link : undefined));
+  const problem = useGuestLink((s) => s.problem);
   // Not read yet is not "none": it would tell a couple who have a link to make one.
   if (weddingId !== null && link === undefined) return <SiteHint>{problem ?? "Checking for your seat link…"}</SiteHint>;
   return link ? (

@@ -303,11 +303,12 @@
   --color-slate: var(--soft);
   --color-parchment: var(--panel);
   --color-stone: var(--panel);
-  /* A tint, so the guest's own seat number stays readable on it. */
-  --color-gold: color-mix(in srgb, var(--accent) 30%, var(--panel));
+  --color-gold: var(--accent);
+  /* The guest's seat number sits on a full dot of it, as the button's words do. */
+  --pin-ink: #ffffff;
   --font-display: var(--display-face);
 }
 /* Its small capitals ("The room") are unreadable in a script face. */
-.seats h2 {
+.seats h3 {
   font-family: var(--font-body);
 }

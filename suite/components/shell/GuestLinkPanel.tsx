@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { NoSignUp } from "./NoSignUp";
 import { useState } from "react";
 import { Check as CheckIcon, Copy, Link2, Unlink } from "lucide-react";
@@ -31,7 +32,8 @@ export function GuestLinkPanel() {
   const doc = useKnotworkStore((s) => s.doc);
   const { setSeating } = useWriters();
   const seating = readSeating(doc);
-  const onWebsite = useSiteLink((s) => Boolean(s.link)) && readSections(doc.site).some((section) => section.id === "seats" && section.on);
+  const website = useSiteLink((s) => Boolean(s.link));
+  const onWebsite = readSections(doc.site).some((section) => section.id === "seats" && section.on);
   // The link keeps itself current, so a changed choice reaches guests by itself.
   const roomChoice = (patch: Partial<typeof seating.settings>) =>
     setSeating({ ...seating, settings: { ...seating.settings, ...patch } }, { label: "the guest room view" });
@@ -61,9 +63,18 @@ export function GuestLinkPanel() {
         <span className="text-charcoal">#</span>, which browsers never send to a server.
       </p>
 
-      {onWebsite ? (
+      {website ? (
         <p className="mt-2 text-xs text-slate">
-          {link ? "Your wedding website has this too, under Find your seat." : "Once published, your wedding website will have it too, under Find your seat."} Guests with the website link need no other.
+          {onWebsite ? (
+            link ? "Your wedding website has this too, under Find your seat. Guests with the website link need no other." : "Once published, your wedding website will have this too, under Find your seat."
+          ) : (
+            <>
+              <Link href="/website" className="underline">
+                Add Find your seat to your website
+              </Link>{" "}
+              and guests need only the one link.
+            </>
+          )}
         </p>
       ) : null}
 
