@@ -8,6 +8,7 @@ import { readiness, type Readiness } from "@/lib/model/readiness";
 import { overview, type Area, type AreaId } from "@/lib/model/overview";
 import { GUESTS, TOOLS, type Tab } from "@/lib/tools";
 import { readStyle } from "@/lib/style/style";
+import { useSay } from "@/lib/words/useWords";
 import { SignInFailed } from "./SignInFailed";
 import { TakeTheTour } from "./TourButtons";
 import { useWideScreen, worksOnAPhone } from "./LandscapeGate";
@@ -128,6 +129,7 @@ export function Overview() {
 function OurStyleLink({ saved }: { saved: boolean }) {
   const label = saved ? "Change our style" : "Make our style";
   const wide = useWideScreen();
+  const say = useSay();
   return (
     <p className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-slate">
       {wide ? (
@@ -138,7 +140,7 @@ function OurStyleLink({ saved }: { saved: boolean }) {
       ) : (
         <span className="flex min-h-11 items-center">{label}: on a laptop or tablet.</span>
       )}
-      <span>Colours and lettering for your website and cards.</span>
+      <span>{say("Colours and lettering for your website and cards.")}</span>
     </p>
   );
 }

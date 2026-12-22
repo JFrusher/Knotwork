@@ -7,6 +7,7 @@ import type { Style } from "@/lib/style/style";
 
 // The picture needs a real screen; the browser test draws it.
 vi.mock("./StyleScene", () => ({ SCENES: { invite: { title: "Invitation" } }, familyOf: () => "", StyleScene: () => null }));
+vi.mock("../export/styleSheet", () => ({ styleSheet: () => Promise.reject(new Error("No ink.")) }));
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { OurStyle } = await import("./OurStyle");
 
@@ -49,4 +50,10 @@ test("a save this device refused is said here, not only behind the window", () =
   press("Use as our style");
   act(() => useKnotworkStore.setState({ saveError: "The disk is full." }));
   expect(screen.getByRole("status").textContent).toBe("Not saved on this device. The disk is full.");
+});
+
+test("a sheet that cannot be made says so, even while a save has failed", async () => {
+  act(() => useKnotworkStore.setState({ saveError: "The disk is full." }));
+  press("Download a sheet for suppliers (PDF)");
+  expect((await screen.findByRole("alert")).textContent).toContain("No ink.");
 });

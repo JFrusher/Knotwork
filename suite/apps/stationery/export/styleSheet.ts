@@ -7,8 +7,10 @@ import { PAGE_SIZES, mmToPt, ptToMm } from "@/lib/pdf/units";
 import { LOOK_NAMES } from "@/lib/site/site";
 import { COLOURS, LETTERING } from "@/lib/style/kit";
 import { paletteOf, type Style } from "@/lib/style/style";
+import { say, wordsOf } from "@/lib/words/words";
 import { BUNDLED_FONTS } from "../assets/fonts";
 import { GALLERY } from "../core/data/gallery";
+import { missingGlyphs } from "../core/text/glyphs";
 import type { LoadedFont } from "../core/text/measure";
 import { renderPdf } from "../render/pdf/renderPdf";
 import { ROOM_COLUMNS } from "../state/fromRoom";
@@ -33,6 +35,12 @@ export async function styleSheet(doc: Knotwork, style: Style, fonts: Map<string,
   const names = facts["Couple"] || "Our wedding";
   const lettering = LETTERING[style.lettering];
   const palette = paletteOf(style);
+  const theirs = (text: string) => say(text, wordsOf(doc.event));
+  // A face with no letter for a name draws a blank or a box, and nobody would know until the florist did.
+  for (const id of [lettering.heading, lettering.body]) {
+    const { missing } = missingGlyphs(fonts.get(id)!, `${names}${facts["Venue"]}`);
+    if (missing.length > 0) throw new Error(`${fonts.get(id)!.family} cannot print ${missing.join(" ")}. Choose another lettering.`);
+  }
 
   const invitation = GALLERY.find((entry) => entry.kind === "invitation" && entry.layout === style.layout)!;
   const guest = { ...Object.fromEntries(ROOM_COLUMNS.map((column) => [column, ""])), ...facts, "Known As": "you" };
@@ -65,7 +73,7 @@ export async function styleSheet(doc: Knotwork, style: Style, fonts: Map<string,
   write([names, facts["Date"]].filter(Boolean).join(", "), body, 12);
 
   y += 8;
-  write(typeof style.colours === "string" ? `Colours: ${COLOURS[style.colours].title}` : "Colours: our own", heading, 18);
+  write(theirs(typeof style.colours === "string" ? `Colours: ${COLOURS[style.colours].title}` : "Colours: our own"), heading, 18);
   const swatches: [string, string][] = [
     // Theirs exactly as picked: the palette may darken the main one for words.
     ...(typeof style.colours === "string" ? [] : ([["Our main colour", style.colours.main], ["Our second colour", style.colours.second]] as [string, string][])),
@@ -79,7 +87,7 @@ export async function styleSheet(doc: Knotwork, style: Style, fonts: Map<string,
   for (const [job, hex] of swatches) {
     y += 3;
     box(LEFT_MM, y, 20, 10, hex);
-    sheet.text(job, { xMm: LEFT_MM + 25, yMm: y + 4, font: body, sizePt: 11, colour: ink });
+    sheet.text(theirs(job), { xMm: LEFT_MM + 25, yMm: y + 4, font: body, sizePt: 11, colour: ink });
     sheet.text(hex.toUpperCase(), { xMm: LEFT_MM + 25, yMm: y + 9, font: body, sizePt: 11, colour: ink });
     y += 10;
   }

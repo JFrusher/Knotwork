@@ -23,3 +23,14 @@ test("the sample card names no guest", async () => {
   expect(text).toContain("invite you");
   for (const guest of Object.values(readGuests(doc))) if (guest.lastName.trim()) expect(text).not.toContain(guest.lastName);
 });
+
+test("names the lettering cannot print stop the sheet, rather than leaving blanks", async () => {
+  const greek = { ...doc, event: { ...doc.event, partners: ["", ""] as [string, string], coupleNames: "Ελένη & Νίκος" } };
+  await expect(styleSheet(greek, { colours: "sage", lettering: "flowing", layout: "classic" }, fonts)).rejects.toThrow("cannot print Ε");
+});
+
+test("a couple who write US English get it on the sheet", async () => {
+  const us = { ...doc, event: { ...doc.event, words: "us" as const } };
+  const { text } = await textOf(await styleSheet(us, { colours: "sage", lettering: "clean", layout: "classic" }, fonts));
+  expect(text).toContain("Colors: Sage");
+});

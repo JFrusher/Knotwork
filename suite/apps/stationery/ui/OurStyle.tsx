@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { download } from "@/lib/data/file";
 import { reportError } from "@/lib/sentry/report";
+import { useSay } from "@/lib/words/useWords";
 import { LOOK_NAMES, LOOKS, readLook, readOurs, type Look } from "@/lib/site/site";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS } from "@/lib/style/kit";
@@ -39,6 +40,9 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
   const saveButton = useRef<HTMLButtonElement>(null);
   const [scene, setScene] = useState<SceneId>("invite");
   const [note, setNote] = useState("");
+  // Apart from the note, which a failed save takes over.
+  const [sheetError, setSheetError] = useState("");
+  const say = useSay();
 
   const style = readStyle(saved);
   // Only what they picked is laid over the saved style: the rest may change under them, from another device.
@@ -76,6 +80,7 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
   };
 
   const getSheet = async () => {
+    setSheetError("");
     setNote("Making the sheet…");
     try {
       const bytes = await styleSheet(useKnotworkStore.getState().doc, style!, useStationery.getState().fonts);
@@ -83,7 +88,8 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
       setNote("Sheet downloaded.");
     } catch (cause) {
       reportError(cause, "making the style sheet");
-      setNote(`The sheet could not be made. ${cause instanceof Error ? cause.message : ""}`);
+      setNote("");
+      setSheetError(`The sheet could not be made. ${cause instanceof Error ? cause.message : ""}`);
     }
   };
 
@@ -123,7 +129,12 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
             <button type="button" className={styles.choice} onClick={() => void getSheet()}>
               Download a sheet for suppliers (PDF)
             </button>
-            <p className={styles.note}>One page: your saved colours and their codes, your fonts and a sample card.</p>
+            <p className={styles.note}>{say("One page: your saved colours and their codes, your fonts and a sample card.")}</p>
+            {sheetError && (
+              <p role="alert" className={styles.note}>
+                {sheetError}
+              </p>
+            )}
           </div>
         )}
         {style && cards.length > 0 && (
