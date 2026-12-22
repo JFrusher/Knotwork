@@ -1,4 +1,4 @@
-import { Armchair, Banknote, Camera, ClipboardList, Clock, Contact, Footprints, LayoutDashboard, ListChecks, Package, Smartphone, Users, Wine, type LucideIcon } from "lucide-react";
+import { Armchair, Banknote, Camera, ClipboardList, Clock, Contact, Footprints, LayoutDashboard, ListChecks, Package, PanelsTopLeft, Smartphone, Users, Wine, type LucideIcon } from "lucide-react";
 
 /** What a wedding stores to say it shows a tool. Never renamed: it is data. */
 export type ToolId =
@@ -7,6 +7,7 @@ export type ToolId =
   | "timeline"
   | "delegation"
   | "group-shots"
+  | "website"
   | "ceremony"
   | "boxes"
   | "bar"
@@ -107,6 +108,16 @@ export const TOOLS: readonly Tool[] = [
     icon: Camera,
     wide: false,
     defaultOn: true,
+  },
+  {
+    id: "website",
+    href: "/website",
+    tokens: "stationery-tokens",
+    name: "Website",
+    tagline: "One private link for your guests: the day, how to get there, and their reply.",
+    icon: PanelsTopLeft,
+    wide: false,
+    defaultOn: false,
   },
   {
     id: "ceremony",

@@ -20,6 +20,7 @@ import { newId } from "@/lib/model/ids";
  */
 export const LOOKS = ["classic", "modern", "script"] as const;
 export type Look = (typeof LOOKS)[number];
+export const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script" };
 
 export const SECTION_IDS = ["day", "travel", "stay", "know", "gifts", "story", "ask", "note", "reply"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];

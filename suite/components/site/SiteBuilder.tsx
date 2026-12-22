@@ -11,7 +11,7 @@ import { useAllow } from "@/lib/assistant/useAllow";
 import { mayDo } from "@/lib/assistant/allow";
 import { uploadAsset } from "@/lib/documents/assets";
 import { useStatus } from "@/lib/model/useSuite";
-import { KINDS, LOOKS, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readPhoto, readSections, webLink, withLook, withPhoto, type Look, type Section, type SectionId } from "@/lib/site/site";
+import { KINDS, LOOKS, LOOK_NAMES, addItem, dropItem, moveSection, patchItem, patchSection, readLook, readPhoto, readSections, webLink, withLook, withPhoto, type Section, type SectionId } from "@/lib/site/site";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { reportError } from "@/lib/sentry/report";
@@ -22,8 +22,6 @@ import { siteView } from "@/lib/site/view";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { SiteHint, SitePage } from "./SitePage";
 import { SiteShare } from "./SiteShare";
-
-const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script" };
 
 /** Writes the `site` slice as one step the wedding's undo can take back. */
 function change(next: (slice: unknown) => Record<string, unknown>, label: string) {
@@ -112,7 +110,7 @@ export function SiteBuilder() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div data-tour="website.builder" className="mx-auto max-w-3xl px-4 py-6">
       <ToolUndo />
       <h1 className="text-2xl text-charcoal">Your website</h1>
       <p className="mt-1 text-sm text-slate">Made from the wedding you have planned. Guests see nothing until you publish it.</p>

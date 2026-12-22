@@ -6,7 +6,7 @@ import { DEFAULT_ALLOW, within } from "./allow";
 import { assistantContext } from "./context";
 import { contactDetails } from "./guard";
 import { editSite, siteChangesFrom, siteProblems, siteReply, siteWith, siteWords, type SiteChange, type SiteFacts } from "./site";
-import { focus, SITE_SKILL } from "./skills";
+import { focus } from "./skills";
 
 const raw = {
   ...emptyKnotwork(),
@@ -37,7 +37,7 @@ describe("what she is told of the site", () => {
   });
 
   it("is all her website skill reads, beside the date, the venue and the two of them", () => {
-    expect(Object.keys(focus(wedding, SITE_SKILL)).sort()).toEqual(["couple", "date", "english", "site", "venue"]);
+    expect(Object.keys(focus(wedding, "website")).sort()).toEqual(["couple", "date", "english", "site", "venue"]);
   });
 
   it("goes when the website is off in Settings, and its day when the day is", () => {
@@ -136,6 +136,7 @@ describe("the card", () => {
   });
 
   it("writes only the site, one step per change, and leaves out what was unticked", () => {
+    const doc = migrate({ ...raw, tools: { shown: ["website"] } });
     const plan = editSite(doc, draft, new Set())!;
     expect(plan.steps.map(({ name, to }) => [name, to])).toEqual([
       ["Places to stay", "On the site"],
@@ -154,6 +155,14 @@ describe("the card", () => {
 
     // Without the section, nothing is put in it.
     expect(siteWith(doc, draft, new Set(["1:add"])).steps.map((step) => step.name)).toEqual(["Gifts", "The design"]);
+  });
+
+  it("adds the Website tool with the change when it is not there, so the couple can find it", () => {
+    const without = { ...doc, tools: { shown: ["seating"] } } as typeof doc;
+    const plan = editSite(without, draft, new Set())!;
+    expect(plan.title).toContain("add Website to your tools");
+    if (plan.kind !== "write") throw new Error("not a write");
+    expect(plan.slices({ ...raw, tools: { shown: ["seating"] } })[1]).toEqual(["tools", { shown: ["seating", "website"] }]);
   });
 
   it("warns when her words would replace a phone number she never saw", () => {

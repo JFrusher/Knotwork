@@ -6,10 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.13.0
+## 0.14.0
 
 - Guests has a "Groups and families" view: everyone as cards of names, so you can drag a name to where it belongs, or tick a few and press "Put here". Drag a whole family into a group, and make groups, subgroups and families as you go.
 - You can now edit a group, subgroup or family from Guests: rename it, change its colour, move it with everyone in it, join it to another, or remove it. Removing one never takes anybody off the list, and removing a group or subgroup keeps the families in it.
+
+## 0.13.0
+
+- Your wedding can have a website: one private link for your guests, made from what you have already planned. Pick one of three designs, add a cover photo and your own words, and guests reply on the same page. Add Website from the toolbox to start.
+- Charis can fill your website in and change it from any page. She shows you each change before anything is saved, and only uses facts you have given her.
 
 ## 0.12.0
 

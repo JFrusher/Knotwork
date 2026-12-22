@@ -23,6 +23,21 @@ test("a new wedding has Guests and the five in the header, and adds the rest fro
   await expect(page).toHaveURL(/\/money$/);
 });
 
+test("Website is added from Tools and opened from the front page, all by keyboard", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/settings?tab=tools");
+  const panel = page.getByRole("main");
+  await panel.getByRole("button", { name: "Remove Website" }).press("Enter");
+  await panel.getByRole("button", { name: "Add Website" }).press("Enter");
+  // Leaving before it is stored would open the wedding from before.
+  await expect.poll(async () => (await storedDocument(page)).tools?.shown).toContain("website");
+  await expect(panel.getByRole("button", { name: "Remove Website" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("region", { name: "Where things stand" }).getByRole("link", { name: /Website/ }).press("Enter");
+  await expect(page).toHaveURL(/\/website$/);
+  await expect(page.getByText("Having you there is plenty.").first()).toBeVisible();
+});
+
 test("a tool removed from Tools leaves the header, and undo brings it back", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/checklist");
@@ -50,7 +65,7 @@ test("a removal is kept in the wedding and survives a reload", async ({ page }) 
   // Stored before the reload is relied on: the write is what is being tested.
   await expect
     .poll(async () => (await storedDocument(page)).tools?.shown)
-    .toEqual(["seating", "place-cards", "timeline", "delegation", "ceremony", "boxes", "bar", "money", "checklist", "binder"]);
+    .toEqual(["seating", "place-cards", "timeline", "delegation", "website", "ceremony", "boxes", "bar", "money", "checklist", "binder"]);
   await page.goto("/");
 
   const tabs = page.getByRole("navigation", { name: "Tools" });

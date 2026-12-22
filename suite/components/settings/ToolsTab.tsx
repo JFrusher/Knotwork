@@ -6,6 +6,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { shownTools, withTool } from "@/lib/model/toolbox";
 import { TOOLS, type Tool } from "@/lib/tools";
 import { Button, Check, Panel, SelectField } from "@/components/ui/controls";
+import { useSiteLink } from "@/lib/site/link";
 import { useStore as useSeatingStore } from "@/apps/seating/store/useStore";
 import { toDisplay } from "@/apps/seating/utils/units";
 import { DEFAULT_CHAIR_CM } from "@/apps/seating/utils/seatPositions";
@@ -24,6 +25,7 @@ export function ToolsTab() {
   // The store refuses a write before the wedding is read; say so by being off.
   const ready = useKnotworkStore((s) => s.status === "ready");
   const setSlice = useKnotworkStore((s) => s.setSlice);
+  const live = useSiteLink((s) => Boolean(s.link));
 
   const choose = (tool: Tool, show: boolean) =>
     setSlice("tools", withTool(useKnotworkStore.getState().raw, tool.id, show), {
@@ -43,6 +45,9 @@ export function ToolsTab() {
             <div className="min-w-0 flex-1">
               <p className="text-sm text-charcoal">{tool.name}</p>
               <p className="text-xs text-slate">{say(tool.tagline)}</p>
+              {tool.id === "website" && live ? (
+                <p className="mt-1 text-xs text-charcoal">Guests can open your website now, and removing the tool leaves it up. To stop that, take it down on the Website page first.</p>
+              ) : null}
             </div>
             {on ? (
               <Button onClick={() => choose(tool, false)} disabled={!ready}>

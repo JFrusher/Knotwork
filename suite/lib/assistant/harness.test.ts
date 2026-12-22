@@ -102,7 +102,7 @@ describe("a turn", () => {
     expect(said(all)).toBe("Here's the plan.\n[[action:add-tasks|Book the florist>2027-02-28]]");
   });
 
-  it("drafts website changes on the website's page, and a fact only she has said is still made up", async () => {
+  it("drafts website changes, and a fact only she has said is still made up", async () => {
     const gifts = { do: "words", section: "gifts", entry: "", heading: "", text: "Your company is plenty.", to: "" };
     const late = { do: "words", section: "gifts", entry: "", heading: "", text: "Bring them by 2pm.", to: "" };
     complete.mockResolvedValueOnce({ skill: "website" }).mockResolvedValue({ say: "Here you are.", changes: [gifts, late] });
@@ -118,17 +118,24 @@ describe("a turn", () => {
     expect(systemOf(complete.mock.calls[1]!)).not.toContain('"toPay"');
   });
 
-  it("says the website is turned off in Settings, without asking the model", async () => {
+  it("still answers about the website when only changing it is turned off, and refuses a change", async () => {
     const wedding = { ...WEDDING, site: { ...WEDDING.site, mayChange: false } };
+    const ask = async (changes: unknown[]) => {
+      complete.mockResolvedValue({ say: "It says nothing about parking yet.", changes });
+      const turn = { key: { kind: "groq" as const, key: "k" }, wedding, page: "home", messages: [{ role: "user" as const, content: "parking?" }], skill: "website" as const, meter: () => {} };
+      return new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text();
+    };
+    expect(await ask([])).toContain("nothing about parking yet");
+    const refused = await ask([{ do: "remove", section: "gifts", entry: "", heading: "", text: "", to: "" }]);
+    expect(refused).toContain("in Settings, under Charis");
+    expect(refused).not.toContain("edit-site");
+  });
+
+  it("says the website is turned off in Settings, without asking the model, when she may not read it", async () => {
+    const wedding = { ...WEDDING, site: { look: "", sections: [], day: [], mayChange: false } };
     const turn = { key: { kind: "groq" as const, key: "k" }, wedding, page: "website", messages: [{ role: "user" as const, content: "take gifts off" }], skill: "website" as const, meter: () => {} };
     expect(await new Response(answer(turn, () => {}).pipeThrough(new TextEncoderStream())).text()).toContain("in Settings, under Charis");
     expect(complete).not.toHaveBeenCalled();
-  });
-
-  it("does not offer the router the website's skill on any other page", async () => {
-    complete.mockResolvedValueOnce({ skill: "money" });
-    await events();
-    expect(JSON.stringify(complete.mock.calls[0]!)).not.toContain("website");
   });
 
   it("writes a nudge that checks out, and does not ask the model when nobody is left to chase", async () => {

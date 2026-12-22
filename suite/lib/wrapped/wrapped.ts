@@ -24,6 +24,7 @@ const PLACES: Record<string, string> = {
   timeline: "the Timeline",
   delegation: "Delegation",
   "group-shots": "Group shots",
+  website: "the Website",
   ceremony: "the Ceremony",
   boxes: "Boxes",
   bar: "the Bar",
