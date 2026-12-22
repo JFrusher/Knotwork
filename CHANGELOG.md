@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.12.0
+
+- Place cards, save the dates and invitations each come in two more looks, Modern and Script, to match the order of service. Restyle swaps one for another.
+
 ## 0.11.1
 
 - An order of service saved to your library stays a folded booklet when you use it in another wedding. One saved before today needs saving again.

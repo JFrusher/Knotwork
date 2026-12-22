@@ -9,6 +9,12 @@ import tableCard from "../../templates/table-card.json";
 import saveTheDate from "../../templates/save-the-date.json";
 import invitationClassic from "../../templates/invitation-classic.json";
 import invitationHousehold from "../../templates/invitation-household.json";
+import placeCardModern from "../../templates/place-card-modern.json";
+import placeCardScript from "../../templates/place-card-script.json";
+import saveTheDateModern from "../../templates/save-the-date-modern.json";
+import saveTheDateScript from "../../templates/save-the-date-script.json";
+import invitationModern from "../../templates/invitation-modern.json";
+import invitationScript from "../../templates/invitation-script.json";
 import serviceDockets from "../../templates/service-dockets.json";
 import tableMenu from "../../templates/table-menu.json";
 import orderOfServiceClassic from "../../templates/order-of-service-classic.json";
@@ -62,6 +68,12 @@ const FILES: Record<string, unknown> = {
   "save-the-date.json": saveTheDate,
   "invitation-classic.json": invitationClassic,
   "invitation-household.json": invitationHousehold,
+  "place-card-modern.json": placeCardModern,
+  "place-card-script.json": placeCardScript,
+  "save-the-date-modern.json": saveTheDateModern,
+  "save-the-date-script.json": saveTheDateScript,
+  "invitation-modern.json": invitationModern,
+  "invitation-script.json": invitationScript,
   "service-dockets.json": serviceDockets,
   "table-menu.json": tableMenu,
   "order-of-service-classic.json": orderOfServiceClassic,

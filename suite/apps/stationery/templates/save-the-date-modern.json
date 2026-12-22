@@ -1,0 +1,166 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "save-the-date-modern",
+  "kind": "save-the-date",
+  "name": "Save the date — Modern, A6 card",
+  "description": "One card per guest set from the left beside a green edge: the couple large in Marcellus, then the date and the venue, from the wedding's details.",
+  "card": {
+    "widthMm": 148,
+    "heightMm": 105,
+    "fold": "none",
+    "foldPositionMm": 52.5,
+    "bleedMm": 0
+  },
+  "sheet": {
+    "orientation": "portrait"
+  },
+  "template": {
+    "backgroundHex": null,
+    "rowScope": {
+      "kind": "per-row"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "band",
+        "x": 0,
+        "y": 0,
+        "w": 9,
+        "h": 105,
+        "z": 0,
+        "fillHex": "#5b6b5d",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false
+      },
+      {
+        "kind": "text",
+        "id": "kicker",
+        "x": 22,
+        "y": 20,
+        "w": 112,
+        "h": 7,
+        "z": 1,
+        "template": "SAVE THE DATE",
+        "fontId": "lato",
+        "fontSizePt": 9,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#6f6d68",
+        "letterSpacingMm": 0.9,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 4,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "couple",
+        "x": 22,
+        "y": 30,
+        "w": 112,
+        "h": 22,
+        "z": 2,
+        "template": "{{Couple}}",
+        "fontId": "marcellus",
+        "fontSizePt": 34,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#2b2620",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 17,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "rule",
+        "x": 22,
+        "y": 57,
+        "w": 18,
+        "h": 1,
+        "z": 3,
+        "strokeHex": "#5b6b5d",
+        "strokeWidthMm": 0.4,
+        "dashed": false
+      },
+      {
+        "kind": "text",
+        "id": "date",
+        "x": 22,
+        "y": 63,
+        "w": 112,
+        "h": 10,
+        "z": 4,
+        "template": "{{Date}}",
+        "fontId": "marcellus",
+        "fontSizePt": 15,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#2b2620",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 8,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "venue",
+        "x": 22,
+        "y": 73,
+        "w": 112,
+        "h": 8,
+        "z": 5,
+        "template": "{{Venue}}",
+        "fontId": "lato",
+        "fontSizePt": 10.5,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#2b2620",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 5,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "later",
+        "x": 22,
+        "y": 87,
+        "w": 112,
+        "h": 6,
+        "z": 6,
+        "template": "Formal invitation to follow",
+        "fontId": "lato",
+        "fontSizePt": 8,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#6f6d68",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 4,
+          "maxLines": 1,
+          "anchor": "align"
+        }
+      }
+    ]
+  }
+}
