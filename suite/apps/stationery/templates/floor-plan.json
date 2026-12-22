@@ -49,6 +49,11 @@
           "minFontSizePt": 30,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -69,9 +74,20 @@
         "tableLabels": true,
         "walls": true,
         "nameGap": 0.3,
-        "namesAtChairs": true
+        "namesAtChairs": true,
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text",
+          "tableHex": "panel",
+          "seatHex": "line",
+          "wallHex": "quiet"
+        }
       }
     ],
-    "chairName": "{{First Name}}"
+    "chairName": "{{First Name}}",
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

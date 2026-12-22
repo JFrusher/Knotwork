@@ -39,7 +39,7 @@ describe("what has changed since printing", () => {
   const printed = recordPrint(null, [card("ada", "Table 1"), card("bo", "Table 2"), card("cy", "Table 3")], false, "2026-10-01T10:00:00Z", basis);
 
   it("is nothing straight after a print", () => {
-    expect(sincePrinted(printed, [card("ada", "Table 1"), card("bo", "Table 2"), card("cy", "Table 3")], basis)).toEqual({ changed: [], gone: [] });
+    expect(sincePrinted(printed, [card("ada", "Table 1"), card("bo", "Table 2"), card("cy", "Table 3")], basis)).toEqual({ changed: [], gone: [], restyled: false });
   });
 
   it("is a card whose guest moved, a guest who is new, and a card nobody needs now", () => {

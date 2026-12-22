@@ -39,6 +39,11 @@
           "minFontSizePt": 12,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -51,7 +56,10 @@
         "z": 1,
         "strokeHex": "#b49a6a",
         "strokeWidthMm": 0.3,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "text",
@@ -74,8 +82,16 @@
           "minFontSizePt": 7,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "accent"
         }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

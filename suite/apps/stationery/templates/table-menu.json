@@ -5,13 +5,22 @@
   "kind": "table-menu",
   "name": "Table menu — one per table",
   "description": "Groups the guest list by table and lists that table's guests and their choices.",
-  "card": { "widthMm": 105, "heightMm": 210, "fold": "none", "foldPositionMm": 105, "bleedMm": 0 },
+  "card": {
+    "widthMm": 105,
+    "heightMm": 210,
+    "fold": "none",
+    "foldPositionMm": 105,
+    "bleedMm": 0
+  },
   "sheet": {
     "orientation": "portrait"
   },
   "template": {
     "backgroundHex": null,
-    "rowScope": { "kind": "per-group", "byColumn": "Table" },
+    "rowScope": {
+      "kind": "per-group",
+      "byColumn": "Table"
+    },
     "elements": [
       {
         "kind": "text",
@@ -29,7 +38,17 @@
         "lineHeight": 1.2,
         "colorHex": "#171613",
         "letterSpacingMm": 0.2,
-        "fit": { "mode": "shrink", "minFontSizePt": 12, "maxLines": 1, "anchor": "align" }
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 12,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
       },
       {
         "kind": "line",
@@ -41,7 +60,10 @@
         "z": 1,
         "strokeHex": "#a9a49a",
         "strokeWidthMm": 0.3,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
       },
       {
         "kind": "list",
@@ -61,8 +83,21 @@
         "lineHeight": 1.45,
         "colorHex": "#171613",
         "letterSpacingMm": 0,
-        "fit": { "mode": "shrink", "minFontSizePt": 7, "maxLines": 1, "anchor": "align" }
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 7,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
+        }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

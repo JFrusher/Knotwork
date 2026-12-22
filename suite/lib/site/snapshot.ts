@@ -2,6 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { z } from "zod";
 import { readRsvp } from "@/lib/rsvp/settings";
 import type { RsvpLink } from "@/lib/rsvp/store";
+import { COLOUR, LETTERING_IDS } from "@/lib/style/kit";
 import { LOOKS, SECTION_IDS, readSections } from "./site";
 import { siteView } from "./view";
 
@@ -16,6 +17,8 @@ const href = z.string().regex(/^https?:\/\//);
 export const siteSchema = z.object({
   v: z.literal(1),
   look: z.enum(LOOKS),
+  /** Absent on a site in a look of its own, and on every one published before there was a style. */
+  style: z.object({ palette: z.object({ ground: COLOUR, panel: COLOUR, text: COLOUR, quiet: COLOUR, accent: COLOUR, line: COLOUR }), lettering: z.enum(LETTERING_IDS) }).optional(),
   words: z.enum(["uk", "us"]),
   names: z.string(),
   date: z.string(),

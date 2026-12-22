@@ -7,6 +7,7 @@
  */
 
 import type { GuestBlock } from "@/lib/ceremony/guestCopy";
+import type { Part } from "@/lib/style/kit";
 import type { GuestRow } from "./data/rows";
 
 export type Mm = number;
@@ -138,8 +139,17 @@ export type CardSide = "front" | "back";
  */
 export type PageRole = "cover" | "inside" | "back";
 
+/**
+ * Which part of the couple's style each colour, font and size is, by where it
+ * is on the element: `{ colorHex: "accent", "heading.fontId": "heading" }`.
+ * A design says it of itself; on a piece it is there only while the piece is in
+ * Our style, and goes from anything the couple change by hand. See state/ourStyle.
+ */
+export type Roles = Record<string, Part>;
+
 interface ElementBase {
   id: ElementId;
+  roles?: Roles;
   /** Card-local, top-left origin. Which fold panel it belongs to is derived, never stored. */
   x: Mm;
   y: Mm;
@@ -441,7 +451,7 @@ type PatchableKey = Exclude<
   | keyof RoomElement
   | keyof QrElement
   | keyof ServiceElement,
-  "kind" | "id"
+  "kind" | "id" | "roles"
 >;
 
 type FieldValue<K extends PropertyKey> =
@@ -468,6 +478,8 @@ export type RowScope =
 export interface Template {
   elements: CardElement[];
   backgroundHex: Hex | null;
+  /** For the background, as an element's are for the element. */
+  roles?: Roles;
   rowScope?: RowScope;
   /**
    * How a guest is named wherever a design names them by their chair — a plan's

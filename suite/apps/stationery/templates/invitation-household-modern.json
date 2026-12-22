@@ -3,6 +3,7 @@
   "version": 1,
   "id": "invitation-household-modern",
   "kind": "household-invitation",
+  "layout": "modern",
   "name": "Household invitation — Modern, 5 × 7 in",
   "description": "One invitation for each household, naming everyone in it, the family, or both, set from the left beside a green edge, with a code that opens your reply link on just their names. Someone in no family gets their own. Two to a sheet of A4.",
   "card": {
@@ -33,7 +34,10 @@
         "fillHex": "#5b6b5d",
         "strokeHex": null,
         "strokeWidthMm": 0,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
       },
       {
         "kind": "text",
@@ -56,6 +60,11 @@
           "minFontSizePt": 5,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -79,6 +88,11 @@
           "minFontSizePt": 17,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -102,6 +116,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -125,6 +144,11 @@
           "minFontSizePt": 7,
           "maxLines": 2,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -148,6 +172,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -160,7 +189,10 @@
         "z": 6,
         "strokeHex": "#5b6b5d",
         "strokeWidthMm": 0.4,
-        "dashed": false
+        "dashed": false,
+        "roles": {
+          "strokeHex": "accent"
+        }
       },
       {
         "kind": "text",
@@ -183,6 +215,11 @@
           "minFontSizePt": 8,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
         }
       },
       {
@@ -206,6 +243,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -229,6 +271,11 @@
           "minFontSizePt": 6,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
         }
       },
       {
@@ -252,6 +299,11 @@
           "minFontSizePt": 4,
           "maxLines": 1,
           "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
         }
       },
       {
@@ -263,8 +315,14 @@
         "h": 24,
         "z": 11,
         "data": "{{Household RSVP Link}}",
-        "colorHex": "#25302a"
+        "colorHex": "#25302a",
+        "roles": {
+          "colorHex": "text"
+        }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

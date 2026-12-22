@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import type { Artefact } from "../core/data/artefacts";
 import { printBasis, sincePrinted, type Printed } from "../state/printed";
+import { styleOnPaper } from "../state/ourStyle";
 import { useStationery } from "../state/store";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 /**
  * What the room has changed since this piece last went to the printer, and the
@@ -21,12 +23,16 @@ export function SincePrinted({
 }) {
   const template = useStationery((s) => s.template);
   const room = useStationery((s) => s.room);
+  const currentLook = useStationery((s) => s.currentLook);
+  const designId = useStationery((s) => s.designId);
+  const doc = useKnotworkStore((s) => s.doc);
+  const style = useMemo(() => styleOnPaper({ currentLook, designId }, doc), [currentLook, designId, doc]);
   const since = useMemo(
     () =>
       printed
-        ? sincePrinted(printed, artefacts, printBasis(template, room))
+        ? sincePrinted(printed, artefacts, printBasis(template, room, style))
         : null,
-    [printed, artefacts, template, room],
+    [printed, artefacts, template, room, style],
   );
   if (
     !printed ||
@@ -39,7 +45,7 @@ export function SincePrinted({
     day: "numeric",
     month: "long",
   });
-  const { changed, gone } = since;
+  const { changed, gone, restyled } = since;
   const names =
     changed
       .slice(0, 3)
@@ -57,6 +63,8 @@ export function SincePrinted({
       <span role="status">
         {changed.length === 0
           ? `Since this was printed on ${when}:${goneText}`
+          : restyled
+            ? `The style has changed since this was printed on ${when}, so a new print will not match the ones you have.${goneText}`
           : artefacts.length === 1
             ? `This has changed since it was printed on ${when}.${goneText}`
             : `Since this was printed on ${when}, ${changed.length === 1 ? "one card has" : `${changed.length} cards have`} changed: ${names}.${goneText}`}

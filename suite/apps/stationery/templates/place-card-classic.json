@@ -3,12 +3,21 @@
   "version": 1,
   "id": "place-card-classic",
   "kind": "place-card",
+  "layout": "classic",
   "name": "Place card — Classic, name centred",
   "description": "One guest per card. Name centred, table beneath it, dietary icon in the corner.",
-  "card": { "widthMm": 85, "heightMm": 55, "fold": "none", "foldPositionMm": 27.5, "bleedMm": 0 },
+  "card": {
+    "widthMm": 85,
+    "heightMm": 55,
+    "fold": "none",
+    "foldPositionMm": 27.5,
+    "bleedMm": 0
+  },
   "template": {
     "backgroundHex": null,
-    "rowScope": { "kind": "per-row" },
+    "rowScope": {
+      "kind": "per-row"
+    },
     "elements": [
       {
         "kind": "text",
@@ -26,8 +35,22 @@
         "lineHeight": 1.15,
         "colorHex": "#171613",
         "letterSpacingMm": 0,
-        "fit": { "mode": "shrink", "minFontSizePt": 11, "maxLines": 2, "anchor": "align" },
-        "optical": { "opticalAlign": true, "hangingPunctuation": false, "features": null }
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 11,
+          "maxLines": 2,
+          "anchor": "align"
+        },
+        "optical": {
+          "opticalAlign": true,
+          "hangingPunctuation": false,
+          "features": null
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
       },
       {
         "kind": "text",
@@ -45,7 +68,17 @@
         "lineHeight": 1.2,
         "colorHex": "#6f6d68",
         "letterSpacingMm": 0.4,
-        "fit": { "mode": "shrink", "minFontSizePt": 6, "maxLines": 1, "anchor": "align" }
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
       },
       {
         "kind": "icon",
@@ -58,8 +91,14 @@
         "sourceField": "Dietary",
         "rules": [],
         "fallbackIconId": null,
-        "colorHex": "#46443f"
+        "colorHex": "#46443f",
+        "roles": {
+          "colorHex": "quiet"
+        }
       }
-    ]
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
   }
 }

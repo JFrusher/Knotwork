@@ -242,7 +242,7 @@ describe("clearAll", () => {
     state().addPiece("Menus");
     const before = state().pieces;
     state().clearAll();
-    expect(state().pieces).toEqual([{ id: "place-cards", name: "Place cards", designId: "place-card-classic" }]);
+    expect(state().pieces).toEqual([{ id: "place-cards", name: "Place cards", designId: "place-card-classic", ours: false }]);
     expect(state().template.elements.some((el) => el.kind === "rect")).toBe(false);
     // The guests are the room's, not the design's: clearing the cards keeps them.
     expect(state().rows).toHaveLength(2);

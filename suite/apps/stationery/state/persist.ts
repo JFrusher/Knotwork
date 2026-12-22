@@ -1,7 +1,7 @@
 import type { GuestRow } from "../core/data/rows";
 import { GALLERY } from "../core/data/gallery";
 import type { Booklet, Template } from "../core/types";
-import type { Piece, Suite } from "./design";
+import type { CurrentLook, Piece, Suite } from "./design";
 import type { Merged } from "./fromRoom";
 import type { Printed } from "./printed";
 import { FIRST_DESIGN, FIRST_PIECE, SUITE_VERSION, isRecord, storedPieces } from "./suite";
@@ -116,6 +116,8 @@ function readPiece(
     booklet: readBooklet(source["booklet"]),
     designId: readDesignId(source["designId"], id, source["card"] as Piece["card"]),
   };
+  const currentLook = readCurrentLook(source["currentLook"], design.sheet);
+  if (source["currentLook"] && !currentLook) notes.push(`The look "${name}" had before Our style could not be read, so it stays as it is now.`);
   if (!legacy) {
     const merged = source["merged"] ?? {};
     const valid =
@@ -128,7 +130,7 @@ function readPiece(
       // which is not worth the piece.
       notes.push(`What "${name}" was last printed as could not be read, so changes since cannot be shown.`);
     }
-    return { ...design, merged: merged as Merged, printed: isPrinted(printed) ? printed : null };
+    return { ...design, currentLook, merged: merged as Merged, printed: isPrinted(printed) ? printed : null };
   }
   if (!Array.isArray(source["rows"])) {
     return `The saved guest list for "${name}" could not be read, so it was left out.`;
@@ -141,7 +143,7 @@ function readPiece(
         : `${lost} guests' own changes to "${name}" no longer match anybody on the list, so they were dropped.`,
     );
   }
-  return { ...design, ...moved, printed: null };
+  return { ...design, currentLook, ...moved, printed: null };
 }
 
 /**
@@ -153,6 +155,13 @@ function readDesignId(value: unknown, pieceId: string, card: Piece["card"]): str
   const id = pieceId === FIRST_PIECE.id ? FIRST_DESIGN : pieceId;
   const entry = GALLERY.find((g) => g.id === id);
   return entry?.card.widthMm === card.widthMm && entry.card.heightMm === card.heightMm ? id : null;
+}
+
+/** The look a piece in Our style goes back to, or null when it is in its own, or that cannot be read. */
+function readCurrentLook(value: unknown, sheet: Piece["sheet"]): CurrentLook | null {
+  if (!isRecord(value) || firstBadDesignField(value)) return null;
+  const designId = typeof value["designId"] === "string" ? value["designId"] : null;
+  return { card: value["card"] as Piece["card"], sheet: { ...sheet, ...(value["sheet"] as object) }, template: value["template"] as Template, designId };
 }
 
 /** A booklet's print choice, or null for a piece of cards: anything unreadable is cards. */

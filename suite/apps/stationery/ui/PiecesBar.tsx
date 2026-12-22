@@ -1,6 +1,10 @@
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/Confirm";
+import { canWear } from "../state/ourStyle";
 import { useStationery } from "../state/store";
+import { readStyle } from "@/lib/style/style";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DesignsGallery } from "./DesignsGallery";
 import styles from "./PiecesBar.module.css";
 
@@ -11,13 +15,17 @@ import styles from "./PiecesBar.module.css";
 export function PiecesBar() {
   const pieces = useStationery((s) => s.pieces);
   const pieceId = useStationery((s) => s.pieceId);
-  const { switchPiece, addPiece, duplicatePiece, renamePiece, removePiece } = useStationery.getState();
+  const { switchPiece, addPiece, duplicatePiece, renamePiece, removePiece, setOurs } = useStationery.getState();
   const confirm = useConfirm();
   // Which piece's name is being typed, if any.
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [gallery, setGallery] = useState(false);
+  // The website sends couples here for their style.
+  const toStyle = useSearchParams().get("designs") === "style";
+  const [gallery, setGallery] = useState<"cards" | "style" | null>(toStyle ? "style" : null);
 
   const active = pieces.find((p) => p.id === pieceId)!;
+
+  const styled = useKnotworkStore((s) => readStyle(s.doc.style) !== null);
 
   const add = () => {
     addPiece("New piece");
@@ -75,10 +83,21 @@ export function PiecesBar() {
         </button>
       </div>
 
-      <button type="button" data-tour="stationery.designs" className={styles.designs} onClick={() => setGallery(true)}>
+      <button type="button" data-tour="stationery.designs" className={styles.designs} onClick={() => setGallery("cards")}>
         Designs
       </button>
-      {gallery && <DesignsGallery onClose={() => setGallery(false)} />}
+      {gallery && <DesignsGallery opensOn={gallery} onClose={() => setGallery(null)} />}
+
+      {(active.ours || (styled && canWear(active))) && (
+        <div className={styles.look} role="group" aria-label={`The look of ${active.name}`}>
+          <button type="button" aria-pressed={!active.ours} onClick={() => active.ours && setOurs([active.id], false)}>
+            Current look
+          </button>
+          <button type="button" aria-pressed={active.ours} onClick={() => active.ours || setOurs([active.id], true)}>
+            Our style
+          </button>
+        </div>
+      )}
 
       <div className={styles.actions}>
         <button type="button" onClick={() => setRenaming(active.id)}>

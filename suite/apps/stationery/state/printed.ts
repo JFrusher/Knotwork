@@ -5,6 +5,7 @@ import { columnsUsed } from "../core/template/rebind";
 import { asKnown, chairName, chairRef, chairValues } from "../core/template/chairs";
 import { tokensIn } from "../core/csv/interpolate";
 import type { RoomScene, RoomTable, Template } from "../core/types";
+import type { Style } from "@/lib/style/style";
 
 /**
  * What a piece last went to the printer as: when, and each card's data, so a
@@ -13,7 +14,8 @@ import type { RoomScene, RoomTable, Template } from "../core/types";
  * Only what the design reads is fingerprinted: the columns it binds, and the
  * part of the room a plan on it draws. A guest moving tables changes the cards
  * that print the table; it does not change a card that prints only a name —
- * even though every table's number shifts when one is renamed.
+ * even though every table's number shifts when one is renamed. A card printed in
+ * the couple's style says which, ahead of its data: `<style>|<data>`.
  */
 export interface Printed {
   /** ISO time of the export. */
@@ -30,7 +32,8 @@ export function printing(artefacts: Artefact[], printOnly: string[] | null): Art
   return printOnly ? artefacts.filter((artefact) => printOnly.includes(artefact.key)) : artefacts;
 }
 
-export function printBasis(template: Template, room: RoomScene): PrintBasis {
+export function printBasis(template: Template, room: RoomScene, style: Partial<Style> | null = null): PrintBasis {
+  const inStyle = style ? `${fingerprint(style)}|` : "";
   const columns = columnsUsed(template);
   // Whoever is in the chairs the design names, as it names them.
   const chairs = [
@@ -55,7 +58,7 @@ export function printBasis(template: Template, room: RoomScene): PrintBasis {
     );
     const sitters = chairs.length > 0 ? chairValues(chairs, artefact.row, room, template).values : {};
     const rows = artefact.rows.map((row) => asKnown(template, row));
-    return fingerprint([rows.map((row) => columns.map((column) => row[column] ?? "")), drawn, sitters]);
+    return inStyle + fingerprint([rows.map((row) => columns.map((column) => row[column] ?? "")), drawn, sitters]);
   };
 }
 
@@ -87,16 +90,20 @@ export function recordPrint(
 /**
  * Since the last print: the cards that would come out differently now — a
  * guest moved, renamed, or new — and the keys of cards printed then that
- * nothing prints now.
+ * nothing prints now. `restyled` when the style is all that changed.
  */
 export function sincePrinted(
   printed: Printed,
   artefacts: Artefact[],
   basis: PrintBasis,
-): { changed: Artefact[]; gone: string[] } {
+): { changed: Artefact[]; gone: string[]; restyled: boolean } {
   const now = new Set(artefacts.map((artefact) => artefact.key));
+  const data = (print: string) => print.slice(print.indexOf("|") + 1);
+  const changed = artefacts.filter((artefact) => printed.cards[artefact.key] !== basis(artefact));
   return {
-    changed: artefacts.filter((artefact) => printed.cards[artefact.key] !== basis(artefact)),
+    changed,
+    // Nothing about the guests is different, only the look.
+    restyled: changed.length > 0 && changed.every((artefact) => data(printed.cards[artefact.key] ?? "|new") === data(basis(artefact))),
     gone: Object.keys(printed.cards).filter((key) => !now.has(key)),
   };
 }
