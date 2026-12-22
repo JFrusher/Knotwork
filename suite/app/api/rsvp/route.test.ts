@@ -99,7 +99,7 @@ test("anyone not on the wedding is told it is not theirs", async () => {
 test("opening a link's form is limited per device, before the token is even looked at; answers per device too", async () => {
   const { token } = (await (await put(publishing())).json()) as { token: string };
   const from = (ip: string, init: RequestInit = {}) => new Request("http://localhost", { ...init, headers: { "x-forwarded-for": ip } });
-  for (let i = 0; i < 300; i++) expect((await byToken.GET(from("203.0.113.7"), at(token))).status).toBe(200);
+  for (let i = 0; i < 1200; i++) expect((await byToken.GET(from("203.0.113.7"), at(token))).status).toBe(200);
   expect((await byToken.GET(from("203.0.113.7"), at(token))).status).toBe(429);
   expect((await byToken.GET(from("203.0.113.8"), at(token))).status).toBe(200);
 

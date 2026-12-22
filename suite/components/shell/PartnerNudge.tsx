@@ -6,7 +6,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { ROLE_CAP, type PersonRecord } from "@/lib/accounts/store";
 import { summarise } from "@/lib/model/content";
 import { readSeating } from "@/lib/model/slices";
-import { isExampleWedding } from "@/lib/tour/exampleWedding";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
 
 const dismissedKey = (weddingId: string) => `knotwork.partnerNudge.dismissed.${weddingId}`;
 const GUESTS_WORTH_SHARING = 10;

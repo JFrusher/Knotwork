@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ArrowRight, Compass } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { isExampleWedding, keepAsMyWedding, startYourOwnWedding } from "@/lib/tour/exampleWedding";
+import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
+import { startYourOwnWedding } from "@/lib/tour/exampleWedding";
 import { reportError } from "@/lib/sentry/report";
 
 /**
@@ -43,7 +44,8 @@ export function ExampleBanner() {
         <Compass size={17} className="mt-0.5 shrink-0 text-gold" aria-hidden />
         <span>
           You&rsquo;re exploring the example wedding. Change anything you like — when you&rsquo;re
-          ready, start your own. The example is kept in Data.
+          ready, start your own from empty, and the example is kept in Data. Or change the
+          couple&rsquo;s names in Settings to keep all this as yours.
         </span>
       </p>
       <button
@@ -53,13 +55,6 @@ export function ExampleBanner() {
         className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25 disabled:opacity-50"
       >
         Start your own wedding <ArrowRight size={15} aria-hidden />
-      </button>
-      <button
-        type="button"
-        onClick={keepAsMyWedding}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded border border-charcoal/15 px-4 py-2 text-sm text-slate transition hover:border-gold hover:text-charcoal"
-      >
-        This is my wedding
       </button>
       {problem && (
         <p role="alert" className="rounded border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-charcoal sm:basis-full">

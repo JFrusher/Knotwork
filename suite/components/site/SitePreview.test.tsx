@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { ConfirmProvider } from "@/components/ui/Confirm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import type { SiteChange } from "@/lib/assistant/site";
@@ -23,7 +24,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 test("her changes are drawn on the site before anything is saved, follow the ticks, and go in as one step", async () => {
-  render(<SiteBuilder />);
+  render(<ConfirmProvider><SiteBuilder /></ConfirmProvider>);
   const card = render(<ActionCard id="edit-site" steer={steer} turn={7} />);
   const words = () => screen.queryAllByText("Your company is plenty.").length;
   const known = () => screen.queryByRole("heading", { name: "Good to know" });
@@ -50,7 +51,7 @@ test("her changes are drawn on the site before anything is saved, follow the tic
 });
 
 test("a next question, or turning them down, puts the couple's own site back", async () => {
-  render(<SiteBuilder />);
+  render(<ConfirmProvider><SiteBuilder /></ConfirmProvider>);
   const card = render(<ActionCard id="edit-site" steer={steer} turn={7} />);
   await act(async () => useCharis.setState({ turns: [...useCharis.getState().turns, { id: 8, role: "user", text: "And?" }] }));
   expect(screen.queryByText(/Nothing is saved yet/)).toBeNull();
@@ -67,7 +68,7 @@ test("a next question, or turning them down, puts the couple's own site back", a
 });
 
 test("once they stop looking, the page is theirs to edit with her card still open", async () => {
-  render(<SiteBuilder />);
+  render(<ConfirmProvider><SiteBuilder /></ConfirmProvider>);
   render(<ActionCard id="edit-site" steer={steer} turn={7} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop looking" })));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Edit\s*Gifts$/ })));

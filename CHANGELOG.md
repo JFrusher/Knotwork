@@ -11,6 +11,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Designs in Stationery shows bigger previews, in the order you need them, from save the dates to the caterers' dockets. Pick one to see it large before you add it, and the ones you already have are marked.
 - Restyle is only offered for another look at the same thing, so your place cards can no longer turn into a floor plan by mistake.
 
+## 0.10.1
+
+- Knotwork works out for itself whether you are in the example wedding: change the couple's names and it is yours, so the "This is my wedding" button is gone.
+
 ## 0.10.0
 
 - Stationery has a second invitation, one for each household instead of one for each guest. Its QR code opens your reply link on just that household's names, and you choose whether it names everyone, uses the family name, or both.

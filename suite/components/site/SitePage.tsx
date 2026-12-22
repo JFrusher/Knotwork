@@ -1,39 +1,49 @@
 import type { ReactNode } from "react";
 import { longDate } from "@/lib/dates";
 import type { SiteView, SiteViewSection } from "@/lib/site/view";
-import { useWords } from "@/lib/words/useWords";
 import styles from "./site.module.css";
 
 /**
  * The couple's website, in one of its three looks. The same markup for all of
  * them: a look is only colours, type and frames, in `site.module.css`.
  *
+ * `photo` is the cover photo as an address this browser can draw, and `reply`
+ * what stands in the reply section: the form for a guest, a note for the couple.
+ *
  * `controls` is the builder's: what goes above each section to edit it. With it
  * the headings sit a level down, under the page's own, and a section with
  * nothing in it is shown with a note; without it, as guests have it, it is not.
  */
-export function SitePage({ view, controls }: { view: SiteView; controls?: (section: SiteViewSection) => ReactNode }) {
-  const words = useWords();
+interface SitePageProps {
+  view: SiteView;
+  photo: string | null;
+  reply: ReactNode;
+  controls?: (section: SiteViewSection) => ReactNode;
+}
+
+export function SitePage({ view, photo, reply, controls }: SitePageProps) {
   const Names = controls ? "h2" : "h1";
   return (
     <div className={styles.site} data-look={view.look}>
       <header className={styles.cover}>
+        {/* A blob from this browser, already the size it is drawn at: nothing for next/image to do. */}
+        {photo ? <img src={photo} alt="Cover photo" className={styles.photo} /> : null}
         <Names className={styles.names}>{view.names || "Your names"}</Names>
         <p>
-          {view.date ? <span className="block">{longDate(view.date, words)}</span> : null}
+          {view.date ? <span className="block">{longDate(view.date, view.words)}</span> : null}
           {view.venue ? <span className="block">{view.venue}</span> : null}
         </p>
       </header>
       {view.sections
         .filter((section) => controls || !section.empty)
         .map((section) => (
-          <SiteSection key={section.id} section={section} controls={controls} />
+          <SiteSection key={section.id} section={section} reply={reply} controls={controls} />
         ))}
     </div>
   );
 }
 
-function SiteSection({ section, controls }: { section: SiteViewSection; controls: ((section: SiteViewSection) => ReactNode) | undefined }) {
+function SiteSection({ section, reply, controls }: { section: SiteViewSection; reply: ReactNode; controls: ((section: SiteViewSection) => ReactNode) | undefined }) {
   const Heading = controls ? "h3" : "h2";
   const Title = controls ? "h4" : "h3";
   return (
@@ -65,9 +75,15 @@ function SiteSection({ section, controls }: { section: SiteViewSection; controls
             {section.button.label}
           </a>
         ) : null}
-        {section.id === "reply" ? <p className={styles.hint}>Guests will answer here, on the form you set up in Guests.</p> : null}
+        {section.id === "reply" ? reply : null}
         {section.empty ? <p className={styles.hint}>Nothing here yet, so guests won’t see this section.</p> : null}
       </div>
     </section>
   );
 }
+
+/** A note to the couple where guests would have something else. */
+export const SiteHint = ({ children }: { children: ReactNode }) => <p className={styles.hint}>{children}</p>;
+
+/** The reply form's own sheet: plain, so its fields read the same in every look. */
+export const SiteReplySheet = ({ children }: { children: ReactNode }) => <div className={styles.reply}>{children}</div>;

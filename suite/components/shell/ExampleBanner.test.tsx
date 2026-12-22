@@ -21,11 +21,10 @@ test("when the example cannot be kept, it says so and the example stays", async 
   expect(useKnotworkStore.getState().raw).toBe(example);
 });
 
-test("'This is my wedding' takes the example mark off and keeps everything else", () => {
-  useKnotworkStore.setState({ status: "ready", raw: { exampleWedding: true, event: { coupleNames: "Jacob and Charis" } } });
+test("the banner goes once the names are the couple's own, though the mark is still there", () => {
+  useKnotworkStore.setState({ status: "ready", raw: { exampleWedding: true, event: { coupleNames: "Jo & Kit" } } });
 
   render(<ExampleBanner />);
-  fireEvent.click(screen.getByRole("button", { name: "This is my wedding" }));
 
-  expect(useKnotworkStore.getState().raw).toEqual({ event: { coupleNames: "Jacob and Charis" } });
+  expect(screen.queryByRole("region", { name: "Example wedding" })).toBeNull();
 });

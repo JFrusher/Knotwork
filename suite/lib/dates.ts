@@ -12,6 +12,17 @@ export function linksRunOut(weddingDate: string, now = Date.now()): boolean {
   return now >= Date.parse(`${weddingDate}T00:00:00Z`) + 34 * 60 * 60 * 1000;
 }
 
+/** Whether a wedding's website has closed: one month after the day, as `site_link_expired` works it out in the database. */
+export function siteRunsOut(weddingDate: string, now = Date.now()): boolean {
+  const day = new Date(`${weddingDate}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return false;
+  const month = day.getUTCMonth();
+  day.setUTCMonth(month + 1);
+  // 31 January and a month is the last of February, not early March.
+  if (day.getUTCMonth() !== (month + 1) % 12) day.setUTCDate(0);
+  return linksRunOut(day.toISOString().slice(0, 10), now);
+}
+
 /** The date a moment falls on where the user is, as ISO. */
 export function localDay(when: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");

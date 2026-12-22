@@ -13,6 +13,9 @@ each family sits alongside the font files in this directory.
 | `GreatVibes-Regular.ttf` | Great Vibes | The Great Vibes Pro Project Authors | `OFL-greatvibes.txt` |
 | `Parisienne-Regular.ttf` | Parisienne | Brian J. Bonislawsky, Astigmatic | `OFL-parisienne.txt` |
 
+The same faces, cut to Latin letters and packed as WOFF2 for the wedding website,
+are in `site/`.
+
 Source: <https://github.com/google/fonts>
 
 Fonts a user uploads are never redistributed — they stay in that user's browser,

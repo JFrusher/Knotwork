@@ -65,6 +65,37 @@ test("a section is added, moved and taken off from the keyboard", async ({ page 
   await expect.poll(async () => (await section(page, "stay"))?.on).toBe(false);
 });
 
+test("a cover photo is made smaller, kept, shown, and taken off again", async ({ page }) => {
+  // Drawn in the page, so no picture has to be kept with the tests: noise, which packs worst.
+  const big = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 2000;
+    const draw = canvas.getContext("2d")!;
+    const pixels = draw.createImageData(3000, 2000);
+    for (let i = 0; i < pixels.data.length; i++) pixels.data[i] = i % 4 === 3 ? 255 : 100 + Math.random() * 40;
+    draw.putImageData(pixels, 0, 0);
+    const blob = await new Promise<Blob>((done) => canvas.toBlob((made) => done(made!), "image/jpeg", 0.95));
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  });
+  await page.getByLabel("Cover photo file").setInputFiles({ name: "us.jpg", mimeType: "image/jpeg", buffer: Buffer.from(big) });
+  const photo = page.getByRole("img", { name: "Cover photo" });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1600, 1067]);
+  await expect.poll(async () => (await storedDocument(page)).site?.photo).toMatch(/^site\.photo-[0-9a-f]{20}$/);
+  await page.reload();
+  await expect(photo).toBeVisible();
+
+  await page.getByRole("button", { name: "Take the photo off" }).press("Enter");
+  await expect(photo).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Cover photo" })).toBeFocused();
+  await page.getByRole("button", { name: /^Undo taking off the cover photo/ }).click();
+  await expect(photo).toBeVisible();
+
+  await page.getByLabel("Cover photo file").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a picture") });
+  await expect(page.getByText("That picture could not be opened. Try a JPEG or a PNG.")).toBeVisible();
+});
+
 test("one long word does not push the site off a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Edit Gifts" }).click();
