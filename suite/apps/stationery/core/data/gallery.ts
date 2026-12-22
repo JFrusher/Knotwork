@@ -15,6 +15,8 @@ import saveTheDateModern from "../../templates/save-the-date-modern.json";
 import saveTheDateScript from "../../templates/save-the-date-script.json";
 import invitationModern from "../../templates/invitation-modern.json";
 import invitationScript from "../../templates/invitation-script.json";
+import invitationHouseholdModern from "../../templates/invitation-household-modern.json";
+import invitationHouseholdScript from "../../templates/invitation-household-script.json";
 import serviceDockets from "../../templates/service-dockets.json";
 import tableMenu from "../../templates/table-menu.json";
 import orderOfServiceClassic from "../../templates/order-of-service-classic.json";
@@ -74,6 +76,8 @@ const FILES: Record<string, unknown> = {
   "save-the-date-script.json": saveTheDateScript,
   "invitation-modern.json": invitationModern,
   "invitation-script.json": invitationScript,
+  "invitation-household-modern.json": invitationHouseholdModern,
+  "invitation-household-script.json": invitationHouseholdScript,
   "service-dockets.json": serviceDockets,
   "table-menu.json": tableMenu,
   "order-of-service-classic.json": orderOfServiceClassic,

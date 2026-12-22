@@ -93,7 +93,7 @@ describe("the template gallery", () => {
     }
   });
 
-  it.each(["invitation-classic", "invitation-modern", "invitation-script", "invitation-household"])("prints two to a sheet: %s", (id) => {
+  it.each(["invitation-classic", "invitation-modern", "invitation-script", "invitation-household", "invitation-household-modern", "invitation-household-script"])("prints two to a sheet: %s", (id) => {
     const entry = GALLERY.find((t) => t.id === id)!;
     expect(computeLayout({ ...defaultCard(), ...entry.card }, { ...defaultSheet(), ...entry.sheet }).perSheet).toBe(2);
   });
