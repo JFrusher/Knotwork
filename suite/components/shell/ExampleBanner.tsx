@@ -44,7 +44,8 @@ export function ExampleBanner() {
         <Compass size={17} className="mt-0.5 shrink-0 text-gold" aria-hidden />
         <span>
           You&rsquo;re exploring the example wedding. Change anything you like — when you&rsquo;re
-          ready, start your own. The example is kept in Data.
+          ready, start your own from empty, and the example is kept in Data. Or change the
+          couple&rsquo;s names in Settings to keep all this as yours.
         </span>
       </p>
       <button
