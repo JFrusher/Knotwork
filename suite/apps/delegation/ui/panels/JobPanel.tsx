@@ -3,6 +3,7 @@ import { formatClock } from "@/lib/minutes";
 import { useHelperLinks } from "@/lib/helpers/links";
 import { useDelegationDoc, useStore } from "../../state/store";
 import { Button, Panel, SelectField, TextArea, TextField } from "@/components/ui/fields";
+import { JobLinksField } from "@/components/jobs/JobLinks";
 import styles from "./JobPanel.module.css";
 
 export function JobPanel() {
@@ -71,6 +72,8 @@ export function JobPanel() {
           ✓ Ticked done on the day by {doc.people.find((person) => person.id === ticker)?.name ?? "a helper"}
         </p>
       ) : null}
+
+      <JobLinksField key={job.id} links={job.links} onChange={(links) => updateJob(job.id, { links })} />
 
       <TextArea label="Notes" value={job.notes} onChange={(notes) => updateJob(job.id, { notes })} />
 

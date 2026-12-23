@@ -11,6 +11,7 @@ import Button from '../ui/Button'
 import ColorPicker from '../ui/ColorPicker'
 import TableThumbnail from '../toolbar/TableThumbnail'
 import TextField from './TextField'
+import { JobsHere } from '@/components/jobs/JobLinks'
 import f from './fields.module.css'
 import styles from './TableInspector.module.css'
 
@@ -325,6 +326,8 @@ export default function TableInspector({ tableId }: { tableId: string }) {
           </ul>
         )}
       </div>
+
+      <JobsHere kind="table" id={tableId} />
 
       {seatedIds.length > 0 && (
         <div className={styles.footer}>

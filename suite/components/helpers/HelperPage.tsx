@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { localDay, longDate } from "@/lib/dates";
+import { GuestRoom } from "@/components/share/GuestRoom";
 import { keepForOffline } from "@/lib/offline";
+import { isWebAddress, SLOT_LABELS } from "@/lib/model/jobLinks";
 import { importShareKey, unseal } from "@/lib/share/crypto";
 import { keptHelperSheetSchema } from "@/lib/helpers/schemas";
 import type { z } from "zod";
@@ -196,12 +198,13 @@ export function HelperPage({ token }: { token: string }) {
         ) : (
           <ol className="divide-y divide-charcoal/10">
             {sheet.jobs.map((job) => (
-              <li key={`${job.when}-${job.label}`} className="flex gap-4 py-2">
+              <li key={job.id || `${job.when}-${job.label}`} className="flex gap-4 py-2">
                 {box(job.id, job.label)}
                 <span className="w-28 shrink-0 text-charcoal tabular-nums">{job.when}</span>
-                <span>
+                <span className="min-w-0 flex-1">
                   <span className={`block text-charcoal ${ticks.has(job.id) ? "line-through" : ""}`}>{job.label}</span>
                   <span className="block text-sm text-slate">{[job.where, job.who.join(", ")].filter(Boolean).join(" · ")}</span>
+                  {job.links ? <Linked job={job.label} links={job.links} room={sheet.room} /> : null}
                 </span>
               </li>
             ))}
@@ -295,10 +298,61 @@ export function HelperPage({ token }: { token: string }) {
       ) : null}
 
       <footer className="mt-12 text-center text-xs text-slate">
-        This page holds the day, your jobs and the crew&rsquo;s numbers, and nothing about the guests beyond the names in the
-        photos. It was updated {longDate(localDay(new Date(publishedAt)))}, and{" "}
+        This page holds the day, your jobs and the crew&rsquo;s numbers, and nothing about the guests beyond names in the
+        photos and on your jobs. It was updated {longDate(localDay(new Date(publishedAt)))}, and{" "}
         {sheet.wedding.date ? "stops working the day after the wedding." : "works until whoever sent it takes it down."}
       </footer>
     </main>
+  );
+}
+
+/** What a job is done with and where, and the room with its tables and chairs marked. */
+function Linked({ job, links, room }: { job: string; links: NonNullable<Kept["sheet"]["jobs"][number]["links"]>; room: Kept["sheet"]["room"] }) {
+  /** Which spot the room is open on, or null while it is shut. */
+  const [shown, setShown] = useState<number | null>(null);
+  // One button a spot; an area alone gets one that shows the whole room.
+  const places = links.spots.length > 0 ? links.spots : links.area ? [null] : [];
+  const open = shown === null ? null : (places[shown] ?? null);
+  return (
+    <span className="mt-2 block rounded bg-stone px-3 py-2 text-sm text-charcoal">
+      {links.things.map((thing, index) => (
+        <span key={`${index}-${thing.label}`} className="block break-words">
+          <span className="text-slate">{SLOT_LABELS[thing.slot]}</span>{" "}
+          {isWebAddress(thing.label) ? (
+            <a href={thing.label} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">
+              {thing.label}
+            </a>
+          ) : (
+            thing.label
+          )}
+          {thing.detail ? <span className="block text-slate">{thing.detail}</span> : null}
+        </span>
+      ))}
+      {room
+        ? places.map((spot, index) => (
+            <button
+              key={index}
+              type="button"
+              aria-expanded={shown === index}
+              onClick={() => setShown(shown === index ? null : index)}
+              className="mt-2 min-h-11 w-full rounded border border-charcoal/30 bg-parchment text-charcoal"
+            >
+              {shown === index ? "Hide the room" : places.length === 1 || !spot ? "Show me where" : `Show me ${spot.table}${spot.seat ? `, seat ${spot.seat}` : ""}`}
+            </button>
+          ))
+        : null}
+      {room && shown !== null ? (
+        <span className="-mt-8 block">
+          <GuestRoom
+            key={shown}
+            snapshot={room}
+            highlight={open ? { name: "", ...open } : null}
+            heading="h3"
+            label={`The room for “${job}”`}
+            zoomLabel="Zoom in"
+          />
+        </span>
+      ) : null}
+    </span>
   );
 }

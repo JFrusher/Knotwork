@@ -44,6 +44,8 @@ import type {
   Space,
   Table,
   Zone,
+  JobLinks,
+  LinkRef,
 } from "./types";
 import type { OutputSpec, Timeline, TimelineDoc } from "./timeline";
 import { bool, cached, isRecord, list, num, str } from "./sliceCoerce";
@@ -653,6 +655,22 @@ export function publishDay(doc: Knotwork, timeline: Timeline): Record<string, un
 
 // crew -----------------------------------------------------------------------
 
+function readLinkRef(raw: unknown): LinkRef | null {
+  // A kind a newer version added is kept, so saving here does not erase it; `viewLinks` leaves it off the screen.
+  return isRecord(raw) && typeof raw["ref"] === "string" && typeof raw["kind"] === "string" ? (raw as unknown as LinkRef) : null;
+}
+
+function readJobLinks(raw: unknown): JobLinks | undefined {
+  if (!isRecord(raw)) return undefined;
+  return {
+    ...raw,
+    with: list(raw["with"], readLinkRef),
+    at: list(raw["at"], readLinkRef),
+    nextTo: list(raw["nextTo"], readLinkRef),
+    also: list(raw["also"], readLinkRef),
+  };
+}
+
 export function readCrew(doc: Knotwork): Crew {
   return cached(doc, "crew", () => {
     const raw: Record<string, unknown> = isRecord(doc.crew) ? doc.crew : {};
@@ -707,6 +725,7 @@ export function readCrew(doc: Knotwork): Crew {
           personIds: list(j["personIds"], (p) => (typeof p === "string" ? p : null)),
           status: status === "doing" || status === "done" ? status : "todo",
           dueOn: str(j["dueOn"]),
+          links: readJobLinks(j["links"]),
         };
       }),
       budget: typeof raw["budget"] === "number" ? raw["budget"] : null,

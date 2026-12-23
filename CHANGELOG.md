@@ -8,6 +8,9 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.25.0
 
+- Attach anything relevant to a job or task: boxes and things in them, tables, chairs, guests, helpers, suppliers, parts of the day or ceremony, group photos, a web address or your own words. All optional.
+- A helper's link shows this, and "Show me where" marks the table or chair on the room plan.
+- A box and a table list the jobs that point at them.
 - A household can reply for everyone on one screen.
 - Guests who come back to their reply see what they sent.
 - After saying yes, guests can add the day to their calendar and get directions.
