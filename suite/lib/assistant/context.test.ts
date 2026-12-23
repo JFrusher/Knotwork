@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { walkingOrder } from "@/lib/binder/binder";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { TOOLS } from "@/lib/tools";
+import { withTool } from "@/lib/model/toolbox";
 import { assistantContext, reveal } from "./context";
 import { redact } from "./mentions";
 import { contactDetails } from "./guard";
@@ -177,4 +178,15 @@ it("says who has each task and job, what a job is linked to, and who is in each 
   expect(wedding.day[0]!.jobs).toEqual([{ code: "J1", job: "Buttonholes", who: ["S1"], links: "with S1; at Ring (removed); also G1" }]);
   expect(wedding.photos).toEqual([{ photo: "G1 and us", who: ["G1"], done: true }]);
   expect(ids.J1).toBe("k2");
+});
+
+it("never names an unnamed photo from its people in a job's links, and drops it with Group shots", () => {
+  const raw = {
+    ...emptyKnotwork(),
+    crew: { teams: [], people: [], jobs: [{ id: "k1", blockId: null, label: "Gather them", personIds: [], status: "todo", dueOn: "", links: { with: [], at: [], nextTo: [], also: [{ kind: "shot", ref: "sh1" }] } }] },
+    shots: { sections: [{ id: "s1", name: "Family", shots: [{ id: "sh1", label: "", members: [{ kind: "name", name: "Morgan Vale" }], notes: "" }] }] },
+  };
+  const links = (doc: Record<string, unknown>) => assistantContext(migrate(doc), doc, "2027-01-01").wedding.checklist.undated[0]!.links;
+  expect(links(raw)).toBe("also unnamed");
+  expect(links({ ...raw, tools: withTool(raw, "group-shots", false) })).toBeUndefined();
 });

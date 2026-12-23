@@ -181,9 +181,16 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   const tasks = checklist(crew, today);
   // A job given to a supplier or a team names it too, so it never reads as nobody's.
   const who = (job: Job) => [...job.personIds.map((pid) => personCode.get(pid) ?? "unknown"), ...(job.teamId && supplierCode.has(job.teamId) ? [supplierCode.get(job.teamId)!] : [])];
+  // A photo's typed name only: one made up from its people can carry a name typed only there.
+  const noShots = hiddenToolIds(doc).has("group-shots");
+  const typed = new Map(readShots(doc).sections.flatMap((section) => section.shots.map((shot) => [shot.id, shot.label || "unnamed"])));
   // Labels only: the detail beside one can be a phone number.
   const linked = (job: Job) => {
-    const said = viewLinks(doc, job.links).flatMap((view) => (view.found ? [`${SLOT_LABELS[view.slot].toLowerCase()} ${clean(withoutContacts(view.found.label))}`] : []));
+    const said = viewLinks(doc, job.links).flatMap((view) => {
+      if (!view.found || (view.ref.kind === "shot" && noShots)) return [];
+      const label = view.ref.kind === "shot" ? typed.get(view.ref.ref)! : view.found.label;
+      return [`${SLOT_LABELS[view.slot].toLowerCase()} ${clean(withoutContacts(label))}`];
+    });
     return said.length ? { links: said.join("; ") } : {};
   };
   const task = (job: Job): Task => ({ task: clean(job.label), who: who(job), ...linked(job) });
@@ -191,7 +198,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   // Jobs on the day, numbered so she can point at one.
   const jobCode = new Map(crew.jobs.filter((job) => job.blockId !== null).map((job, i) => [job.id, `J${i + 1}`]));
   const cast = readCast(doc);
-  const photos = (hiddenToolIds(doc).has("group-shots") ? [] : readShots(doc).sections).flatMap((section) =>
+  const photos = (noShots ? [] : readShots(doc).sections).flatMap((section) =>
     section.shots.map((shot) => {
       const group = resolveMembers(shot, readGuests(doc), seating, cast.roles, cast.customRoles, doc.event);
       return {
