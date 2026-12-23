@@ -18,6 +18,7 @@ import { Snowfall } from "./Snowfall";
 import { SignInFailed } from "./SignInFailed";
 import { Testimonials } from "./Testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
+import { CONTROLLER } from "@/lib/legal";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { reportError } from "@/lib/sentry/report";
 
@@ -77,6 +78,13 @@ export function Welcome() {
         <Pledge icon={UserRound}>No account needed. Open it and start.</Pledge>
         <Pledge icon={HandHeart}>Free for good: no ads, no paid tier, no upsell.</Pledge>
       </ul>
+
+      <p className="mt-4 text-sm text-slate">
+        Made by {CONTROLLER.name}.{" "}
+        <Link href="/about" className={TEXT_LINK}>
+          Why it is free, and what happens to your wedding
+        </Link>
+      </p>
 
       <section aria-labelledby="inside-heading" className="mt-14">
         <h2 id="inside-heading" className="font-display text-2xl text-charcoal sm:text-3xl">

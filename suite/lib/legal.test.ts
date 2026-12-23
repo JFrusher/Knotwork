@@ -73,3 +73,8 @@ test("nothing claims an absence that is no longer true", () => {
   // The passphrase sync is gone; nothing may still describe it.
   expect(text).not.toContain("passphrase");
 });
+
+test("the policy says what the feedback box keeps", () => {
+  const text = policyText(PRIVACY).toLowerCase();
+  for (const kept of ["feedback box", "star rating", "address of the page", "with your account", "until i delete it"]) expect(text).toContain(kept);
+});
