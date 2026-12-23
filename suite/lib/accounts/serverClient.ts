@@ -8,8 +8,12 @@ import { accountsConfigured, env } from "@/lib/env";
  * Route Handlers and Server Components. Returns null when accounts aren't
  * configured on this deployment — every caller must handle that the same way:
  * the feature is simply unavailable, not an error.
+ *
+ * A page (a Server Component) passes `inPage`: Next refuses a cookie written
+ * while a page renders, and Supabase writes from a callback nothing awaits, so
+ * the refusal was an unhandled rejection. The next API call writes them.
  */
-export async function serverClient(): Promise<SupabaseClient | null> {
+export async function serverClient({ inPage = false } = {}): Promise<SupabaseClient | null> {
   if (!accountsConfigured()) return null;
   const { SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } = env();
   const cookieStore = await cookies();
@@ -18,6 +22,7 @@ export async function serverClient(): Promise<SupabaseClient | null> {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet) => {
+        if (inPage) return;
         for (const { name, value, options } of toSet) {
           cookieStore.set(name, value, options);
         }
@@ -27,8 +32,8 @@ export async function serverClient(): Promise<SupabaseClient | null> {
 }
 
 /** The signed-in user for this request, or null if there isn't one. */
-export async function currentUser(): Promise<{ id: string; email: string | null } | null> {
-  const client = await serverClient();
+export async function currentUser(where?: { inPage: boolean }): Promise<{ id: string; email: string | null } | null> {
+  const client = await serverClient(where);
   if (!client) return null;
   const { data } = await client.auth.getUser();
   if (!data.user) return null;

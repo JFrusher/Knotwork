@@ -498,10 +498,24 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     ) {
       return;
     }
+    if (pushing) {
+      pushAsked = true;
+      return;
+    }
+    pushing = true;
     set({ cloudStatus: "syncing" });
     const pushed = state.raw;
-    const result = await pushDocument(weddingId, pushed, state.cloudVersion ?? 0);
+    let result: PushResult;
+    try {
+      result = await pushDocument(weddingId, pushed, state.cloudVersion ?? 0);
+    } finally {
+      pushing = false;
+    }
+    const again = pushAsked;
+    pushAsked = false;
     applyCloudResult(result, pushed);
+    // `applyCloudResult` may already be pushing a merge, which carries these edits.
+    if (again && !pushing && !sameParts(get().raw, pushed)) void get().syncToCloud();
     // A partner's save announced while this push was in flight was refused
     // by the pull; nothing else would ask for it until the next event.
     if (pullAfterPush) {
@@ -716,6 +730,13 @@ tabs?.addEventListener("message", () => {
 let cloudPushTimer: ReturnType<typeof setTimeout> | undefined;
 /** A pull was refused because a push was in flight; asked again once it answers. */
 let pullAfterPush = false;
+/**
+ * One push at a time. A second sent before the first is answered carries the old
+ * version, is refused against this tab's own work, and that refusal can arrive
+ * after a later save and undo it.
+ */
+let pushing = false;
+let pushAsked = false;
 
 function scheduleCloudPush(): void {
   clearTimeout(cloudPushTimer);

@@ -60,7 +60,7 @@ test("applied answers are not offered again, and deleting asks the server to", a
   const done = { ...(await sealed("Ada Example", "ada")), appliedAt: "2026-12-21T11:00:00Z" };
   expect((await openAnswers(base, [link()], [done])).items).toEqual([]);
   const [item] = (await openAnswers(base, [link()], [await sealed("Ada Example", "ada")])).items;
-  await discardAnswers([{ responseKey: item!.responseKey, submittedAt: item!.submittedAt }]);
+  await discardAnswers([item!]); // the inbox hands over the whole answer
   expect(calls.find(([, method]) => method === "DELETE")![2]).toEqual({ weddingId: "w1", answers: [{ responseKey: item!.responseKey, submittedAt: item!.submittedAt }] });
 });
 
