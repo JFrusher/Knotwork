@@ -187,8 +187,8 @@ the `production` branch, and only the maintainer merges into it.
    auto-merge for it.
 3. The maintainer tries the `main` deployment, then merges with a merge
    commit (not squash, or the two branches drift apart).
-4. Tag the merge `v<version>` and check `/api/health` on the live site reports
-   that version.
+4. Check the `Database` run for the merge is green, tag the merge
+   `v<version>`, and check `/api/health` on the live site reports that version.
 
 An urgent fix takes the same road: into `main`, then release. If `main` holds
 something not ready, revert it there first. For a bad release, roll back in
@@ -206,10 +206,11 @@ a `security definer` function needs a test. Read the
 Supabase's Security Advisor suggests "fixes" that would lock every couple out
 of their own wedding.
 
-Apply a migration to the live database before releasing the code that needs it,
-and record it in `supabase_migrations.schema_migrations` under the file's own
-version number. The old app keeps running on the new schema until the release,
-so add to the schema; never rename or remove.
+Do not apply migrations by hand. The `Database` workflow applies them to the
+staging database on a merge to `main`, and to the live one on a release. It
+runs alongside Vercel's build, and the old app meets the new schema in between,
+so add to the schema; never rename or remove. A new file must sort after the
+newest one on `main`, or `db push` refuses it: rename it if another merged first.
 
 ### Changing the contract package
 
