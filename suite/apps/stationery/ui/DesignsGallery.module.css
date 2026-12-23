@@ -64,6 +64,11 @@
   list-style: none;
 }
 
+/* A kind drawn in several looks starts its own row. */
+.first {
+  grid-column-start: 1;
+}
+
 .item {
   position: relative;
   display: flex;

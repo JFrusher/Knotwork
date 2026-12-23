@@ -1,0 +1,696 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "order-of-service-corners",
+  "kind": "order-of-service",
+  "layout": "corners",
+  "name": "Order of service — Corners, A5 booklet",
+  "description": "A folded A5 booklet with a fine mark at each corner: your names on the cover, the ceremony on every inside page, and a thank-you on the back.",
+  "card": {
+    "widthMm": 148,
+    "heightMm": 210,
+    "fold": "none",
+    "foldPositionMm": 105,
+    "bleedMm": 0
+  },
+  "booklet": {
+    "output": "home",
+    "paper": "A4"
+  },
+  "template": {
+    "backgroundHex": "#fdf6f0",
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "cover-corner-top-left-across",
+        "x": 9,
+        "y": 9,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "cover-corner-top-left-down",
+        "x": 9,
+        "y": 9,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "cover-corner-top-right-across",
+        "x": 119,
+        "y": 9,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "cover-corner-top-right-down",
+        "x": 138.5,
+        "y": 9,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "cover-corner-bottom-left-across",
+        "x": 9,
+        "y": 200.5,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "cover-corner-bottom-left-down",
+        "x": 9,
+        "y": 181,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "cover-corner-bottom-right-across",
+        "x": 119,
+        "y": 200.5,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "cover-corner-bottom-right-down",
+        "x": 138.5,
+        "y": 181,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "cover"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-top-left-across",
+        "x": 9,
+        "y": 9,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-top-left-down",
+        "x": 9,
+        "y": 9,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-top-right-across",
+        "x": 119,
+        "y": 9,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-top-right-down",
+        "x": 138.5,
+        "y": 9,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-bottom-left-across",
+        "x": 9,
+        "y": 200.5,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-bottom-left-down",
+        "x": 9,
+        "y": 181,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-bottom-right-across",
+        "x": 119,
+        "y": 200.5,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "inside-corner-bottom-right-down",
+        "x": 138.5,
+        "y": 181,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "inside"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-top-left-across",
+        "x": 9,
+        "y": 9,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-top-left-down",
+        "x": 9,
+        "y": 9,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-top-right-across",
+        "x": 119,
+        "y": 9,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-top-right-down",
+        "x": 138.5,
+        "y": 9,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-bottom-left-across",
+        "x": 9,
+        "y": 200.5,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-bottom-left-down",
+        "x": 9,
+        "y": 181,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-bottom-right-across",
+        "x": 119,
+        "y": 200.5,
+        "w": 20,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "rect",
+        "id": "back-corner-bottom-right-down",
+        "x": 138.5,
+        "y": 181,
+        "w": 0.5,
+        "h": 20,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        },
+        "page": "back"
+      },
+      {
+        "kind": "text",
+        "id": "cover-title",
+        "page": "cover",
+        "x": 24,
+        "y": 58,
+        "w": 100,
+        "h": 10,
+        "z": 3,
+        "template": "The marriage of",
+        "fontId": "lato",
+        "fontSizePt": 11.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#74564a",
+        "letterSpacingMm": 0.4,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.5,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "cover-couple",
+        "page": "cover",
+        "x": 18,
+        "y": 72,
+        "w": 112,
+        "h": 34,
+        "z": 3,
+        "template": "{{Couple}}",
+        "fontId": "cormorant",
+        "fontSizePt": 35.0,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#33231b",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 20.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "cover-rule",
+        "page": "cover",
+        "x": 54.0,
+        "y": 114,
+        "w": 40,
+        "h": 1,
+        "z": 2,
+        "strokeHex": "#d3a084",
+        "strokeWidthMm": 0.4,
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "cover-date",
+        "page": "cover",
+        "x": 24,
+        "y": 122,
+        "w": 100,
+        "h": 9,
+        "z": 3,
+        "template": "{{Date}}",
+        "fontId": "lato",
+        "fontSizePt": 10.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#33231b",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "cover-venue",
+        "page": "cover",
+        "x": 24,
+        "y": 132,
+        "w": 100,
+        "h": 9,
+        "z": 3,
+        "template": "{{Venue}}",
+        "fontId": "lato",
+        "fontSizePt": 9.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#74564a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
+      },
+      {
+        "kind": "service",
+        "id": "service",
+        "page": "inside",
+        "x": 20,
+        "y": 22,
+        "w": 108,
+        "h": 162,
+        "z": 3,
+        "heading": {
+          "fontId": "lato",
+          "fontSizePt": 12.0,
+          "colorHex": "#33231b"
+        },
+        "detail": {
+          "fontId": "lato",
+          "fontSizePt": 8.5,
+          "colorHex": "#74564a"
+        },
+        "words": {
+          "fontId": "lato",
+          "fontSizePt": 9.5,
+          "colorHex": "#33231b"
+        },
+        "congregationFontId": "lato",
+        "align": "center",
+        "lineHeight": 1.3,
+        "gapMm": 5,
+        "roles": {
+          "heading.fontId": "body",
+          "heading.fontSizePt": "body",
+          "heading.colorHex": "text",
+          "detail.fontId": "body",
+          "detail.fontSizePt": "body",
+          "detail.colorHex": "quiet",
+          "words.fontId": "body",
+          "words.fontSizePt": "body",
+          "words.colorHex": "text",
+          "congregationFontId": "strong"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "folio",
+        "page": "inside",
+        "x": 64,
+        "y": 191,
+        "w": 20,
+        "h": 6,
+        "z": 3,
+        "template": "{{Page}}",
+        "fontId": "lato",
+        "fontSizePt": 8.0,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#74564a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "back-thanks",
+        "page": "back",
+        "x": 24,
+        "y": 86,
+        "w": 100,
+        "h": 10,
+        "z": 3,
+        "template": "Thank you for sharing our day",
+        "fontId": "lato",
+        "fontSizePt": 11.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#33231b",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.5,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "back-couple",
+        "page": "back",
+        "x": 24,
+        "y": 100,
+        "w": 100,
+        "h": 18,
+        "z": 3,
+        "template": "{{Couple}}",
+        "fontId": "cormorant",
+        "fontSizePt": 21.0,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#33231b",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 12.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
+      }
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
+  }
+}

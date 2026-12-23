@@ -344,7 +344,7 @@ test("Designs shows every design with the wedding's names, and opens one as a pi
   await page.goto("/stationery");
   await page.getByRole("button", { name: "Designs", exact: true }).click();
   const gallery = page.getByRole("dialog", { name: "Designs" });
-  await expect(gallery.getByRole("region", { name: "The order of service" }).getByRole("listitem")).toHaveCount(3);
+  await expect(gallery.getByRole("region", { name: "The order of service" }).getByRole("listitem")).toHaveCount(5);
   await expect(gallery.getByRole("button", { name: /^Place card .*In your stationery$/ })).toBeVisible();
 
   // The place cards can only be restyled as place cards: a board is a piece of its own.

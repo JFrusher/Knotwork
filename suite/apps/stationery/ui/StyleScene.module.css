@@ -122,3 +122,34 @@
   border-radius: var(--arch, 999px 999px 0 0);
   background: color-mix(in srgb, var(--line) 13%, transparent);
 }
+
+.card[data-layout="banded"] .outer {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--band);
+  background: var(--accent);
+}
+.card[data-layout="banded"] .inner {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--band) / 4);
+  background: var(--line);
+}
+
+/* A fine mark at each corner: two strokes each, drawn as gradients. */
+.card[data-layout="corners"] .outer {
+  --mark: linear-gradient(var(--accent), var(--accent));
+  --arm: calc(var(--inset, 22px) * 2.2);
+  position: absolute;
+  inset: var(--inset, 22px);
+  background:
+    var(--mark) top left / var(--arm) var(--rule, 2px),
+    var(--mark) top left / var(--rule, 2px) var(--arm),
+    var(--mark) top right / var(--arm) var(--rule, 2px),
+    var(--mark) top right / var(--rule, 2px) var(--arm),
+    var(--mark) bottom left / var(--arm) var(--rule, 2px),
+    var(--mark) bottom left / var(--rule, 2px) var(--arm),
+    var(--mark) bottom right / var(--arm) var(--rule, 2px),
+    var(--mark) bottom right / var(--rule, 2px) var(--arm);
+  background-repeat: no-repeat;
+}

@@ -285,7 +285,7 @@ export const GUIDES: readonly TourChapter[] = [
       {
         anchor: "stationery.designs",
         title: "Choose a style, then make it yours",
-        body: "Classic, Modern and Script, each shown with your own names. Restyle swaps one for another and keeps the pictures you added. Every font, colour and position stays yours to change.",
+        body: "Classic, Modern, Script, Banded and Corners, each shown with your own names. Restyle swaps one for another and keeps the pictures you added. Every font, colour and position stays yours to change.",
         route: "/stationery?piece=order-of-service",
       },
       {

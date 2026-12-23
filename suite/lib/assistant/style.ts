@@ -46,6 +46,10 @@ const COLOURS_SAY: Record<ColourId, string> = {
   burgundy: "deep wine red on cream: rich, autumn and winter, evening",
   "dusty-blue": "pale grey-blue: calm, airy, spring or by the sea",
   mono: "black on white: modern, city, formal",
+  forest: "deep green and old gold: woodland, winter, rich",
+  lavender: "soft purple: gentle, spring and summer, evening",
+  coral: "warm coral pink: bright, summery, cheerful",
+  copper: "charcoal with copper: industrial, city, autumn",
 };
 const LETTERING_SAY: Record<LetteringId, string> = {
   flowing: "grand looped calligraphy: the most formal and romantic",
@@ -54,11 +58,16 @@ const LETTERING_SAY: Record<LetteringId, string> = {
   bookish: "warm bookish serif: quiet, literary, easy to read",
   elegant: "thin, tall serif: light, refined, softer than bold",
   bold: "strong high-contrast serif: confident, dramatic, formal",
+  airy: "looped calligraphy names over plain modern text: romantic but easy to read",
+  timeless: "Roman capitals over a bookish serif: traditional, calm",
+  storybook: "high-contrast serif names over a bookish serif: warm, old-fashioned",
 };
 const LAYOUT_SAY: Record<Look, string> = {
   classic: "centred inside a fine double border: traditional",
   modern: "to the left beside a band of colour: fresh, simple",
   script: "large names under a fine arch: romantic",
+  banded: "centred between a band of colour at the top and a fine one at the foot: cheerful, bold",
+  corners: "centred, with a fine mark at each corner: understated, elegant",
 };
 const listed = (all: Record<string, string>) => Object.entries(all).map(([id, says]) => `${id} (${says})`).join("; ");
 
