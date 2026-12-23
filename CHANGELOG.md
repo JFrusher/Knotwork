@@ -6,6 +6,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.23.4
+
+- Typing while your wedding is still saving no longer loses the newest words, or asks you to choose between your own edits.
+- Deleting a guest's reply works.
+- American browsers no longer load a page twice over its American spellings.
+
 ## 0.23.3
 
 - While you and your partner have an unanswered clash about the crew, their helper and supplier links are no longer taken down.
