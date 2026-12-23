@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { calendar, mapLink } from "@/lib/assistant/reach";
 import { localDay, longDate } from "@/lib/dates";
-import { answerSchema, formSchema, overall, type RsvpFormView } from "@/lib/rsvp/answer";
+import { answerSchema, formSchema, overall, type RsvpAnswer, type RsvpFormView } from "@/lib/rsvp/answer";
 import { MAX_ANSWER, proofOf } from "@/lib/rsvp/schemas";
 import { importShareKey, seal, unseal } from "@/lib/share/crypto";
 import { useLinkHash } from "@/lib/share/useLinkHash";
@@ -160,27 +161,102 @@ const Closed = () => (
   </p>
 );
 
-/** The form, until it is sent. `household` shows that household's people instead of a search; `person` opens on one guest, and "Not you?" still leaves. */
-function Reply({ token, opened, linkKey, household, person: named, practice = false }: { token: string; opened: Opened; linkKey: string; household: string | null; person: string | null; practice?: boolean }) {
-  const { form, closed, late } = opened;
-  const [sent, setSent] = useState<string | null>(null);
-  const [person, setPerson] = useState(named);
-  if (sent) {
-    return (
-      <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
-        <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
-        <p className="mt-1 text-sm text-slate">{practice ? "This was a practice, so nothing was sent." : "Your answer is sent. Open this link again to change it."}</p>
-        {household ? (
-          <button type="button" className="mt-3 rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => {
-              setPerson(null);
-              setSent(null);
-            }}>
-            Answer for someone else in your household
-          </button>
-        ) : null}
-      </section>
+type Person = RsvpFormView["people"][number];
+type Status = "yes" | "no" | "maybe";
+type Who = Pick<Person, "name" | "key" | "household" | "events" | "questions" | "plusOnes"> & { asked: boolean };
+
+/** What has been filled in for one person. */
+interface Draft {
+  status: Status | null;
+  byEvent: Record<string, Status>;
+  replies: Record<string, string | string[]>;
+  diet: string;
+  plusOnes: Array<{ name: string; diet: string }>;
+}
+
+const BLANK: Draft = { status: null, byEvent: {}, replies: {}, diet: "", plusOnes: [] };
+
+const draftOf = (sent: RsvpAnswer | undefined): Draft =>
+  sent
+    ? { status: sent.status, byEvent: sent.events ?? {}, replies: sent.answers ?? {}, diet: sent.diet ?? "", plusOnes: (sent.plusOnes ?? []).map((p) => ({ name: p.name, diet: p.diet ?? "" })) }
+    : BLANK;
+
+/** What this phone has sent, by answer key, so coming back shows it rather than a blank form. */
+const sentKey = (token: string) => `knotwork.rsvp.${token}.sent`;
+function readSent(token: string): Record<string, RsvpAnswer> {
+  try {
+    const held = JSON.parse(localStorage.getItem(sentKey(token)) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(held).flatMap(([key, value]) => {
+        const answer = answerSchema.safeParse(value);
+        return answer.success ? [[key, answer.data]] : [];
+      }),
     );
+  } catch {
+    // Storage blocked or damaged: the form starts blank, as on a new phone.
+    return {};
   }
+}
+function keepSent(token: string, sent: Record<string, RsvpAnswer>) {
+  try {
+    localStorage.setItem(sentKey(token), JSON.stringify(sent));
+  } catch {
+    // Storage blocked: remembered for this visit only.
+  }
+}
+
+/** The same answer, whenever it was sent. */
+const sameAnswer = (typed: RsvpAnswer, sent: RsvpAnswer | undefined) => {
+  if (!sent) return false;
+  // As it would be sent, so a stray space is not a change.
+  const answer = answerSchema.safeParse(typed).data ?? typed;
+  return JSON.stringify({ ...answer, at: "" }) === JSON.stringify({ ...sent, at: "" });
+};
+
+/** One person's side of the form: which events and questions are theirs, and whether what they filled in can be sent. */
+function sheet(form: RsvpFormView, who: Who, draft: Draft) {
+  // Only the events this person is invited to; a single one is just the whole day.
+  const mine = form.events.filter((e) => !who.events || who.events.includes(e.id));
+  const perEvent = mine.length > 1;
+  // One answer for the day, or what the per-event answers add up to once each is given.
+  const answered = perEvent ? (mine.every((e) => draft.byEvent[e.id]) ? overall(draft.byEvent) : null) : draft.status;
+  const started = perEvent ? mine.some((e) => draft.byEvent[e.id]) : draft.status !== null;
+  // The couple's questions this person is asked, and of those the ones an earlier answer has opened up.
+  const shown = form.questions.filter((q) => (who.questions ? who.questions.includes(q.id) : q.everyone));
+  // A condition on a question the couple has since removed is dropped, so the question shows instead of hiding for ever.
+  const visible = shown.filter((q) => !q.showIf || !form.questions.some((e) => e.id === q.showIf?.questionId) || [draft.replies[q.showIf.questionId]].flat().includes(q.showIf.equals));
+  const unanswered = visible.some((q) => q.required && ![draft.replies[q.id]].flat().some((v) => v && v.trim()));
+  // Begun but not finished: it holds back the send, so nobody's half answer is dropped without them knowing.
+  const unfinished = started && (!answered || (answered !== "no" && unanswered) || (answered === "yes" && draft.plusOnes.some((p) => !p.name.trim())));
+  // This person's own allowance when the couple set one, else the link's.
+  const allowed = who.plusOnes ?? form.plusOnes.allowed;
+  return { mine, perEvent, answered, visible, unfinished, allowed };
+}
+
+/** Not yet checked against the schema: this runs while they type, and a half-typed answer must not break the page. */
+function answerOf(form: RsvpFormView, who: Who, draft: Draft, message: string): RsvpAnswer | null {
+  const { mine, perEvent, answered, visible } = sheet(form, who, draft);
+  if (!answered) return null;
+  // One event is still an event: its answer is sent by id, as with several.
+  const events = perEvent ? Object.fromEntries(mine.map((e) => [e.id, draft.byEvent[e.id]!])) : mine.length === 1 ? { [mine[0]!.id]: answered } : undefined;
+  return {
+    v: 1,
+    name: who.name,
+    status: answered,
+    ...(events ? { events } : {}),
+    ...(answered !== "no" && visible.length ? { answers: Object.fromEntries(visible.flatMap((q) => (draft.replies[q.id]?.length ? [[q.id, draft.replies[q.id]!]] : []))) } : {}),
+    // Only what is on screen for a yes: a need or a guest typed before changing their mind is not sent.
+    ...(answered === "yes" && form.fields.diet && draft.diet.trim() ? { diet: draft.diet } : {}),
+    ...(form.fields.message && message.trim() ? { message } : {}),
+    ...(answered === "yes" && draft.plusOnes.length ? { plusOnes: draft.plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
+    ...(who.asked ? { asked: true } : {}),
+    at: new Date().toISOString(),
+  };
+}
+
+/** The form, until it is sent. `household` opens on that household's people; `person` on one guest and theirs, and "Not you?" still leaves. */
+function Reply({ token, opened, linkKey, household, person, practice = false }: { token: string; opened: Opened; linkKey: string; household: string | null; person: string | null; practice?: boolean }) {
+  const { form, closed, late } = opened;
   if (closed) return <Closed />;
   return (
     <>
@@ -191,90 +267,74 @@ function Reply({ token, opened, linkKey, household, person: named, practice = fa
       ) : form.closesAt ? (
         <p className="mb-4 text-sm text-slate">Please reply by {longDate(localDay(new Date(form.closesAt)))}.</p>
       ) : null}
-      <AnswerForm token={token} form={form} linkKey={linkKey} household={household} person={person} practice={practice} onSent={setSent} />
+      <AnswerForm token={token} form={form} linkKey={linkKey} household={household} person={person} practice={practice} />
     </>
   );
 }
 
 const FIELD = "w-full rounded border border-charcoal/20 bg-white px-3 py-2 text-charcoal focus:border-gold";
+const CHOICE = "flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10";
+const PLAIN = "rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal";
+const LINK = "text-sm text-slate underline underline-offset-2";
 
-type Who = { name: string; key: string; asked: boolean; events?: string[]; questions?: string[]; plusOnes?: number };
-
-const whoOf = (p: RsvpFormView["people"][number]): Who => ({
-  name: p.name,
-  key: p.key,
-  asked: false,
-  ...(p.events ? { events: p.events } : {}),
-  ...(p.questions ? { questions: p.questions } : {}),
-  ...(p.plusOnes !== undefined ? { plusOnes: p.plusOnes } : {}),
-});
-
-function AnswerForm({ token, form, linkKey, household, person, practice, onSent }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; person: string | null; practice: boolean; onSent: (name: string) => void }) {
+function AnswerForm({ token, form, linkKey, household, person, practice }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; person: string | null; practice: boolean }) {
   const id = useId();
   const opened = useRef(0);
-  // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
-  const [search, setSearch] = useState("");
-  const [who, setWho] = useState<Who | null>(() => {
+  const [sent, setSent] = useState<Record<string, RsvpAnswer>>(() => (practice ? {} : readSent(token)));
+  const whoOf = (p: Person): Who => ({ ...p, asked: false });
+  const [picked, setPicked] = useState<Who | null>(() => {
     const named = person ? form.people.find((p) => p.key === person) : undefined;
     return named ? whoOf(named) : null;
   });
-  const [replies, setReplies] = useState<Record<string, string | string[]>>({});
-  const [byEvent, setByEvent] = useState<Record<string, "yes" | "no" | "maybe">>({});
+  const [home, setHome] = useState(household);
+  // Whoever is picked brings their household with them, so one phone answers for everyone in it.
+  const group = useMemo(() => {
+    const family = picked ? picked.household : home;
+    const members = family ? form.people.filter((p) => p.household === family && p.key !== picked?.key).map(whoOf) : [];
+    return picked ? [picked, ...members] : members;
+  }, [picked, home, form.people]);
+  const [search, setSearch] = useState("");
   const [typed, setTyped] = useState("");
-  const [status, setStatus] = useState<"yes" | "no" | "maybe" | null>(null);
-  const [diet, setDiet] = useState("");
-  const [message, setMessage] = useState("");
-  const [plusOnes, setPlusOnes] = useState<Array<{ name: string; diet: string }>>([]);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [typedMessage, setMessage] = useState<string | null>(null);
+  const [done, setDone] = useState<string[] | null>(null);
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
   useEffect(() => {
     opened.current = Date.now();
-  }, [who]);
+  }, [group]);
 
   const listed = form.mode !== "open";
-  const members = useMemo(() => (household ? form.people.filter((p) => p.household === household) : []), [household, form.people]);
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     return q.length < 2 ? [] : form.people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 8);
   }, [search, form.people]);
 
-  // Only the events this person is invited to; a single one is just the whole day.
-  const mine = form.events.filter((e) => !who?.events || who.events.includes(e.id));
-  const perEvent = mine.length > 1;
-  // One answer for the day, or what the per-event answers add up to once each is given.
-  const answered = perEvent ? (mine.every((e) => byEvent[e.id]) ? overall(byEvent) : null) : status;
+  const draft = (who: Who) => drafts[who.key] ?? draftOf(sent[who.key]);
+  // One message for the group, kept with whoever sent it before, so changing another's answer does not repeat it.
+  const author = group.find((w) => sent[w.key]?.message) ?? group.find((w) => sheet(form, w, draft(w)).answered);
+  const message = typedMessage ?? (author ? (sent[author.key]?.message ?? "") : "");
+  const toSend = group.flatMap((who) => {
+    const answer = answerOf(form, who, draft(who), who.key === author?.key ? message : "");
+    return answer && !sameAnswer(answer, sent[who.key]) ? [{ who, answer }] : [];
+  });
+  const unfinished = group.some((who) => sheet(form, who, draft(who)).unfinished);
 
-  // The couple's questions this person is asked, and of those the ones an earlier answer has opened up.
-  const shown = form.questions.filter((q) => (who?.questions ? who.questions.includes(q.id) : q.everyone));
-  // A condition on a question the couple has since removed is dropped, so the question shows instead of hiding for ever.
-  const visible = shown.filter((q) => !q.showIf || !form.questions.some((e) => e.id === q.showIf?.questionId) || [replies[q.showIf.questionId]].flat().includes(q.showIf.equals));
-  const unanswered = visible.filter((q) => q.required && ![replies[q.id]].flat().some((v) => v && v.trim()));
-
-  const choose = (p: RsvpFormView["people"][number]) => setWho(whoOf(p));
   // Whoever answers next starts clean: nothing typed for one person is sent as another's.
   const clear = () => {
-    setWho(null);
-    setStatus(null);
-    setByEvent({});
-    setReplies({});
-    setDiet("");
-    setMessage("");
-    setPlusOnes([]);
+    setPicked(null);
+    setHome(null);
+    setDrafts({});
+    setMessage(null);
     setSearch("");
     setTyped("");
     setProblem(null);
   };
-  // This person's own allowance when the couple set one, else the link's.
-  const allowed = who?.plusOnes ?? form.plusOnes.allowed;
-
-  const pickOpen = () => setWho({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
 
   const send = async () => {
-    if (!who || !answered) return;
-    if (answered !== "no" && unanswered.length) return setProblem("Please answer the questions marked required.");
-    // One event is still an event: its answer is sent by id, as with several.
-    const sent = perEvent ? Object.fromEntries(mine.map((e) => [e.id, byEvent[e.id]!])) : mine.length === 1 ? { [mine[0]!.id]: answered } : undefined;
+    if (!toSend.length || unfinished) return;
     setProblem(null);
     // A script fills the hidden box, or answers in a blink. A person with autofill can hit it too, so it is told, never thanked.
     if (trap || Date.now() - opened.current < MIN_FILL_MS) {
@@ -282,55 +342,62 @@ function AnswerForm({ token, form, linkKey, household, person, practice, onSent 
       return setProblem("That went too fast to send. Check your answer and press Send again.");
     }
     setBusy(true);
+    let kept = sent;
+    let at = toSend[0]!.who.name;
     try {
-      const answer = answerSchema.parse({
-        v: 1,
-        name: who.name,
-        status: answered,
-        ...(sent ? { events: sent } : {}),
-        ...(answered !== "no" && visible.length ? { answers: Object.fromEntries(visible.flatMap((q) => (replies[q.id] && replies[q.id]!.length ? [[q.id, replies[q.id]!]] : []))) } : {}),
-        // Only what is on screen for a yes: a need or a guest typed before changing their mind is not sent.
-        ...(answered === "yes" && form.fields.diet && diet.trim() ? { diet } : {}),
-        ...(form.fields.message && message.trim() ? { message } : {}),
-        ...(answered === "yes" && plusOnes.length ? { plusOnes: plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
-        ...(who.asked ? { asked: true } : {}),
-        at: new Date().toISOString(),
-      });
-      if (practice) return onSent(who.name);
-      const sealed = await seal(await importShareKey(linkKey), answer);
-      if (sealed.ciphertext.length > MAX_ANSWER) throw new Error("Your answer is too long to send. Shorten the longer answers and send again.");
-      const response = await fetch(`/api/rsvp/${token}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ responseKey: who.key, ...sealed, proof: await proofOf(linkKey, token) }),
-      });
-      if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "Your answer did not send. Please try again.");
-      onSent(who.name);
+      for (const { who, answer: raw } of toSend) {
+        at = who.name;
+        const answer = answerSchema.parse(raw);
+        if (!practice) {
+          const sealed = await seal(await importShareKey(linkKey), answer);
+          if (sealed.ciphertext.length > MAX_ANSWER) throw new Error("This answer is too long to send. Shorten the longer answers and send again.");
+          const response = await fetch(`/api/rsvp/${token}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ responseKey: who.key, ...sealed, proof: await proofOf(linkKey, token) }),
+          });
+          if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "Please try again.");
+        }
+        // Kept one at a time, so sending again after a failure does not repeat the ones that arrived.
+        kept = { ...kept, [who.key]: answer };
+        setSent(kept);
+        if (!practice) keepSent(token, kept);
+      }
+      setDone(toSend.map(({ who }) => who.name));
     } catch (cause) {
       reportError(cause, "sending a reply");
-      setProblem(cause instanceof Error ? cause.message : "Your answer did not send. Please try again.");
+      setProblem(`The answer for ${at} did not send. ${cause instanceof Error ? cause.message : "Please try again."}`);
     } finally {
       setBusy(false);
     }
   };
 
-  if (!who) {
+  if (done) {
+    const waiting = group.filter((w) => !sent[w.key]).map((w) => w.name);
+    return (
+      <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
+        <h2 className="text-lg text-charcoal">Thank you, {listOf(done)}</h2>
+        <p className="mt-1 text-sm text-slate">{practice ? "This was a practice, so nothing was sent." : "Your answer is sent. Open this link again to see or change it."}</p>
+        {waiting.length ? <p className="mt-1 text-sm text-slate">Still to answer: {listOf(waiting)}.</p> : null}
+        {group.some((w) => sent[w.key]?.status === "yes") ? <NextSteps form={form} /> : null}
+        <button type="button" className={`mt-3 ${PLAIN}`} onClick={() => {
+            setDone(null);
+            setDrafts({});
+            setMessage(null);
+          }}>
+          {waiting.length ? "Answer for the others" : "Change an answer"}
+        </button>
+      </section>
+    );
+  }
+
+  const pickOpen = () => setPicked({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
+
+  if (!group.length) {
     return (
       <section aria-labelledby={`${id}-who`} className="space-y-3">
-        <h2 id={`${id}-who`} className="text-lg text-charcoal">{members.length > 0 ? "Who is answering? Each person answers for themselves." : listed ? "Who is answering?" : "Your name"}</h2>
-        {members.length > 0 ? (
-          <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
-            {members.map((p) => (
-              <li key={p.key}>
-                <button type="button" onClick={() => choose(p)} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
-                  {p.name}
-                  {p.hint ? <span className="ml-2 text-sm text-slate">{p.hint}</span> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {listed && members.length === 0 ? (
+        <h2 id={`${id}-who`} className="text-lg text-charcoal">{listed ? "Who is answering?" : "Your name"}</h2>
+        {listed ? (
           <>
             <label className="block text-sm text-slate">
               Start typing your name
@@ -340,7 +407,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice, onSent 
               <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
                 {matches.map((p) => (
                   <li key={p.key}>
-                    <button type="button" onClick={() => choose(p)} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                    <button type="button" onClick={() => setPicked(whoOf(p))} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
                       {p.name}
                       {p.hint ? <span className="ml-2 text-sm text-slate">{p.hint}</span> : null}
                     </button>
@@ -352,7 +419,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice, onSent 
             ) : null}
           </>
         ) : null}
-        {form.mode !== "named" && members.length === 0 ? (
+        {form.mode !== "named" ? (
           <div className="space-y-2">
             {form.mode === "named-or-ask" ? <p className="text-sm text-slate">Not on the list? Type your name and the couple will check it.</p> : null}
             <label className="block text-sm text-slate">
@@ -368,11 +435,10 @@ function AnswerForm({ token, form, linkKey, household, person, practice, onSent 
     );
   }
 
-  const choices: Array<{ value: "yes" | "no" | "maybe"; label: string }> = [
-    { value: "yes", label: "Yes, I will be there" },
-    { value: "no", label: "No, I can’t make it" },
-    ...(form.fields.cantSay ? [{ value: "maybe" as const, label: "I can’t say yet" }] : []),
-  ];
+  const fields = (who: Who) => (
+    <PersonFields form={form} who={who} draft={draft(who)} onChange={(next) => setDrafts({ ...drafts, [who.key]: next })} />
+  );
+  const before = group.some((w) => sent[w.key]);
 
   return (
     <form
@@ -382,70 +448,30 @@ function AnswerForm({ token, form, linkKey, household, person, practice, onSent 
         void send();
       }}
     >
-      <p className="text-charcoal">
-        Answering as <strong>{who.name}</strong>{" "}
-        <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={clear}>Not you?</button>
-      </p>
-      {perEvent ? (
-        mine.map((event) => (
-          <fieldset key={event.id} className="space-y-2">
-            <legend className="text-lg text-charcoal">
-              {event.name}
-              {event.when ? <span className="block text-sm text-slate">{event.when}</span> : null}
-            </legend>
-            {choices.map((c) => (
-              <label key={c.value} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
-                <input type="radio" name={`${id}-${event.id}`} value={c.value} checked={byEvent[event.id] === c.value} onChange={() => setByEvent({ ...byEvent, [event.id]: c.value })} required className="size-5 accent-charcoal" />
-                {c.label}
-              </label>
-            ))}
-          </fieldset>
-        ))
+      {group.length === 1 ? (
+        <>
+          <p className="text-charcoal">
+            Answering as <strong>{group[0]!.name}</strong>{" "}
+            <button type="button" className={LINK} onClick={clear}>Not you?</button>
+          </p>
+          {before ? <p className="text-sm text-slate">This is what you sent. Change anything and send again.</p> : null}
+          {fields(group[0]!)}
+        </>
       ) : (
-      <fieldset className="space-y-2">
-        <legend className="text-lg text-charcoal">Will you be there?{mine[0] ? ` (${mine[0].name})` : ""}</legend>
-        {choices.map((c) => (
-          <label key={c.value} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
-            <input type="radio" name={`${id}-status`} value={c.value} checked={status === c.value} onChange={() => setStatus(c.value)} required className="size-5 accent-charcoal" />
-            {c.label}
-          </label>
-        ))}
-      </fieldset>
-      )}
-      {answered === "yes" && form.fields.diet ? (
-        <label className="block text-sm text-slate">
-          Anything we should know about what you eat? (optional)
-          <textarea rows={2} value={diet} onChange={(e) => setDiet(e.target.value)} className={`${FIELD} mt-1`} />
-        </label>
-      ) : null}
-      {answered === "yes" && allowed > 0 ? (
-        <fieldset className="space-y-3">
-          <legend className="text-charcoal">{form.adultsOnly ? "Bringing an adult guest?" : "Bringing someone?"}</legend>
-          {plusOnes.map((p, i) => (
-            <div key={i} className="space-y-2 rounded border border-charcoal/10 p-3">
-              <label className="block text-sm text-slate">
-                Their name
-                <input value={p.name} onChange={(e) => setPlusOnes(plusOnes.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)))} className={`${FIELD} mt-1`} />
-              </label>
-              {form.fields.diet ? (
-                <label className="block text-sm text-slate">
-                  What they eat (optional)
-                  <input value={p.diet} onChange={(e) => setPlusOnes(plusOnes.map((q, j) => (j === i ? { ...q, diet: e.target.value } : q)))} className={`${FIELD} mt-1`} />
-                </label>
-              ) : null}
-              <button type="button" className="text-sm text-slate underline underline-offset-2" onClick={() => setPlusOnes(plusOnes.filter((_, j) => j !== i))}>Remove</button>
-            </div>
+        <>
+          <p className="text-charcoal">
+            Answer for everyone here, or leave someone blank to do later.{" "}
+            {listed ? <button type="button" className={LINK} onClick={clear}>Not your household?</button> : null}
+          </p>
+          {before ? <p className="text-sm text-slate">This is what you sent. Change anything and send again.</p> : null}
+          {group.map((who) => (
+            <fieldset key={who.key} className="space-y-4 rounded border border-charcoal/15 p-3">
+              <legend className="px-1 font-medium text-charcoal">{who.name}</legend>
+              {fields(who)}
+            </fieldset>
           ))}
-          {plusOnes.length < allowed ? (
-            <button type="button" className="rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => setPlusOnes([...plusOnes, { name: "", diet: "" }])}>
-              Add a guest
-            </button>
-          ) : null}
-        </fieldset>
-      ) : null}
-      {answered && answered !== "no"
-        ? visible.map((q) => <Question key={q.id} q={q} value={replies[q.id]} onChange={(v) => setReplies({ ...replies, [q.id]: v })} />)
-        : null}
+        </>
+      )}
       {form.fields.message ? (
         <label className="block text-sm text-slate">
           A message for the couple (optional)
@@ -457,14 +483,110 @@ function AnswerForm({ token, form, linkKey, household, person, practice, onSent 
         <label>Leave this empty<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
       </div>
       {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
-      <p className="text-xs text-slate">Your answer is sealed on this device before it is sent. Only the couple, and Knotwork's hosting, can open it.</p>
-      <button type="submit" disabled={busy || !answered || (answered !== "no" && unanswered.length > 0) || (answered === "yes" && plusOnes.some((p) => p.name.trim().length === 0))} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
-        {busy ? "Sending…" : "Send my answer"}
+      <p className="text-xs text-slate">Your answer is sealed on this device before it is sent. Only the couple, and Knotwork&rsquo;s hosting, can open it. A copy stays on this device, so you can see it when you come back.</p>
+      <button type="submit" disabled={busy || unfinished || !toSend.length} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
+        {busy ? "Sending…" : group.length > 1 ? "Send our answers" : "Send my answer"}
       </button>
     </form>
   );
 }
 
+const listOf = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
+
+/** What a guest who is coming wants next: the day in their calendar, and the way there. */
+function NextSteps({ form }: { form: RsvpFormView }) {
+  const day = form.date ? calendar([{ title: form.names ? `${form.names}: wedding` : "Wedding", date: form.date, location: form.venue }], "wedding.ics") : null;
+  if (!day && !form.venue) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {day ? (
+        <a className={PLAIN} href={day.href} download={day.file}>
+          Add to calendar
+        </a>
+      ) : null}
+      {form.venue ? (
+        <a className={PLAIN} href={mapLink(form.venue)} target="_blank" rel="noreferrer">
+          Directions
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+/** Whether one person is coming, and what goes with a yes. */
+function PersonFields({ form, who, draft, onChange }: { form: RsvpFormView; who: Who; draft: Draft; onChange: (next: Draft) => void }) {
+  const id = useId();
+  const { mine, perEvent, answered, visible, allowed } = sheet(form, who, draft);
+  const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
+  const { plusOnes } = draft;
+  const choices: Array<{ value: Status; label: string }> = [
+    { value: "yes", label: "Yes, I will be there" },
+    { value: "no", label: "No, I can’t make it" },
+    ...(form.fields.cantSay ? [{ value: "maybe" as const, label: "I can’t say yet" }] : []),
+  ];
+  const radios = (name: string, value: Status | null | undefined, pick: (value: Status) => void) =>
+    choices.map((c) => (
+      <label key={c.value} className={CHOICE}>
+        <input type="radio" name={name} value={c.value} checked={value === c.value} onChange={() => pick(c.value)} className="size-5 accent-charcoal" />
+        {c.label}
+      </label>
+    ));
+
+  return (
+    <>
+      {perEvent ? (
+        mine.map((event) => (
+          <fieldset key={event.id} className="space-y-2">
+            <legend className="text-lg text-charcoal">
+              {event.name}
+              {event.when ? <span className="block text-sm text-slate">{event.when}</span> : null}
+            </legend>
+            {radios(`${id}-${event.id}`, draft.byEvent[event.id], (value) => set({ byEvent: { ...draft.byEvent, [event.id]: value } }))}
+          </fieldset>
+        ))
+      ) : (
+        <fieldset className="space-y-2">
+          <legend className="text-lg text-charcoal">Will you be there?{mine[0] ? ` (${mine[0].name})` : ""}</legend>
+          {radios(`${id}-status`, draft.status, (status) => set({ status }))}
+        </fieldset>
+      )}
+      {answered === "yes" && form.fields.diet ? (
+        <label className="block text-sm text-slate">
+          Anything we should know about what you eat? (optional)
+          <textarea rows={2} value={draft.diet} onChange={(e) => set({ diet: e.target.value })} className={`${FIELD} mt-1`} />
+        </label>
+      ) : null}
+      {answered === "yes" && allowed > 0 ? (
+        <fieldset className="space-y-3">
+          <legend className="text-charcoal">{form.adultsOnly ? "Bringing an adult guest?" : "Bringing someone?"}</legend>
+          {plusOnes.map((p, i) => (
+            <div key={i} className="space-y-2 rounded border border-charcoal/10 p-3">
+              <label className="block text-sm text-slate">
+                Their name
+                <input value={p.name} onChange={(e) => set({ plusOnes: plusOnes.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)) })} className={`${FIELD} mt-1`} />
+              </label>
+              {form.fields.diet ? (
+                <label className="block text-sm text-slate">
+                  What they eat (optional)
+                  <input value={p.diet} onChange={(e) => set({ plusOnes: plusOnes.map((q, j) => (j === i ? { ...q, diet: e.target.value } : q)) })} className={`${FIELD} mt-1`} />
+                </label>
+              ) : null}
+              <button type="button" className={LINK} onClick={() => set({ plusOnes: plusOnes.filter((_, j) => j !== i) })}>Remove</button>
+            </div>
+          ))}
+          {plusOnes.length < allowed ? (
+            <button type="button" className={PLAIN} onClick={() => set({ plusOnes: [...plusOnes, { name: "", diet: "" }] })}>
+              Add a guest
+            </button>
+          ) : null}
+        </fieldset>
+      ) : null}
+      {answered && answered !== "no"
+        ? visible.map((q) => <Question key={q.id} q={q} value={draft.replies[q.id]} onChange={(v) => set({ replies: { ...draft.replies, [q.id]: v } })} />)
+        : null}
+    </>
+  );
+}
 
 /** One of the couple's own questions, as the type they chose asks it. */
 function Question({ q, value, onChange }: { q: RsvpFormView["questions"][number]; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
@@ -472,7 +594,7 @@ function Question({ q, value, onChange }: { q: RsvpFormView["questions"][number]
   const label = `${q.text}${q.required ? "" : " (optional)"}`;
   const help = q.help ? <span className="block text-xs text-slate">{q.help}</span> : null;
   if (q.type === "text" || q.type === "long") {
-    const props = { value: typeof value === "string" ? value : "", onChange: (e: { target: { value: string } }) => onChange(e.target.value), required: q.required, className: `${FIELD} mt-1` };
+    const props = { value: typeof value === "string" ? value : "", onChange: (e: { target: { value: string } }) => onChange(e.target.value), "aria-required": q.required, className: `${FIELD} mt-1` };
     return (
       <label className="block text-sm text-slate">
         {label}
@@ -495,7 +617,6 @@ function Question({ q, value, onChange }: { q: RsvpFormView["questions"][number]
             type={q.type === "many" ? "checkbox" : "radio"}
             name={`${id}-q`}
             checked={chosen.includes(option)}
-            required={q.required && q.type !== "many"}
             onChange={() => onChange(q.type === "many" ? (chosen.includes(option) ? chosen.filter((c) => c !== option) : [...chosen, option]) : option)}
             className="size-5 accent-charcoal"
           />
