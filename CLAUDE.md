@@ -44,6 +44,8 @@ Preview builds on Vercel lack some Production env vars; say so when a preview ca
 - New UI reachable by keyboard gets a Playwright spec; every page/dialog must pass axe. A new front-page button must be added to the a11y spec's opacity wait.
 - One change per PR. Branches `fix/`, `feat/`, `docs/`, `refactor/`. Commit messages say what changed for the user, in plain English (not `fix: null check`).
 - PRs are drafts, with auto-merge on (needs non-draft; mark ready first). Ask before pushing, or touching Vercel, Supabase or Sentry settings.
+- `main` is staging; the live site is built from `production`. To release, follow "Releasing" in `CONTRIBUTING.md`. Never merge a release PR or turn auto-merge on for it: only Jacob merges into `production`.
+- Don't use the Supabase MCP `apply_migration`: it records its own version number and the history stops matching `supabase/migrations/`. See "Changing the database" in `CONTRIBUTING.md`.
 - Review: under ~200 changed lines run `/code-review` and fix real findings; save `@coderabbitai review` for larger PRs.
 
 ## ECC plugin defaults overridden here
