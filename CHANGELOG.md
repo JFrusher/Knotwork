@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.33.0
+
 - Inviting your partner is one tap from the front page, and they can join even if they already started an empty wedding of their own.
 - Find your seat and the wedding website open with no signal, once a guest has opened them before.
 - On a phone, links and reminders now have a Send button that opens your share sheet.
