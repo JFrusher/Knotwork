@@ -3,7 +3,7 @@ import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { formatClock } from "@/lib/minutes";
 import { cached, dayPlaces, guestName, personName, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots } from "./slices";
 import { readSeats } from "./seats";
-import type { JobLinks, LinkRef } from "./types";
+import { LINK_KINDS, type JobLinks, type LinkRef } from "./types";
 
 /**
  * What a job's links say, read live from the tools that own each thing, so a
@@ -187,7 +187,7 @@ export function viewLinks(doc: Knotwork, links: JobLinks | undefined): LinkView[
     const guest = ref.kind === "chair" ? readGuests(doc)[ref.ref] : undefined;
     return guest ? { kind: ref.kind, label: `${guestName(guest)}’s chair`, detail: "not seated yet", spot: null } : null;
   };
-  return SLOTS.flatMap((slot) => links[slot].map((ref) => ({ slot, ref, found: found(ref) })));
+  return SLOTS.flatMap((slot) => links[slot].filter((ref) => LINK_KINDS.includes(ref.kind)).map((ref) => ({ slot, ref, found: found(ref) })));
 }
 
 /** The job's links with one added. */

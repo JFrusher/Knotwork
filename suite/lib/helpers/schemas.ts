@@ -35,8 +35,10 @@ const sharedTable = z.object({
 /** What a job is done with and where, in words, with what the room plan needs to mark it. */
 const jobLinks = z.object({
   things: z.array(linkedThing),
-  /** Present when a table or chair is linked: what the room marks. */
-  spot: z.object({ tableId: z.string(), table: z.string(), seat: z.number().nullable() }).nullable(),
+  /** Each linked table or chair, for the room to mark. */
+  spots: z.array(z.object({ tableId: z.string(), table: z.string(), seat: z.number().nullable() })),
+  /** A labelled area of floor is linked: the room is worth showing, with nothing to mark. */
+  area: z.boolean(),
 });
 
 /** The decrypted sheet, shared by its producer and online/offline readers. */

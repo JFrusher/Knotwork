@@ -32,12 +32,15 @@ export function GuestRoom({
   highlight,
   heading: Heading = "h2",
   zoomLabel = "Zoom to my table",
+  label = "The room",
 }: {
   snapshot: Pick<ShareSnapshot, "tables" | "room">;
   highlight: SharedGuest | null;
   heading?: "h2" | "h3";
   /** A helper is not zooming to their own table. */
   zoomLabel?: string;
+  /** Names the landmark, where a page can show more than one room. */
+  label?: string;
 }) {
   const ppu = snapshot.room?.pixelsPerUnit || DEFAULT_PPU;
   const boxes = useMemo(
@@ -101,7 +104,7 @@ export function GuestRoom({
     : "The room, with the tables labelled";
 
   return (
-    <section className="mt-12" aria-label="The room">
+    <section className="mt-12" aria-label={label}>
       <Heading className={`mb-3 text-center text-slate ${EYEBROW}`}>The room</Heading>
       <div className="overflow-hidden rounded-lg border border-charcoal/10 bg-stone/60" style={{ aspectRatio: ratio }}>
         <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block h-full w-full ${animate ? "" : styles.still}`} role="img" aria-label={description}>

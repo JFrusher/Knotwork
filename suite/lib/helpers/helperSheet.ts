@@ -49,7 +49,8 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
     if (found.length === 0) return undefined;
     return {
       things: found.map(({ slot, label, detail, kind }) => ({ slot, label, detail: kind === "box" && hidden.has("boxes") ? "" : detail })),
-      spot: found.find((entry) => entry.spot)?.spot ?? null,
+      spots: [...new Map(found.flatMap(({ spot }) => (spot ? [[`${spot.tableId}:${spot.seat}`, spot] as const] : []))).values()],
+      area: found.some((entry) => entry.kind === "zone"),
     };
   };
   const onTheDay = mine
@@ -104,8 +105,8 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
     return true;
   });
 
-  // The floor plan goes only where a job points into it.
-  const inRoom = mine.some((job) => viewLinks(doc, job.links).some(({ ref }) => ["table", "chair", "zone"].includes(ref.kind)));
+  // The floor plan goes only where a job has something on it to show.
+  const inRoom = mine.some((job) => viewLinks(doc, job.links).some(({ found }) => found && (found.spot || found.kind === "zone")));
 
   return {
     // The chair is always marked here: the couple linked it for this helper, whatever the guest link shows.

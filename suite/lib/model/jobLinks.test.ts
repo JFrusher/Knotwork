@@ -64,7 +64,7 @@ describe("a job's links", () => {
     const mine = sheet.jobs.find((entry) => entry.id === job.id)!.links!;
     expect(mine.things.map((thing) => thing.label)).toContain("the porch");
     expect(mine.things.find((thing) => thing.slot === "nextTo")!.label).toMatch(/’s chair$/);
-    expect(mine.spot).not.toBeNull();
+    expect(mine.spots).toHaveLength(1);
     expect(sheet.room!.tables.length).toBeGreaterThan(0);
     expect(sheet.room!.room.markSeat).toBe(true);
     expect(JSON.stringify(sheet.room)).not.toContain(guestId);
@@ -80,6 +80,25 @@ describe("a job's links", () => {
     expect(new Set(options.map((option) => option.ref.kind))).toEqual(new Set(LINK_KINDS.filter((kind) => kind !== "text")));
     const links = options.reduce((all, option) => withLink(all, "also", option.ref), undefined as JobLinks | undefined);
     expect(viewLinks(doc, links).filter((entry) => !entry.found)).toEqual([]);
+  });
+
+  it("keep a kind a newer version added, without showing it", () => {
+    const { raw, job, links } = linked();
+    job.links = { ...links, also: [{ kind: "song", ref: "s1" }] };
+    const doc = migrate(raw);
+    const read = readCrew(doc).jobs.find((entry) => entry.id === job.id)!.links!;
+    expect(read.also).toEqual([{ kind: "song", ref: "s1" }]);
+    expect(viewLinks(doc, read).some((entry) => entry.slot === "also")).toBe(false);
+  });
+
+  it("mark every table and chair, and send no floor plan when there is nothing on it to show", () => {
+    const { raw, job } = linked();
+    const tables = Object.keys(raw.seating.tables);
+    job.links = { with: [], at: tables.slice(0, 2).map((ref) => ({ kind: "table", ref })), nextTo: [], also: [] };
+    const sheet = helperSheet(migrate(raw), job.personIds[0])!;
+    expect(sheet.jobs.find((entry) => entry.id === job.id)!.links!.spots).toHaveLength(2);
+    job.links = { with: [], at: [{ kind: "table", ref: "gone" }], nextTo: [], also: [] };
+    expect(helperSheet(migrate(raw), job.personIds[0])!.room).toBeUndefined();
   });
 
   it("put no floor plan on a sheet with nothing linked to the room", () => {

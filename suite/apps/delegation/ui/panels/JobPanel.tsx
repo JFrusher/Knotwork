@@ -73,7 +73,7 @@ export function JobPanel() {
         </p>
       ) : null}
 
-      <JobLinksField links={job.links} onChange={(links) => updateJob(job.id, { links })} />
+      <JobLinksField key={job.id} links={job.links} onChange={(links) => updateJob(job.id, { links })} />
 
       <TextArea label="Notes" value={job.notes} onChange={(notes) => updateJob(job.id, { notes })} />
 

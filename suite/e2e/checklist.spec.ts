@@ -78,3 +78,20 @@ test("the Bar's shopping is on the Checklist, dated back from the day, and ticks
   await tools.getByRole("link", { name: "Checklist" }).click();
   await expect(page.getByRole("region", { name: "From the Bar" }).getByRole("checkbox", { name: "Collect the ice: done" })).toBeChecked();
 });
+
+test("a task has something attached from the Checklist, by keyboard", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/checklist");
+  await page.getByText(/^Done \(/).click();
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: "Set the budget: done" }) });
+
+  await row.locator("summary", { hasText: "What and where" }).press("Enter");
+  const add = row.getByRole("button", { name: "+ anything else" });
+  await add.press("Enter");
+  await row.getByRole("textbox", { name: "Find something for “Also”" }).fill("the blue folder");
+  await row.getByRole("button", { name: "Use “the blue folder” as written" }).press("Enter");
+
+  await expect(row.getByRole("button", { name: "Unlink the blue folder" })).toBeVisible();
+  await expect(add).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

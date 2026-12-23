@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readBoxes, readCrew } from "@/lib/model/slices";
@@ -18,6 +18,9 @@ export function JobLinksField({ links, onChange }: { links: JobLinks | undefined
   const doc = useKnotworkStore((s) => s.doc);
   const [open, setOpen] = useState<Slot | null>(null);
   const view = viewLinks(doc, links);
+  const adders = useRef<Partial<Record<Slot, HTMLButtonElement | null>>>({});
+  /** What had focus is about to go, so it moves to the slot's own button. */
+  const back = (slot: Slot) => adders.current[slot]?.focus();
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -44,7 +47,10 @@ export function JobLinksField({ links, onChange }: { links: JobLinks | undefined
                   <button
                     type="button"
                     aria-label={`Unlink ${name}`}
-                    onClick={() => onChange(withoutLink(links!, slot, ref))}
+                    onClick={() => {
+                      back(slot);
+                      onChange(withoutLink(links!, slot, ref));
+                    }}
                     className="grid size-6 shrink-0 place-items-center rounded-full hover:text-danger"
                   >
                     <X size={12} aria-hidden />
@@ -53,6 +59,9 @@ export function JobLinksField({ links, onChange }: { links: JobLinks | undefined
               );
             })}
           <button
+            ref={(node) => {
+              adders.current[slot] = node;
+            }}
             type="button"
             aria-expanded={open === slot}
             onClick={() => setOpen(open === slot ? null : slot)}
@@ -64,10 +73,14 @@ export function JobLinksField({ links, onChange }: { links: JobLinks | undefined
             <Picker
               slot={slot}
               onPick={(ref) => {
+                back(slot);
                 onChange(withLink(links, slot, ref));
                 setOpen(null);
               }}
-              onClose={() => setOpen(null)}
+              onClose={() => {
+                back(slot);
+                setOpen(null);
+              }}
             />
           ) : null}
           </div>
@@ -145,7 +158,10 @@ export function JobsHere({ kind, id }: { kind: "box" | "table"; id: string }) {
   const doc = useKnotworkStore((s) => s.doc);
   const itemIds = new Set(kind === "box" ? readBoxes(doc).boxes.find((box) => box.id === id)?.items.map((entry) => entry.id) : []);
   const jobs = readCrew(doc).jobs.filter((job) =>
-    viewLinks(doc, job.links).some(({ ref }) => (ref.kind === kind && ref.ref === id) || (ref.kind === "item" && itemIds.has(ref.ref))),
+    viewLinks(doc, job.links).some(({ ref, found }) =>
+      // A table's jobs include those at one of its chairs.
+      kind === "table" ? found?.spot?.tableId === id : (ref.kind === "box" && ref.ref === id) || (ref.kind === "item" && itemIds.has(ref.ref)),
+    ),
   );
   if (jobs.length === 0) return null;
   return (

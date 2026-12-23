@@ -25,7 +25,6 @@ type _EventFieldsExist = Assert<
 import { resolve } from "@/apps/timeline/core/schedule/resolve";
 import { resolvedDay as resolveDaySlice } from "@/apps/timeline/core/project/day";
 import { DEFAULT_LANES, DEFAULT_OUTPUTS, defaultDay, defaultStyles, emptyDoc } from "@/apps/timeline/core/model/defaults";
-import { LINK_KINDS } from "./types";
 import type {
   Constraint,
   Crew,
@@ -657,9 +656,8 @@ export function publishDay(doc: Knotwork, timeline: Timeline): Record<string, un
 // crew -----------------------------------------------------------------------
 
 function readLinkRef(raw: unknown): LinkRef | null {
-  return isRecord(raw) && typeof raw["ref"] === "string" && (LINK_KINDS as readonly unknown[]).includes(raw["kind"])
-    ? { kind: raw["kind"] as LinkRef["kind"], ref: raw["ref"] }
-    : null;
+  // A kind a newer version added is kept, so saving here does not erase it; `viewLinks` leaves it off the screen.
+  return isRecord(raw) && typeof raw["ref"] === "string" && typeof raw["kind"] === "string" ? (raw as unknown as LinkRef) : null;
 }
 
 function readJobLinks(raw: unknown): JobLinks | undefined {
