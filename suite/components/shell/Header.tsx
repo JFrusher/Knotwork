@@ -1,7 +1,7 @@
 "use client";
 
 import { SettingsButton } from "./SettingsButton";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -93,6 +93,32 @@ export function Header() {
   }, [router]);
   const pathname = usePathname();
 
+  // Tabs that do not fit whole are left to the list beside them, never cut mid-word. When the
+  // page you are on is one of them, the list's button says its name.
+  const tabs = useRef<HTMLDivElement>(null);
+  const [currentCut, setCurrentCut] = useState(false);
+  useLayoutEffect(() => {
+    const row = tabs.current;
+    if (!row) return;
+    const fit = () => {
+      const edge = row.getBoundingClientRect().right;
+      let cut = false;
+      for (const tab of row.querySelectorAll("a")) {
+        const out = tab.getBoundingClientRect().right > edge + 1;
+        tab.style.visibility = out ? "hidden" : "";
+        if (out && tab.getAttribute("aria-current")) cut = true;
+      }
+      setCurrentCut(cut);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(fit);
+    // The tabs too: a late font, or names appearing beside the icons, moves them inside a row that stays put.
+    for (const each of [row, ...row.querySelectorAll("a")]) watch.observe(each);
+    return () => watch.disconnect();
+  }, [pathname, tools]);
+  const current = [GUESTS, ...tools].find((tool) => tool.href === pathname)?.name;
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-charcoal/10 bg-parchment/95 backdrop-blur">
@@ -104,7 +130,7 @@ export function Header() {
           {/* Tabs where there is room, scrolling if they must; the list beside
               them names every tool at any width, and is all a phone shows. */}
           <nav aria-label="Tools" className="flex min-w-0 items-center gap-1">
-            <div className="hidden min-w-0 items-center gap-1 overflow-x-auto sm:flex">
+            <div ref={tabs} className="hidden min-w-0 items-center gap-1 overflow-hidden lg:flex">
               {[GUESTS, ...tools].map((tool) => {
                 const active = pathname === tool.href;
                 return (
@@ -138,7 +164,8 @@ export function Header() {
               align="screen"
               label={
                 <>
-                  <span className="max-w-24 truncate sm:hidden">{[GUESTS, ...tools].find((tool) => tool.href === pathname)?.name ?? "Tools"}</span>
+                  <span className="max-w-24 truncate lg:hidden">{current ?? "Tools"}</span>
+                  <span className="hidden max-w-28 truncate lg:inline">{currentCut ? current : "More"}</span>
                   <span className="sr-only">All tools</span>
                   <ChevronDown size={15} aria-hidden />
                 </>
@@ -161,6 +188,8 @@ export function Header() {
               </ul>
             </Popover>
           </nav>
+          {/* On a phone the buttons get a row of their own, so they sit in the same place on every page. */}
+          <span aria-hidden className="h-0 basis-full sm:hidden" />
 
           {/*
             * The tool on screen fills these. Undo belongs to whichever tool you
@@ -177,9 +206,10 @@ export function Header() {
             * added, the tabs took the room at 1024px and four of Timeline's
             * controls sat out of sight — measured, and the header test's case.
             */}
-          <div className="flex shrink-0 grow basis-auto items-center justify-end-safe gap-1 [&_button]:whitespace-nowrap [&>*]:shrink-0">
+          <div className="flex shrink-0 grow basis-auto items-center justify-end-safe gap-1 max-sm:order-last max-sm:w-full max-sm:has-[[data-chrome-slot]:empty]:hidden [&_button]:whitespace-nowrap [&>*]:shrink-0">
             <ChromeSlot name="tool-actions" />
           </div>
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0 xl:gap-3">
           <div className="flex shrink-0 items-center">
             <ChromeSlot name="tool-undo" />
           </div>
@@ -190,7 +220,7 @@ export function Header() {
             aria-label="Find anything"
             title="Find anything (Ctrl K)"
             aria-keyshortcuts="Control+K Meta+K"
-            className="shrink-0 rounded border border-charcoal/15 p-1.5 text-slate transition hover:border-gold hover:text-charcoal"
+            className="inline-flex shrink-0 items-center rounded border border-charcoal/15 p-1.5 text-slate transition hover:border-gold hover:text-charcoal pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
           >
             <Search size={15} aria-hidden />
           </button>
@@ -201,6 +231,7 @@ export function Header() {
           <SettingsButton />
           <HowThisWorks />
           <AccountStatus />
+          </div>
         </div>
         <Offline />
       </header>

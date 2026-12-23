@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, ImagePlus, Pencil, Plus, Sparkles, Trash2, X, Send } from "lucide-react";
 import Link from "next/link";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button, IconButton, SelectField, TextArea, TextField } from "@/components/ui/controls";
@@ -25,7 +25,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useWideScreen } from "@/components/shell/LandscapeGate";
 import { GuestTrial } from "./GuestTrial";
 import { SiteHint, SitePage } from "./SitePage";
-import { SiteShare } from "./SiteShare";
+import { SEND_ID, SiteShare } from "./SiteShare";
 
 /** Writes the `site` slice as one step the wedding's undo can take back. */
 function change(next: (slice: unknown) => Record<string, unknown>, label: string) {
@@ -127,11 +127,16 @@ export function SiteBuilder() {
       <p className="mt-1 text-sm text-slate">
         {trying ? "This is what guests get. Try it: nothing you do here is sent or saved." : "Made from the wedding you have planned. Guests see nothing until you publish it."}
       </p>
-      <div className="my-3">
+      <div className="my-3 flex flex-wrap gap-2">
         {/* One button in one place, so the keyboard stays on it both ways. */}
         <Button icon={trying ? Pencil : Eye} onClick={() => setTrying(!trying)}>
           {trying ? "Back to editing" : "Try it as a guest"}
         </Button>
+        {trying ? null : (
+          <Button icon={Send} onClick={() => document.getElementById(SEND_ID)?.focus()}>
+            Publish and share
+          </Button>
+        )}
       </div>
       {trying ? (
         <GuestTrial photo={photo.url} />

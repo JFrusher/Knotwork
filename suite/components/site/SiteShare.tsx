@@ -18,11 +18,13 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useWords } from "@/lib/words/useWords";
 import { useShallow } from "zustand/shallow";
 
+export const SEND_ID = "send-to-guests";
+
 /** Publish the website, and then its link: copied, scanned, sent to a household, or taken down. */
 export function SiteShare() {
   const title = useId();
   return (
-    <section aria-labelledby={title} className="my-4 rounded border border-charcoal/15 p-4 text-sm">
+    <section id={SEND_ID} tabIndex={-1} aria-labelledby={title} className="my-4 scroll-mt-20 rounded border border-charcoal/15 p-4 text-sm">
       <h2 id={title} className="mb-2 text-lg text-charcoal">
         Send it to your guests
       </h2>
@@ -62,7 +64,7 @@ function Share() {
   const blocked =
     saved.tone === "warn" || saved.tone === "danger" ? (
       <p role="alert" className="text-danger">
-        Your wedding is not saving to your account, so guests may not be able to open your website. {saved.detail} Open Data, at the top of the page, to put it right.
+        Your wedding is not saving to your account, so guests may not be able to open your website. {saved.detail} Press the warning at the top of the page to put it right.
       </p>
     ) : siteRunsOut(date) ? (
       <p role="alert" className="text-danger">

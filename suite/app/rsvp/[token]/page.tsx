@@ -19,7 +19,7 @@ export default async function RsvpRoute({ params }: { params: Promise<{ token: s
     <>
       <RsvpPage token={token} />
       {/* What an RSVP link holds, and what it keeps back, is in the policy. */}
-      <Footer />
+      <Footer guest />
     </>
   );
 }

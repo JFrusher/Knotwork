@@ -1,7 +1,5 @@
 "use client";
 
-import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { isExampleWedding } from "@/lib/documents/mergeCloudDocument";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Compass, HelpCircle } from "lucide-react";
@@ -44,16 +42,16 @@ export function TakeTheTour() {
         <Compass size={15} />
         {hasSeenTour ? "Take the tour again" : "Take a tour"}
       </button>
-      {isExampleWedding(useKnotworkStore.getState().raw) ? null : <button
-        type="button"
-        disabled={busy}
-        onClick={() => void begin(true)}
-        className="inline-flex items-center gap-2 rounded border border-charcoal/15 px-3 py-2 text-sm text-slate transition hover:border-gold hover:text-charcoal disabled:opacity-50"
-      >
-        {isWeddingEmpty()
-          ? "Fill it with an example wedding"
-          : "Replace this with the example wedding"}
-      </button>}
+      {isWeddingEmpty() ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void begin(true)}
+          className="inline-flex items-center gap-2 rounded border border-charcoal/15 px-3 py-2 text-sm text-slate transition hover:border-gold hover:text-charcoal disabled:opacity-50"
+        >
+          Fill it with an example wedding
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -69,7 +67,7 @@ export function HowThisWorks() {
       onClick={() => start(chapterForRoute(pathname))}
       title="How this page works"
       aria-label="How this page works"
-      className="inline-flex shrink-0 items-center rounded border border-charcoal/15 p-1.5 text-slate transition hover:border-gold hover:text-charcoal"
+      className="inline-flex shrink-0 items-center rounded border border-charcoal/15 p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center text-slate transition hover:border-gold hover:text-charcoal"
     >
       <HelpCircle size={15} />
     </button>

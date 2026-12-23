@@ -118,8 +118,8 @@ export function Overview() {
             ? `Saved to this browser at ${new Date(savedAt).toLocaleTimeString()}.`
             : "Saved to this browser as you work."}{" "}
           {onAccount
-            ? "The Data button shows whether your account is up to date."
-            : "Export a backup from the Data button — it is the only copy that survives clearing the browser."}
+            ? "A warning appears at the top if your account falls behind."
+            : "Export a backup from Settings — it is the only copy that survives clearing the browser."}
         </p>
         <TakeTheTour />
       </section>

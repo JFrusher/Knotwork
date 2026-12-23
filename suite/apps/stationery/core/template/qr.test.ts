@@ -49,7 +49,7 @@ describe("a QR code", () => {
   it("says how to get a guest link rather than printing an empty code", () => {
     const { scene, warnings } = resolve(qr(), { "Guest Link": "" });
     expect(scene.elements).toEqual([]);
-    expect(warnings).toContainEqual(expect.objectContaining({ kind: "empty-qr", detail: expect.stringMatching(/Publish one from the Data menu/) }));
+    expect(warnings).toContainEqual(expect.objectContaining({ kind: "empty-qr", detail: expect.stringMatching(/Publish one from Settings/) }));
   });
 
   it("says how to get a reply link when there is none yet", () => {

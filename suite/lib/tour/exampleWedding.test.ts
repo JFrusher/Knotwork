@@ -74,7 +74,7 @@ test("saying yes replaces it, without becoming an undo step", async () => {
   // Silent: offering to undo would offer to restore what the user was just
   // warned they were replacing.
   expect(useKnotworkStore.getState().past).toEqual([]);
-  // What it replaced is kept, to put back from Data.
+  // What it replaced is kept, to put back from Settings.
   expect(useCopies.getState().copies.map((copy) => Object.keys(copy.document["guests"] as object))).toEqual([["a"]]);
 });
 

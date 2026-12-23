@@ -271,7 +271,7 @@ function Who({ task, crew }: { task: Job; crew: Crew }) {
   const names = assigneeNames(crew, task);
   return (
     <details className="w-full text-xs text-slate">
-      <summary className="cursor-pointer">
+      <summary className="cursor-pointer py-1.5 pointer-coarse:py-3.5">
         {names.length > 0 ? names.join(", ") : "Who?"}
         <span className="sr-only"> is doing “{task.label}”</span>
       </summary>

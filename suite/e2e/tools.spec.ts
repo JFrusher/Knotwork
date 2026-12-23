@@ -12,7 +12,8 @@ test("a new wedding has Guests and the five in the header, and adds the rest fro
   // The last is the icon-only link to Settings, "Add or remove tools".
   await expect(tabs.getByRole("link")).toHaveText(["Guests", "Seating", "Stationery", "Timeline", "Delegation", "Group shots", ""]);
 
-  await tabs.getByRole("link", { name: "Add or remove tools" }).click();
+  await tabs.getByRole("button", { name: "All tools" }).click();
+  await tabs.getByRole("link", { name: "Add or remove tools" }).last().click();
   const panel = page.getByRole("main");
   // Guests is not in the toolbox: every tool is built on it, so it cannot go.
   await expect(panel.getByRole("button", { name: /Guests/ })).toHaveCount(0);
@@ -44,7 +45,8 @@ test("a tool removed from Tools leaves the header, and undo brings it back", asy
   const tabs = page.getByRole("navigation", { name: "Tools" });
   await expect(tabs.getByRole("link", { name: "Seating" })).toBeVisible();
 
-  await tabs.getByRole("link", { name: "Add or remove tools" }).click();
+  await tabs.getByRole("button", { name: "All tools" }).click();
+  await tabs.getByRole("link", { name: "Add or remove tools" }).last().click();
   const panel = page.getByRole("main");
   await panel.getByRole("button", { name: "Remove Seating" }).click();
   await expect(panel.getByRole("button", { name: "Add Seating" })).toBeVisible();

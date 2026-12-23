@@ -33,7 +33,7 @@ export async function loadExampleWedding(confirm: Confirm): Promise<"loaded" | "
       title: "Replace this wedding with the example?",
       body: `${describe(summarise(raw))} is replaced with the example${
         shared ? " — on your account too, so anyone else on the wedding sees the example instead" : ""
-      }. A copy is kept on this device: put it back from Data.`,
+      }. A copy is kept on this device: put it back from Settings.`,
       action: "Replace it",
       tone: "danger",
     });

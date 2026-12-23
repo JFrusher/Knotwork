@@ -1,5 +1,6 @@
 "use client";
 
+import { ToolUndo } from "@/components/shell/ToolUndo";
 import { patchMoment } from "@/lib/ceremony/actions";
 import { readCeremony } from "@/lib/model/slices";
 import { useWriters } from "@/lib/model/useSuite";
@@ -15,6 +16,7 @@ export function CeremonyPhone() {
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-28">
+      <ToolUndo />
       <h1 className="text-2xl">The ceremony</h1>
       <p className="mt-1 text-sm text-slate">The order of service and its words. The processional, music and printing are on a wider screen.</p>
       {ceremony.order.length === 0 ? <p className="mt-5 text-sm text-slate">No order of service yet. Start it on a wider screen.</p> : null}

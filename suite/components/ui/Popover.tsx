@@ -71,7 +71,13 @@ export function Popover({
         id={panel}
         hidden={!open}
         onClick={(event) => {
-          if ((event.target as Element).closest("a")) setOpen(false);
+          const target = event.target as Element;
+          if (target.closest("a")) setOpen(false);
+          // A button that opens a dialog: focus goes back to our button first, so the dialog returns it there.
+          if (target.closest("[data-closes]")) {
+            setOpen(false);
+            button.current?.focus();
+          }
         }}
         className={`absolute top-full z-50 mt-2 w-64 rounded-lg border border-charcoal/10 bg-parchment p-2 shadow-lg ${
           align === "end" ? "right-0" : align === "start" ? "left-0" : "left-2 sm:left-0"

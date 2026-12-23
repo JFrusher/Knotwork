@@ -74,8 +74,10 @@ test("the Bar's shopping is on the Checklist, dated back from the day, and ticks
   await bar.getByRole("checkbox", { name: "Collect the ice: done" }).check();
   // Away and back, as a person would go: the tick is in the wedding, not the page.
   const tools = page.getByRole("navigation", { name: "Tools" });
-  await tools.getByRole("link", { name: "Bar" }).click();
-  await tools.getByRole("link", { name: "Checklist" }).click();
+  await tools.getByRole("button", { name: "All tools" }).click();
+  await tools.getByRole("link", { name: "Bar" }).last().click();
+  await tools.getByRole("button", { name: "All tools" }).click();
+  await tools.getByRole("link", { name: "Checklist" }).last().click();
   await expect(page.getByRole("region", { name: "From the Bar" }).getByRole("checkbox", { name: "Collect the ice: done" })).toBeChecked();
 });
 

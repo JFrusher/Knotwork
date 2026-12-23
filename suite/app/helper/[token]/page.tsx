@@ -18,7 +18,7 @@ export default async function HelperRoute({ params }: { params: Promise<{ token:
       <HelperPage token={token} />
       <PlanYourOwn source="helper" />
       {/* What a helper's link holds, and what it keeps back, is in the policy. */}
-      <Footer />
+      <Footer guest />
     </>
   );
 }

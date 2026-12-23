@@ -69,7 +69,7 @@ test("keeping this device's wedding sends it to the account, and keeps the accou
 
   // The device now belongs to this wedding: a reload asks nothing.
   await page.reload();
-  await expect(page.getByRole("button", { name: "Data. Saved on this device and to your account." })).toBeVisible();
+  await expect(page.getByText("Saved on this device and to your account.", { exact: true })).toBeVisible();
   await expect(page.getByText("Two different weddings")).toHaveCount(0);
 });
 
@@ -118,7 +118,7 @@ test("a planner switches between clients, and each comes back as it was", async 
 
   // An edit that cannot reach the account before the switch.
   offline = true;
-  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
   await page.getByRole("textbox", { name: "One of you", exact: true }).fill("Alexa");
   await expect.poll(async () => (await storedWedding(page)).names).toBe("Alexa & Sam");

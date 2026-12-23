@@ -19,7 +19,21 @@ const tellMe = `mailto:${CONTROLLER.email}?subject=${encodeURIComponent("Somethi
 const LINK = "inline-flex min-h-11 items-center sm:min-h-8 underline underline-offset-2 hover:text-charcoal";
 
 /** Room below on a phone, so the Charis button in the corner does not sit on the last links. */
-export function Footer() {
+export function Footer({ guest = false }: { guest?: boolean }) {
+  // A guest or supplier came for one thing: whose this is, and what it does with their details.
+  if (guest) {
+    return (
+      <footer className="mt-16 border-t border-stone px-4 pt-4 pb-6 text-center text-xs text-slate print:hidden">
+        <nav aria-label="Footer" className="flex justify-center gap-5">
+          <Link href="/" className={LINK}>Made with Knotwork</Link>
+          <Link href="/privacy" className={LINK}>Privacy</Link>
+          <Link href="/terms" className={LINK}>Terms</Link>
+          {/* The AGPL owes a visitor the source. */}
+          <a href="https://github.com/JFrusher/Knotwork" className={LINK}>Source code</a>
+        </nav>
+      </footer>
+    );
+  }
   return (
     <footer className="mt-16 border-t border-stone pt-6 pb-24 text-xs text-slate sm:pb-6 print:hidden">
       <div className="mx-auto max-w-5xl px-4">

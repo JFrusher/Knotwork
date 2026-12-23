@@ -22,7 +22,7 @@ export default async function SeatPage({ params }: { params: Promise<{ token: st
       <PlanYourOwn source="guest" />
       {/* A guest looking at their own name is entitled to find the policy that
           says what was published about them. */}
-      <Footer />
+      <Footer guest />
     </>
   );
 }

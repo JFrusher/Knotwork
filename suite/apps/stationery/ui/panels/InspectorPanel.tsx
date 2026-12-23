@@ -221,7 +221,7 @@ export function InspectorPanel() {
           />
           <Hint>
             {"{{Guest Link}}"} is where guests find their seat: the guest link (names and tables only) once it is published from
-            the Data menu, or Find your seat on your website once that is published with it. {"{{RSVP Link}}"} is each guest's own reply link from Guests, opening on their household and name, and {"{{Household RSVP Link}}"} is one for everyone in it. Anything else typed here, a website or a gift list, works as well. Keep it dark on a
+            Settings, under Account, sharing & data, or Find your seat on your website once that is published with it. {"{{RSVP Link}}"} is each guest's own reply link from Guests, opening on their household and name, and {"{{Household RSVP Link}}"} is one for everyone in it. Anything else typed here, a website or a gift list, works as well. Keep it dark on a
             light card, and at least 2cm across.
           </Hint>
           <ColorField label="Colour" value={element.colorHex} onChange={(c) => patch({ colorHex: c ?? "#000000" })} />
