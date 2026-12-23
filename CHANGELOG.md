@@ -7,6 +7,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## Unreleased
 
 - Households and groups are now separate: a household is who shares an invitation, a group is how you know someone, and changing one leaves the other alone. Three short questions introduce them as your list grows. Plus-ones move with their guest, and households with the same name can be told apart.
+- The privacy policy now says what the feedback box keeps.
 
 ## 0.27.0
 
