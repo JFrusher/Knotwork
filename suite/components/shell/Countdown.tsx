@@ -7,10 +7,9 @@ import { KO_FI_URL } from "@/lib/support";
 import { longDate } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 import { EYEBROW } from "@/components/ui/eyebrow";
-import { overall, overview } from "@/lib/model/overview";
+import { doneSoFar } from "@/lib/model/overview";
 import { Snowfall } from "./Snowfall";
 import { ACCENTS, useOverviewPrefs } from "@/lib/overview/prefs";
-import { ProgressRing } from "./ProgressRing";
 
 /** Counts up to `target`, from wherever it was showing, unless the person has asked for less motion. */
 function useCountUp(target: number): number {
@@ -48,11 +47,10 @@ export function Countdown() {
   const venue = useKnotworkStore((s) => s.doc.event.venueName);
   const date = useKnotworkStore((s) => s.doc.event.date);
   const doc = useKnotworkStore((s) => s.doc);
-  const raw = useKnotworkStore((s) => s.raw);
   const status = useKnotworkStore((s) => s.status);
   const words = useWords();
   const { accent } = useOverviewPrefs();
-  const planned = useMemo(() => (status === "ready" ? overall(overview(doc, raw)) : null), [status, doc, raw]);
+  const done = useMemo(() => (status === "ready" ? doneSoFar(doc) : []), [status, doc]);
   const days = date ? daysTo(date) : null;
   const counted = useCountUp(days !== null && days > 0 ? days : 0);
 
@@ -103,14 +101,12 @@ export function Countdown() {
               {days > 0 && <span aria-hidden className={`mt-2 block text-slate ${EYEBROW}`}>{days === 1 ? "day" : "days"} to go</span>}
             </p>
           )}
-          {planned !== null && (
-            <p className="text-center">
-              <ProgressRing value={planned} size={88} stroke={7}>
-                <span className="text-base">{Math.round(planned * 100)}%</span>
-              </ProgressRing>
-              <span className="sr-only">{Math.round(planned * 100)}% planned</span>
-              <span aria-hidden className={`mt-2 block text-slate ${EYEBROW}`}>planned</span>
-            </p>
+          {done.length > 0 && (
+            <ul aria-label="Done so far" className="text-charcoal tabular-nums">
+              {done.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           )}
         </div>
       </div>
