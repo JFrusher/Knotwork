@@ -70,14 +70,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run test -- --coverage
-      - run: npm run test -w suite -- --coverage
-      - name: Upload Coverage Reports
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: coverage-report
-          path: coverage/
+      - run: npm run test
+      - run: npm run test -w suite
 
   build-suite:
     needs: [typecheck, test]

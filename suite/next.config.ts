@@ -1,6 +1,5 @@
 import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
-import bundleAnalyzer from "@next/bundle-analyzer";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { env } from "./lib/env";
 import { version } from "./package.json";
@@ -192,11 +191,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === "true" });
-
 // Uploads source maps at build time, only where SENTRY_AUTH_TOKEN is set (Vercel); without it the build is unchanged.
 // No tunnelRoute: reports go straight to the DSN origin the CSP already allows.
-export default withSentryConfig(withBundleAnalyzer(nextConfig), {
+export default withSentryConfig(nextConfig, {
   org: "knotwork",
   project: "sentry-bronze-ridge",
   authToken: process.env.SENTRY_AUTH_TOKEN,
