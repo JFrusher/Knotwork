@@ -125,6 +125,9 @@ change, however good the rest is.
 4. **No guest data to advertising, analytics or error-reporting services.** Account sync may send it only to the configured storage backend described in the Privacy Policy.
 5. **Privacy text matches the code.** If you change what the app collects or
    sends, change the Privacy Policy in the same PR.
+6. **Shared code does not depend on tools.** `suite/lib/` never imports from
+   `apps/` or `components/` (types are fine). Lint stops new ones. The disabled
+   lines are from before the rule: move the code into `lib/` when you touch it.
 
 ---
 

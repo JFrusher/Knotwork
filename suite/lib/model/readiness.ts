@@ -9,6 +9,7 @@ import { ceremonyPlace, overrun } from "@/lib/ceremony/checks";
 import { DUE_SOON_DAYS, money } from "@/lib/money/money";
 import { daysUntil, longDate, todayIso } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { storedPieces } from "@/apps/stationery/state/suite";
 import { pounds } from "@/lib/money/pounds";
 

@@ -2,6 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
 import { readCrew, readTimeline, resolvedDay } from "@/lib/model/slices";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { calendarDay, type CalendarDay } from "@/apps/timeline/render/ics/calendar";
 
 /**

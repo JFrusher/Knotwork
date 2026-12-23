@@ -1,4 +1,5 @@
 import { z } from "zod";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { contrastRatio } from "@/apps/stationery/core/print/contrast";
 
 /**

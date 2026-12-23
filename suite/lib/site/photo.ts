@@ -1,4 +1,5 @@
 import { get, keys, set } from "idb-keyval";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { contentKey } from "@/apps/timeline/state/blobStore";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readPhoto } from "./site";

@@ -3,7 +3,9 @@ import { choices } from "@/lib/bar/actions";
 import { daysUntil } from "@/lib/dates";
 import { emptyBar, readBar, readCeremony } from "@/lib/model/slices";
 import type { ShotMember } from "@/lib/model/types";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { readSuite } from "@/apps/stationery/state/sliceBridge";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { SUITE_VERSION, storedPieces } from "@/apps/stationery/state/suite";
 
 /**
