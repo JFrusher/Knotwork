@@ -28,7 +28,8 @@ const WEDDING = {
   ceremony: [{ group: "Bridesmaids", cue: "As the quartet begins", song: null }],
   day: [],
   plan: { zones: ["Door"] },
-  checklist: { overdue: [], comingUp: [{ task: "Book the florist", due: "2027-02-01" }], later: [], undated: ["Choose a colour palette"] },
+  checklist: { overdue: [], comingUp: [{ task: "Book the florist", due: "2027-02-01", who: [] }], later: [], undated: [{ task: "Choose a colour palette", who: [] }] },
+  photos: [],
 };
 
 const words = (...parts: string[]) =>

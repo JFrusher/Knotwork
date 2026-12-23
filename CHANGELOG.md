@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Charis can show your next tasks (tick them off there), who has not replied, a whole household, one job on the day and your group photos, and can walk you round a page. Reminders now go one to a household, with their own reply link.
+
 ## 0.30.0
 
 - Adding the usual tasks no longer starts any of them late: a date already gone becomes two weeks from today, and the budget, venue and registrar are ticked if your wedding already has them.

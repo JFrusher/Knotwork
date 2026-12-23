@@ -16,3 +16,10 @@ it("reads a guest's seat and a supplier's card by code, and nothing else after s
   expect(showsIn("[[show:seat:G12]] [[show:supplier:S2]]")).toEqual([{ kind: "seat", code: "G12" }, { kind: "supplier", code: "S2" }]);
   expect(showsIn("[[show:seat:Table 3]] [[show:supplier:G1]]")).toEqual([]);
 });
+
+it("reads the tags for tasks, replies, a household, a job, the photos and a walk round a page", () => {
+  expect(showsIn("[[show:tasks]] [[show:waiting]]")).toEqual([{ kind: "tasks" }, { kind: "waiting" }]);
+  expect(showsIn("[[show:household:G3]] [[show:job:J2]]")).toEqual([{ kind: "household", code: "G3" }, { kind: "job", code: "J2" }]);
+  expect(showsIn("[[show:photos]] [[show:guide:seating]]")).toEqual([{ kind: "photos" }, { kind: "guide", id: "seating" }]);
+  expect(showsIn("[[show:guide:nowhere]]")).toEqual([]);
+});

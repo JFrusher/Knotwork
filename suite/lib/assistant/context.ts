@@ -1,7 +1,12 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { daysUntil, hhmm, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
-import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { dayPlaces, guestName, isComing, readBoxes, readCast, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
+import { coming as comingTo, resolveMembers } from "@/lib/cast/resolve";
+import { SLOT_LABELS, viewLinks } from "@/lib/model/jobLinks";
+import type { Job } from "@/lib/model/types";
+import { withoutContacts } from "./guard";
 import { checklist } from "@/lib/checklist/checklist";
 import { wordsOf } from "@/lib/words/words";
 import { money } from "@/lib/money/money";
@@ -31,8 +36,8 @@ import { walkingOrder } from "@/lib/binder/binder";
  * checklist tasks, the day's blocks, jobs and places, notes for Charis, and the `readiness()`
  * messages built from them) is sent with known names swapped for codes. A name that is on no list, typed into a label, still
  * gets through. The server's `contactDetails` check catches emails, phones,
- * links and postcodes; it cannot catch a bare name. Upgrade if a label field is
- * ever found carrying them in practice.
+ * links and postcodes; it cannot catch a bare name. A group photo's typed-in
+ * members are such text too. Upgrade if a label field is ever found carrying them in practice.
  */
 export interface AssistantContext {
   /** Sent to the model. */
@@ -73,14 +78,16 @@ export interface AssistantContext {
     };
     /** Their tasks before the day: open ones by when, and how many are done. */
     checklist: {
-      overdue: Array<{ task: string; due: string }>;
-      comingUp: Array<{ task: string; due: string }>;
-      later: Array<{ task: string; due: string }>;
-      undated: string[];
+      overdue: Array<Task & { due: string }>;
+      comingUp: Array<Task & { due: string }>;
+      later: Array<Task & { due: string }>;
+      undated: Task[];
       done: number;
     };
     /** The day itself, in order: when, what, where, and who is on each job then. */
-    day: Array<{ time: string; what: string; where: string; jobs: Array<{ job: string; who: string[] }> }>;
+    day: Array<{ time: string; what: string; where: string; jobs: Array<{ code: string; job: string; who: string[]; links?: string }> }>;
+    /** Group photos in order, who is coming in each, and whether a helper has ticked it taken. */
+    photos: Array<{ photo: string; who: string[]; done: boolean }>;
     /** The crew who could bring or do something, as codes: the choices when asked who should. */
     helpers: string[];
     /** Boxes for the day: where each is needed and who brings it, as codes; empty `bringers` means nobody yet. */
@@ -105,7 +112,15 @@ export interface AssistantContext {
   people: Matcher;
 }
 
-export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso(), time: string = clock()): AssistantContext {
+/** A task's words, who is doing it (people and teams as codes) and what it is linked to. */
+type Task = {
+  task: string;
+  who: string[];
+  links?: string;
+};
+
+/** `taken` is the group photos ticked off on a helper's link, which live with the link and not in the wedding. */
+export function assistantContext(doc: Knotwork, raw: unknown, today: string = todayIso(), time: string = clock(), taken: ReadonlySet<string> = new Set()): AssistantContext {
   const guests = Object.values(readGuests(doc));
   const seating = readSeating(doc);
   const crew = readCrew(doc);
@@ -164,11 +179,41 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   for (const guest of coming) if (guest.dietary) dietary[guest.dietary] = (dietary[guest.dietary] ?? 0) + 1;
   for (const guest of coming) if (guest.dietary && guest.rsvpStatus === "confirmed") dietaryYes[guest.dietary] = (dietaryYes[guest.dietary] ?? 0) + 1;
   const tasks = checklist(crew, today);
-  const dated = (list: typeof tasks.overdue) => list.slice(0, LISTED).map((task) => ({ task: clean(task.label), due: task.dueOn }));
+  // A job given to a supplier or a team names it too, so it never reads as nobody's.
+  const who = (job: Job) => [...job.personIds.map((pid) => personCode.get(pid) ?? "unknown"), ...(job.teamId && supplierCode.has(job.teamId) ? [supplierCode.get(job.teamId)!] : [])];
+  // A photo's typed name only: one made up from its people can carry a name typed only there.
+  const noShots = hiddenToolIds(doc).has("group-shots");
+  const typed = new Map(readShots(doc).sections.flatMap((section) => section.shots.map((shot) => [shot.id, shot.label || "unnamed"])));
+  // Labels only: the detail beside one can be a phone number.
+  const linked = (job: Job) => {
+    const said = viewLinks(doc, job.links).flatMap((view) => {
+      if (!view.found || (view.ref.kind === "shot" && noShots)) return [];
+      const label = view.ref.kind === "shot" ? typed.get(view.ref.ref)! : view.found.label;
+      return [`${SLOT_LABELS[view.slot].toLowerCase()} ${clean(withoutContacts(label))}`];
+    });
+    return said.length ? { links: said.join("; ") } : {};
+  };
+  const task = (job: Job): Task => ({ task: clean(job.label), who: who(job), ...linked(job) });
+  const dated = (list: typeof tasks.overdue) => list.slice(0, LISTED).map((job) => ({ ...task(job), due: job.dueOn }));
+  // Jobs on the day, numbered so she can point at one.
+  const jobCode = new Map(crew.jobs.filter((job) => job.blockId !== null).map((job, i) => [job.id, `J${i + 1}`]));
+  const cast = readCast(doc);
+  const photos = (noShots ? [] : readShots(doc).sections).flatMap((section) =>
+    section.shots.map((shot) => {
+      const group = resolveMembers(shot, readGuests(doc), seating, cast.roles, cast.customRoles, doc.event);
+      return {
+        // Only what was typed as the photo's name: one made up from its people can carry a name typed only there.
+        photo: shot.label ? clean(withoutContacts(shot.label)) : "unnamed",
+        // Guests only, as codes. A name typed into one photo is on no list to hide it by, so it is not sent.
+        who: comingTo(group.people).flatMap((person) => (person.guestId ? (codeOf.get(person.guestId) ?? []) : [])),
+        done: taken.has(shot.id),
+      };
+    }),
+  );
 
   return {
     names,
-    ids: Object.fromEntries([...codeOf, ...supplierCode].map(([id, code]) => [code, id])),
+    ids: Object.fromEntries([...codeOf, ...supplierCode, ...jobCode].map(([id, code]) => [code, id])),
     people,
     wedding: {
       date: doc.event.date,
@@ -241,7 +286,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         overdue: dated(tasks.overdue),
         comingUp: dated(tasks.comingUp),
         later: dated(tasks.later),
-        undated: tasks.undated.slice(0, LISTED).map((task) => clean(task.label)),
+        undated: tasks.undated.slice(0, LISTED).map(task),
         done: tasks.done.length,
       },
       day: [...places]
@@ -252,8 +297,9 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
           where: clean(place.location),
           jobs: crew.jobs
             .filter((job) => job.blockId === id)
-            .map((job) => ({ job: clean(job.label), who: job.personIds.map((pid) => personCode.get(pid) ?? "unknown") })),
+            .map((job) => ({ code: jobCode.get(job.id)!, job: clean(job.label), who: who(job), ...linked(job) })),
         })),
+      photos,
       helpers: [...personCode.values()],
       boxes: readBoxes(doc).boxes.map((box) => ({
         number: box.number,

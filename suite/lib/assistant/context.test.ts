@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { walkingOrder } from "@/lib/binder/binder";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { TOOLS } from "@/lib/tools";
+import { withTool } from "@/lib/model/toolbox";
 import { assistantContext, reveal } from "./context";
 import { redact } from "./mentions";
 import { contactDetails } from "./guard";
@@ -121,7 +122,7 @@ describe("what the assistant is told", () => {
     // Who can be shown a card: a code and a trade, never a name, number or address.
     expect(context.wedding.money.suppliers.map((supplier) => supplier.code)).toEqual(["S1"]);
     expect(JSON.stringify(context.wedding.money.suppliers)).not.toMatch(/Okafor|@|\d{6}/);
-    expect(context.wedding.checklist.overdue).toEqual([{ task: "Ring G1 about the cake", due: "2026-12-01" }]);
+    expect(context.wedding.checklist.overdue).toEqual([{ task: "Ring G1 about the cake", who: [], due: "2026-12-01" }]);
   });
 
   it("gives a supplier named for a person their code wherever the name is written", () => {
@@ -152,4 +153,40 @@ describe("what the assistant is told", () => {
   it("gives the browser the key back to the names", () => {
     expect(reveal("Seat G1 away from G2; ask P1.", context.names)).toBe("Seat Charis Smith away from Tobias Okafor; ask Bob.");
   });
+});
+
+it("says who has each task and job, what a job is linked to, and who is in each photo, in codes", () => {
+  const raw = {
+    ...emptyKnotwork(),
+    guests: { a: { id: "a", firstName: "Ann", lastName: "Lee", rsvpStatus: "confirmed" } },
+    timeline: { blocks: [{ id: "bl1", label: "Ceremony", startMin: 780, durationMin: 30 }] },
+    crew: {
+      teams: [{ id: "t1", name: "Bloom Florals", tag: "florist", phone: "07700 900123" }],
+      people: [{ id: "p1", name: "Jo Baker" }],
+      jobs: [
+        { id: "k1", blockId: null, label: "Order the cake", personIds: ["p1"], status: "todo", dueOn: "" },
+        {
+          id: "k2", blockId: "bl1", label: "Buttonholes", teamId: "t1", personIds: [], status: "todo",
+          links: { with: [{ kind: "team", ref: "t1" }], at: [{ kind: "text", ref: "Ring 07700 900456" }], nextTo: [], also: [{ kind: "guest", ref: "a" }] },
+        },
+      ],
+    },
+    shots: { sections: [{ id: "s1", name: "Family", shots: [{ id: "sh1", label: "Ann and us", members: [{ kind: "guest", ref: "a" }], notes: "" }] }] },
+  };
+  const { wedding, ids } = assistantContext(migrate(raw), raw, "2027-01-01", "12:00", new Set(["sh1"]));
+  expect(wedding.checklist.undated).toEqual([{ task: "Order the cake", who: ["P1"] }]);
+  expect(wedding.day[0]!.jobs).toEqual([{ code: "J1", job: "Buttonholes", who: ["S1"], links: "with S1; at Ring (removed); also G1" }]);
+  expect(wedding.photos).toEqual([{ photo: "G1 and us", who: ["G1"], done: true }]);
+  expect(ids.J1).toBe("k2");
+});
+
+it("never names an unnamed photo from its people in a job's links, and drops it with Group shots", () => {
+  const raw = {
+    ...emptyKnotwork(),
+    crew: { teams: [], people: [], jobs: [{ id: "k1", blockId: null, label: "Gather them", personIds: [], status: "todo", dueOn: "", links: { with: [], at: [], nextTo: [], also: [{ kind: "shot", ref: "sh1" }] } }] },
+    shots: { sections: [{ id: "s1", name: "Family", shots: [{ id: "sh1", label: "", members: [{ kind: "name", name: "Morgan Vale" }], notes: "" }] }] },
+  };
+  const links = (doc: Record<string, unknown>) => assistantContext(migrate(doc), doc, "2027-01-01").wedding.checklist.undated[0]!.links;
+  expect(links(raw)).toBe("also unnamed");
+  expect(links({ ...raw, tools: withTool(raw, "group-shots", false) })).toBeUndefined();
 });

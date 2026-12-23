@@ -13,6 +13,7 @@ import { dietaryLabel } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
 import { isTask } from "@/lib/checklist/checklist";
+import { households, waitingGuests } from "@/lib/rsvp/chase";
 import type { SliceName } from "@jfrusher/knotwork";
 import { planFrom } from "@/apps/seating/store/plan";
 import { makeId } from "@/apps/seating/utils/ids";
@@ -121,6 +122,10 @@ export function isActionId(id: string): id is ActionId {
  * `{name}` where each guest's first name goes.
  */
 export interface Steer {
+  /** A household's own reply link, when one is published: only the browser can make it. */
+  replyLink?: (members: Guest[]) => string | null;
+  /** Guest ids whose reply has arrived and is not yet in the list: they are not chased. */
+  heard?: ReadonlySet<string>;
   /** Guest id to table id. */
   pins?: Record<string, string>;
   draft?: string;
@@ -195,7 +200,7 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
     case "caterer-list":
       return catererList(doc, leave);
     case "chase-list":
-      return chaseList(doc, steer.draft, leave);
+      return chaseList(doc, steer, leave);
     case "supplier-desk":
       return supplierDesk(doc, leave);
     case "crew-texts":
@@ -867,40 +872,56 @@ function catererList(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   };
 }
 
-/** Who has not replied, with their email where it is known, to chase. */
-function chaseList(doc: Knotwork, draft: string | undefined, leave: Set<string>): ActionPlan | null {
-  const pending = Object.values(readGuests(doc)).filter((g) => g.rsvpStatus === "pending" && !g.plusOneOf && !leave.has(g.id));
-  if (pending.length === 0) return null;
+/** Who has not replied, a household at a time, with its email where one is known and its reply link. */
+function chaseList(doc: Knotwork, { draft, replyLink, heard = new Set() }: Steer, leave: Set<string>): ActionPlan | null {
+  const pending = waitingGuests(Object.values(readGuests(doc)), heard);
+  const rows = households(pending)
+    .map((members) => ({
+      // The household, not whoever in it is written to: leaving it out holds when one of them answers.
+      key: members[0]!.familyId ?? members[0]!.id,
+      url: replyLink?.(members),
+      // The one with an email is who it goes to.
+      lead: members.find((g) => g.email) ?? members[0]!,
+      name: listOf(members.map(guestName)),
+      hello: listOf(members.map((g) => g.knownAs || g.firstName || guestName(g))),
+    }))
+    .filter((row) => !leave.has(row.key));
+  if (rows.length === 0) return null;
 
-  // Charis's message, with each guest's own name put in here, on this device.
+  // Charis's message, with each household's own names and link put in here, on this device.
   if (draft?.includes("{name}")) {
     const couple = signature(doc);
-    const letter = (g: Guest) => draft.replaceAll("{name}", g.knownAs || g.firstName || guestName(g)).replaceAll("{couple}", couple).trim();
+    const letter = (row: (typeof rows)[number]) => {
+      const words = draft.replaceAll("{name}", row.hello).replaceAll("{couple}", couple).trim();
+      return row.url ? `${words}\n\n${row.url}` : words;
+    };
     return {
       id: "chase-list",
       kind: "copy",
-      title: `Send ${plural(pending.length, "warm nudge")} to guests yet to reply`,
+      title: `Send ${plural(rows.length, "warm nudge")} to those yet to reply`,
       verb: "Copy every message",
       done: "Copied every message",
-      steps: pending.map((g) => ({
-        key: g.id,
-        name: guestName(g),
+      steps: rows.map((row) => ({
+        key: row.key,
+        name: row.name,
         to: null,
-        why: g.email ? "written to them by name" : "no email: text it, choosing them in your phone",
-        reach: message({ email: g.email }, "Will you be with us?", letter(g)),
-        outgoing: { to: { kind: "guest", id: g.id }, subject: "Will you be with us?", body: letter(g) },
+        why: `${row.lead.email ? "written to them by name" : "no email: text it, choosing them in your phone"}${row.url ? ", with their reply link" : ""}`,
+        reach: message({ email: row.lead.email }, "Will you be with us?", letter(row)),
+        outgoing: { to: { kind: "guest", id: row.lead.id }, subject: "Will you be with us?", body: letter(row) },
       })),
-      text: pending.map((g) => `To ${guestName(g)}${g.email ? ` <${g.email}>` : ""}\n\n${letter(g)}`).join("\n\n---\n\n"),
+      text: rows.map((row) => `To ${row.name}${row.lead.email ? ` <${row.lead.email}>` : ""}\n\n${letter(row)}`).join("\n\n---\n\n"),
     };
   }
 
   return {
     id: "chase-list",
     kind: "copy",
-    title: `Copy the ${plural(pending.length, "guest")} still to reply`,
+    title: `Copy the ${plural(rows.length, "household")} still to reply`,
     verb: "Copy the list",
     done: "Copied the chase list",
-    steps: pending.map((g) => ({ key: g.id, name: guestName(g), to: null, why: g.email ? "has an email" : "no email on file" })),
-    text: pending.map((g) => (g.email ? `${guestName(g)} <${g.email}>` : guestName(g))).join("\n"),
+    steps: rows.map((row) => ({ key: row.key, name: row.name, to: null, why: row.lead.email ? "has an email" : "no email on file" })),
+    text: rows.map((row) => (row.lead.email ? `${row.name} <${row.lead.email}>` : row.name)).join("\n"),
   };
 }
+
+const listOf = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
