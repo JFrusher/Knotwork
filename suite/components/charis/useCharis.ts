@@ -15,6 +15,7 @@ import { siteChangesFrom, siteChangesTold, type SiteChange } from "@/lib/assista
 import { stylesIn, stylesTold, type StyleOffer } from "@/lib/assistant/style";
 import { readStyle, type Style } from "@/lib/style/style";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
+import { useWeddings } from "@/lib/store/weddings";
 import { reportError } from "@/lib/sentry/report";
 
 /**
@@ -127,6 +128,12 @@ export const stylesOffered = (turn: Turn): StyleOffer[] => stylesIn(turn.text, t
 let nextId = 1;
 let inFlight: AbortController | null = null;
 
+/** Whether the wedding open here is a client's: the person is its planner or their assistant. */
+function planning(): boolean {
+  const open = useKnotworkStore.getState().weddingId;
+  return useWeddings.getState().weddings?.some((w) => w.weddingId === open && w.role !== "partner") ?? false;
+}
+
 export const useCharis = create<CharisState>()((set, get) => ({
   available: false,
   open: false,
@@ -183,7 +190,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
       .filter((message) => message.content);
     const kept = lastFew(all);
     // Only what this person lets her see, and offer, in Settings.
-    const sent = { wedding: within(context.wedding, currentAllow()), page, skill, messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
+    const sent = { wedding: within(context.wedding, currentAllow()), page, skill, planner: planning(), messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent, colours: readStyle(doc.style)?.colours };
     set({ open: inPlace ? get().open : true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 

@@ -58,7 +58,7 @@ export default function WeddingsPage() {
       return;
     }
     // Through the welcome, which asks the couple's names and date.
-    window.location.assign(`/open/${body.weddingId}?next=${encodeURIComponent("/welcome?new=1")}`);
+    window.location.assign(`/open/${body.weddingId}?next=${encodeURIComponent("/welcome?new=1&client=1")}`);
   }
 
   async function leave(wedding: WeddingListingWithState) {
