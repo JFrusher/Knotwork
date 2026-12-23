@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/controls";
+import { send, useCanSend } from "@/lib/share/send";
 
 /** Copies text and says so; a refused copy says that instead. */
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const canSend = useCanSend();
   return (
     <>
+      {canSend ? <Button onClick={() => send(/^https?:\/\/\S+$/.test(text) ? { url: text } : { text })}>{label.replace("Copy", "Send")}</Button> : null}
       <Button
         onClick={() =>
           void navigator.clipboard.writeText(text).then(

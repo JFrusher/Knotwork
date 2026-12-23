@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- On a phone, links and reminders now have a Send button that opens your share sheet.
 - When your partner has changed something since you last looked, the front page says what.
 - "Waiting for you" now says which printed pieces have changed since you printed them.
 - "Waiting for you" now names a supplier whose sheet has changed since they confirmed it.

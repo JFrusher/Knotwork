@@ -1,5 +1,6 @@
 "use client";
 
+import { send, useCanSend } from "@/lib/share/send";
 import { NoSignUp } from "@/components/shell/NoSignUp";
 import { useState } from "react";
 import { browserClient } from "@/lib/accounts/browserClient";
@@ -25,6 +26,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
   const takeDown = useSupplierLinks((s) => s.takeDown);
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
+  const canSend = useCanSend();
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -67,6 +69,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
               className={styles.linkUrl}
               onFocus={(event) => event.target.select()}
             />
+            {canSend ? <Button onClick={() => send({ url: url })}>Send</Button> : null}
             <Button
               onClick={() =>
                 void navigator.clipboard.writeText(url).then(() => {

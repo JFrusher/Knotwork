@@ -1,5 +1,6 @@
 "use client";
 
+import { send, useCanSend } from "@/lib/share/send";
 import Link from "next/link";
 import { NoSignUp } from "./NoSignUp";
 import { useState } from "react";
@@ -39,6 +40,7 @@ export function GuestLinkPanel() {
     setSeating({ ...seating, settings: { ...seating.settings, ...patch } }, { label: "the guest room view" });
   const [showPlan, setShowPlan] = useState(false);
   const [busy, setBusy] = useState(false);
+  const canSend = useCanSend();
   const [copied, setCopied] = useState(false);
 
   // No accounts on this deployment, so nowhere for a link to live.
@@ -99,6 +101,7 @@ export function GuestLinkPanel() {
               className="min-w-0 flex-1 rounded border border-charcoal/15 bg-parchment px-2 py-1.5 text-xs text-charcoal"
               onFocus={(event) => event.target.select()}
             />
+            {canSend ? <Button onClick={() => send({ url: url ?? "" })}>Send</Button> : null}
             <Button
               icon={copied ? CheckIcon : Copy}
               onClick={() =>
