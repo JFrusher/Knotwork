@@ -78,6 +78,8 @@ test("guests are added one after another from the + box, and undo takes them bac
   const box = page.getByRole("dialog", { name: "Add a guest" });
   await expect(box.getByRole("button", { name: "Add and next" })).toBeDisabled();
 
+  // Edits within 700 ms share an undo step: hold the clock, so a slow machine cannot split the two adds.
+  await page.clock.setFixedTime(new Date());
   await box.getByLabel("First name").fill("Testa");
   await box.getByLabel("Last name").fill("Onesmith");
   await box.getByLabel("Reply").selectOption({ label: "Yes" });
