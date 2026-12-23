@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-23",
-  digest: "9feefd1c0f3a2cc9",
+  digest: "95f81cab546382df",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -56,7 +56,7 @@ export const PRIVACY: Policy = {
       heading: "Why each thing is held",
       paragraphs: [
         "Your account, and the wedding stored on it, are held to provide the service you asked for: planning on more than one device and sharing it with the people you invite.",
-        "Counting visits and receiving error reports are done on the basis of legitimate interest, as described in their own sections below.",
+        "Counting visits, receiving error reports and keeping the feedback you send are done on the basis of legitimate interest, as described in their own sections below.",
         "A story for the blog is published only with your consent, which you can withdraw at any time.",
       ],
     },
@@ -193,7 +193,7 @@ export const PRIVACY: Policy = {
         "The hosted site also sends the page's address to Vercel Speed Insights, to measure how quickly pages load. That address is cut the same way first.",
         "It sets no cookie and stores nothing on your device. It tells one visit from another by a code worked out from the request, which changes every day, so a visit cannot be linked to one on another day or on another website. It is done on the basis of legitimate interest: knowing which parts of the site are used.",
         "Cookies are set only once you start to sign in. While a sign-in is under way, a short-lived one proves the request came from this browser; after it, one holds your session, which is what keeps you signed in between visits. Neither is used to track you and there is nothing to opt into, because without signing in no cookie is set at all.",
-        "The browser storage that is used holds what you came here to work on: IndexedDB keeps your wedding and the images and fonts you add to it, and localStorage keeps whether you have seen the introductory tour, which group photographs you have ticked off as taken, and how much you let Charis do and see. Nothing about you is stored for any other purpose.",
+        "The browser storage that is used holds what you came here to work on: IndexedDB keeps your wedding and the images and fonts you add to it, and localStorage keeps whether you have seen the introductory tour, which group photographs you have ticked off as taken, how much you let Charis do and see, and when the feedback box last opened by itself. Nothing about you is stored for any other purpose.",
         "Your wedding also keeps a small tally of how you used Knotwork, to draw your own Wrapped pictures: minutes spent in each tool while you were active, how many edits and undos you made, which days and hours you worked, and how many times a seated guest changed table (against the guest's internal id, never a name). It is part of the wedding, so it is stored, synced and deleted exactly as the wedding is, goes nowhere else, and is left out of a template. It is not kept for the example wedding.",
       ],
     },
@@ -213,6 +213,13 @@ export const PRIVACY: Policy = {
       ],
     },
     {
+      heading: "Feedback you send",
+      paragraphs: [
+        "The feedback box keeps your star rating, what you say it is about, anything you type, the address of the page you were on and when you sent it, in the database behind accounts. You do not need an account to use it; if you are signed in, what you send is stored with your account. To stop the box being flooded, messages are counted against your IP address, in the server's memory, for an hour.",
+        "I read it to fix and improve Knotwork, so please leave your guests out of it. I keep it until I delete it. Deleting your account removes its link to you, but the words stay: write to me if you want them gone.",
+      ],
+    },
+    {
       heading: "Stories for the blog",
       paragraphs: [
         "If you email your wedding story for the blog, it is read by me and kept in my email while we agree what is published. Nothing goes up until you have seen the page and said yes, it carries only the names you choose, and it is changed or taken down whenever you ask. A story that is not published is deleted.",
@@ -222,7 +229,7 @@ export const PRIVACY: Policy = {
       heading: "Your rights",
       paragraphs: [
         "Under UK GDPR you have rights of access, correction, erasure, restriction and portability. Most of them are already buttons rather than requests: 'Export backup' gives you the entire wedding as one file, 'Download my wedding' on the account page does the same from the server copy, and the delete buttons above remove it.",
-        "You also have the right to object. Where something here is done on the basis of legitimate interest — counting visits and receiving error reports — you can object to it, and it stops unless there is a compelling reason that outweighs yours.",
+        "You also have the right to object. Where something here is done on the basis of legitimate interest — counting visits, receiving error reports and keeping feedback — you can object to it, and it stops unless there is a compelling reason that outweighs yours.",
         `For anything else, or if you think something here is wrong, write to ${CONTROLLER.email}. You can also complain to the Information Commissioner's Office.`,
       ],
     },
