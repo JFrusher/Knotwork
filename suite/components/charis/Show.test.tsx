@@ -182,3 +182,19 @@ test("a page with no tour, like the Binder, draws no walk", () => {
   );
   expect(screen.queryByText("Show me")).toBeNull();
 });
+
+test("in the Binder a job keeps its call and offers no way to another page", () => {
+  const raw = {
+    ...emptyKnotwork(),
+    seating: { tables: { t1: { id: "t1", label: "Table 1", shape: "round", capacity: 8, x: 0, y: 0, rotation: 0 } } },
+    crew: { teams: [], people: [{ id: "p1", name: "Dee", phone: "07700 900123" }], jobs: [{ id: "k1", blockId: null, label: "Flowers", personIds: ["p1"], status: "todo", links: { with: [], at: [{ kind: "table", ref: "t1" }], nextTo: [], also: [] } }] },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  const card = <Shows text="[[show:job:J1]]" ids={{ J1: "k1" }} onGo={() => {}} />;
+  render(card);
+  expect(screen.getByRole("link", { name: /on the room plan/ })).toBeTruthy();
+  cleanup();
+  render(<StayHere.Provider value>{card}</StayHere.Provider>);
+  expect(screen.queryByRole("link", { name: /on the room plan/ })).toBeNull();
+  expect(screen.getByRole("link", { name: "Call Dee" })).toBeTruthy();
+});
