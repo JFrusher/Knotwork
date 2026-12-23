@@ -2,7 +2,8 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { daysUntil, longDate } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 import { money } from "@/lib/money/money";
-import { isComing, readCrew, readGuests, readSeating } from "@/lib/model/slices";
+import { isComing, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { groupingReport } from "@/lib/seating/grouping";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { aloneAtTables, planAction } from "./actions";
@@ -32,6 +33,7 @@ export interface Brief {
 const MILESTONES = new Set([365, 200, 100, 50, 30, 14, 7]);
 const SHOWN = 3;
 const SOON_DAYS = 30;
+const PHOTOS_DAYS = 60;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -113,6 +115,10 @@ export function brief(doc: Knotwork, today: string): Brief {
     if (Object.keys(readRsvp(doc).links).length === 0) {
       todo.push({ tone: "nudge", text: "No reply link yet, so replies are typed in by hand.", ask: "How can my guests reply online?", skill: "guests" });
     }
+  }
+  // Said only once it matters: close enough to the day that somebody has to think about photos.
+  if (days !== null && days <= PHOTOS_DAYS && !hiddenToolIds(doc).has("group-shots") && readShots(doc).sections.every((section) => section.shots.length === 0)) {
+    todo.push({ tone: "nudge", text: "No group photos listed yet.", ask: "Which group photos should we plan?", skill: "talk" });
   }
   // Last: it matters, but not more than what is due, unseated or unanswered.
   const ungrouped = groupingReport(doc).find((finding) => finding.kind === "ungrouped");

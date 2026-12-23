@@ -20,9 +20,12 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     browserName: "chromium",
   },
+  // Charis is on a page only with a model key, and most pages are drawn at build time: build with
+  // GROQ_API_KEY set to anything (CI does). No browser test asks her anything that reaches the model.
   webServer: {
     command: "npx next start -p 3100",
     url: "http://localhost:3100",
     reuseExistingServer: !process.env.CI,
+    env: { GROQ_API_KEY: "e2e-not-a-key" },
   },
 });

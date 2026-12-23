@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { todayIso } from "@/lib/dates";
-import { fortnight } from "@/lib/model/fortnight";
 import { useMemo, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowRight, Check, Link2, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { readiness, type Readiness } from "@/lib/model/readiness";
+import type { Readiness } from "@/lib/model/readiness";
 import { overview, type Area, type AreaId } from "@/lib/model/overview";
 import { GUESTS, TOOLS, type Tab } from "@/lib/tools";
 import { readStyle } from "@/lib/style/style";
@@ -18,6 +16,7 @@ import { EYEBROW } from "@/components/ui/eyebrow";
 import { ACCENTS, setOverviewPrefs, useOverviewPrefs, type AccentId } from "@/lib/overview/prefs";
 import { ProgressRing } from "./ProgressRing";
 import { Waiting } from "./Waiting";
+import { nextSteps } from "@/lib/model/nextSteps";
 import { NextPlan } from "./NextPlan";
 
 /** Where each area is worked on, and how it is drawn. */
@@ -27,10 +26,10 @@ const PLACES = { guests: GUESTS, ...Object.fromEntries(TOOLS.map((tool) => [tool
 const WIDE_ONLY = new Set<string>(TOOLS.filter((tool) => !worksOnAPhone(tool.href)).map((tool) => tool.href));
 
 /** Said in place of the action when the screen cannot open where it leads. */
-const ON_A_LAPTOP = "On a laptop or tablet";
+export const ON_A_LAPTOP = "On a laptop or tablet";
 
 /** Whether this item can be done on the screen it is read on. */
-function useDoableHere(item: Readiness): boolean {
+export function useDoableHere(item: { href: string }): boolean {
   return useWideScreen() || !WIDE_ONLY.has(item.href);
 }
 
@@ -51,17 +50,7 @@ export function Overview() {
   const savedAt = useKnotworkStore((s) => s.savedAt);
   const onAccount = useKnotworkStore((s) => s.weddingId !== null && s.cloudStatus !== "disabled");
 
-  // Blocking first; `sort` is stable, so each keeps What is left's order.
-  const { items, anyLeft } = useMemo(
-    () => {
-      // The fortnight card above already lists what would print wrong: said once, not twice.
-      const listed = fortnight(doc, raw, todayIso())?.open ?? [];
-      const all = readiness(doc, raw);
-      const items = all.filter((item) => !listed.some((other) => other.id === item.id)).sort((a, b) => rank(a) - rank(b));
-      return { items, anyLeft: all.length > 0 };
-    },
-    [doc, raw],
-  );
+  const { items, all } = useMemo(() => nextSteps(doc, raw), [doc, raw]);
   const everyArea = useMemo(() => overview(doc, raw), [doc, raw]);
   const prefs = useOverviewPrefs();
   const [customising, setCustomising] = useState(false);
@@ -78,7 +67,7 @@ export function Overview() {
       <Wins areas={everyArea} />
 
       <section aria-label="Next" className="mt-8">
-        {next ? <NextStep item={next} /> : anyLeft ? null : <NothingLeft />}
+        {next ? <NextStep item={next} /> : all.length > 0 ? null : <NothingLeft />}
         {/* The overdue tasks are the Checklist itself: nothing to add to it. */}
         {next && next.id !== "tasks-overdue" ? <NextPlan key={next.id} item={next} /> : null}
       </section>
@@ -165,7 +154,6 @@ function OurStyleLink({ saved }: { saved: boolean }) {
   );
 }
 
-const rank = (item: Readiness) => (item.severity === "blocking" ? 0 : 1);
 
 /** What is finished, said as a win: an area whose measure has reached all of it. */
 function Wins({ areas }: { areas: Area[] }) {

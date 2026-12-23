@@ -92,3 +92,10 @@ describe("the brief", () => {
     expect(moments.find((m) => m.text.includes("nobody at their table"))?.text).toBe("1 guest knows nobody at their table.");
   });
 });
+
+it("mentions group photos only once the day is close and none are listed", () => {
+  const doc = (date: string) => migrate({ ...emptyKnotwork(), event: { date } });
+  const said = (date: string) => brief(doc(date), "2027-01-01").moments.some((moment) => moment.text === "No group photos listed yet.");
+  expect(said("2027-02-01")).toBe(true);
+  expect(said("2027-09-01")).toBe(false);
+});

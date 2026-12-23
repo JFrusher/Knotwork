@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Burst } from "./Burst";
 import { Check, Phone } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { CopyButton } from "@/components/guests/CopyButton";
@@ -84,6 +85,7 @@ export function Tasks({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
   const detail = [list.overdue.length ? `${list.overdue.length} late` : "", `${open.length} to do`].filter(Boolean).join(", ");
   return (
     <Card href="/checklist" title="Your tasks" detail={detail} onGo={onGo}>
+      {open.length === 0 && tasks.length > 0 ? <Burst /> : null}
       {tasks.length === 0 ? <p className="text-sm text-slate">Nothing left to do.</p> : null}
       <Rows>
         {tasks.map((task) => (
@@ -160,6 +162,7 @@ export function Waiting({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
   const { heard, replyLink, wait } = useReplies(doc);
   const rows = households(waitingGuests(Object.values(readGuests(doc)), heard)).map((members) => ({ members, url: replyLink(members) }));
   const count = rows.reduce((sum, row) => sum + row.members.length, 0);
+  const listed = Object.keys(readGuests(doc)).length > 0;
   if (wait) {
     return (
       <Card href="/guests" title="Still to reply" detail="" onGo={onGo}>
@@ -168,8 +171,10 @@ export function Waiting({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
     );
   }
   return (
-    <Card href="/guests" title="Still to reply" detail={count === 0 ? "Everyone has replied" : `${plural(count, "guest")}, ${plural(rows.length, "household")}`} onGo={onGo}>
-      {count === 0 ? null : (
+    <Card href="/guests" title="Still to reply" detail={!listed ? "No guests yet" : count === 0 ? "Everyone has replied" : `${plural(count, "guest")}, ${plural(rows.length, "household")}`} onGo={onGo}>
+      {count === 0 ? (
+        listed ? <Burst /> : null
+      ) : (
         <>
           {/* Focusable, so a long list scrolls from the keyboard even with no buttons in it. */}
           <div className="max-h-64 overflow-y-auto" tabIndex={0} role="group" aria-label="Who has not replied">
@@ -310,6 +315,7 @@ export function Photos({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
   const cast = readCast(doc);
   const guests = readGuests(doc);
   const seating = readSeating(doc);
+  const still = useReducedMotion();
   const shots = readShots(doc).sections.flatMap((section) => section.shots);
   if (shots.length === 0 || hiddenToolIds(doc).has("group-shots")) return null;
   const left = shots.filter((shot) => ticks[shot.id] === undefined);
@@ -319,22 +325,29 @@ export function Photos({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-charcoal/10">
         <motion.div className="h-full rounded-full bg-gold" initial={{ width: 0 }} animate={{ width: `${(done / shots.length) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut" }} />
       </div>
-      <Rows>
+      <ul className="mt-1.5 space-y-1 text-sm">
+        <AnimatePresence initial={false}>
         {left.slice(0, PHOTOS_SHOWN).map((shot) => {
           const group = resolveMembers(shot, guests, seating, cast.roles, cast.customRoles, doc.event);
           return (
-            <Row key={shot.id}>
+            <motion.li key={shot.id} className="flex items-center gap-2" exit={still ? { opacity: 0 } : { rotateX: 90, opacity: 0 }} transition={{ duration: 0.45 }}>
               <Ticked done={false} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{group.label}</span>
                 <span className="block truncate text-xs text-slate">{coming(group.people).map((person) => person.name).join(", ")}</span>
               </span>
-            </Row>
+            </motion.li>
           );
         })}
-      </Rows>
+        </AnimatePresence>
+      </ul>
       {left.length > PHOTOS_SHOWN ? <p className="mt-1 text-xs text-slate">and {left.length - PHOTOS_SHOWN} more</p> : null}
-      {left.length === 0 ? <p className="mt-2 text-sm text-slate">Every one is taken.</p> : null}
+      {left.length === 0 ? (
+        <>
+          <Burst />
+          <p className="mt-2 text-sm text-slate">Every one is taken.</p>
+        </>
+      ) : null}
     </Card>
   );
 }
