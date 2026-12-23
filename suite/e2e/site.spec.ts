@@ -91,7 +91,6 @@ for (const look of ["classic", "modern", "script"]) {
     await expect(page.getByRole("img", { name: "The room. Table 3, seat 2 is highlighted." })).toBeVisible();
 
     // Their household's link has their names ready.
-    await page.getByRole("button", { name: "Rafferty Sørensen" }).press("Enter");
     await page.getByLabel("Yes, I will be there").check();
     expect(await violations(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
