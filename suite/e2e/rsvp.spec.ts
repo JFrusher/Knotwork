@@ -23,7 +23,7 @@ async function aSealedForm(page: Page) {
       v: 1, linkId: "l", names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary", intro: "We cannot wait to celebrate with you.",
       mode: "named", fields: { diet: true, message: true, cantSay: true }, plusOnes: { allowed: 1 }, adultsOnly: false,
       closesAt: null, acceptsLate: false,
-      people: [{ name: "Rafferty Sørensen", key: "aaaaaaaaaaaaaaaaaaaaaa" }, { name: "Eleanor Vane", key: "bbbbbbbbbbbbbbbbbbbbbb" }],
+      people: [{ name: "Rafferty Sørensen", key: "aaaaaaaaaaaaaaaaaaaaaa" }, { name: "Eleanor Vane", key: "bbbbbbbbbbbbbbbbbbbbbb" }, { name: "Ada Example", key: "cccccccccccccccccccccc", household: "f1" }, { name: "Bo Example", key: "dddddddddddddddddddddd", household: "f1" }],
     };
     const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, new TextEncoder().encode(JSON.stringify(form))));
     return {
@@ -68,6 +68,34 @@ test("a guest finds their name, answers, and what is sent is sealed", async ({ p
   expect(sent!.responseKey).toBe("aaaaaaaaaaaaaaaaaaaaaa");
   expect(JSON.stringify(sent)).not.toMatch(/Rafferty|Vegetarian|Sam Guest/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("a household answers on one screen from the keyboard, and sees it on coming back", async ({ page }) => {
+  const { key, sealed } = await aSealedForm(page);
+  let sent = 0;
+  await page.route(API, async (route) => {
+    if (route.request().method() === "POST") {
+      sent += 1;
+      return route.fulfill({ json: {} });
+    }
+    return route.fulfill({ json: { ...sealed, publishedAt: "2026-10-07T12:00:00Z", closed: false } });
+  });
+  await page.goto(`/rsvp/${TOKEN}#k=${key}&h=f1`);
+  await page.getByRole("group", { name: "Ada Example" }).getByLabel("Yes, I will be there").press("Space");
+  await page.getByRole("group", { name: "Bo Example" }).getByLabel("No, I can’t make it").press("Space");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: "test-results/household.png", fullPage: true });
+  await page.waitForTimeout(2600);
+  await page.getByRole("button", { name: "Send our answers" }).press("Enter");
+  await expect(page.getByText("Thank you, Ada Example and Bo Example")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add to calendar" })).toHaveAttribute("download", "wedding.ics");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: "test-results/thanks.png", fullPage: true });
+  expect(sent).toBe(2);
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Bo Example" }).getByLabel("No, I can’t make it")).toBeChecked();
+  await expect(page.getByRole("button", { name: "Send our answers" })).toBeDisabled();
 });
 
 test("a link with no key, or one taken down, says so", async ({ page }) => {

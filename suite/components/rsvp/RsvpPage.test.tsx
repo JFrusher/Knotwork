@@ -169,25 +169,140 @@ test("the couple's questions: a follow-up shows only after its trigger, a requir
   expect(vi.mocked(seal).mock.calls.at(-1)![1]).toMatchObject({ answers: { how: "Yes", park: "North" } });
 });
 
-test("a household's own link lists that household's people, and lets the next one answer after the first", async () => {
-  window.location.hash = "#k=key&h=f1";
-  const post = open({
-    people: [
-      { name: "Ada Example", key: "key-ada", household: "f1" },
-      { name: "Bo Example", key: "key-bo", household: "f1" },
-      { name: "Cy Other", key: "key-cy", household: "f2" },
-    ],
-  });
-  render(<RsvpPage token={TOKEN} />);
-  fireEvent.click(await screen.findByRole("button", { name: "Ada Example" }));
-  expect(screen.queryByLabelText("Start typing your name")).toBeNull();
-  fireEvent.click(screen.getByLabelText("Yes, I will be there"));
+const HOUSE = {
+  people: [
+    { name: "Ada Example", key: "key-ada", household: "f1" },
+    { name: "Bo Example", key: "key-bo", household: "f1" },
+    { name: "Cy Other", key: "key-cy", household: "f2" },
+  ],
+};
+const personOf = (name: string) => within(screen.getByRole("group", { name }));
+const sendNow = (button: string) => {
   vi.setSystemTime(Date.now() + 10_000);
-  fireEvent.click(screen.getByRole("button", { name: "Send my answer" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Answer for someone else in your household" }));
-  expect(await screen.findByRole("button", { name: "Bo Example" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Cy Other" })).toBeNull();
-  expect(post).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: button }));
+};
+const sealedNames = () => vi.mocked(seal).mock.calls.map((call) => (call[1] as { name: string }).name);
+
+test("a household's own link answers for everyone in it at once, and for nobody else", async () => {
+  window.location.hash = "#k=key&h=f1";
+  const post = open(HOUSE);
+  render(<RsvpPage token={TOKEN} />);
+  await screen.findByRole("group", { name: "Ada Example" });
+  expect(screen.queryByRole("group", { name: "Cy Other" })).toBeNull();
+  fireEvent.click(personOf("Ada Example").getByLabelText("Yes, I will be there"));
+  fireEvent.click(personOf("Bo Example").getByLabelText("No, I can’t make it"));
+  fireEvent.change(screen.getByLabelText(/message for the couple/), { target: { value: "Hello" } });
+  sendNow("Send our answers");
+  await screen.findByText("Thank you, Ada Example and Bo Example");
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post.mock.calls.map((call) => JSON.parse(call[0].body).responseKey)).toEqual(["key-ada", "key-bo"]);
+  // One message, said once.
+  expect(vi.mocked(seal).mock.calls.map((call) => (call[1] as { message?: string }).message)).toEqual(["Hello", undefined]);
+});
+
+test("someone left blank is not answered for, and can be later without sending the others again", async () => {
+  window.location.hash = "#k=key&h=f1";
+  open(HOUSE);
+  render(<RsvpPage token={TOKEN} />);
+  await screen.findByRole("group", { name: "Ada Example" });
+  fireEvent.click(personOf("Ada Example").getByLabelText("Yes, I will be there"));
+  sendNow("Send our answers");
+  expect(await screen.findByText("Still to answer: Bo Example.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Answer for the others" }));
+  fireEvent.click(personOf("Bo Example").getByLabelText("Yes, I will be there"));
+  sendNow("Send our answers");
+  await screen.findByText("Thank you, Bo Example");
+  expect(sealedNames()).toEqual(["Ada Example", "Bo Example"]);
+});
+
+test("after a send that failed partway, pressing again sends only what did not arrive", async () => {
+  window.location.hash = "#k=key&h=f1";
+  const post = open(HOUSE);
+  post.mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json({ error: "No signal." }, { status: 500 }));
+  render(<RsvpPage token={TOKEN} />);
+  await screen.findByRole("group", { name: "Ada Example" });
+  fireEvent.click(personOf("Ada Example").getByLabelText("Yes, I will be there"));
+  fireEvent.click(personOf("Bo Example").getByLabelText("Yes, I will be there"));
+  sendNow("Send our answers");
+  expect((await screen.findByRole("alert")).textContent).toBe("The answer for Bo Example did not send. No signal.");
+  post.mockResolvedValue(Response.json({}));
+  sendNow("Send our answers");
+  await screen.findByText("Thank you, Bo Example");
+  expect(sealedNames()).toEqual(["Ada Example", "Bo Example", "Bo Example"]);
+});
+
+test("coming back shows what was sent, and there is nothing to send until it changes", async () => {
+  open();
+  const first = render(<RsvpPage token={TOKEN} />);
+  await answer("Ada Example", () => fireEvent.change(screen.getByLabelText(/what you eat/), { target: { value: "vegan " } }));
+  sendNow("Send my answer");
+  await screen.findByText(/Thank you, Ada Example/);
+  first.unmount();
+
+  render(<RsvpPage token={TOKEN} />);
+  fireEvent.change(await screen.findByLabelText("Start typing your name"), { target: { value: "Ada" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Ada Example" }));
+  expect((screen.getByLabelText("Yes, I will be there") as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByLabelText(/what you eat/) as HTMLTextAreaElement).value).toBe("vegan");
+  const button = screen.getByRole("button", { name: "Send my answer" }) as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText("No, I can’t make it"));
+  expect(button.disabled).toBe(false);
+});
+
+test("on a shared phone, the next person typed in does not see the last one's answer", async () => {
+  open({ mode: "open", people: [] });
+  render(<RsvpPage token={TOKEN} />);
+  const typed = async (name: string) => {
+    fireEvent.change(await screen.findByLabelText("Your full name"), { target: { value: name } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  };
+  await typed("Cy Example");
+  fireEvent.click(screen.getByLabelText("Yes, I will be there"));
+  fireEvent.change(screen.getByLabelText(/what you eat/), { target: { value: "coeliac" } });
+  sendNow("Send my answer");
+  fireEvent.click(await screen.findByRole("button", { name: "Change an answer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Not you?" }));
+  await typed("Di Example");
+  expect((screen.getByLabelText("Yes, I will be there") as HTMLInputElement).checked).toBe(false);
+  expect(screen.queryByText(/This is what you sent/)).toBeNull();
+});
+
+test("a message written for a later answer goes with that one, not a sent one", async () => {
+  window.location.hash = "#k=key&h=f1";
+  open(HOUSE);
+  render(<RsvpPage token={TOKEN} />);
+  await screen.findByRole("group", { name: "Ada Example" });
+  fireEvent.click(personOf("Ada Example").getByLabelText("Yes, I will be there"));
+  sendNow("Send our answers");
+  fireEvent.click(await screen.findByRole("button", { name: "Answer for the others" }));
+  // Coming back, the way there is still offered.
+  expect(screen.getByRole("link", { name: "Directions" })).toBeTruthy();
+  fireEvent.click(personOf("Bo Example").getByLabelText("Yes, I will be there"));
+  fireEvent.change(screen.getByLabelText(/message for the couple/), { target: { value: "See you" } });
+  sendNow("Send our answers");
+  await screen.findByText("Thank you, Bo Example");
+  expect(sealedNames()).toEqual(["Ada Example", "Bo Example"]);
+  expect((vi.mocked(seal).mock.calls[1]![1] as { message?: string }).message).toBe("See you");
+});
+
+test("a guest who is coming is offered the day for their calendar and the way there; one who is not, neither", async () => {
+  open();
+  render(<RsvpPage token={TOKEN} />);
+  await answer("Ada Example");
+  sendNow("Send my answer");
+  const calendar = await screen.findByRole("link", { name: "Add to calendar" });
+  expect(decodeURIComponent(calendar.getAttribute("href")!)).toContain("DTSTART;VALUE=DATE:20280601");
+  expect(screen.getByRole("link", { name: "Directions" }).getAttribute("href")).toContain("The%20Old%20Granary");
+  cleanup();
+
+  render(<RsvpPage token={TOKEN} />);
+  fireEvent.change(await screen.findByLabelText("Start typing your name"), { target: { value: "Bo E" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Bo Example" }));
+  fireEvent.click(screen.getByLabelText("No, I can’t make it"));
+  sendNow("Send my answer");
+  await screen.findByText(/Thank you, Bo Example/);
+  expect(screen.queryByRole("link", { name: "Add to calendar" })).toBeNull();
 });
 
 test("a personal link opens on that guest, who can still say it is not them", async () => {

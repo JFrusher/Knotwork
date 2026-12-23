@@ -64,6 +64,9 @@ test("a reply goes from the couple's setup, through a guest's phone, into the gu
   for (let i = 0; i < 6; i++) press("Next");
   press("Make my link");
   await screen.findByRole("button", { name: "Make another link" });
+  // Nobody has answered yet, so they can be reminded.
+  press(await screen.findByRole("button", { name: "Still to reply: 1" }).then((b) => b.textContent!));
+  expect(screen.getByRole("button", { name: "Copy reminder" })).toBeTruthy();
   setup.unmount();
 
   window.location.hash = new URL(rsvpUrl(useRsvpLinks.getState().links![0]!, "https://example.com")).hash;

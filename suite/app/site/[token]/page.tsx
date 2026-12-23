@@ -5,6 +5,9 @@ import { GuestSite } from "@/components/site/GuestSite";
 export const metadata: Metadata = {
   title: "You are invited",
   description: "A wedding website for guests.",
+  // The app's own preview is an advert for Knotwork, which is not what a couple are sending.
+  openGraph: { title: "You are invited", description: "A wedding website for guests." },
+  twitter: { card: "summary_large_image", title: "You are invited", description: "A wedding website for guests." },
   // A guest's link is not for a search index, and the fragment that opens it would never reach one anyway.
   robots: { index: false, follow: false },
 };
