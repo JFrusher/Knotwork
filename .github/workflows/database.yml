@@ -1,0 +1,33 @@
+name: Database
+
+# Applies supabase/migrations/ to the database behind the branch: main is
+# staging, production is live.
+on:
+  push:
+    branches: [main, production]
+
+permissions:
+  contents: read
+
+# One push at a time per database, and never cancel one halfway.
+concurrency:
+  group: database-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'production' && 'live-database' || 'staging-database' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # DB_URL is the Session pooler string: the direct host needs IPv6, which
+      # GitHub's runners lack.
+      - name: Apply new migrations
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: |
+          test -n "$DB_URL" || { echo "DB_URL is not set for this environment"; exit 1; }
+          npx --yes supabase@3.8.0 db push --remote="$DB_URL" --yes

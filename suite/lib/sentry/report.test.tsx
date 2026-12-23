@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import AppError from "@/app/error";
 import ErrorBoundary from "@/apps/seating/components/ui/ErrorBoundary";
 import { pushDocument } from "@/lib/documents/cloudSync";
+import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 const { captureException, captureMessage } = vi.hoisted(() => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
@@ -46,4 +47,15 @@ test("a save the account refused is reported by kind, without the guest it names
 test("a wedding stuck waiting for a choice is reported", async () => {
   useKnotworkStore.setState({ cloudStatus: "conflict" });
   await waitFor(() => expect(captureMessage).toHaveBeenCalledWith("account sync waits for a choice: conflict", expect.anything()));
+});
+
+// Leaving a page cuts its requests off, and each fails like a lost network.
+test("a request cut off by leaving the page is not reported; one that fails on an open page is", async () => {
+  const cut = new TypeError("Failed to fetch");
+  window.dispatchEvent(new Event("pagehide"));
+  reportError(cut, "website link");
+  window.dispatchEvent(new Event("pageshow"));
+  expect(captureException).not.toHaveBeenCalled();
+  reportError(cut, "website link");
+  await waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
 });

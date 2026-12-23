@@ -9,6 +9,7 @@ import type { WeddingListing } from "@/lib/accounts/handlers";
  */
 
 const LINK_KEY = "knotwork.cloud.link";
+const PUSH_TIMEOUT_MS = 30_000;
 
 /**
  * Which account wedding this device's document belongs to, and what the two
@@ -92,30 +93,31 @@ export type PushResult =
  * without the user reapplying anything would just be rejected again.
  */
 export async function pushDocument(weddingId: string, document: unknown, expectedVersion: number): Promise<PushResult> {
-  let response: Response;
   try {
-    response = await fetch(`/api/documents?wedding=${encodeURIComponent(weddingId)}`, {
+    const response = await fetch(`/api/documents?wedding=${encodeURIComponent(weddingId)}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ document, expectedVersion }),
+      // Pushes go one at a time, so one that hangs would hold back all the rest.
+      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     });
+    if (response.status === 200) {
+      const body = (await response.json()) as { version: number; warnings: string[] };
+      return { ok: true, version: body.version, warnings: body.warnings };
+    }
+    if (response.status === 409) {
+      const body = (await response.json()) as { version: number; document: unknown };
+      return { ok: false, reason: "conflict", version: body.version, document: body.document };
+    }
+    if (response.status === 422) {
+      const body = (await response.json()) as { errors: string[]; codes: string[] };
+      return { ok: false, reason: "invalid", errors: body.errors, codes: body.codes };
+    }
+    return { ok: false, reason: "unavailable", status: response.status };
   } catch {
+    // No answer, or half of one.
     return { ok: false, reason: "queued" };
   }
-
-  if (response.status === 200) {
-    const body = (await response.json()) as { version: number; warnings: string[] };
-    return { ok: true, version: body.version, warnings: body.warnings };
-  }
-  if (response.status === 409) {
-    const body = (await response.json()) as { version: number; document: unknown };
-    return { ok: false, reason: "conflict", version: body.version, document: body.document };
-  }
-  if (response.status === 422) {
-    const body = (await response.json()) as { errors: string[]; codes: string[] };
-    return { ok: false, reason: "invalid", errors: body.errors, codes: body.codes };
-  }
-  return { ok: false, reason: "unavailable", status: response.status };
 }
 
 /** One saved version in the account's history. */
