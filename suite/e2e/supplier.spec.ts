@@ -26,7 +26,10 @@ async function aSealedSheet(page: Page, confirmedAt: string | null) {
       calendar: {
         couple: "Alex & Sam",
         tagLabel: "Eleanor Vane Photography",
-        events: [{ id: "blk-ceremony", label: "Ceremony", location: "Orangery", startMin: 810, endMin: 855 }],
+        events: [
+          { id: "blk-ceremony", label: "Ceremony", location: "Orangery", startMin: 810, endMin: 855 },
+          { id: "blk-confetti", label: "Confetti", location: "Front steps", startMin: 855, endMin: 870 },
+        ],
       },
     };
     const ciphertext = new Uint8Array(
@@ -59,6 +62,9 @@ test("a supplier opens their link, sees their own call sheet, and confirms it", 
   await expect(main.getByRole("region", { name: "On the day" })).toContainText("13:30–14:15");
   await expect(main.getByRole("region", { name: "On the day" })).toContainText("Photograph the ceremony");
   await expect(main.getByRole("region", { name: "Before the day" })).toContainText("by 18 May 2028");
+  // Their parts of the day, on the page and not only in the calendar file.
+  await expect(main.getByRole("region", { name: "On the day" })).toContainText("The parts of the day you are in");
+  await expect(main.getByRole("listitem").filter({ hasText: "Confetti" })).toContainText(/14:15–14:30.*Front steps/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await main.getByRole("button", { name: "Confirm" }).click();
