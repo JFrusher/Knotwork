@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Banknote, CalendarPlus, Check, Clock, ListChecks, Mail, Package, PanelsTopLeft, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
+import { useReplies } from "@/lib/rsvp/useReplies";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { BriefBox } from "./BriefBox";
@@ -41,7 +42,8 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const [tried, setTried] = useState(0);
   const saved = readSeatingBrief(doc).emphasis;
   const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
-  const steer = useMemo(() => (emphasis ? { ...given, emphasis } : given), [given, emphasis]);
+  const { heard, replyLink } = useReplies(doc);
+  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>(before?.left ?? []);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.

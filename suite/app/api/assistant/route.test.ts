@@ -43,6 +43,7 @@ const WEDDING = {
   helpers: [],
   boxes: [],
   ceremony: [],
+  photos: [],
   actions: [],
   day: [],
   plan: { zones: [] },

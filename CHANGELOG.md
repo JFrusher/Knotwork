@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Charis can show your next tasks (tick them off there), who has not replied, a whole household, one job on the day and your group photos, and can walk you round a page. Reminders now go one to a household, with their own reply link.
 - The privacy policy now describes a nightly encrypted backup, kept for 30 days.
 
 ## 0.29.1

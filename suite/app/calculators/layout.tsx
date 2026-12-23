@@ -1,4 +1,6 @@
 import { Footer } from "@/components/shell/Footer";
+import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
+import { RsvpLinkKeeper } from "@/components/shell/RsvpLinkKeeper";
 import { StoreHydrator } from "@/lib/store/StoreHydrator";
 import { LiveWedding } from "@/components/shell/LiveWedding";
 import { ConfirmProvider } from "@/components/ui/Confirm";
@@ -17,6 +19,8 @@ export default function CalculatorsLayout({ children }: { children: React.ReactN
     <div className="[--shell-header-h:3.5rem]">
       <StoreHydrator />
       <LiveWedding />
+      <HelperLinkKeeper />
+      <RsvpLinkKeeper />
       <ConfirmProvider>
         <CalculatorHeader />
         <main id="main">{children}</main>

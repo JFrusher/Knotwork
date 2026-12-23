@@ -45,7 +45,7 @@ export const weddingSchema = z.looseObject({
     suppliers: z.array(z.looseObject({ code: z.string() })),
   }),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
-  day: z.array(z.looseObject({ time: z.string(), what: z.string() })),
+  day: z.array(z.looseObject({ time: z.string(), what: z.string(), jobs: z.array(z.looseObject({ code: z.string() })) })),
   helpers: z.array(z.string()),
   boxes: z.array(z.looseObject({ number: z.number() })),
   ceremony: z.array(z.looseObject({ group: z.string() })),
@@ -54,8 +54,9 @@ export const weddingSchema = z.looseObject({
     overdue: z.array(z.looseObject({ task: z.string() })),
     comingUp: z.array(z.looseObject({ task: z.string() })),
     later: z.array(z.looseObject({ task: z.string() })),
-    undated: z.array(z.string()),
+    undated: z.array(z.looseObject({ task: z.string() })),
   }),
+  photos: z.array(z.looseObject({ photo: z.string() })),
 });
 type Sent = z.infer<typeof weddingSchema>;
 
@@ -333,11 +334,12 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const suppliers = new Set(wedding.money.suppliers.map((supplier) => supplier.code));
   const helpers = new Set(wedding.helpers);
   const boxes = new Set(wedding.boxes.map((box) => box.number));
+  const jobs = new Set(wedding.day.flatMap((part) => part.jobs.map((job) => job.code)));
   const diets = new Set(Object.keys(wedding.counts.dietary));
   const labels = new Map(wedding.tables.map((table) => [table.label.trim().toLowerCase(), table.label]));
   const tables = new Set(labels.keys());
   const { checklist } = wedding;
-  const tasks = new Set([...checklist.overdue, ...checklist.comingUp, ...checklist.later].map((t) => t.task).concat(checklist.undated).map((t) => t.toLowerCase()));
+  const tasks = new Set([...checklist.overdue, ...checklist.comingUp, ...checklist.later, ...checklist.undated].map((t) => t.task).map((t) => t.toLowerCase()));
   const checked = (tag: string) => {
     // A follow-up for the box: only about people who exist.
     if (tag.startsWith("[[next:")) {
@@ -351,6 +353,10 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
       if (show.kind === "helper") return helpers.has(show.code) ? `[[show:helper:${show.code}]]` : "";
       if (show.kind === "box") return boxes.has(show.number) ? `[[show:box:${show.number}]]` : "";
       if (show.kind === "diet") return diets.has(show.key) ? `[[show:diet:${show.key}]]` : "";
+      if (show.kind === "household") return guests.has(show.code) ? `[[show:household:${show.code}]]` : "";
+      if (show.kind === "job") return jobs.has(show.code) ? `[[show:job:${show.code}]]` : "";
+      if (show.kind === "guide") return `[[show:guide:${show.id}]]`;
+      if (show.kind === "photos") return wedding.photos.length ? "[[show:photos]]" : "";
       // Nothing to walk, nothing to show.
       if (show.kind === "ceremony") return wedding.ceremony.length ? "[[show:ceremony]]" : "";
       if (show.kind !== "table") return `[[show:${show.kind}]]`;

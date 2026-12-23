@@ -11,6 +11,11 @@ const BY_PAGE: Record<string, string[]> = {
   "/delegation": ["Which jobs have nobody on them?", "What's left to do?"],
   "/website": ["Fill in what you already know, and ask me the rest", "What should our website say that it doesn't yet?"],
   "/money": ["Am I on budget?", "What's left to do?"],
+  "/checklist": ["What should we do this week?", "Which tasks has nobody got?"],
+  "/group-shots": ["Which photos are left to take?", "Who is in no group photo?"],
+  "/ceremony": ["Who walks, and in what order?", "Is anything missing from the ceremony?"],
+  "/boxes": ["Which boxes has nobody got?", "What is still to pack?"],
+  "/bar": ["How much will the drinks cost?", "Am I on budget?"],
 };
 
 const ANYWHERE = ["What should I do next?", "What's left before the day?"];

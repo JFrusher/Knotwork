@@ -83,3 +83,10 @@ describe("mayDo", () => {
     expect(mayDo(off("checklist"), "add-tasks")).toBe(false);
   });
 });
+
+it("drops what a job is linked to when any area it could name is off", () => {
+  const job = { job: "Flowers", code: "J1", who: [], links: "at Table 4" };
+  const wedding = { ...assistantContext(migrate(emptyKnotwork()), emptyKnotwork()).wedding, day: [{ time: "", what: "Meal", where: "", jobs: [job] }] };
+  expect(within(wedding, DEFAULT_ALLOW).day[0]!.jobs[0]!.links).toBe("at Table 4");
+  expect(within(wedding, { ...DEFAULT_ALLOW, reads: { ...DEFAULT_ALLOW.reads, seating: false } }).day[0]!.jobs[0]!.links).toBeUndefined();
+});

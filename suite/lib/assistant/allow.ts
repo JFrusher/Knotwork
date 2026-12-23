@@ -81,6 +81,8 @@ export const mayChange = (allow: Allow, area: Area): boolean => (allow.level ===
 export function within(wedding: AssistantContext["wedding"], allow: Allow): AssistantContext["wedding"] & { hidden: Area[] } {
   const { reads } = allow;
   const hidden = AREAS.map((area) => area.id).filter((id) => !reads[id]);
+  const linked = reads.day && reads.seating && reads.guests;
+  const unlinked = <T extends { links?: string }>(entry: T): T => (linked ? entry : { ...entry, links: undefined });
   return {
     ...wedding,
     hidden,
@@ -94,8 +96,12 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     constraints: reads.seating ? wedding.constraints : [],
     plan: reads.guests && reads.seating ? wedding.plan : { tables: [], split: [], unplaced: [], zones: [] },
     money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [], suppliers: [] },
-    checklist: reads.checklist ? wedding.checklist : { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
-    day: reads.day ? wedding.day : [],
+    checklist: reads.checklist
+      ? { ...wedding.checklist, overdue: wedding.checklist.overdue.map(unlinked), comingUp: wedding.checklist.comingUp.map(unlinked), later: wedding.checklist.later.map(unlinked), undated: wedding.checklist.undated.map(unlinked) }
+      : { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
+    // A job's links can name a table, a chair, a guest or a part of the day, so they need all three.
+    day: reads.day ? wedding.day.map((part) => ({ ...part, jobs: part.jobs.map(unlinked) })) : [],
+    photos: reads.day ? (reads.guests ? wedding.photos : wedding.photos.map((photo) => ({ ...photo, who: [] }))) : [],
     helpers: reads.day ? wedding.helpers : [],
     boxes: reads.day ? wedding.boxes : [],
     site: reads.website ? { ...wedding.site, mayChange: mayDo(allow, "edit-site"), day: reads.day ? wedding.site.day : [] } : { look: "", sections: [], day: [], mayChange: false },

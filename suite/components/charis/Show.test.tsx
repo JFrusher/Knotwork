@@ -4,6 +4,7 @@ import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { Shows, StayHere } = await import("./Show");
+const { readCrew } = await import("@/lib/model/slices");
 
 afterEach(cleanup);
 
@@ -135,4 +136,49 @@ test("a code the wedding no longer has draws nothing", () => {
   wedding();
   render(<Shows text="[[show:supplier:S9]]" ids={ids} onGo={() => {}} />);
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+test("a task on the card can be given to someone and ticked off, and stays to be unticked", () => {
+  const raw = { ...emptyKnotwork(), crew: { teams: [], people: [{ id: "p1", name: "Dee" }], jobs: [{ id: "k1", blockId: null, label: "Order the cake", personIds: [], status: "todo", dueOn: "" }] } };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  const task = () => readCrew(useKnotworkStore.getState().doc).jobs[0]!;
+  render(<Shows text="[[show:tasks]]" ids={{}} onGo={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Order the cake: give to"), { target: { value: "p1" } });
+  expect(task().personIds).toEqual(["p1"]);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Order the cake: done" }));
+  expect(task().status).toBe("done");
+  expect(screen.getByRole("checkbox", { name: "Order the cake: done" }).getAttribute("aria-checked")).toBe("true");
+});
+
+test("the household, job, replies and photos cards name people from the wedding", () => {
+  const raw = {
+    ...emptyKnotwork(),
+    guests: {
+      a: { id: "a", firstName: "Ann", rsvpStatus: "pending", familyId: "f1" },
+      b: { id: "b", firstName: "Bea", rsvpStatus: "confirmed", familyId: "f1" },
+    },
+    seating: { families: { f1: { id: "f1", name: "The Lees" } }, tables: {} },
+    crew: { teams: [], people: [{ id: "p1", name: "Dee", phone: "07700 900123" }], jobs: [{ id: "k1", blockId: null, label: "Buttonholes", personIds: ["p1"], status: "todo" }] },
+    shots: { sections: [{ id: "s1", name: "Family", shots: [{ id: "sh1", label: "The Lees", members: [{ kind: "guest", ref: "b" }], notes: "" }] }] },
+  };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+  const shows = (text: string) => render(<Shows text={text} ids={{ G1: "a", J1: "k1" }} onGo={() => {}} />);
+  shows("[[show:household:G1]] [[show:job:J1]]");
+  expect(screen.getByText("No reply")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Call Dee" })).toBeTruthy();
+  cleanup();
+  shows("[[show:waiting]] [[show:photos]]");
+  expect(screen.getByText("1 guest, 1 household")).toBeTruthy();
+  expect(screen.getByText("0 of 1 taken")).toBeTruthy();
+  expect(screen.getByText("Bea")).toBeTruthy();
+});
+
+test("a page with no tour, like the Binder, draws no walk", () => {
+  wedding();
+  render(
+    <StayHere.Provider value>
+      <Shows text="[[show:guide:seating]]" ids={{}} onGo={() => {}} />
+    </StayHere.Provider>,
+  );
+  expect(screen.queryByText("Show me")).toBeNull();
 });
