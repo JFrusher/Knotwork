@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { Send } from "lucide-react";
-import { CopyButton, HouseholdLinks } from "@/components/guests/RsvpLinkCard";
+import { CopyButton } from "@/components/guests/CopyButton";
+import { HouseholdLinks } from "@/components/guests/RsvpLinkCard";
 import { LinkQrCode } from "@/components/guests/LinkQrCode";
 import { NoSignUp } from "@/components/shell/NoSignUp";
 import { useConfirm } from "@/components/ui/Confirm";
