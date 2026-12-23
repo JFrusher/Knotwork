@@ -35,11 +35,11 @@ test("a task is given to someone on the Checklist, by keyboard, and Delegation s
   const row = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: "Set the budget: done" }) });
   // The example has it done, so it is folded away under Done.
   await page.getByText(/^Done \(/).click();
-  await row.locator("summary").focus();
+  await row.locator("summary", { hasText: "is doing" }).focus();
   await page.keyboard.press("Enter");
   await row.getByRole("checkbox", { name: "Ines Ashdown" }).focus();
   await page.keyboard.press("Space");
-  await expect(row.locator("summary")).toContainText("Ines Ashdown");
+  await expect(row.locator("summary", { hasText: "is doing" })).toContainText("Ines Ashdown");
   await expect
     .poll(async () => ((await storedDocument(page)).crew.jobs as Array<{ label: string; personIds: string[] }>).find((job) => job.label === "Set the budget")?.personIds)
     .toEqual(["p_ex00q"]);

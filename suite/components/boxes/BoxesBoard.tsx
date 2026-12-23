@@ -8,6 +8,7 @@ import { formatClock } from "@/lib/minutes";
 import { Button, Empty, IconButton, NumberField, Panel, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { ToolUndo } from "@/components/shell/ToolUndo";
+import { JobsHere } from "@/components/jobs/JobLinks";
 import { useRevealOnPhone } from "@/components/shell/LandscapeGate";
 import { addBox, addItem, moveItem, patchBox, patchItem, removeBox, removeItem, USUAL_BOXES, withUsualBoxes } from "@/lib/boxes/actions";
 import { DRINKS, drinksChanged, drinksLines, withDrinks } from "@/lib/boxes/drinks";
@@ -310,6 +311,8 @@ function BoxInspector({
           )
         )}
       </Panel>
+
+      <JobsHere kind="box" id={box.id} />
 
       <Panel title="In it">
         {barChanged && <p className="mb-2 text-sm text-slate">The Bar&rsquo;s list has changed since these were added.</p>}

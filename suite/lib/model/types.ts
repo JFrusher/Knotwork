@@ -311,6 +311,25 @@ export interface Job {
   status: JobStatus;
   /** ISO date a task off the day should be done by, or "". The Checklist's. */
   dueOn: string;
+  /** What the job is done with and where. Optional: absent for most jobs. */
+  links?: JobLinks;
+}
+
+export const LINK_KINDS = ["box", "item", "table", "chair", "zone", "guest", "person", "team", "block", "moment", "shot", "text"] as const;
+
+/** A pointer at something that lives elsewhere in the wedding, or words (or a web address) for something that does not. */
+export interface LinkRef {
+  kind: (typeof LINK_KINDS)[number];
+  /** The thing's id, or for `text` the words themselves. A `chair` is a guest's id: their chair, wherever they sit. */
+  ref: string;
+}
+
+/** Any slot takes any number of any kind: the slot says how it relates to the job, not what may go in it. */
+export interface JobLinks {
+  with: LinkRef[];
+  at: LinkRef[];
+  nextTo: LinkRef[];
+  also: LinkRef[];
 }
 
 export const JOB_STATUSES = ["todo", "doing", "done"] as const;

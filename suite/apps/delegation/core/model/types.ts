@@ -1,6 +1,6 @@
 /** The Delegation document model. Jobs, the people who do them, and the day they hang off. */
 
-import type { Box } from "@/lib/model/types";
+import type { Box, JobLinks } from "@/lib/model/types";
 
 /**
  * The day as Timeline exported it: already resolved to clock times, and never
@@ -95,6 +95,7 @@ export interface Job {
   personIds: string[];
   /** A task's done-by date, the Checklist's. Read here only to print it. */
   dueOn?: string;
+  links?: JobLinks;
 }
 
 export interface DelegationDoc {

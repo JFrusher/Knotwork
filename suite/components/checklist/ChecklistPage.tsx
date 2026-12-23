@@ -15,6 +15,7 @@ import { barErrands, withErrandDone, type Errand } from "@/lib/checklist/barErra
 import { longDate, todayIso } from "@/lib/dates";
 import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
+import { JobLinksField, JobLinksLine } from "@/components/jobs/JobLinks";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
@@ -245,7 +246,23 @@ function TaskRow({ task, crew, tickedBy }: { task: Job; crew: Crew; tickedBy: st
         </p>
       ) : null}
       <Who task={task} crew={crew} />
+      <WhatAndWhere task={task} />
     </li>
+  );
+}
+
+function WhatAndWhere({ task }: { task: Job }) {
+  return (
+    <details className="w-full text-xs text-slate">
+      <summary className="cursor-pointer">
+        <span className="mr-2">What and where</span>
+        <JobLinksLine links={task.links} />
+        <span className="sr-only"> for “{task.label}”</span>
+      </summary>
+      <div className="mt-2">
+        <JobLinksField links={task.links} onChange={(links) => write((current) => patchJob(current, task.id, { links }), "what and where")} />
+      </div>
+    </details>
   );
 }
 

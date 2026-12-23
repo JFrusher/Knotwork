@@ -2,13 +2,19 @@ import { emptyKnotwork, migrate, type Knotwork, type SliceName } from "@jfrusher
 import { extract } from "@/lib/library/items";
 import { readBar, readBoxes, readCeremony, readCrew, readShots, readTimeline } from "@/lib/model/slices";
 import { readStyle } from "@/lib/style/style";
-import type { ShotMember } from "@/lib/model/types";
+import type { JobLinks, LinkRef, ShotMember } from "@/lib/model/types";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Roles ("the bride's mother") say what a plan needs; everything else names someone. */
 const role = (member: ShotMember) => member.kind === "role";
+
+/** A link to a person goes with the person: a template has none. */
+const withoutPeople = (links: JobLinks): JobLinks => {
+  const kept = (refs: LinkRef[]) => refs.filter((ref) => !["chair", "guest", "person"].includes(ref.kind));
+  return { with: kept(links.with), at: kept(links.at), nextTo: kept(links.nextTo), also: kept(links.also) };
+};
 
 /**
  * A finished wedding as a plan another couple can start from: the day, the
@@ -74,7 +80,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
         confirmedOn: "",
       })),
       people: [],
-      jobs: crew.jobs.map((job) => ({ ...job, personIds: [], status: "todo", dueOn: "" })),
+      jobs: crew.jobs.map((job) => ({ ...job, personIds: [], status: "todo", dueOn: "", links: job.links && withoutPeople(job.links) })),
       budget: null,
       errandsDone: [],
       plan: [],

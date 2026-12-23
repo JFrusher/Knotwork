@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { seedExampleWedding, storedDocument } from "./wedding";
 
@@ -20,4 +21,30 @@ test("someone put on a job is stored at once, and the header's undo takes it bac
   await expect.poll(() => onRings(page)).toEqual(["p_ex00p"]);
   // Still on the job it was working on: nothing was remounted.
   await expect(page.getByRole("textbox", { name: "Job", exact: true })).toHaveValue("Bring the rings");
+});
+
+test("a box, a chair and a web address are attached to a job by keyboard, and the box lists it", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/delegation");
+  await page.getByRole("button", { name: /^Bring the rings/ }).click();
+
+  await page.getByRole("button", { name: "+ thing" }).press("Enter");
+  await page.getByRole("textbox", { name: "Find something for “With”" }).fill("rings and the paperwork");
+  await page.getByRole("button", { name: /^Box 1, The rings and the paperwork/ }).press("Enter");
+  await page.getByRole("button", { name: "+ chair or spot" }).press("Enter");
+  await page.getByRole("textbox", { name: "Find something for “Next to”" }).fill("chair");
+  await page.getByRole("button", { name: /’s chair/ }).first().press("Enter");
+
+  await page.getByRole("button", { name: "+ anything else" }).press("Enter");
+  await page.getByRole("textbox", { name: "Find something for “Also”" }).fill("https://example.com/rings");
+  await page.getByRole("button", { name: /^Use “https/ }).press("Enter");
+
+  await expect(page.getByRole("link", { name: "https://example.com/rings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Unlink Box 1/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Bring the rings/ })).toContainText("With Box 1");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.goto("/boxes");
+  await page.getByRole("button", { name: /^1\. The rings/ }).click();
+  await expect(page.getByRole("link", { name: "Bring the rings" })).toBeVisible();
 });

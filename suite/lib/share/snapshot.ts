@@ -120,22 +120,7 @@ export function shareSnapshot(
     venueName: event.venueName,
     date: event.date,
     guests: shared,
-    tables: options.showPlan
-      ? Object.values(seating.tables)
-          .map((t) => ({
-            id: t.id,
-            label: t.label,
-            x: t.x,
-            y: t.y,
-            type: t.type,
-            capacity: t.capacity,
-            rotation: t.rotation,
-            sizeUnits: t.sizeUnits,
-            perSideSeats: t.perSideSeats,
-            seatArcRange: t.seatArcRange,
-          }))
-          .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
-      : null,
+    tables: options.showPlan ? sharedTables(seating) : null,
     room: options.showPlan ? sharedRoom(seating) : null,
     // Field by field: a part learning something new is not published by it.
     ceremony:
@@ -152,8 +137,26 @@ export function shareSnapshot(
   };
 }
 
+/** Field by field, as the room: a table learning a new field is not published by it. */
+export function sharedTables(seating: Seating): SharedTable[] {
+  return Object.values(seating.tables)
+    .map((t) => ({
+      id: t.id,
+      label: t.label,
+      x: t.x,
+      y: t.y,
+      type: t.type,
+      capacity: t.capacity,
+      rotation: t.rotation,
+      sizeUnits: t.sizeUnits,
+      perSideSeats: t.perSideSeats,
+      seatArcRange: t.seatArcRange,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+}
+
 /** Field by field, so a space learning a new field is not published by it. */
-function sharedRoom(seating: Seating): SharedRoom {
+export function sharedRoom(seating: Seating): SharedRoom {
   return {
     pixelsPerUnit: seating.settings.pixelsPerUnit,
     animate: seating.settings.guestRoomAnimate,

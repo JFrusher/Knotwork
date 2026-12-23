@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SharedRoom, SharedTable } from "@/lib/share/snapshot";
 
 const base64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
@@ -22,13 +23,31 @@ export const takeDownSchema = z.strictObject({ weddingId: z.uuid("That is not a 
 /** 128 bits, hex: what `publish_helper_link` makes. */
 export const tokenSchema = z.string().regex(/^[0-9a-f]{32}$/, "That is not a helper's link.");
 
+const linkedThing = z.object({ slot: z.enum(["with", "at", "nextTo", "also"]), label: z.string(), detail: z.string() });
+
+const sharedTable = z.object({
+  id: z.string(), label: z.string(), x: z.number(), y: z.number(), type: z.string(), capacity: z.number(), rotation: z.number(),
+  sizeUnits: z.custom<SharedTable["sizeUnits"]>().optional(),
+  perSideSeats: z.custom<SharedTable["perSideSeats"]>().optional(),
+  seatArcRange: z.custom<SharedTable["seatArcRange"]>().optional(),
+});
+
+/** What a job is done with and where, in words, with what the room plan needs to mark it. */
+const jobLinks = z.object({
+  things: z.array(linkedThing),
+  /** Present when a table or chair is linked: what the room marks. */
+  spot: z.object({ tableId: z.string(), table: z.string(), seat: z.number().nullable() }).nullable(),
+});
+
 /** The decrypted sheet, shared by its producer and online/offline readers. */
 export const helperSheetSchema = z.object({
   wedding: z.object({ names: z.string(), date: z.union([z.literal(""), z.iso.date()]), venue: z.string() }),
   helper: z.object({ name: z.string(), team: z.string() }),
   day: z.array(z.object({ label: z.string(), when: z.string(), where: z.string() })),
   // Sheets published before ticks have no ids, and show no tick box.
-  jobs: z.array(z.object({ id: z.string().default(""), label: z.string(), when: z.string(), where: z.string(), who: z.array(z.string()) })),
+  jobs: z.array(z.object({ id: z.string().default(""), label: z.string(), when: z.string(), where: z.string(), who: z.array(z.string()), links: jobLinks.optional() })),
+  /** The tables and floor, only on a sheet with a job linked to them. Never who sits where. */
+  room: z.object({ tables: z.array(sharedTable), room: z.custom<SharedRoom>() }).optional(),
   boxes: z.array(z.object({ number: z.number(), name: z.string(), where: z.string(), items: z.array(z.string()), takenBy: z.array(z.string()) })),
   shots: z.array(z.object({ section: z.string(), shots: z.array(z.object({ id: z.string().default(""), label: z.string(), names: z.array(z.string()) })) })),
   crew: z.array(z.object({ name: z.string(), role: z.string(), phone: z.string() })),

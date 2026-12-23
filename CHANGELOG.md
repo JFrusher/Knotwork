@@ -6,6 +6,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.25.0
+
+- Attach anything relevant to a job or task: boxes and things in them, tables, chairs, guests, helpers, suppliers, parts of the day or ceremony, group photos, a web address or your own words. All optional.
+- A helper's link shows this, and "Show me where" marks the table or chair on the room plan.
+- A box and a table list the jobs that point at them.
+
 ## 0.24.0
 
 - On the Website page you can try your site as a guest, before or after publishing. Nothing you do there is sent.
