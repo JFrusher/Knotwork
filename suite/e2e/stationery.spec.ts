@@ -228,6 +228,7 @@ test("after printing, a change in the room names the cards it made wrong, and re
 test("Seating's Print opens Stationery on the floor plan, making it the first time", async ({ page }) => {
   await seedExampleWedding(page);
   await openSeating(page);
+  await page.getByRole("button", { name: "Share & print" }).click();
   await page.getByRole("button", { name: "Print & PDF" }).click();
   await page.getByRole("link", { name: /^Floor plan/ }).click();
 

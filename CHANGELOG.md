@@ -6,6 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.26.0
+
+- Phones have Undo on Seating, Timeline and Ceremony.
+- Ticking guests keeps the actions on screen, and a guest can be taken off the list from their name box.
+- Guest cards on a phone say what each box is, and can be sorted.
+- Publish and share is at the top of the Website page, and guests get a Reply button at the top of your website.
+- The header no longer cuts tool names in half, and its buttons stay in one place on a phone.
+- Small buttons are bigger, and buttons that did nothing for you are gone.
+
 ## 0.25.1
 
 - A supplier's link shows the parts of the day they are in, not only in the calendar file.

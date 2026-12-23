@@ -98,7 +98,7 @@ function Conflicts() {
             <Button onClick={() => void resolveAll("theirs")}>Use all {conflicts.length} of theirs</Button>
           </div>
           <p className="mt-2 text-xs text-slate">
-            Using all of theirs keeps a copy of this device’s wedding first, which you can put back from Data.
+            Using all of theirs keeps a copy of this device’s wedding first, which you can put back from Settings.
           </p>
           {problem ? (
             <p role="alert" className="mt-2 text-sm text-danger">
@@ -224,7 +224,7 @@ function Versions({ onRestored }: { onRestored: () => void }) {
         <>
           <p>The wedding goes back to how it was at {when(entry.savedAt)}, for everyone on it.</p>
           <p>Your saved plan snapshots stay as they are.</p>
-          <p>As it is now, it is kept on this device first, and can be put back from Data.</p>
+          <p>As it is now, it is kept on this device first, and can be put back from Settings.</p>
         </>
       ),
       action: "Put it back",

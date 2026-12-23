@@ -1,5 +1,6 @@
 "use client";
 
+import { ToolUndo } from "@/components/shell/ToolUndo";
 import { useMemo } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { hhmm } from "@/lib/dates";
@@ -31,6 +32,7 @@ export function TimelinePhone() {
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-28">
+      <ToolUndo />
       <h1 className="text-2xl">The day</h1>
       <p className="mt-1 text-sm text-slate">A time you type pins that moment to it. The full Timeline, with lanes and the run sheet, is on a wider screen.</p>
       <ol className="mt-5 space-y-3">

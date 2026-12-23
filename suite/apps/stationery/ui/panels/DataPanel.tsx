@@ -93,7 +93,7 @@ export function DataPanel() {
     <>
       <p data-tour="placecards.room" className={styles.live}>
         {rows.length === 0
-          ? "No guests yet. Add them in Seating, or import a list from the Data button, and they appear here."
+          ? "No guests yet. Add or import them on Guests, and they appear here."
           : `Printing from the room, as it stands: ${rows.length} ${rows.length === 1 ? "guest" : "guests"}. Seat someone and their card already knows.`}
       </p>
 

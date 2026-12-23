@@ -271,10 +271,13 @@
   }
 }
 
-/* Nothing smaller than a finger can hit: tick boxes, and buttons that are only an icon. */
-input[type="checkbox"],
-input[type="radio"],
-button:has(> svg:only-child) {
-  min-width: 24px;
-  min-height: 24px;
+/* Nothing smaller than a finger can hit: tick boxes, and buttons that are only an icon.
+   In the base layer, so a button can ask for more (44px on a touch screen). */
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"],
+  button:has(> svg:only-child) {
+    min-width: 24px;
+    min-height: 24px;
+  }
 }

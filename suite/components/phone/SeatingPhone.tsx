@@ -1,5 +1,6 @@
 "use client";
 
+import { ToolUndo } from "@/components/shell/ToolUndo";
 import { seatGuests } from "@/lib/guests/edit";
 import { placeOf, placesIn } from "@/lib/guests/places";
 import { stored } from "@/components/guests/GuestsPage";
@@ -52,6 +53,7 @@ export function SeatingPhone() {
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-28">
+      <ToolUndo />
       <h1 className="text-2xl">Seating</h1>
       <p className="mt-1 text-sm text-slate">Move anyone to another table here. Drawing the room and placing tables is on a wider screen.</p>
       {unseated.length ? (

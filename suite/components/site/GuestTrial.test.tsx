@@ -33,6 +33,8 @@ test("the couple reply and find a seat as a guest would, and nothing is sent or 
   sent.mockClear();
   fireEvent.click(screen.getByRole("button", { name: "Try it as a guest" }));
   expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+  // The button a guest is given under the names.
+  expect(screen.getByRole("button", { name: "Reply" })).toBeTruthy();
 
   fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Ada" } });
   expect(screen.getByText("No table yet — do ask on the day.")).toBeTruthy();

@@ -37,7 +37,7 @@ export function saveState(s: Inputs): SaveState {
     return {
       label: "Not saved",
       tone: "danger",
-      detail: `${s.saveError} Your latest changes are on screen but not stored — export a backup from Data.`,
+      detail: `${s.saveError} Your latest changes are on screen but not stored — export a backup from Settings.`,
     };
   }
 

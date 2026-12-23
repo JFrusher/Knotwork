@@ -47,7 +47,7 @@ export function AccountStatus() {
       href={email ? "/settings?tab=account" : "/login"}
       aria-label={email ? `Your account, ${email}` : "Sign in"}
       title={email ?? undefined}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded border border-charcoal/15 px-2.5 py-1.5 text-sm text-slate transition hover:border-gold hover:text-charcoal"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded border border-charcoal/15 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center px-2.5 py-1.5 text-sm text-slate transition hover:border-gold hover:text-charcoal"
     >
       <User size={15} aria-hidden />
       {email ? null : <span className="hidden sm:inline">Sign in</span>}

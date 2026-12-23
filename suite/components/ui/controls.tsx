@@ -219,7 +219,7 @@ export function IconButton({
       onClick={() => onClick()}
       aria-label={label}
       title={label}
-      className={`shrink-0 rounded p-1 text-slate transition ${
+      className={`shrink-0 rounded p-1 text-slate transition pointer-coarse:grid pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:place-items-center ${
         tone === "danger" ? "hover:text-danger" : "hover:bg-stone hover:text-charcoal"
       }`}
     >

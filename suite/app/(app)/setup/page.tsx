@@ -59,7 +59,7 @@ function FromExample() {
   return (
     <div className="mx-auto max-w-xl px-6 py-12 sm:py-16">
       <h1 className="font-display text-3xl text-charcoal">You are looking at the example wedding</h1>
-      <p className="mt-3 text-sm text-slate">Start your own from empty, and the example is kept in Data. Or keep its invented guests and tables to build on.</p>
+      <p className="mt-3 text-sm text-slate">Start your own from empty, and the example is kept in Settings. Or keep its invented guests and tables to build on.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Button
           onClick={() =>
@@ -194,7 +194,7 @@ function You({ draft, setDraft, onNext }: StepProps) {
           ]}
         />
       </div>
-      <p className="text-sm text-slate">Any of these can wait — they are all in Data later.</p>
+      <p className="text-sm text-slate">Any of these can wait — they are all in Settings later.</p>
       <Button tone="primary" icon={ArrowRight} onClick={onNext}>
         Next
       </Button>

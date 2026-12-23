@@ -22,7 +22,7 @@ test("a change that could not be saved is shown as not saved", async ({ page }) 
     };
   });
 
-  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
   await page.getByLabel("Venue").fill("Somewhere else");
 

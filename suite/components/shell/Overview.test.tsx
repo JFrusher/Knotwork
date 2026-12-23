@@ -11,10 +11,17 @@ vi.mock("./TourButtons", () => ({ TakeTheTour: () => null }));
 afterEach(cleanup);
 
 test("a couple signed in is not told this browser holds the only copy", () => {
-  useKnotworkStore.setState({ status: "ready", weddingId: "w1" });
+  useKnotworkStore.setState({ status: "ready", weddingId: "w1", cloudStatus: "idle" });
   render(<Overview />);
   expect(screen.queryByText(/only copy/)).toBeNull();
   expect(screen.getByText(/your account is up to date/)).toBeTruthy();
+});
+
+// Signed out, or refused: the wedding still remembers its account, but nothing is being sent there.
+test("with syncing off, a wedding from an account is told this browser holds the only copy", () => {
+  useKnotworkStore.setState({ status: "ready", weddingId: "w1", cloudStatus: "disabled" });
+  render(<Overview />);
+  expect(screen.getByText(/only copy/)).toBeTruthy();
 });
 
 test("without an account the backup warning stays", () => {

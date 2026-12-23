@@ -21,10 +21,14 @@ interface SitePageProps {
   reply: ReactNode;
   seats: ReactNode;
   controls?: (section: SiteViewSection) => ReactNode;
+  /** The couple trying their page as a guest: `controls` is there only for the heading levels. */
+  trial?: boolean;
 }
 
 /** Where a seat QR code lands a guest. */
 export const SEATS_ANCHOR = "find-your-seat";
+
+const REPLY_ID = "reply";
 
 /** Classic sits on cards over a deeper page; the others are the page, with every other part tinted. */
 function inStyle({ look, style }: SiteView): CSSProperties | undefined {
@@ -34,7 +38,7 @@ function inStyle({ look, style }: SiteView): CSSProperties | undefined {
   return { ...pages, "--ink": text, "--soft": quiet, "--line": line, "--accent": accent, "--band": accent } as CSSProperties;
 }
 
-export function SitePage({ view, photo, reply, seats, controls }: SitePageProps) {
+export function SitePage({ view, photo, reply, seats, controls, trial }: SitePageProps) {
   const Names = controls ? "h2" : "h1";
   return (
     <div className={styles.site} data-look={view.look} data-lettering={view.style?.lettering} style={inStyle(view)}>
@@ -46,6 +50,12 @@ export function SitePage({ view, photo, reply, seats, controls }: SitePageProps)
           {view.date ? <span className="block">{longDate(view.date, view.words)}</span> : null}
           {view.venue ? <span className="block">{view.venue}</span> : null}
         </p>
+        {(!controls || trial) && view.sections.some((section) => section.id === "reply" && !section.empty) ? (
+          // Not a link to an anchor: the key that unseals this page is in the address after the #.
+          <button type="button" className={styles.button} onClick={() => document.getElementById(REPLY_ID)?.focus()}>
+            Reply
+          </button>
+        ) : null}
       </header>
       {view.sections
         .filter((section) => controls || !section.empty)
@@ -60,7 +70,11 @@ function SiteSection({ section, reply, seats, controls }: { section: SiteViewSec
   const Heading = controls ? "h3" : "h2";
   const Title = controls ? "h4" : "h3";
   return (
-    <section className={styles.section} id={section.id === "seats" ? SEATS_ANCHOR : undefined}>
+    <section
+      className={styles.section}
+      id={section.id === "seats" ? SEATS_ANCHOR : section.id === "reply" ? REPLY_ID : undefined}
+      tabIndex={section.id === "reply" ? -1 : undefined}
+    >
       {controls?.(section)}
       <div className={styles.body}>
         <Heading className={styles.heading}>{section.heading}</Heading>

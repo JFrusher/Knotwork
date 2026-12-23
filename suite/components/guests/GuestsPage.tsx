@@ -183,7 +183,7 @@ export function GuestsPage() {
     if (!ok) return;
     const next = dropGuests(stored(), ids);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "removing guests" });
-    setSelected(new Set());
+    setSelected((was) => new Set([...was].filter((id) => !ids.includes(id))));
     // The row that had focus is gone: hand it to the next guest's tick box, not the top of the page.
     const after = shown.slice(shown.findIndex((row) => ids.includes(row.guest.id))).find((row) => !ids.includes(row.guest.id));
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`[data-charis="guest:${after?.guest.id}"] input[type=checkbox]`)?.focus());
@@ -339,7 +339,7 @@ export function GuestsPage() {
           </div>
 
           {chosen.length > 0 && view === "list" ? (
-            <div role="group" aria-label="Change the ticked guests" className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-gold/60 bg-gold/10 px-4 py-2 text-sm">
+            <div role="group" aria-label="Change the ticked guests" className="fixed inset-x-2 bottom-2 z-40 mx-auto flex max-h-[45dvh] max-w-5xl flex-wrap items-center gap-2 overflow-y-auto rounded-lg border border-gold bg-parchment py-2 pr-16 pl-4 text-sm shadow-lg">
               <span className="text-charcoal">{chosen.length === 1 ? "One guest ticked" : `${chosen.length} guests ticked`}</span>
               <select aria-label="Set their reply" value="" onChange={(event) => change(chosen, { rsvpStatus: event.target.value as RsvpStatus }, "replies")} className={CONTROL}>
                 <option value="" disabled>
@@ -415,7 +415,7 @@ export function GuestsPage() {
             </div>
           ) : (
           <div data-tour="guests.list" className="mt-4 overflow-x-auto rounded-lg border border-charcoal/10">
-            <table className="w-full text-left text-sm max-sm:block [&_thead]:max-sm:block [&_tbody]:max-sm:block [&_thead_tr]:max-sm:flex [&_thead_tr]:max-sm:flex-wrap">
+            <table className="w-full text-left text-sm max-sm:block [&_thead]:max-sm:block [&_tbody]:max-sm:block [&_thead_tr]:max-sm:flex [&_thead_tr]:max-sm:items-center [&_thead_th:not(:first-child)]:max-sm:hidden">
               <thead className="bg-stone/60 text-xs tracking-wide text-slate uppercase">
                 <tr>
                   <th scope="col" className="w-10 px-3 py-2">
@@ -426,6 +426,20 @@ export function GuestsPage() {
                       onChange={() => setSelected(allShown ? new Set() : new Set(shown.map((row) => row.guest.id)))}
                     />
                   </th>
+                  <td className="flex flex-wrap items-center gap-2 py-1 sm:hidden">
+                    <label className="flex items-center gap-2 normal-case">
+                      Sort by
+                      <select value={sort.key} onChange={(event) => setSort({ key: event.target.value as SortKey, direction: "ascending" })} className={CONTROL}>
+                        <option value="name">Name</option>
+                        <option value="reply">Reply</option>
+                        <option value="side">Side</option>
+                        <option value="group">Group or family</option>
+                        <option value="dietary">Food</option>
+                        <option value="table">Table</option>
+                      </select>
+                    </label>
+                    <Button onClick={() => setSort({ ...sort, direction: sort.direction === "ascending" ? "descending" : "ascending" })}>Reverse order</Button>
+                  </td>
                   <SortHeader label="Name" by="name" sort={sort} onSort={setSort} />
                   <th scope="col" className="px-3 py-2 font-normal" title="What the place cards and plans call them, when it is not their name">
                     Known as
@@ -491,6 +505,8 @@ export function GuestsPage() {
           </div>
           )}
           <ThankYous />
+          {/* Room to scroll the last rows out from under the bar. */}
+          {chosen.length > 0 && view === "list" ? <div aria-hidden className="h-[45dvh] sm:h-28" /> : null}
           <Dialog open={renaming !== null} onClose={() => setRenaming(null)} labelledBy="rename-guest-title" width="max-w-md">
             {renaming ? (
               <form
@@ -519,6 +535,18 @@ export function GuestsPage() {
                   </label>
                 ))}
                 <div className="mt-4 flex justify-end gap-2">
+                  <span className="mr-auto">
+                    <Button
+                      tone="danger"
+                      icon={Trash2}
+                      onClick={() => {
+                        setRenaming(null);
+                        void remove([renaming.id]);
+                      }}
+                    >
+                      Take off the list
+                    </Button>
+                  </span>
                   <Button onClick={() => setRenaming(null)}>Cancel</Button>
                   <button type="submit" className="rounded border border-gold bg-gold/15 px-3 py-1.5 text-sm text-charcoal hover:bg-gold/25">
                     Save
@@ -570,6 +598,15 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
       {label}
       {children}
     </label>
+  );
+}
+
+/** On a phone each guest is a card with no column headings over it, so the box names itself. */
+function CardLabel({ children }: { children: string }) {
+  return (
+    <span aria-hidden className="block text-xs text-slate sm:hidden">
+      {children}
+    </span>
   );
 }
 
@@ -628,6 +665,7 @@ function GuestLine({
         {row.plusOne ? <span className="block text-xs text-slate">{row.plusOne}</span> : null}
       </th>
       <td className="px-3 py-1.5">
+        <CardLabel>Known as</CardLabel>
         {/* Keyed on the stored words, so an undo shows through. */}
         <input
           key={guest.knownAs}
@@ -645,6 +683,7 @@ function GuestLine({
         />
       </td>
       <td className="px-3 py-1.5 max-sm:!order-1">
+        <CardLabel>Reply</CardLabel>
         <span className="flex items-center gap-2">
           <select aria-label={`Reply from ${name}`} value={guest.rsvpStatus} onChange={(event) => onChange({ rsvpStatus: event.target.value as RsvpStatus }, "a reply")} className={CONTROL}>
             {REPLIES.map((reply) => (
@@ -658,6 +697,7 @@ function GuestLine({
         </span>
       </td>
       <td className="px-3 py-1.5">
+        <CardLabel>Side</CardLabel>
         <select aria-label={`${name}’s side`} value={guest.side} onChange={(event) => onChange({ side: event.target.value as Side }, "a side")} className={CONTROL}>
           {sides.map((side) => (
             <option key={side.value} value={side.value}>
@@ -667,6 +707,7 @@ function GuestLine({
         </select>
       </td>
       <td className="px-3 py-1.5">
+        <CardLabel>Group or family</CardLabel>
         <span className="flex items-center gap-2">
           <Swatch colour={places.find((place) => place.id === at)?.colour} />
           <select aria-label={`${name}’s group or family`} value={at} onChange={(event) => onPlace(event.target.value)} className={`${CONTROL} w-40`}>
@@ -676,6 +717,7 @@ function GuestLine({
         </span>
       </td>
       <td className="px-3 py-1.5">
+        <CardLabel>Food</CardLabel>
         {/* Keyed on the stored words, so an undo shows through. */}
         <input
           key={guest.dietaryRaw}
@@ -698,6 +740,7 @@ function GuestLine({
         ) : null}
       </td>
       <td className="px-3 py-1.5 max-sm:!order-1">
+        <CardLabel>Table</CardLabel>
         <select aria-label={`${name}’s table`} value={guest.assignedTableId ?? ""} onChange={(event) => onSeat(event.target.value === "" ? null : event.target.value)} className={CONTROL}>
           <option value="">No table</option>
           {tables.map((table) => (

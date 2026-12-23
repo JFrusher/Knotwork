@@ -93,7 +93,7 @@ export function CrewPanel() {
             setFilter({ personId: filter.personId === person.id ? null : person.id })
           }
         >
-          ◎
+          Jobs
         </button>
         <button
           type="button"
@@ -153,7 +153,7 @@ export function CrewPanel() {
               aria-pressed={filter.teamId === team.id}
               onClick={() => setFilter({ teamId: filter.teamId === team.id ? null : team.id })}
             >
-              ◎
+              Jobs
             </button>
             <button
               type="button"
