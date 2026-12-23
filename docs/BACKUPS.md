@@ -10,6 +10,10 @@ The scripts are in `backup/`, the job is `.github/workflows/backup.yml`.
 
 ## Set it up once
 
+**First, release the privacy wording.** The privacy page must say backups exist
+before they do. It was left out of the site until this setup can happen: ask for
+it to be put back and released, then carry on in the same sitting.
+
 1. **Make a key**, on your own computer (`brew install age`, or see
    <https://github.com/FiloSottile/age#installation>):
 
