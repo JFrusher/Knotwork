@@ -6,6 +6,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.25.1
+
+- A supplier's link shows the parts of the day they are in, not only in the calendar file.
+- Group shots shows which photos a helper has ticked done.
+- Charis's final-details message gives dietary needs to the caterer, not to every supplier.
+
 ## 0.25.0
 
 - Attach anything relevant to a job or task: boxes and things in them, tables, chairs, guests, helpers, suppliers, parts of the day or ceremony, group photos, a web address or your own words. All optional.
