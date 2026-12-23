@@ -10,6 +10,7 @@ import { useStationery } from "../state/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { cardStyle, takesStyle } from "../state/ourStyle";
 import type { Style } from "@/lib/style/style";
+import { LOOK_NAMES } from "@/lib/site/site";
 import { OurStyle } from "./OurStyle";
 import styles from "./DesignsGallery.module.css";
 
@@ -24,6 +25,23 @@ export const SHELVES: { title: string; kinds: string[] }[] = [
 
 /** "Floor plan — the room to scale, A1": what it is, and the detail after it. */
 const nameParts = (entry: GalleryTemplate) => entry.name.split(" — ") as [string, string];
+
+/** A design to pick: as it was drawn, or in the couple's own style. */
+type Tile = { entry: GalleryTemplate; ours: boolean };
+const keyOf = ({ entry, ours }: Tile) => (ours ? `our ${entry.id}` : entry.id);
+/** "Our style, A6 card": the detail, without the name of a look it is not in. */
+const detailOf = ({ entry, ours }: Tile) => {
+  const detail = nameParts(entry)[1];
+  return ours ? `Our style, ${entry.layout ? detail.replace(`${LOOK_NAMES[entry.layout]}, `, "") : detail}` : detail;
+};
+
+/** Each design of a kind, then the kind once more in the couple's style: in its layout, where the kind is drawn in each. */
+function tilesOf(kind: string, style: Style | null): Tile[] {
+  const designs = GALLERY.filter((entry) => entry.kind === kind);
+  const tiles = designs.map((entry) => ({ entry, ours: false }));
+  const own = designs.find((entry) => !entry.layout || entry.layout === style?.layout);
+  return style && own && takesStyle(own) ? [...tiles, { entry: own, ours: true }] : tiles;
+}
 
 /**
  * Every design to start from, each drawn with this wedding's own names.
@@ -53,9 +71,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   // Kept here, so a look at the card designs loses none of it.
   const [picks, setPicks] = useState<Partial<Style>>({});
   const style = useMemo(() => cardStyle(doc), [doc]);
-  // A couple with a style mostly want the next card in it.
-  const [asDesigned, setAsDesigned] = useState(false);
-  const [chosen, setChosen] = useState<GalleryTemplate | null>(null);
+  const [chosen, setChosen] = useState<Tile | null>(null);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -63,7 +79,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
 
   useEffect(() => {
     if (!chosen) return;
-    const item = items.current.get(chosen.id);
+    const item = items.current.get(keyOf(chosen));
     dialog.current!.scrollTop = 0;
     back.current!.focus();
     // Back on the shelves, carry on from the design that was being looked at.
@@ -71,14 +87,23 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   }, [chosen]);
 
   const previews = useMemo(
-    () => new Map(GALLERY.map((entry) => [entry.id, galleryPreview(entry, doc, fonts, room)])),
-    [doc, fonts, room],
+    () =>
+      new Map(
+        SHELVES.flatMap((shelf) => shelf.kinds)
+          .flatMap((kind) => tilesOf(kind, style))
+          .map((tile) => [keyOf(tile), galleryPreview(tile.entry, doc, fonts, room, tile.ours ? style : null)]),
+      ),
+    [doc, fonts, room, style],
   );
 
   const current = pieces.find((p) => p.id === pieceId)!;
   /** The piece already in this look, the one on screen first. */
-  const heldAs = (entry: GalleryTemplate) =>
-    current.designId === entry.id ? current : pieces.find((p) => p.designId === entry.id);
+  const heldAs = ({ entry, ours }: Tile) => {
+    // A piece in our style keeps the design it was made from, whatever layout it is drawn in: any of its kind.
+    const held = (p: (typeof pieces)[number]) =>
+      p.ours === ours && (ours ? GALLERY.some((g) => g.id === p.designId && g.kind === entry.kind) : p.designId === entry.id);
+    return held(current) ? current : pieces.find(held);
+  };
 
   const choose = (act: () => void) => {
     act();
@@ -86,10 +111,6 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   };
 
   const held = chosen && heldAs(chosen);
-  // One they have already opens as it is; only a new or restyled one is a choice.
-  const making = chosen && (!held || canRestyle(chosen, { designId, booklet }));
-  const ours = (making ? !asDesigned : held?.ours) && style !== null && chosen !== null && takesStyle(chosen);
-  const large = chosen && ours && galleryPreview(chosen, doc, fonts, room, style);
 
   return (
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="designs-title" onClose={onClose}>
@@ -113,39 +134,31 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
       {showing === "style" && <OurStyle picks={picks} setPicks={setPicks} />}
 
       {showing === "cards" && chosen && (
-        <section className={styles.detail} aria-label={say(chosen.name)}>
+        <section className={styles.detail} aria-label={say(`${nameParts(chosen.entry)[0]} — ${detailOf(chosen)}`)}>
           <div className={styles.large} aria-hidden>
-            <SheetPreview sheet={large || previews.get(chosen.id)!} fonts={fonts} />
+            <SheetPreview sheet={previews.get(keyOf(chosen))!} fonts={fonts} />
           </div>
           <div className={styles.about}>
             <button ref={back} type="button" className={styles.button} onClick={() => setChosen(null)}>
               ‹ All designs
             </button>
-            <h3 className={styles.detailName}>{say(nameParts(chosen)[0])}</h3>
-            <p className={styles.sub}>{say(nameParts(chosen)[1])}</p>
-            <p className={styles.description}>{say(chosen.description)}</p>
-            {style && making && takesStyle(chosen) && (
-              <div className={styles.pages} role="group" aria-label="Make it">
-                <button type="button" className={styles.button} aria-pressed={ours} onClick={() => setAsDesigned(false)}>
-                  In our style
-                </button>
-                <button type="button" className={styles.button} aria-pressed={!ours} onClick={() => setAsDesigned(true)}>
-                  As designed
-                </button>
-              </div>
-            )}
+            <h3 className={styles.detailName}>{say(nameParts(chosen.entry)[0])}</h3>
+            <p className={styles.sub}>{say(detailOf(chosen))}</p>
+            <p className={styles.description}>
+              {say(chosen.ours ? "In your colours and lettering, and changes when your style does." : chosen.entry.description)}
+            </p>
             {held ? (
               <button type="button" className={styles.primary} onClick={() => choose(() => switchPiece(held.id))}>
                 Open {held.name}
               </button>
             ) : (
-              <button type="button" className={styles.primary} onClick={() => choose(() => addFromGallery(chosen, ours))}>
+              <button type="button" className={styles.primary} onClick={() => choose(() => addFromGallery(chosen.entry, chosen.ours))}>
                 Add to your stationery
               </button>
             )}
-            {canRestyle(chosen, { designId, booklet }) && (
+            {canRestyle(chosen.entry, { designId, booklet }) && (
               <>
-                <button type="button" className={styles.button} onClick={() => choose(() => applyGalleryTemplate(chosen, ours))}>
+                <button type="button" className={styles.button} onClick={() => choose(() => applyGalleryTemplate(chosen.entry, chosen.ours))}>
                   Restyle {current.name}
                 </button>
                 <p className={styles.description}>
@@ -166,25 +179,25 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
         {SHELVES.map((shelf) => (
           <section key={shelf.title} aria-label={say(shelf.title)}>
             <h3 className={styles.group}>{say(shelf.title)}</h3>
-            <ul className={styles.grid}>
+            <ul className={style ? `${styles.grid} ${styles.four}` : styles.grid}>
               {shelf.kinds
-                .flatMap((kind) => GALLERY.filter((entry) => entry.kind === kind))
-                .map((entry) => (
-                  <li key={entry.id}>
+                .flatMap((kind) => tilesOf(kind, style))
+                .map((tile) => (
+                  <li key={keyOf(tile)}>
                     <button
                       ref={(el) => {
-                        if (el) items.current.set(entry.id, el);
+                        if (el) items.current.set(keyOf(tile), el);
                       }}
                       type="button"
                       className={styles.item}
-                      onClick={() => setChosen(entry)}
+                      onClick={() => setChosen(tile)}
                     >
                       <span className={styles.preview} aria-hidden>
-                        <SheetPreview sheet={previews.get(entry.id)!} fonts={fonts} />
+                        <SheetPreview sheet={previews.get(keyOf(tile))!} fonts={fonts} />
                       </span>
-                      <span className={styles.name}>{say(nameParts(entry)[0])}</span>{" "}
-                      <span className={styles.sub}>{say(nameParts(entry)[1])}</span>{" "}
-                      {heldAs(entry) && <span className={styles.held}>In your stationery</span>}
+                      <span className={styles.name}>{say(nameParts(tile.entry)[0])}</span>{" "}
+                      <span className={styles.sub}>{say(detailOf(tile))}</span>{" "}
+                      {heldAs(tile) && <span className={styles.held}>In your stationery</span>}
                     </button>
                   </li>
                 ))}

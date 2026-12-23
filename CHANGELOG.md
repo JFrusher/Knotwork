@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Once you have saved your own style, Card designs shows each card in it beside the other looks.
+
 ## 0.27.0
 
 - A new page says who makes Knotwork, why it is free and how to take your wedding with you, linked from the front page and every footer.
