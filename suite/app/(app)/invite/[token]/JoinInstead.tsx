@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { todayIso } from "@/lib/dates";
+import { reportError } from "@/lib/sentry/report";
 import { closeWedding } from "@/lib/store/openWedding";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -19,11 +20,15 @@ async function read<T>(url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-const count = (guests: unknown) => (typeof guests === "object" && guests !== null ? Object.keys(guests).length : 0);
+const blank = (value: unknown) => value === null || value === "" || (typeof value === "object" && Object.keys(value).length === 0);
+
+/** Nothing on it but what a new wedding is asked for: names, date, venue, and which tools show. */
+const untouched = (document: Record<string, unknown> | null) =>
+  Object.entries(document ?? {}).every(([key, value]) => ["kind", "version", "event", "tools"].includes(key) || blank(value));
 
 /**
  * The wedding in the way, when it is safe to offer to delete it: the person's
- * own, with nobody else on it and no guests, on the account or on this device.
+ * own, with nobody else on it and nothing added, on the account or on this device.
  */
 async function emptyWedding(me: string): Promise<Own | null> {
   const { weddings } = await read<{ weddings: { weddingId: string; role: string; names: string }[] }>(`/api/accounts/weddings?today=${todayIso()}`);
@@ -32,10 +37,10 @@ async function emptyWedding(me: string): Promise<Own | null> {
   const id = encodeURIComponent(own.weddingId);
   const [{ people }, { document }] = await Promise.all([
     read<{ people: unknown[] }>(`/api/accounts/members?wedding=${id}`),
-    read<{ document: { guests?: unknown } | null }>(`/api/documents?wedding=${id}`),
+    read<{ document: Record<string, unknown> | null }>(`/api/documents?wedding=${id}`),
   ]);
   const local = useKnotworkStore.getState();
-  if (people.length !== 1 || count(document?.guests) > 0 || (local.weddingId === own.weddingId && count(local.doc.guests) > 0)) return null;
+  if (people.length !== 1 || !untouched(document) || (local.weddingId === own.weddingId && !untouched(local.raw))) return null;
   return { weddingId: own.weddingId, me, names: own.names };
 }
 
@@ -63,24 +68,27 @@ export function JoinInstead({ me, onLeft }: { me: string; onLeft: () => void }) 
   async function swap(wedding: Own) {
     const yes = await confirm({
       title: "Delete your empty wedding and join this one?",
-      body: `${wedding.names ? `“${wedding.names}”` : "Your own wedding"} has no guests yet. Its names, date and anything else you added are deleted for good.`,
+      body: `Only do this if your partner sent you the link. ${wedding.names ? `“${wedding.names}”` : "Your own wedding"} has nothing on it yet beyond its names, date and venue, which are deleted for good.`,
       action: "Delete mine and join",
       tone: "danger",
     });
     if (!yes) return;
     setBusy(true);
-    const response = await fetch("/api/accounts/members", {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ weddingId: wedding.weddingId, userId: wedding.me }),
-    });
-    if (!response.ok) {
-      setProblem("Your own wedding could not be deleted, so nothing has changed. Please try again.");
-      setBusy(false);
-      return;
+    try {
+      // Asked again: something may have been added on another device since this page opened.
+      if (!(await emptyWedding(wedding.me))) throw new Error("Your own wedding has something on it now, so it was not deleted.");
+      const response = await fetch("/api/accounts/members", {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ weddingId: wedding.weddingId, userId: wedding.me }),
+      });
+      if (!response.ok) throw new Error("Your own wedding could not be deleted, so nothing has changed. Please try again.");
+      if (useKnotworkStore.getState().weddingId === wedding.weddingId) await closeWedding();
+      onLeft();
+    } catch (cause) {
+      reportError(cause, "swapping an empty wedding for a partner's");
+      setProblem(cause instanceof Error ? cause.message : String(cause));
     }
-    if (useKnotworkStore.getState().weddingId === wedding.weddingId) await closeWedding();
-    onLeft();
   }
 
   if (problem) return <p role="alert" className="mt-4 text-sm text-danger">{problem}</p>;

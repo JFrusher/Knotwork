@@ -25,3 +25,14 @@ test("a link taken down takes the kept copy with it", async () => {
   noSignal();
   await expect(keptFetch("/api/share/t")).rejects.toThrow("Failed to fetch");
 });
+
+test("a busy server is answered from the copy, and a page taken down takes its parts", async () => {
+  answers(() => new Response('{"a":1}'));
+  await keptFetch("/api/site/t");
+  await keptFetch("/api/site/t/photo");
+  answers(() => new Response("", { status: 429 }));
+  expect(await (await keptFetch("/api/site/t")).json()).toEqual({ a: 1 });
+  answers(() => new Response("", { status: 404 }));
+  await keptFetch("/api/site/t");
+  expect(Object.keys(localStorage)).toEqual([]);
+});

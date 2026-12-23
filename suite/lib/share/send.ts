@@ -11,9 +11,13 @@ export function useCanSend(): boolean {
 }
 
 /** The device's own share sheet, with a link or a message in it. */
-export function send(data: { url: string } | { text: string }): void {
-  navigator.share(data).catch((cause: unknown) => {
+export async function send(data: { url: string } | { text: string }): Promise<void> {
+  try {
+    await navigator.share(data);
+  } catch (cause) {
     // Closing the sheet is a choice, not a fault.
-    if (!(cause instanceof DOMException && cause.name === "AbortError")) reportError(cause, "sharing a link");
-  });
+    if (cause instanceof DOMException && cause.name === "AbortError") return;
+    reportError(cause, "sharing a link");
+    throw new Error("It could not be sent from here. Copy it instead.");
+  }
 }

@@ -973,13 +973,11 @@ export async function changedSincePrinted(wedding: Wedding): Promise<OutOfDate[]
   const { suite } = readSuite(wedding);
   const printed = suite.pieces.filter((piece) => piece.printed);
   if (printed.length === 0) return [];
-  const onAccount = useKnotworkStore.getState().weddingId !== null;
-  const unread = onAccount
-    ? [
-        ...(useRsvpLinks.getState().links === undefined ? ["RSVP Link", "Household RSVP Link"] : []),
-        ...(useGuestLink.getState().link === undefined || useSiteLink.getState().link === undefined ? ["Guest Link"] : []),
-      ]
-    : [];
+  // Unread covers signed out and not yet synced too, where comparing with no link would call every card changed.
+  const unread = [
+    ...(useRsvpLinks.getState().links === undefined ? ["RSVP Link", "Household RSVP Link"] : []),
+    ...(useGuestLink.getState().link === undefined || useSiteLink.getState().link === undefined ? ["Guest Link"] : []),
+  ];
   const secret = readSecret(wedding.doc);
   if (secret) await hashReplyKeys(secret, Object.keys(readGuests(wedding.doc)));
   const fonts = printed.some((piece) => piece.booklet) ? (await loadEveryFont()).fonts : new Map<string, LoadedFont>();

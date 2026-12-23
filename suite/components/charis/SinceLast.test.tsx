@@ -34,10 +34,11 @@ test("compares with the version from before the last visit, credits the partner,
     ),
   );
   vi.stubGlobal("fetch", fetch);
-  useKnotworkStore.setState({ weddingId: "w1", status: "ready", raw: now, doc: migrate(now) });
+  useKnotworkStore.setState({ weddingId: "w1", cloudStatus: "idle", status: "ready", raw: now, doc: migrate(now) });
   render(<SinceLast />);
   expect(await screen.findByText("Since you were last here, with your partner")).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/documents/history/old"));
+  await vi.waitFor(() => expect(updateUser).toHaveBeenCalled());
   // This visit, for this wedding, with the others' left as they were.
   const seen = (updateUser.mock.calls[0]![0] as { data: { charisSeen: Record<string, string> } }).data.charisSeen;
   expect(seen["other"]).toBe("2026-11-01T00:00:00.000Z");
@@ -53,7 +54,7 @@ test("the front page says nothing when only you changed something", async () => 
   );
   vi.stubGlobal("fetch", fetch);
   Object.assign(user.user_metadata, { frontSeen: { w2: "2026-12-02T10:00:00.000Z" } });
-  useKnotworkStore.setState({ weddingId: "w2", status: "ready", raw: now, doc: migrate(now) });
+  useKnotworkStore.setState({ weddingId: "w2", cloudStatus: "idle", status: "ready", raw: now, doc: migrate(now) });
   const { container } = render(<SinceLast seenKey="frontSeen" partnerOnly />);
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/history/old")));
   await new Promise((resolve) => setTimeout(resolve, 0));

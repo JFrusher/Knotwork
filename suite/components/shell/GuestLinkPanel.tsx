@@ -41,6 +41,7 @@ export function GuestLinkPanel() {
   const [showPlan, setShowPlan] = useState(false);
   const [busy, setBusy] = useState(false);
   const canSend = useCanSend();
+  const [sendProblem, setSendProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   // No accounts on this deployment, so nowhere for a link to live.
@@ -101,7 +102,7 @@ export function GuestLinkPanel() {
               className="min-w-0 flex-1 rounded border border-charcoal/15 bg-parchment px-2 py-1.5 text-xs text-charcoal"
               onFocus={(event) => event.target.select()}
             />
-            {canSend ? <Button onClick={() => send({ url: url ?? "" })}>Send</Button> : null}
+            {canSend ? <Button onClick={() => void send({ url: url ?? "" }).catch((e: Error) => setSendProblem(e.message))}>Send</Button> : null}
             <Button
               icon={copied ? CheckIcon : Copy}
               onClick={() =>
@@ -114,6 +115,7 @@ export function GuestLinkPanel() {
               {copied ? "Copied" : "Copy"}
             </Button>
           </div>
+          {sendProblem ? <p role="alert" className="text-xs text-danger">{sendProblem}</p> : null}
           <p role="status" className="text-xs text-slate">
             Updated {new Date(link.publishedAt).toLocaleString()}. It updates itself as seats change.
           </p>

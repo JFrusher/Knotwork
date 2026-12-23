@@ -22,15 +22,19 @@ async function compare(seenKey: string, weddingId: string): Promise<Since | null
   if (!data.user) return null;
   const seen = (data.user.user_metadata[seenKey] ?? {}) as Record<string, string>;
   const last = seen[weddingId];
-  const { error } = await client.auth.updateUser({ data: { [seenKey]: { ...seen, [weddingId]: new Date().toISOString() } } });
-  if (error) throw error;
-  if (!last) return null;
-  const entries = await fetchHistory(weddingId); // newest first
-  const at = entries.findIndex((entry) => entry.savedAt <= last);
+  const now = new Date().toISOString();
+  let found: Since | null = null;
+  const entries = last ? await fetchHistory(weddingId) : []; // newest first
+  const at = entries.findIndex((entry) => entry.savedAt <= last!);
   // Nothing saved since, or nothing saved from before: nothing to compare.
-  if (at <= 0) return null;
-  const before = migrate(await fetchHistoryDocument(weddingId, entries[at]!.id));
-  return { lines: changes(before, useKnotworkStore.getState().doc), partner: entries.slice(0, at).some((entry) => !entry.yours) };
+  if (at > 0) {
+    const before = migrate(await fetchHistoryDocument(weddingId, entries[at]!.id));
+    found = { lines: changes(before, useKnotworkStore.getState().doc), partner: entries.slice(0, at).some((entry) => !entry.yours) };
+  }
+  // Marked as seen only once it has been worked out: a failed look is taken again.
+  const { error } = await client.auth.updateUser({ data: { [seenKey]: { ...seen, [weddingId]: now } } });
+  if (error) throw error;
+  return found;
 }
 
 /**
@@ -42,20 +46,25 @@ async function compare(seenKey: string, weddingId: string): Promise<Since | null
 export function SinceLast({ seenKey = "charisSeen", partnerOnly = false }: { seenKey?: "charisSeen" | "frontSeen"; partnerOnly?: boolean }) {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const [since, setSince] = useState<Since | null>(null);
+  // Not before this device holds what the account does: a partner's changes would be missed, and marked seen.
+  const inStep = useKnotworkStore((s) => s.cloudStatus === "idle");
 
   useEffect(() => {
-    if (!weddingId || !browserClient()) return;
+    if (!weddingId || !inStep || !browserClient()) return;
     let gone = false;
     const key = `${seenKey}:${weddingId}`;
     const answer = asked.get(key) ?? compare(seenKey, weddingId);
     asked.set(key, answer);
     answer
       .then((found) => !gone && setSince(found))
-      .catch((error: unknown) => reportError(error, "since you were last here"));
+      .catch((error: unknown) => {
+        asked.delete(key);
+        reportError(error, "since you were last here");
+      });
     return () => {
       gone = true;
     };
-  }, [weddingId, seenKey]);
+  }, [weddingId, seenKey, inStep]);
 
   if (!since || since.lines.length === 0 || (partnerOnly && !since.partner)) return null;
   return (

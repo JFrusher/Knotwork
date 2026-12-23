@@ -67,7 +67,7 @@ export function HelperLinkField({ personId, name }: { personId: string; name: st
               className={styles.linkUrl}
               onFocus={(event) => event.target.select()}
             />
-            {canSend ? <Button onClick={() => send({ url: url })}>Send</Button> : null}
+            {canSend ? <Button onClick={() => void send({ url }).catch((e: Error) => setProblem(e.message))}>Send</Button> : null}
             <Button
               onClick={async () => {
                 setProblem(null);

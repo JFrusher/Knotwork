@@ -7,7 +7,7 @@ import { SeatFinder } from "@/components/share/FindMySeat";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 import { importShareKey, unseal, unsealBytes } from "@/lib/share/crypto";
 import { useLinkHash } from "@/lib/share/useLinkHash";
-import { keptFetch } from "@/lib/share/keptFetch";
+import { forgetKept, keptFetch } from "@/lib/share/keptFetch";
 import { keepForOffline } from "@/lib/offline";
 import { siteSchema, type SiteSnapshot } from "@/lib/site/snapshot";
 import { SEATS_ANCHOR, SitePage, SiteReplySheet, SiteSeatsSheet } from "./SitePage";
@@ -39,6 +39,7 @@ export function GuestSite({ token }: { token: string }) {
       try {
         const sealed = await read("");
         if (!sealed) {
+          forgetKept("/api/share/");
           reportProblem("website link not live");
           if (live) setProblem(NOT_LIVE);
           return;
@@ -53,7 +54,10 @@ export function GuestSite({ token }: { token: string }) {
         if (live) setProblem("This page could not be opened. Check that you have the whole link, then reload the page.");
         return;
       }
-      if (!hasPhoto) return void keepForOffline("/site/");
+      if (!hasPhoto) {
+        forgetKept(`/api/site/${token}/photo`);
+        return void keepForOffline("/site/");
+      }
       try {
         const sealed = await read("/photo");
         if (!sealed) return;
