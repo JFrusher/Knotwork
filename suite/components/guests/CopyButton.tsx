@@ -10,7 +10,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   const canSend = useCanSend();
   return (
     <>
-      {canSend ? <Button onClick={() => send(/^https?:\/\/\S+$/.test(text) ? { url: text } : { text })}>{label.replace("Copy", "Send")}</Button> : null}
+      {canSend ? <Button onClick={() => send(/^https?:\/\/\S+$/.test(text) ? { url: text } : { text })}>{label.replace("Copy", "Send").replace(" again", "")}</Button> : null}
       <Button
         onClick={() =>
           void navigator.clipboard.writeText(text).then(
