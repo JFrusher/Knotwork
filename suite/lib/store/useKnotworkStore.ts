@@ -383,6 +383,14 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       set({ cloudStatus: "disabled" });
       return;
     }
+    // This device holds a wedding the account is no longer on (the couple removed
+    // their planner). It is not this device's own work, so it must never be
+    // offered to another wedding: `/open` puts it aside and loads the next one.
+    if (link && !listed.weddings.some((w) => w.weddingId === link.weddingId)) {
+      window.location.assign(`/open/${target}`);
+      return;
+    }
+
     const result = await fetchCloudDocument(target);
     if (!result.ok) {
       set({ cloudStatus: result.reason === "unreachable" ? "error" : "disabled" });
