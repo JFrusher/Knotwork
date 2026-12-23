@@ -31,7 +31,8 @@ async function makeFamily(page: Page, name: string) {
 }
 
 async function drag(page: Page, from: ReturnType<Page["locator"]>, to: ReturnType<Page["locator"]>) {
-  await to.scrollIntoViewIfNeeded();
+  // To the middle: a drop target near the window's edge makes the board scroll under the pointer, and the drop misses.
+  await to.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
