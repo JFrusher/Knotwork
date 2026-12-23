@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- A new page says who makes Knotwork, why it is free and how to take your wedding with you, linked from the front page and every footer.
+
 ## 0.26.0
 
 - Phones have Undo on Seating, Timeline and Ceremony.
