@@ -688,7 +688,9 @@ export const selectGuestCount = (s: KnotworkState): number => Object.keys(s.doc.
  */
 function persist(raw: Record<string, unknown>, push = true): void {
   if (typeof window === "undefined") return;
-  const noted = (cause: unknown) => {
+  const noted = (reason: unknown) => {
+    // idb-keyval rejects with null when the browser aborts a write without saying why.
+    const cause = reason ?? new Error("the browser stopped the save");
     reportError(cause, "saving on this device");
     // A save the user believes happened and did not is the worst outcome
     // here, so it goes on screen too.
@@ -698,6 +700,8 @@ function persist(raw: Record<string, unknown>, push = true): void {
     // `idbSet` opens the database synchronously, so a browser that refuses
     // one throws here rather than rejecting.
     void idbSet(STORAGE_KEY, raw).then(() => {
+      // Whether a failed save clears itself on the next edit is what a fix for it would rest on.
+      if (useKnotworkStore.getState().saveError) reportProblem("saving on this device worked again");
       useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
       tabs?.postMessage(null);
       // Only after the local write has landed. Local storage is the record

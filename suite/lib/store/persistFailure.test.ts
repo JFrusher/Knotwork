@@ -10,11 +10,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
  * with it.
  */
 const refused = new Error("IndexedDB is unavailable");
+const { set, reportProblem } = vi.hoisted(() => ({ set: vi.fn<() => Promise<void>>(), reportProblem: vi.fn() }));
+vi.mock("@/lib/sentry/report", () => ({ reportError: vi.fn(), reportProblem }));
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
-  set: () => {
-    throw refused;
-  },
+  set,
   del: async () => undefined,
   keys: async () => [],
 }));
@@ -23,6 +23,10 @@ const { useKnotworkStore } = await import("./useKnotworkStore");
 const { emptyKnotwork } = await import("@jfrusher/knotwork");
 
 beforeEach(() => {
+  set.mockReset().mockImplementation(() => {
+    throw refused;
+  });
+  reportProblem.mockReset();
   vi.useFakeTimers();
   const doc = emptyKnotwork();
   useKnotworkStore.setState({
@@ -53,4 +57,22 @@ test("a browser that refuses IndexedDB is reported, not thrown past", () => {
   expect(error).toBeNull();
   // The point of the message: the user must not be told this was saved.
   expect(savedAt).toBeNull();
+});
+
+test("a save the browser aborts without saying why is not put on screen as \"null\"", async () => {
+  set.mockImplementation(() => Promise.reject(null));
+  useKnotworkStore.getState().setSlice("event", { coupleNames: "Alex & Sam" });
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(useKnotworkStore.getState().saveError).toBe("The wedding could not be saved: the browser stopped the save");
+});
+
+test("a save that works after one failed says so once", async () => {
+  set.mockImplementationOnce(() => Promise.reject(refused)).mockImplementation(async () => {});
+  for (const name of ["One", "Two", "Three"]) {
+    useKnotworkStore.getState().setSlice("event", { coupleNames: name });
+    await vi.advanceTimersByTimeAsync(0);
+  }
+
+  expect(reportProblem.mock.calls.filter(([what]) => what === "saving on this device worked again")).toHaveLength(1);
 });

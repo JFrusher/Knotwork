@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.29.1
+
+- Charis's daily count is no longer lost when the server goes to sleep after answering, and a save the browser stops no longer says it failed because of "null".
+
 ## 0.29.0
 
 - Households and groups are now separate: a household is who shares an invitation, a group is how you know someone, and changing one leaves the other alone. Three short questions introduce them as your list grows. Plus-ones move with their guest, and households with the same name can be told apart.

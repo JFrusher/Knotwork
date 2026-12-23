@@ -6,6 +6,9 @@ let user: { id: string } | null = { id: "alice" };
 let configured = true;
 const stream = vi.fn();
 const complete = vi.fn();
+let admin: object | null = null;
+const after = vi.fn();
+const recordUsage = vi.fn();
 
 vi.mock("@/lib/env", () => ({
   charisAvailable: () => configured,
@@ -17,6 +20,10 @@ vi.mock("@/lib/assistant/provider", async (original) => ({
   stream: (...args: unknown[]) => stream(...args),
   complete: (...args: unknown[]) => complete(...args),
 }));
+
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: (task: unknown) => after(task) }));
+vi.mock("@/lib/documents/supabaseStore", () => ({ adminDocumentsClient: () => admin }));
+vi.mock("@/lib/assistant/usage", () => ({ recordUsage: (...args: unknown[]) => recordUsage(...args), roomToday: async () => true }));
 
 const { POST } = await import("./route");
 
@@ -53,6 +60,8 @@ const words = (...parts: string[]) =>
 beforeEach(() => {
   user = { id: `user-${Math.random()}` };
   configured = true;
+  admin = null;
+  after.mockReset();
   stream.mockReset().mockImplementation(async () => words("G1 has ", "no table yet."));
   complete.mockReset().mockResolvedValue({ skill: "seating" });
 });
@@ -153,4 +162,23 @@ test("an own key pointed inside the network is refused, and nothing is sent", as
     expect((await ask({ ...question("hi"), ownKey: { kind: "openai", key: "k", base, model: "m" } })).status).toBe(400);
   }
   expect(stream).not.toHaveBeenCalled();
+});
+
+test("the day's count is still being written when the server is allowed to stop", async () => {
+  admin = {};
+  let written!: () => void;
+  recordUsage.mockReturnValue(new Promise<void>((resolve) => (written = resolve)));
+  stream.mockImplementation(async (_key: unknown, _messages: unknown, asked: { meter: (usage: object) => void }) => {
+    asked.meter({ model: "m", prompt: 1, cached: 0, completion: 1 });
+    return words("Done.");
+  });
+  await (await ask(question("What is left?"))).text();
+
+  // A serverless function is frozen once its response ends, unless `after` still holds work.
+  let released = false;
+  const held = (after.mock.calls[0]![0] as () => Promise<unknown>)().then(() => (released = true));
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(released).toBe(false);
+  written();
+  await held;
 });
