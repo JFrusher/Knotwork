@@ -11,7 +11,6 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Adding the usual tasks no longer starts any of them late: a date already gone becomes two weeks from today, and the budget, venue and registrar are ticked if your wedding already has them.
 - The front page counts what you have done (replies, seats, tasks) instead of a percentage that dropped whenever you added guests.
 - Under the front page's next step you can now say who will do it and by when, which puts it on your checklist.
-- The privacy policy now describes a nightly encrypted backup, kept for 30 days.
 
 ## 0.29.1
 
