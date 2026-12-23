@@ -187,8 +187,8 @@ the `production` branch, and only the maintainer merges into it.
    auto-merge for it.
 3. The maintainer tries the `main` deployment, then merges with a merge
    commit (not squash, or the two branches drift apart).
-4. Check the `Database` run for the merge is green, tag the merge
-   `v<version>`, and check `/api/health` on the live site reports that version.
+4. Check the `Database` run for the merge is green and `/api/health` on the
+   live site reports the version. The `Release` workflow tags it `v<version>`.
 
 An urgent fix takes the same road: into `main`, then release. If `main` holds
 something not ready, revert it there first. For a bad release, roll back in
