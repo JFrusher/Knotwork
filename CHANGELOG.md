@@ -14,7 +14,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - When your partner has changed something since you last looked, the front page says what.
 - "Waiting for you" now says which printed pieces have changed since you printed them.
 - "Waiting for you" now names a supplier whose sheet has changed since they confirmed it.
+## 0.32.0
+
 - Ask Charis "What's next?" for one thing to do. Her tips now live with her, not on the front page, she mentions group photos when the day is close, and finishing a list gets a little burst.
+## 0.31.0
+
 - Charis can show your next tasks (tick them off there), who has not replied, a whole household, one job on the day and your group photos, and can walk you round a page. Reminders now go one to a household, with their own reply link.
 
 ## 0.30.0
