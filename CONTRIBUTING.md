@@ -172,10 +172,30 @@ real error. Next generates that type into `.next/types` during a build. Run
 7. **Version and changelog.** A change a couple would notice adds one line
    under "Unreleased" in `CHANGELOG.md`, and bumps `suite/package.json` in the
    same PR: patch for a fix, minor for something new. Docs, tests and
-   refactors need neither. When a version ships, move its lines under a
-   heading for it and tag the merge `v<version>`.
+   refactors need neither.
 8. **CI must be green.** If a failure looks unrelated, say so in the PR rather
    than re-running until it passes.
+
+### Releasing
+
+Merging to `main` does not change the live site. The live site is built from
+the `production` branch, and only the maintainer merges into it.
+
+1. Open a PR into `main` that moves the "Unreleased" lines of `CHANGELOG.md`
+   under a heading for the version, if any are waiting there.
+2. Open a PR from `main` to `production`, listing the changes. Never turn on
+   auto-merge for it.
+3. The maintainer tries the `main` deployment, then merges with a merge
+   commit (not squash, or the two branches drift apart).
+4. Tag the merge `v<version>` and check `/api/health` on the live site reports
+   that version.
+
+An urgent fix takes the same road: into `main`, then release. If `main` holds
+something not ready, revert it there first. For a bad release, roll back in
+Vercel, then revert on `main` and release again.
+
+Vercel deploys only `main`, `production` and branches named `preview/…`. Name
+a branch that way when you need to see it before it merges.
 
 ### Changing the database
 
@@ -185,6 +205,11 @@ a `security definer` function needs a test. Read the
 [database review](docs/design/specs/2026-09-29-database-review.md) first.
 Supabase's Security Advisor suggests "fixes" that would lock every couple out
 of their own wedding.
+
+Apply a migration to the live database before releasing the code that needs it,
+and record it in `supabase_migrations.schema_migrations` under the file's own
+version number. The old app keeps running on the new schema until the release,
+so add to the schema; never rename or remove.
 
 ### Changing the contract package
 
