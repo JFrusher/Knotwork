@@ -153,7 +153,7 @@ export function PlacesBoard({
         <Button icon={Plus} onClick={() => onNew("family", "")}>
           New family
         </Button>
-        <p className="text-sm text-slate">Drag a name to where it belongs, or tick a few and press “Put here”. Families drag into groups too.</p>
+        <p className="text-sm text-slate">Drag a name to where it belongs, or tick a few and press “Put here”. A family stays together: move one into a group and they all go.</p>
       </div>
 
       <Zone id="" label="In no group or family" className="mt-4 rounded-lg border border-dashed border-charcoal/25 p-3">

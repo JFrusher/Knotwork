@@ -186,3 +186,29 @@ test('a plus-one follows their guest into a group and a subgroup, unless put els
   expect(inSub.guests.g2.subgroupId).toBe(m3.newSubgroupId)
   expect(inSub.subgroups[m3.newSubgroupId as string].memberIds).toEqual(['g1', 'g2'])
 })
+
+test('moving one of a family to a group or subgroup moves the whole family', () => {
+  const [f, m] = step(plan, createFamily())
+  const familyId = m.newFamilyId as string
+  const [g, m2] = step(run(f, addToFamily(familyId, 'g1'), addToFamily(familyId, 'g2')), actionCreators.createEmptyGroup({ name: 'Uni' }))
+  const uni = m2.newGroupId as string
+
+  const inUni = run(g, actionCreators.addToGroup(uni, 'g1'))
+  expect(inUni.families[familyId]).toMatchObject({ parentGroupId: uni, memberIds: ['g1', 'g2'] })
+  expect(inUni.groups[uni].memberIds).toEqual(['g1', 'g2'])
+  expect(inUni.guests.g2).toMatchObject({ groupId: uni, familyId })
+
+  const [s, m3] = step(inUni, actionCreators.createSubgroup(uni))
+  const sg = m3.newSubgroupId as string
+  const inSub = run(s, actionCreators.addToSubgroup(sg, 'g2'))
+  expect(inSub.families[familyId]).toMatchObject({ parentGroupId: uni, parentSubgroupId: sg })
+  expect(inSub.subgroups[sg].memberIds).toEqual(['g1', 'g2'])
+})
+
+test('a new group made from one of a family takes the whole family', () => {
+  const [f, m] = step(plan, createFamily())
+  const familyId = m.newFamilyId as string
+  const [next, m2] = step(run(f, addToFamily(familyId, 'g1'), addToFamily(familyId, 'g2')), createGroup(['g1'], { name: 'Uni' }))
+  expect(next.groups[m2.newGroupId as string].memberIds).toEqual(['g1', 'g2'])
+  expect(next.families[familyId].parentGroupId).toBe(m2.newGroupId)
+})

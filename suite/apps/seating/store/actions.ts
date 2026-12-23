@@ -734,22 +734,10 @@ export const createGroup =
   (plan) => {
     const ids = (memberIds || []).filter((id) => plan.guests[id])
     if (!ids.length) return null
-    const group: Group = {
-      id: makeId('grp'),
-      name: name || 'New group',
-      colour: colour || GROUP_COLOURS[Object.keys(plan.groups).length % GROUP_COLOURS.length],
-      memberIds: ids,
-    }
-    const guests: Record<string, Guest> = {}
-    ids.forEach((gid) => {
-      guests[gid] = { ...plan.guests[gid], groupId: group.id }
-    })
-    return {
-      type: 'CREATE_GROUP',
-      label: 'Create group',
-      payload: { groups: { [group.id]: group }, guests },
-      meta: { newGroupId: group.id },
-    }
+    const created = createEmptyGroup({ name, colour })(plan)!
+    const groupId = created.meta!.newGroupId as string
+    const joined = inSequence('CREATE_GROUP', 'Create group', [() => created, ...ids.map((id) => addToGroup(groupId, id))])(plan)!
+    return { ...joined, meta: created.meta }
   }
 
 // Create an empty group (no members yet) — for the "+ New group" entry point,
@@ -849,8 +837,13 @@ const joinGroup =
     }
   }
 
-const addToGroup = (groupId: string, guestId: string): Action => (plan) =>
-  inSequence('ADD_TO_GROUP', 'Add to group', withCompanions(plan, guestId).map((id) => joinGroup(groupId, id)))(plan)
+const addToGroup = (groupId: string, guestId: string): Action => (plan) => {
+  if (!plan.groups[groupId]) return null
+  const familyId = plan.guests[guestId]?.familyId
+  return familyId && plan.families[familyId]
+    ? moveFamily(familyId, groupId, null, 'ADD_TO_GROUP', 'Add to group')(plan)
+    : inSequence('ADD_TO_GROUP', 'Add to group', withCompanions(plan, guestId).map((id) => joinGroup(groupId, id)))(plan)
+}
 
 export const mergeGroups =
   (sourceGroupId: string, targetGroupId: string): Action =>
@@ -1014,8 +1007,14 @@ const joinSubgroup =
     }
   }
 
-const addToSubgroup = (subgroupId: string, guestId: string): Action => (plan) =>
-  inSequence('ADD_TO_SUBGROUP', 'Add to subgroup', withCompanions(plan, guestId).map((id) => joinSubgroup(subgroupId, id)))(plan)
+const addToSubgroup = (subgroupId: string, guestId: string): Action => (plan) => {
+  const groupId = plan.subgroups[subgroupId]?.parentGroupId
+  if (!groupId || !plan.groups[groupId]) return null
+  const familyId = plan.guests[guestId]?.familyId
+  return familyId && plan.families[familyId]
+    ? moveFamily(familyId, groupId, subgroupId, 'ADD_TO_SUBGROUP', 'Add to subgroup')(plan)
+    : inSequence('ADD_TO_SUBGROUP', 'Add to subgroup', withCompanions(plan, guestId).map((id) => joinSubgroup(subgroupId, id)))(plan)
+}
 
 const removeFromSubgroup =
   (guestId: string): Action =>
@@ -1132,6 +1131,16 @@ const plusOnesWith = (plan: Plan, guest: Guest): string[] =>
   Object.values(plan.guests)
     .filter((g) => g.plusOneOf === guest.id && (g.familyId ?? null) === (guest.familyId ?? null))
     .map((g) => g.id)
+
+// A family is always all in one group and subgroup, so moving any of them there
+// moves the family, and each of them joins it afresh.
+const moveFamily =
+  (familyId: string, parentGroupId: string, parentSubgroupId: string | null, type: string, label: string): Action =>
+  (plan) => {
+    const members = Object.values(plan.guests).filter((g) => g.familyId === familyId).map((g) => g.id)
+    const hang: Action = (now) => ({ type, label, payload: { families: { [familyId]: { ...now.families[familyId], parentGroupId, parentSubgroupId } } } })
+    return inSequence(type, label, [hang, ...members.map((id) => addToFamily(familyId, id))])(plan)
+  }
 
 // The guest, and the plus-ones who are still beside them: in the same places,
 // or in none. One put somewhere else on purpose stays there.

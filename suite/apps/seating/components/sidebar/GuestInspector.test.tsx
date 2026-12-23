@@ -26,12 +26,12 @@ describe('GuestInspector', () => {
     expect(choice()).toHaveDisplayValue('Work › Analysts › Okafor')
   })
 
-  it('puts a guest in a new group, and out of the family they were in', async () => {
+  it('puts a guest in a new group, taking their family with them', async () => {
     plan({ groupId: 'grp', subgroupId: 'sub', familyId: 'fam' })
     render(<GuestInspector guestId="g1" />)
     await userEvent.setup().selectOptions(choice(), '+ New group…')
-    expect(choice()).toHaveDisplayValue('New group')
-    expect(useStore.getState().guests.g1).toMatchObject({ subgroupId: null, familyId: null })
+    expect(choice()).toHaveDisplayValue('New group › Okafor')
+    expect(useStore.getState().guests.g1).toMatchObject({ subgroupId: null, familyId: 'fam' })
     expect(useStore.getState().groups.grp.memberIds).toEqual([])
   })
 

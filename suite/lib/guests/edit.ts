@@ -89,9 +89,10 @@ const heldIn = (slices: GuestSlices, key: "groups" | "subgroups" | "families") =
 
 /**
  * Put them in a group, subgroup or family, or with "" take them out of all
- * three. A guest is in one place: joining a family takes on the group it sits
- * in, and joining a group leaves their family. Out of a group is out of the
- * family in it, for them alone; a plus-one's place is their own.
+ * three. A family is always all in one group: joining a family takes on the
+ * group it sits in, and putting one of a family in a group or subgroup moves
+ * the whole family. Out of a group is out of the family in it, for them alone;
+ * a plus-one's place is their own.
  */
 export function placeGuests(slices: GuestSlices, ids: readonly string[], placeId: string): GuestSlices {
   const { addToGroup, addToSubgroup, addToFamily, removeFromFamily, removeFromGroup } = actionCreators;
