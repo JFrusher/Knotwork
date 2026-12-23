@@ -15,7 +15,9 @@ import { expect, test } from "vitest";
 const folder = join(process.cwd(), "..", "supabase", "migrations");
 /** The newest migration that was live before this check existed. */
 const CHECKED_AFTER = "20261222000001";
-const BREAKING = /\b(drop\s+(table|column|function|view|type|schema)|rename\s+(to|column)|set\s+not\s+null|alter\s+column\s+\S+\s+(set\s+data\s+)?type|truncate\s+table)\b/i;
+// The word COLUMN is optional in Postgres, so any DROP counts unless it names something the app never reads.
+const BREAKING =
+  /\b(drop\s+(?!(constraint|default|not\s+null|policy|trigger|index|identity|expression)\b)|rename\b|set\s+not\s+null\b|alter\s+(column\s+)?\S+\s+(set\s+data\s+)?type\b)|(^|;)\s*truncate\b/im;
 
 function breaks(sql: string): boolean {
   if (/^--\s*old-app-safe:\s*\S/m.test(sql)) return false;
@@ -33,6 +35,12 @@ test("the check catches removals and renames, and not comments or additions", ()
   expect(breaks("alter table public.a drop column b;")).toBe(true);
   expect(breaks("DROP FUNCTION if exists public.f(text);")).toBe(true);
   expect(breaks("alter table public.a rename to c;")).toBe(true);
+  expect(breaks("alter table public.a drop b;")).toBe(true);
+  expect(breaks("alter table public.a rename b to c;")).toBe(true);
+  expect(breaks("alter table public.a alter b type bigint;")).toBe(true);
+  expect(breaks("truncate public.a;")).toBe(true);
+  expect(breaks("drop policy if exists p on public.a; alter table public.a drop constraint c;")).toBe(false);
+  expect(breaks("alter type public.role add value 'x';")).toBe(false);
   expect(breaks("alter table public.a alter column b type bigint;")).toBe(true);
   expect(breaks("-- we never drop table here\nalter table public.a add column b text;")).toBe(false);
   expect(breaks("-- old-app-safe: unused since 0.30.0\ndrop table public.a;")).toBe(false);
