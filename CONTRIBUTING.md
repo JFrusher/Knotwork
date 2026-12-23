@@ -178,23 +178,22 @@ real error. Next generates that type into `.next/types` during a build. Run
 
 ### Releasing
 
-Merging to `main` does not change the live site. The live site is built from
-the `production` branch, and only the maintainer merges into it.
+Merging to `main` does not change the live site at once. The live site is
+built from the `production` branch, and the `Nightly release` workflow merges
+`main` into it at 3am UK time, so **anything on `main` goes live that night**.
 
-1. Open a PR into `main` that moves the "Unreleased" lines of `CHANGELOG.md`
-   under a heading for the version, if any are waiting there.
-2. The `Release PR` workflow keeps a PR from `main` to `production` open,
-   listing what is not live yet. It runs no checks of its own: the ones that
-   passed on `main` count. Never turn on auto-merge for it.
-3. The maintainer tries the `main` deployment, then merges with a merge
-   commit (not squash, or the two branches drift apart).
-4. The `Release` workflow waits for the live site to serve the commit, then
-   tags it `v<version>`. It and the `Database` workflow fail if something is
-   wrong.
+It releases only if `typecheck`, `lint`, `test`, `build-suite` and the staging
+database migration passed on that commit, and Vercel built it. Then it applies
+the migrations to the live database, waits for the live site to serve the new
+commit and tags `v<version>`. A failure at any step fails the run, and GitHub
+emails the maintainer.
 
-An urgent fix takes the same road: into `main`, then release. If `main` holds
-something not ready, revert it there first. For a bad release, roll back in
-Vercel, then revert on `main` and release again.
+- **Sooner than 3am:** run `Nightly release` from the Actions tab.
+- **Hold releases back:** disable `Nightly release` in the Actions tab.
+- **A bad release:** roll back in Vercel, disable the workflow, then revert on
+  `main`.
+
+Write changelog lines under a version heading in the PR that bumps the version.
 
 Vercel deploys only `main`, `production` and branches named `preview/…`. Name
 a branch that way when you need to see it before it merges.
