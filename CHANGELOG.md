@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.33.3
+
+- If a couple removes their planner, the planner’s device no longer offers to copy that wedding over another client’s.
+
 ## 0.33.2
 
 - Pressing your names at the top of the page opens Overview straight away.

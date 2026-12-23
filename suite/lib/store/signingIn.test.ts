@@ -337,3 +337,28 @@ test("a new, empty client wedding does not silently take the planner's own unlin
   expect(useKnotworkStore.getState().cloudStatus).toBe("choosing");
   expect(server.document).toBeNull();
 });
+
+test("a client who removes their planner is never offered to the next client's wedding", async () => {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  server.weddings = [{ weddingId: "w1", role: "planner" }, { weddingId: "w2", role: "planner" }];
+  server.document = wedding("Ann & Al", { a1: { id: "a1", firstName: "Ann" } });
+  server.version = 1;
+  server.others["w2"] = { document: wedding("Bea & Ben", { b1: { id: "b1", firstName: "Bea" } }), version: 1 };
+  await openWedding("w1");
+  await reload();
+
+  // Ann & Al take the planner off their wedding.
+  server.weddings = [{ weddingId: "w2", role: "planner" }];
+  await reload();
+
+  expect(useKnotworkStore.getState().cloudStatus).not.toBe("choosing");
+  expect(assign).toHaveBeenCalledWith("/open/w2");
+
+  // What `/open` then does, and the next page load.
+  await openWedding("w2");
+  await reload();
+  expect(guestsOnDevice()).toEqual(["b1"]);
+  expect(server.others["w2"]?.document?.["guests"]).not.toHaveProperty("a1");
+  vi.unstubAllGlobals();
+});
