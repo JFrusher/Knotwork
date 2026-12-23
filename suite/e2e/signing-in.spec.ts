@@ -97,24 +97,27 @@ test("a planner switches between clients, and each comes back as it was", async 
 
   // Several clients and none opened here: nothing is picked for them.
   await page.goto("/");
-  const menu = (names: string) => page.getByRole("button", { name: new RegExp(`^${names}`) });
+  const menu = page.getByRole("button", { name: "Your weddings" });
+  const heading = (names: string) => page.getByRole("banner").getByRole("link", { name: `${names}, Overview` });
   const weddings = page.getByRole("navigation", { name: "Your weddings" });
-  await menu("Knotwork").click();
+  await expect(heading("Knotwork")).toBeVisible();
+  await menu.click();
   await expect(weddings.getByRole("link")).toHaveText(["Alex & Sam · client", "Robin & Kit · client", "All weddings", "Library"]);
   await expect(weddings.locator("[aria-current]")).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   // Each switch is a full load through /open; the wedding's name heading the
   // page, and marked in the menu, is the app having loaded again with it.
-  const open = async (label: string, from: string, names: string) => {
-    await menu(from).click();
+  const open = async (label: string, names: string) => {
+    await menu.click();
     await weddings.getByRole("link", { name: label }).click();
-    await menu(names).click();
+    await expect(heading(names)).toBeVisible();
+    await menu.click();
     await expect(weddings.getByRole("link", { name: label })).toHaveAttribute("aria-current", "true");
     await page.keyboard.press("Escape");
     expect((await storedWedding(page)).names).toBe(names);
   };
-  await open("Alex & Sam · client", "Knotwork", "Alex & Sam");
+  await open("Alex & Sam · client", "Alex & Sam");
 
   // An edit that cannot reach the account before the switch.
   offline = true;
@@ -124,9 +127,9 @@ test("a planner switches between clients, and each comes back as it was", async 
   await expect.poll(async () => (await storedWedding(page)).names).toBe("Alexa & Sam");
   offline = false;
 
-  await open("Robin & Kit · client", "Alexa & Sam", "Robin & Kit");
+  await open("Robin & Kit · client", "Robin & Kit");
   // Back, with the edit — and the edit goes up now that it can.
-  await open("Alex & Sam · client", "Robin & Kit", "Alexa & Sam");
+  await open("Alex & Sam · client", "Alexa & Sam");
   await expect.poll(() => (clients["c1"]!.document["event"] as { coupleNames: string }).coupleNames).toBe("Alexa & Sam");
   await expect(page).not.toHaveURL(/\/settings/);
 });
