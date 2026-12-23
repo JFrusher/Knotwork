@@ -877,13 +877,15 @@ function chaseList(doc: Knotwork, { draft, replyLink, heard = new Set() }: Steer
   const pending = waitingGuests(Object.values(readGuests(doc)), heard);
   const rows = households(pending)
     .map((members) => ({
+      // The household, not whoever in it is written to: leaving it out holds when one of them answers.
+      key: members[0]!.familyId ?? members[0]!.id,
       url: replyLink?.(members),
       // The one with an email is who it goes to.
       lead: members.find((g) => g.email) ?? members[0]!,
       name: listOf(members.map(guestName)),
       hello: listOf(members.map((g) => g.knownAs || g.firstName || guestName(g))),
     }))
-    .filter((row) => !leave.has(row.lead.id));
+    .filter((row) => !leave.has(row.key));
   if (rows.length === 0) return null;
 
   // Charis's message, with each household's own names and link put in here, on this device.
@@ -900,7 +902,7 @@ function chaseList(doc: Knotwork, { draft, replyLink, heard = new Set() }: Steer
       verb: "Copy every message",
       done: "Copied every message",
       steps: rows.map((row) => ({
-        key: row.lead.id,
+        key: row.key,
         name: row.name,
         to: null,
         why: `${row.lead.email ? "written to them by name" : "no email: text it, choosing them in your phone"}${row.url ? ", with their reply link" : ""}`,
@@ -917,7 +919,7 @@ function chaseList(doc: Knotwork, { draft, replyLink, heard = new Set() }: Steer
     title: `Copy the ${plural(rows.length, "household")} still to reply`,
     verb: "Copy the list",
     done: "Copied the chase list",
-    steps: rows.map((row) => ({ key: row.lead.id, name: row.name, to: null, why: row.lead.email ? "has an email" : "no email on file" })),
+    steps: rows.map((row) => ({ key: row.key, name: row.name, to: null, why: row.lead.email ? "has an email" : "no email on file" })),
     text: rows.map((row) => (row.lead.email ? `${row.name} <${row.lead.email}>` : row.name)).join("\n"),
   };
 }

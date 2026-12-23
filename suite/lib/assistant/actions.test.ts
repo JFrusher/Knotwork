@@ -632,7 +632,7 @@ it("asks a household once, with their own reply link under her words", () => {
   });
   const plan = planAction("chase-list", doc, { draft: "Hi {name}, can you make it?", replyLink: (members) => `https://example.test/rsvp#h=${members[0]!.familyId}` })!;
   // One message, to the one with an email; Cal has answered "can't say yet" and is left be.
-  expect(plan.steps.map((step) => [step.key, step.name, step.outgoing?.body])).toEqual([["b", "Ann Lee and Bea Lee", "Hi Ann and Bea, can you make it?\n\nhttps://example.test/rsvp#h=f1"]]);
+  expect(plan.steps.map((step) => [step.key, step.name, step.outgoing?.body])).toEqual([["f1", "Ann Lee and Bea Lee", "Hi Ann and Bea, can you make it?\n\nhttps://example.test/rsvp#h=f1"]]);
 });
 
 it("does not chase a reply that is waiting to be added, and does chase a plus-one of their own", () => {

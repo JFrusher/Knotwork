@@ -1,4 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { daysUntil, hhmm, todayIso } from "@/lib/dates";
 import { readiness } from "@/lib/model/readiness";
 import { dayPlaces, guestName, isComing, readBoxes, readCast, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
@@ -190,12 +191,14 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   // Jobs on the day, numbered so she can point at one.
   const jobCode = new Map(crew.jobs.filter((job) => job.blockId !== null).map((job, i) => [job.id, `J${i + 1}`]));
   const cast = readCast(doc);
-  const photos = readShots(doc).sections.flatMap((section) =>
+  const photos = (hiddenToolIds(doc).has("group-shots") ? [] : readShots(doc).sections).flatMap((section) =>
     section.shots.map((shot) => {
       const group = resolveMembers(shot, readGuests(doc), seating, cast.roles, cast.customRoles, doc.event);
       return {
-        photo: clean(withoutContacts(group.label)),
-        who: comingTo(group.people).map((person) => (person.guestId ? (codeOf.get(person.guestId) ?? "unknown") : clean(withoutContacts(person.name)))),
+        // Only what was typed as the photo's name: one made up from its people can carry a name typed only there.
+        photo: shot.label ? clean(withoutContacts(shot.label)) : "unnamed",
+        // Guests only, as codes. A name typed into one photo is on no list to hide it by, so it is not sent.
+        who: comingTo(group.people).flatMap((person) => (person.guestId ? (codeOf.get(person.guestId) ?? []) : [])),
         done: taken.has(shot.id),
       };
     }),

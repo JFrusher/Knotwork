@@ -34,6 +34,8 @@ export function Card({ href, title, detail, onGo, children }: { href: string; ti
 }
 
 export function Action({ href, label, icon, text }: { href: string; label: string; icon: ReactNode; text: string }) {
+  // Where she stays on one screen (the Binder), a call still works; a way to another page does not.
+  if (useContext(StayHere) && href.startsWith("/")) return null;
   return (
     <a href={href} aria-label={label} className="flex min-h-11 items-center gap-1.5 rounded-full border border-charcoal/15 bg-parchment px-4 text-sm text-charcoal transition hover:border-gold">
       {icon}

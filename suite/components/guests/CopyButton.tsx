@@ -21,7 +21,9 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
       >
         {state === "copied" ? "Copied" : label}
       </Button>
-      {state === "failed" ? <span role="alert" className="text-xs text-danger">Could not copy. Select it and copy it yourself.</span> : null}
+      {state === "failed" ? <span role="alert" className="text-xs text-danger">
+          Could not copy. Select it and copy it yourself: <span className="block break-all select-all text-charcoal">{text}</span>
+        </span> : null}
     </>
   );
 }

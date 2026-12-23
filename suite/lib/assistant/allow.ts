@@ -101,7 +101,7 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
       : { overdue: [], comingUp: [], later: [], undated: [], done: 0 },
     // A job's links can name a table, a chair, a guest or a part of the day, so they need all three.
     day: reads.day ? wedding.day.map((part) => ({ ...part, jobs: part.jobs.map(unlinked) })) : [],
-    photos: reads.day ? (reads.guests ? wedding.photos : wedding.photos.map((photo) => ({ ...photo, who: [] }))) : [],
+    photos: reads.day && reads.guests ? wedding.photos : [],
     helpers: reads.day ? wedding.helpers : [],
     boxes: reads.day ? wedding.boxes : [],
     site: reads.website ? { ...wedding.site, mayChange: mayDo(allow, "edit-site"), day: reads.day ? wedding.site.day : [] } : { look: "", sections: [], day: [], mayChange: false },

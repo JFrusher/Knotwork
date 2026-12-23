@@ -6,6 +6,7 @@ import { Check, Phone } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { CopyButton } from "@/components/guests/CopyButton";
 import { mayChange } from "@/lib/assistant/allow";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { useAllow } from "@/lib/assistant/useAllow";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { checklist, isTask } from "@/lib/checklist/checklist";
@@ -19,7 +20,6 @@ import { dayPlaces, guestName, personName, readCast, readCrew, readGuests, readS
 import type { Crew, Guest, Job } from "@/lib/model/types";
 import { households, reminder, waitingGuests } from "@/lib/rsvp/chase";
 import { useReplies } from "@/lib/rsvp/useReplies";
-import { useRsvpLinks } from "@/lib/rsvp/links";
 import { readEvents } from "@/lib/rsvp/settings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { CHAPTERS, GUIDES, type ChapterId } from "@/lib/tour/steps";
@@ -157,12 +157,16 @@ function TaskRow({ task, crew, may, late }: { task: Job; crew: Crew; may: boolea
 
 /** Who has not replied, a household at a time; with a published reply link, a reminder carrying theirs. */
 export function Waiting({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
-  const links = useRsvpLinks((s) => s.links);
-  const problem = useRsvpLinks((s) => s.problem);
-  const onAccount = useKnotworkStore((s) => s.weddingId !== null);
-  const { heard, replyLink } = useReplies(doc);
+  const { heard, replyLink, wait } = useReplies(doc);
   const rows = households(waitingGuests(Object.values(readGuests(doc)), heard)).map((members) => ({ members, url: replyLink(members) }));
   const count = rows.reduce((sum, row) => sum + row.members.length, 0);
+  if (wait) {
+    return (
+      <Card href="/guests" title="Still to reply" detail="" onGo={onGo}>
+        <p className="text-sm text-slate">{wait}</p>
+      </Card>
+    );
+  }
   return (
     <Card href="/guests" title="Still to reply" detail={count === 0 ? "Everyone has replied" : `${plural(count, "guest")}, ${plural(rows.length, "household")}`} onGo={onGo}>
       {count === 0 ? null : (
@@ -180,7 +184,7 @@ export function Waiting({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
           </div>
           {rows.some((row) => row.url) ? null : (
             <p className="mt-2 text-xs text-slate">
-              {problem ?? (onAccount && links === undefined ? "Reading your reply links…" : "With a reply link from the Guests page, each reminder carries their own.")}
+              With a reply link from the Guests page, each reminder carries their own.
             </p>
           )}
         </>
@@ -306,7 +310,7 @@ export function Photos({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
   const guests = readGuests(doc);
   const seating = readSeating(doc);
   const shots = readShots(doc).sections.flatMap((section) => section.shots);
-  if (shots.length === 0) return null;
+  if (shots.length === 0 || hiddenToolIds(doc).has("group-shots")) return null;
   const left = shots.filter((shot) => ticks[shot.id] === undefined);
   const done = shots.length - left.length;
   return (

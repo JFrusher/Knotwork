@@ -150,7 +150,7 @@ test("a task on the card can be given to someone and ticked off, and stays to be
   expect(screen.getByRole("checkbox", { name: "Order the cake: done" }).getAttribute("aria-checked")).toBe("true");
 });
 
-test("the household, job, replies and photos cards name people from the wedding", () => {
+test("the household, job, replies and photos cards name people from the wedding", async () => {
   const raw = {
     ...emptyKnotwork(),
     guests: {
@@ -168,7 +168,7 @@ test("the household, job, replies and photos cards name people from the wedding"
   expect(screen.getByRole("link", { name: "Call Dee" })).toBeTruthy();
   cleanup();
   shows("[[show:waiting]] [[show:photos]]");
-  expect(screen.getByText("1 guest, 1 household")).toBeTruthy();
+  expect(await screen.findByText("1 guest, 1 household")).toBeTruthy();
   expect(screen.getByText("0 of 1 taken")).toBeTruthy();
   expect(screen.getByText("Bea")).toBeTruthy();
 });

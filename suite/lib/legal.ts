@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-23",
-  digest: "2f07c8589c3f2074",
+  digest: "630d7e3fc1be9377",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -71,7 +71,7 @@ export const PRIVACY: Policy = {
       heading: "Where it is processed",
       paragraphs: [
         "The database behind accounts is in Ireland, inside the EU, which UK law recognises as giving adequate protection.",
-        "Supabase, Vercel, GitHub, Sentry, Groq, Google, Apple and Microsoft are US companies. Vercel runs the server every request passes through, and what any of them handles can be processed in the United States. Those transfers rely on the UK–US data bridge for companies certified under it, and on the UK's approved contract terms for any that are not.",
+        "Supabase, Vercel, Sentry, Groq, Google, Apple and Microsoft are US companies. Vercel runs the server every request passes through, and what any of them handles can be processed in the United States. Those transfers rely on the UK–US data bridge for companies certified under it, and on the UK's approved contract terms for any that are not.",
       ],
     },
     {
@@ -173,7 +173,7 @@ export const PRIVACY: Policy = {
       heading: "How long it is kept",
       paragraphs: [
         `A wedding on an account that is not written to for ${RETENTION_MONTHS} months is deleted automatically, along with its history, its uploaded files, its guest link, its website and its suppliers', helpers' and RSVP links. That is long enough to cover an engagement, the wedding, and a year of still wanting the seating plan.`,
-        "A copy of the account database and uploaded files is taken every night, in case something goes badly wrong. It is made on a GitHub machine that is thrown away afterwards, checked by restoring it there, and encrypted before it is stored, with a key only I hold. Copies are kept privately on GitHub and deleted within 30 days. So whatever this page says is deleted goes from Knotwork then, and is gone from the backups within 30 days of that. If I ever have to restore a copy, anything deleted after it was taken would come back: I will put the date of that copy on this page and email it to everyone who has given an address, so it can be deleted again.",
+        "There is no backup that outlives this. When it is deleted, it is gone.",
         "Your account itself — just your email address — is kept until you delete it, because it is what lets you back in. Error reports are deleted by Sentry after 90 days. Visit counts are totals that identify nobody.",
       ],
     },
@@ -200,7 +200,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Error reporting",
       paragraphs: [
-        "When something breaks, or a save, a download or a link fails, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of six services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; Resend delivers countdown emails, only if you turn them on; GitHub makes and keeps the encrypted nightly backup, as above; and Sentry receives these reports. If you connect Gmail or Outlook, Google or Microsoft delivers the email you send, as above.",
+        "When something breaks, or a save, a download or a link fails, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of five services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; Resend delivers countdown emails, only if you turn them on; and Sentry receives these reports. If you connect Gmail or Outlook, Google or Microsoft delivers the email you send, as above.",
         "It is configured narrowly and on purpose. No session recording, no personal data, and no console output — the tools log parts of the document while they work, and that is the guest list. A report says which part of Knotwork failed, where in its code and what the error said, and a refused save is reported by the kind of problem only. Before the wording of an error is sent, every word that is not on a fixed list of technical words is cut out of it, along with long numbers, so that names, addresses and keys in links do not go with it. A name that is also one of those words could get through. The labels of the buttons you pressed are left out, because they can hold a guest's name. Web addresses have their fragment removed before anything is sent, so the key in a guest link can never reach it.",
         "This is done on the basis of legitimate interest: keeping the application working. It sets no cookies and reads nothing from your device.",
       ],

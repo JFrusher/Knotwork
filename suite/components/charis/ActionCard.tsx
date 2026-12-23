@@ -42,7 +42,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const [tried, setTried] = useState(0);
   const saved = readSeatingBrief(doc).emphasis;
   const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
-  const { heard, replyLink } = useReplies(doc);
+  const { heard, replyLink, wait } = useReplies(doc);
   const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>(before?.left ?? []);
@@ -85,6 +85,8 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   };
 
   if (!plan || dismissed) return null;
+  // No reminder to copy or keep until answers already in can be told apart.
+  if (id === "chase-list" && wait && !done) return <p className="mt-2 text-sm text-slate">{wait}</p>;
 
   const apply = async () => {
     const plan = live;
