@@ -135,4 +135,13 @@ describe("propose: families with one name", () => {
     expect(familyShots(once).map((s) => s.label)).toEqual(["Smith (g1)", "Smith (g2)"]);
     expect(familyShots(propose(once, guests, rooms, "generate", NAMES))).toHaveLength(2);
   });
+
+  it("does not offer a family again once the couple has added to its shot", () => {
+    const once = propose([], guests, rooms, "generate", NAMES);
+    const edited = once.map((section) => ({
+      ...section,
+      shots: section.shots.map((s) => (s.members[0]?.kind === "family" ? { ...s, members: [...s.members, { kind: "role" as const, ref: "a" as const }] } : s)),
+    }));
+    expect(familyShots(propose(edited, guests, rooms, "generate", NAMES))).toHaveLength(2);
+  });
 });

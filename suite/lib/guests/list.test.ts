@@ -96,7 +96,7 @@ describe("groups and progress", () => {
 describe("the guest list as a CSV", () => {
   it("has every guest with their table and food, and quotes what needs it", () => {
     const lines = guestsCsv(rows, doc).trim().split("\r\n");
-    expect(lines[0]).toBe("Name,Known as,Email,Reply,Side,Table,Diet,Main course,Plus-one,Group,Family,Tags,Notes");
+    expect(lines[0]).toBe("Name,Known as,Email,Reply,Side,Table,Diet,Main course,Plus-one,Group,Household,Tags,Notes");
     expect(lines).toHaveLength(5);
     expect(lines).toContain("Ada Byron,,,confirmed,Partner one’s side,Table 10,Vegan,,Brings Alan Turing,Uni friends · Flatmates,Byron,uni,");
     expect(lines).toContain("Alan Turing,,,pending,Partner two’s side,,,,Guest of Ada Byron,,,,");
@@ -107,7 +107,7 @@ describe("the guest list as a CSV", () => {
       rsvp: { events: [{ id: "cer", name: "Ceremony" }, { id: "eve", name: "Evening" }], questions: [{ id: "song", text: "Song" }, { id: "bus", text: "Coach" }] },
     });
     const lines = guestsCsv(guestRows(asked), asked).trim().split("\r\n");
-    expect(lines[0]).toBe("Name,Known as,Email,Reply,Side,Table,Diet,Main course,Plus-one,Group,Family,Tags,Notes,Ceremony,Evening,Song,Coach");
+    expect(lines[0]).toBe("Name,Known as,Email,Reply,Side,Table,Diet,Main course,Plus-one,Group,Household,Tags,Notes,Ceremony,Evening,Song,Coach");
     expect(lines[1]).toBe("Ada Byron,,,confirmed,,,,,,,,,,yes,no,Dancing Queen,Yes; No");
   });
 });

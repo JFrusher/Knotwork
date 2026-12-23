@@ -25,7 +25,6 @@ export default function GroupBlock({
   const recolourGroup = useStore((s) => s.recolourGroup)
   const dissolveGroup = useStore((s) => s.dissolveGroup)
   const createSubgroup = useStore((s) => s.createSubgroup)
-  const createFamily = useStore((s) => s.createFamily)
   const setSelectedGuestIds = useStore((s) => s.setSelectedGuestIds)
   const openModal = useStore((s) => s.openModal)
   const showColours = useStore((s) => s.settings.showGroupColours)
@@ -82,11 +81,6 @@ export default function GroupBlock({
     { label: 'Recolour', icon: 'square', onClick: () => setRecolouring((v) => !v) },
     { label: 'Select all', icon: 'users', onClick: () => setSelectedGuestIds(group.memberIds) },
     { label: 'New subgroup', icon: 'plus', onClick: () => createSubgroup(group.id) },
-    {
-      label: 'New family',
-      icon: 'link',
-      onClick: () => createFamily({ parentGroupId: group.id }),
-    },
     { separator: true },
     {
       label: 'Dissolve group',
@@ -95,7 +89,7 @@ export default function GroupBlock({
       onClick: () =>
         openModal('confirm', {
           title: 'Dissolve group?',
-          message: `"${group.name}" will be removed. Its ${memberCount} guests stay in your list, and families in it are kept.`,
+          message: `"${group.name}" will be removed. Its ${memberCount} guests stay in your list, and households are kept.`,
           confirmLabel: 'Dissolve',
           danger: true,
           onConfirm: () => dissolveGroup(group.id),

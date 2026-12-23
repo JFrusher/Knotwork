@@ -771,14 +771,6 @@ export const dissolveGroup =
     ownSubgroups.forEach((sg) => {
       subgroups[sg.id] = null
     })
-    // Families in it stay, on their own: a family is who shares an invitation.
-    const ownSubgroupIds = new Set(ownSubgroups.map((sg) => sg.id))
-    const families: Record<string, Family> = {}
-    Object.values(plan.families)
-      .filter((f) => f.parentGroupId === groupId || (f.parentSubgroupId && ownSubgroupIds.has(f.parentSubgroupId)))
-      .forEach((f) => {
-        families[f.id] = { ...f, parentGroupId: null, parentSubgroupId: null }
-      })
     const guests: Record<string, Guest> = {}
     ;(group.memberIds || []).forEach((gid) => {
       const g = plan.guests[gid]
@@ -787,7 +779,7 @@ export const dissolveGroup =
     return {
       type: 'DISSOLVE_GROUP',
       label: 'Dissolve group',
-      payload: { groups: { [groupId]: null }, subgroups, families, guests },
+      payload: { groups: { [groupId]: null }, subgroups, guests },
     }
   }
 
@@ -815,15 +807,12 @@ const joinGroup =
     if (!group || !guest) return null
     const groups: Record<string, Group> = {}
     const subgroups: Record<string, Subgroup> = {}
-    const families: Record<string, Family> = {}
     // Out of the previous group…
     const prev = guest.groupId ? plan.groups[guest.groupId] : undefined
     if (prev) groups[prev.id] = { ...prev, memberIds: withoutMember(prev.memberIds, guestId) }
-    // …and subgroup and family: crossing groups leaves them stale otherwise.
+    // …and subgroup: crossing groups leaves it stale otherwise.
     const prevSg = guest.subgroupId ? plan.subgroups[guest.subgroupId] : undefined
     if (prevSg) subgroups[prevSg.id] = { ...prevSg, memberIds: withoutMember(prevSg.memberIds, guestId) }
-    const prevFam = guest.familyId ? plan.families[guest.familyId] : undefined
-    if (prevFam) families[prevFam.id] = { ...prevFam, memberIds: withoutMember(prevFam.memberIds, guestId) }
     groups[groupId] = { ...group, memberIds: withMember(group.memberIds, guestId) }
     return {
       type: 'ADD_TO_GROUP',
@@ -831,19 +820,13 @@ const joinGroup =
       payload: {
         groups,
         ...(Object.keys(subgroups).length ? { subgroups } : {}),
-        ...(Object.keys(families).length ? { families } : {}),
-        guests: { [guestId]: { ...guest, groupId, subgroupId: null, familyId: null } },
+        guests: { [guestId]: { ...guest, groupId, subgroupId: null } },
       },
     }
   }
 
-const addToGroup = (groupId: string, guestId: string): Action => (plan) => {
-  if (!plan.groups[groupId]) return null
-  const familyId = plan.guests[guestId]?.familyId
-  return familyId && plan.families[familyId]
-    ? moveFamily(familyId, groupId, null, 'ADD_TO_GROUP', 'Add to group')(plan)
-    : inSequence('ADD_TO_GROUP', 'Add to group', withCompanions(plan, guestId).map((id) => joinGroup(groupId, id)))(plan)
-}
+const addToGroup = (groupId: string, guestId: string): Action => (plan) =>
+  plan.groups[groupId] ? inSequence('ADD_TO_GROUP', 'Add to group', withCompanions(plan, guestId).map((id) => joinGroup(groupId, id)))(plan) : null
 
 export const mergeGroups =
   (sourceGroupId: string, targetGroupId: string): Action =>
@@ -857,7 +840,7 @@ export const mergeGroups =
       guests[gid] = { ...plan.guests[gid], groupId: targetGroupId }
     })
     const existing = new Set(target.memberIds || [])
-    // Its subgroups and families come along, or they are left in a group that is gone.
+    // Its subgroups come along, or they are left in a group that is gone.
     const moved = <T extends { parentGroupId: string | null }>(all: Record<string, T>) =>
       Object.fromEntries(Object.entries(all).filter(([, it]) => it.parentGroupId === sourceGroupId).map(([id, it]) => [id, { ...it, parentGroupId: targetGroupId }]))
     return {
@@ -869,7 +852,6 @@ export const mergeGroups =
           [targetGroupId]: { ...target, memberIds: [...(target.memberIds || []), ...memberIds.filter((id) => !existing.has(id))] },
         },
         subgroups: moved(plan.subgroups),
-        families: moved(plan.families),
         guests,
       },
     }
@@ -881,17 +863,15 @@ const removeFromGroup =
     const guest = plan.guests[guestId]
     if (!guest || !guest.groupId) return null
     const group = plan.groups[guest.groupId]
-    // Also clear any subgroup / family membership.
+    // Also clear any subgroup membership.
     const sg = guest.subgroupId ? plan.subgroups[guest.subgroupId] : undefined
-    const fam = guest.familyId ? plan.families[guest.familyId] : undefined
     return {
       type: 'REMOVE_FROM_GROUP',
       label: 'Remove from group',
       payload: {
-        guests: { [guestId]: { ...guest, groupId: null, subgroupId: null, familyId: null } },
+        guests: { [guestId]: { ...guest, groupId: null, subgroupId: null } },
         ...(group ? { groups: { [group.id]: { ...group, memberIds: withoutMember(group.memberIds, guestId) } } } : {}),
         ...(sg ? { subgroups: { [sg.id]: { ...sg, memberIds: withoutMember(sg.memberIds, guestId) } } } : {}),
-        ...(fam ? { families: { [fam.id]: { ...fam, memberIds: withoutMember(fam.memberIds, guestId) } } } : {}),
       },
     }
   }
@@ -945,13 +925,6 @@ const dissolveSubgroup =
   (plan) => {
     const sg = plan.subgroups[subgroupId]
     if (!sg) return null
-    // Families in it stay, in the group.
-    const families: Record<string, Family> = {}
-    Object.values(plan.families)
-      .filter((f) => f.parentSubgroupId === subgroupId)
-      .forEach((f) => {
-        families[f.id] = { ...f, parentSubgroupId: null }
-      })
     const guests: Record<string, Guest> = {}
     ;(sg.memberIds || []).forEach((gid) => {
       const g = plan.guests[gid]
@@ -960,7 +933,7 @@ const dissolveSubgroup =
     return {
       type: 'DISSOLVE_SUBGROUP',
       label: 'Dissolve subgroup',
-      payload: { subgroups: { [subgroupId]: null }, families, guests },
+      payload: { subgroups: { [subgroupId]: null }, guests },
     }
   }
 
@@ -976,14 +949,10 @@ const joinSubgroup =
 
     const groups: Record<string, Group> = {}
     const subgroups: Record<string, Subgroup> = {}
-    const families: Record<string, Family> = {}
 
     // Out of the previous subgroup, if it's a different one.
     const prevSg = guest.subgroupId && guest.subgroupId !== subgroupId ? plan.subgroups[guest.subgroupId] : undefined
     if (prevSg) subgroups[prevSg.id] = { ...prevSg, memberIds: withoutMember(prevSg.memberIds, guestId) }
-    // Landing directly on a subgroup always exits any family — family is deeper.
-    const prevFam = guest.familyId ? plan.families[guest.familyId] : undefined
-    if (prevFam) families[prevFam.id] = { ...prevFam, memberIds: withoutMember(prevFam.memberIds, guestId) }
     // Out of the previous parent group, if moving to a different group.
     const prevGrp = guest.groupId && guest.groupId !== parentGroupId ? plan.groups[guest.groupId] : undefined
     if (prevGrp) groups[prevGrp.id] = { ...prevGrp, memberIds: withoutMember(prevGrp.memberIds, guestId) }
@@ -1001,8 +970,7 @@ const joinSubgroup =
       payload: {
         subgroups,
         groups,
-        ...(Object.keys(families).length ? { families } : {}),
-        guests: { [guestId]: { ...guest, groupId: parentGroupId, subgroupId, familyId: null } },
+        guests: { [guestId]: { ...guest, groupId: parentGroupId, subgroupId } },
       },
     }
   }
@@ -1010,10 +978,7 @@ const joinSubgroup =
 const addToSubgroup = (subgroupId: string, guestId: string): Action => (plan) => {
   const groupId = plan.subgroups[subgroupId]?.parentGroupId
   if (!groupId || !plan.groups[groupId]) return null
-  const familyId = plan.guests[guestId]?.familyId
-  return familyId && plan.families[familyId]
-    ? moveFamily(familyId, groupId, subgroupId, 'ADD_TO_SUBGROUP', 'Add to subgroup')(plan)
-    : inSequence('ADD_TO_SUBGROUP', 'Add to subgroup', withCompanions(plan, guestId).map((id) => joinSubgroup(subgroupId, id)))(plan)
+  return inSequence('ADD_TO_SUBGROUP', 'Add to subgroup', withCompanions(plan, guestId).map((id) => joinSubgroup(subgroupId, id)))(plan)
 }
 
 const removeFromSubgroup =
@@ -1022,14 +987,12 @@ const removeFromSubgroup =
     const guest = plan.guests[guestId]
     if (!guest || !guest.subgroupId) return null
     const sg = plan.subgroups[guest.subgroupId]
-    const fam = guest.familyId ? plan.families[guest.familyId] : undefined
     return {
       type: 'REMOVE_FROM_SUBGROUP',
       label: 'Remove from subgroup',
       payload: {
-        guests: { [guestId]: { ...guest, subgroupId: null, familyId: null } },
+        guests: { [guestId]: { ...guest, subgroupId: null } },
         ...(sg ? { subgroups: { [sg.id]: { ...sg, memberIds: withoutMember(sg.memberIds, guestId) } } } : {}),
-        ...(fam ? { families: { [fam.id]: { ...fam, memberIds: withoutMember(fam.memberIds, guestId) } } } : {}),
       },
     }
   }
@@ -1041,11 +1004,9 @@ const assignSubgroupToTable =
     return sg ? seatBlock(plan, sg.memberIds || [], tableId, null, 'ASSIGN_SUBGROUP', 'Seat subgroup') : null
   }
 
-// ── families ─────────────────────────────────────────────────────────────────
-// A family is the deepest containment level: it can sit directly under a Group,
-// under a Subgroup (which implies its Group), or stand alone with no parent at
-// all — the same way a Group can. A guest has at most one deepest container at
-// a time, mirroring how subgroupId already implies a matching groupId.
+// ── households ───────────────────────────────────────────────────────────────
+// A household (stored as a family) is who shares one invitation. It is its own
+// thing: nothing about it says which group anyone is in.
 
 // The ring that tells families apart at a glance. One lightness and saturation,
 // spread round the hue circle; the last four fill the gaps between the first
@@ -1063,33 +1024,20 @@ function nextFamilyColour(families: Record<string, Family>): string {
 }
 
 export const createFamily =
-  ({
-    parentGroupId = null,
-    parentSubgroupId = null,
-    name,
-    colour,
-  }: { parentGroupId?: string | null; parentSubgroupId?: string | null; name?: string; colour?: string } = {}): Action =>
+  ({ name, colour }: { name?: string; colour?: string } = {}): Action =>
   (plan) => {
-    let resolvedGroupId = parentGroupId
-    if (parentSubgroupId) {
-      const parentSg = plan.subgroups[parentSubgroupId]
-      if (!parentSg) return null
-      resolvedGroupId = parentSg.parentGroupId
-    } else if (parentGroupId && !plan.groups[parentGroupId]) {
-      return null
-    }
     const id = makeId('fam')
     const family: Family = {
       id,
-      name: name || 'Family',
+      name: name || 'Household',
       colour: colour || nextFamilyColour(plan.families),
-      parentGroupId: resolvedGroupId,
-      parentSubgroupId: parentSubgroupId || null,
+      parentGroupId: null,
+      parentSubgroupId: null,
       memberIds: [],
     }
     return {
       type: 'CREATE_FAMILY',
-      label: 'Create family',
+      label: 'Create household',
       payload: { families: { [id]: family } },
       meta: { newFamilyId: id },
     }
@@ -1132,32 +1080,17 @@ const plusOnesWith = (plan: Plan, guest: Guest): string[] =>
     .filter((g) => g.plusOneOf === guest.id && (g.familyId ?? null) === (guest.familyId ?? null))
     .map((g) => g.id)
 
-// A family is always all in one group and subgroup, so moving any of them there
-// moves the family, and each of them joins it afresh.
-const moveFamily =
-  (familyId: string, parentGroupId: string, parentSubgroupId: string | null, type: string, label: string): Action =>
-  (plan) => {
-    const members = Object.values(plan.guests).filter((g) => g.familyId === familyId).map((g) => g.id)
-    const hang: Action = (now) => ({ type, label, payload: { families: { [familyId]: { ...now.families[familyId], parentGroupId, parentSubgroupId } } } })
-    return inSequence(type, label, [hang, ...members.map((id) => addToFamily(familyId, id))])(plan)
-  }
-
-// The guest, and the plus-ones who are still beside them: in the same places,
-// or in none. One put somewhere else on purpose stays there.
+// The guest, and the plus-ones who are still in the same group and subgroup.
+// One put somewhere else, or taken out, stays there.
 function withCompanions(plan: Plan, guestId: string): string[] {
   const host = plan.guests[guestId]
   if (!host) return []
-  const beside = (g: Guest) =>
-    (!g.groupId && !g.familyId) ||
-    (['groupId', 'subgroupId', 'familyId'] as const).every((key) => (g[key] ?? null) === (host[key] ?? null))
+  const beside = (g: Guest) => (['groupId', 'subgroupId'] as const).every((key) => (g[key] ?? null) === (host[key] ?? null))
   return [guestId, ...Object.values(plan.guests).filter((g) => g.plusOneOf === guestId && beside(g)).map((g) => g.id)]
 }
 
-// Adds a guest to a family, re-parenting them into the family's own group/
-// subgroup chain (or clearing group/subgroup entirely for a standalone
-// family) — the same "land on the deepest container, inherit its ancestry"
-// rule addToSubgroup already applies one level up. Their plus-ones come too,
-// in the same command, so one undo puts everyone back.
+// Adds a guest to a household. Their plus-ones come too, in the same command,
+// so one undo puts everyone back.
 export const addToFamily =
   (familyId: string, guestId: string): Action =>
   (plan) => {
@@ -1166,58 +1099,19 @@ export const addToFamily =
     if (!fam || !guest) return null
 
     const families: Record<string, Family> = {}
-    const subgroups: Record<string, Subgroup> = {}
-    const groups: Record<string, Group> = {}
     const guests: Record<string, Guest> = {}
     // Each move reads what the moves before it wrote.
     const family = (id: string) => families[id] ?? plan.families[id]
-    const subgroup = (id: string) => subgroups[id] ?? plan.subgroups[id]
-    const group = (id: string) => groups[id] ?? plan.groups[id]
-
-    // A parent that is gone is no parent.
-    const nextSubgroupId = fam.parentSubgroupId && plan.subgroups[fam.parentSubgroupId] ? fam.parentSubgroupId : null
-    const nextGroupId = fam.parentGroupId && plan.groups[fam.parentGroupId] ? fam.parentGroupId : null
 
     for (const id of [guestId, ...plusOnesWith(plan, guest)]) {
       const mover = plan.guests[id]
-
       const prevFam = mover.familyId && mover.familyId !== familyId ? family(mover.familyId) : undefined
       if (prevFam) families[prevFam.id] = { ...prevFam, memberIds: withoutMember(prevFam.memberIds, id) }
       families[familyId] = { ...family(familyId), memberIds: withMember(family(familyId).memberIds, id) }
-
-      // Out of a subgroup the family is not under.
-      const prevSg = mover.subgroupId && mover.subgroupId !== nextSubgroupId ? subgroup(mover.subgroupId) : undefined
-      if (prevSg) subgroups[prevSg.id] = { ...prevSg, memberIds: withoutMember(prevSg.memberIds, id) }
-      // Into the family's own subgroup, if it has one.
-      const targetSg = nextSubgroupId ? subgroup(nextSubgroupId) : undefined
-      if (targetSg) {
-        subgroups[targetSg.id] = {
-          ...targetSg,
-          memberIds: (targetSg.memberIds || []).includes(id) ? targetSg.memberIds : [...(targetSg.memberIds || []), id],
-        }
-      }
-
-      // Out of the old group and into the family's, or into the family's if not already there.
-      const prevGrp = mover.groupId && mover.groupId !== nextGroupId ? group(mover.groupId) : undefined
-      if (prevGrp) groups[prevGrp.id] = { ...prevGrp, memberIds: withoutMember(prevGrp.memberIds, id) }
-      const nextGrp = nextGroupId ? group(nextGroupId) : undefined
-      if (nextGrp && !(nextGrp.memberIds || []).includes(id)) {
-        groups[nextGrp.id] = { ...nextGrp, memberIds: [...(nextGrp.memberIds || []), id] }
-      }
-
-      guests[id] = { ...mover, groupId: nextGroupId, subgroupId: nextSubgroupId, familyId }
+      guests[id] = { ...mover, familyId }
     }
 
-    return {
-      type: 'ADD_TO_FAMILY',
-      label: 'Add to family',
-      payload: {
-        families,
-        ...(Object.keys(subgroups).length ? { subgroups } : {}),
-        ...(Object.keys(groups).length ? { groups } : {}),
-        guests,
-      },
-    }
+    return { type: 'ADD_TO_FAMILY', label: 'Add to household', payload: { families, guests } }
   }
 
 // Takes a guest out of their family, and their plus-ones in it with them.
@@ -1232,7 +1126,7 @@ export const removeFromFamily =
     for (const id of leaving) guests[id] = { ...plan.guests[id], familyId: null }
     return {
       type: 'REMOVE_FROM_FAMILY',
-      label: 'Remove from family',
+      label: 'Remove from household',
       payload: {
         guests,
         ...(fam
@@ -1248,7 +1142,7 @@ const assignFamilyToTable =
   (familyId: string, tableId: string, seatIndex: number | null = null): Action =>
   (plan) => {
     const fam = plan.families[familyId]
-    return fam ? seatBlock(plan, fam.memberIds || [], tableId, seatIndex, 'ASSIGN_FAMILY', 'Seat family') : null
+    return fam ? seatBlock(plan, fam.memberIds || [], tableId, seatIndex, 'ASSIGN_FAMILY', 'Seat household') : null
   }
 
 // ── several guests at once ──────────────────────────────────────────────────
@@ -1284,26 +1178,18 @@ const seatGuests =
   (plan) =>
     seatBlock(plan, guestIds, tableId, null, 'SEAT_GUESTS', 'Seat guests')
 
-/**
- * A family of the selected guests, in the subgroup (or else the group) they
- * all share, named for the surname they all share.
- */
+/** A household of the selected guests, named for the surname they all share. */
 const familyFrom =
   (guestIds: string[]): Action =>
   (plan) => {
     const members = guestIds.map((id) => plan.guests[id]).filter(Boolean)
     if (!members.length) return null
-    const shared = <K extends keyof Guest>(key: K) =>
-      members.every((g) => g[key] && g[key] === members[0][key]) ? members[0][key] : null
-    const lastName = String(shared('lastName') ?? '').trim()
-    const created = createFamily({
-      parentSubgroupId: (shared('subgroupId') as string | null) ?? null,
-      parentGroupId: (shared('groupId') as string | null) ?? null,
-      ...(lastName ? { name: lastName } : {}),
-    })(plan)
+    const first = members[0].lastName?.trim() ?? ''
+    const lastName = members.every((g) => g.lastName?.trim() === first) ? first : ''
+    const created = createFamily(lastName ? { name: lastName } : {})(plan)
     if (!created) return null
     const id = created.meta!.newFamilyId
-    return inSequence('FAMILY_FROM', 'Make a family', [() => created, ...members.map((g) => addToFamily(id, g.id))])(plan)
+    return inSequence('FAMILY_FROM', 'Make a household', [() => created, ...members.map((g) => addToFamily(id, g.id))])(plan)
   }
 
 const addGuestsToGroup = (groupId: string, guestIds: string[]): Action =>

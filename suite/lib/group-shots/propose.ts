@@ -105,7 +105,10 @@ function appendFamiliesAndGroups(
   for (const family of Object.values(seating.families)) {
     if (shot.has(`family:${family.id}`)) continue;
     const section = sectionNamed(sections, sectionFor(sideOf(family.memberIds, guests) ?? "both", event));
-    section.shots.push({ id: newId("shot"), label: labelled(family.name, family.id), members: [{ kind: "family", ref: family.id }], notes: "" });
+    const label = labelled(family.name, family.id);
+    // And by what it is called, for one the couple has added people to or typed themselves.
+    if (section.shots.some((s) => s.label === label)) continue;
+    section.shots.push({ id: newId("shot"), label, members: [{ kind: "family", ref: family.id }], notes: "" });
   }
 
   const namedGroups = { ...seating.groups, ...seating.subgroups };
@@ -115,7 +118,9 @@ function appendFamiliesAndGroups(
       .filter((g) => g.groupId === group.id || g.subgroupId === group.id)
       .map((g) => g.id);
     const section = sectionNamed(sections, sectionFor(sideOf(memberIds, guests) ?? "both", event));
-    section.shots.push({ id: newId("shot"), label: labelled(group.name, group.id), members: [{ kind: "group", ref: group.id }], notes: "" });
+    const label = labelled(group.name, group.id);
+    if (section.shots.some((s) => s.label === label)) continue;
+    section.shots.push({ id: newId("shot"), label, members: [{ kind: "group", ref: group.id }], notes: "" });
   }
 }
 

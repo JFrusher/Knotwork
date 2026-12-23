@@ -11,7 +11,7 @@ export type DragData =
   | { type: 'guest'; guestId: string; fromSeat?: { tableId: string; index: number } }
   | { type: 'group'; groupId: string }
   | { type: 'subgroup'; subgroupId: string; parentGroupId: string | null }
-  | { type: 'family'; familyId: string; parentGroupId: string | null; parentSubgroupId: string | null }
+  | { type: 'family'; familyId: string }
 
 /** What it is dropped on. */
 export type DropData =
@@ -19,7 +19,7 @@ export type DropData =
   | { type: 'seat'; tableId: string; index: number }
   | { type: 'group'; groupId: string }
   | { type: 'subgroup'; subgroupId: string; parentGroupId: string | null }
-  | { type: 'family'; familyId: string; parentGroupId: string | null; parentSubgroupId: string | null }
+  | { type: 'family'; familyId: string }
 
 /**
  * App-root drag controller. Handles:
@@ -103,9 +103,7 @@ export function useCanvasDnd() {
       return
     }
 
-    // Guest(s) → family. addToFamily always clears any prior family/subgroup/
-    // group mismatch, so dropping a family's own members back onto it (or onto
-    // a family the guest is nested one level under) is a safe no-op/demotion.
+    // Guest(s) → household. Their groups stay as they are.
     if (data.type === 'guest' && overData?.type === 'family') {
       const selectedIds = store.selectedGuestIds || []
       if (selectedIds.length > 1 && selectedIds.includes(data.guestId)) {
@@ -123,7 +121,7 @@ export function useCanvasDnd() {
     }
 
     // Guest → group. Dropped on the group they are already in, this takes them
-    // out of its subgroup or family and leaves them a direct member.
+    // out of its subgroup and leaves them a direct member.
     if (data.type === 'guest' && overData?.type === 'group') {
       store.addToGroup(overData.groupId, data.guestId)
       return
@@ -253,7 +251,7 @@ function assignFamilyToTable(store: SeatingState, familyId: string, tableId: str
   if (seated + incoming > table.capacity) {
     store.addToast({
       type: 'error',
-      message: `${table.label} can't fit the whole family (${seated + incoming}/${table.capacity}).`,
+      message: `${table.label} can't fit the whole household (${seated + incoming}/${table.capacity}).`,
     })
     return
   }

@@ -34,8 +34,8 @@ export function householdNames(doc: Knotwork, guests: Guest[]): HouseholdNames {
 
   const everyone = together(people);
   const called = home?.name.trim();
-  // "Family" is what Seating calls one nobody has named, which is no name to invite people by.
-  if (!called || called === "Family" || people.length < 2) return { everyone, family: everyone, both: everyone };
+  // "Household" ("Family" in older weddings) is what Seating calls one nobody has named, which is no name to invite people by.
+  if (!called || called === "Family" || called === "Household" || people.length < 2) return { everyone, family: everyone, both: everyone };
   // "Byron" is how the couple file them; "The Byron family" is how they are invited. Anything longer is as they wrote it.
   const family = people.some((guest) => guest.lastName.trim().toLowerCase() === called.toLowerCase()) ? `The ${called} family` : called;
   return { everyone, family, both: `${family}\n${everyone}` };

@@ -239,7 +239,7 @@ function Steps({ onClose }: { onClose: () => void }) {
             {plan.added.length} new, {plan.updated.length} updated, {plan.unchanged} unchanged
             {plan.skipped > 0 ? `, and ${plan.skipped} ${plan.skipped === 1 ? "row" : "rows"} with no name skipped` : ""}.{" "}
             {leaving === 0 ? "Nobody is unseated." : `${leaving === 1 ? "One guest is" : `${leaving} guests are`} not coming and ${leaving === 1 ? "leaves" : "leave"} their seat.`}
-            {plan.places.length > 0 ? ` ${plan.places.length === 1 ? "One guest joins" : `${plan.places.length} guests join`} the family or group in the file.` : ""}
+            {plan.places.length > 0 ? ` ${plan.places.length === 1 ? "One guest joins" : `${plan.places.length} guests join`} the household or group in the file.` : ""}
           </p>
 
           <Names title="New" guests={plan.added} />

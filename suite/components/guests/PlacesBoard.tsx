@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/controls";
 import type { GuestRow } from "@/lib/guests/list";
 import { nestPlaces, placeOf, sitsIn, type NestedPlace, type Place, type PlaceKind } from "@/lib/guests/places";
 import { PlaceOptions } from "./PlaceFields";
+import { NO_GROUP, NO_HOUSEHOLD } from "@/lib/guests/edit";
 
-/** What is being dragged: some guests, or a whole family or subgroup. */
+/** What is being dragged: some guests, or a whole household or subgroup. */
 type Dragged = { guests: readonly string[]; name: string } | { place: Place };
 
 /**
  * Everyone by who they belong with, as cards of names: tick people and press
- * "Put them here", or drag a name, or drag a whole family into a group. Dragging
+ * "Put them here", or drag a name, or drag a whole household into a group. Dragging
  * is the quick way and never the only one: every move it makes is also a button
  * here or a choice in a place's Edit box.
  */
@@ -34,7 +35,7 @@ export function PlacesBoard({
   places: readonly Place[];
   selected: ReadonlySet<string>;
   onTick: (ids: readonly string[], on: boolean) => void;
-  /** Into the place, or "" for out of all of them, or a "New family…" choice. */
+  /** Into the place, or "" for out of all of them, or a "New household…" choice. */
   onPut: (ids: readonly string[], where: string) => void;
   onMove: (placeId: string, inside: string) => void;
   onEdit: (place: Place) => void;
@@ -82,8 +83,8 @@ export function PlacesBoard({
     );
   };
   const putHere = (id: string, name: string, already: readonly string[]) =>
-    // Nothing to offer where all of them already are, whether straight in it or in a family there:
-    // ticking a whole group must not offer to break up its families.
+    // Nothing to offer where all of them already are, whether straight in it or in a household there:
+    // ticking a whole group must not offer to move its households.
     ticked.some((guest) => !already.includes(guest)) ? (
       <Button icon={Check} onClick={() => onPut(ticked, id)}>
         Put {ticked.length} here<span className="sr-only">, in {name}</span>
@@ -108,7 +109,7 @@ export function PlacesBoard({
           <Heading className="min-w-0 flex-1 text-charcoal">
             <PlaceName place={place} />
             <span className="ml-2 text-xs text-slate">
-              {place.kind === "group" ? "" : `${place.kind} · `}
+              {place.kind === "group" ? "" : `${place.kind === "family" ? "household" : place.kind} · `}
               {everyone.length === 1 ? "1 guest" : `${everyone.length} guests`}
             </span>
           </Heading>
@@ -121,8 +122,7 @@ export function PlacesBoard({
         <div className="flex flex-wrap gap-2 empty:hidden">
           {putHere(place.id, place.name, everyone)}
           {place.kind === "group" ? <AddInside label="Subgroup" to={place.name} onClick={() => onNew("subgroup", place.id)} /> : null}
-          {place.kind !== "family" ? <AddInside label="Family" to={place.name} onClick={() => onNew("family", place.id)} /> : null}
-        </div>
+                  </div>
       </Zone>
     );
   };
@@ -151,16 +151,16 @@ export function PlacesBoard({
           New group
         </Button>
         <Button icon={Plus} onClick={() => onNew("family", "")}>
-          New family
+          New household
         </Button>
-        <p className="text-sm text-slate">Drag a name to where it belongs, or tick a few and press “Put here”. A family stays together: move one into a group and they all go.</p>
+        <p className="text-sm text-slate">Drag a name to where it belongs, or tick a few and press “Put here”. Groups are how you know them; households are who shares an invitation.</p>
       </div>
 
-      <Zone id="" label="In no group or family" className="mt-4 rounded-lg border border-dashed border-charcoal/25 p-3">
+      <Zone id="" label="In no group or household" className="mt-4 rounded-lg border border-dashed border-charcoal/25 p-3">
         <div className="flex items-center gap-2">
           <input
             type="checkbox"
-            aria-label={`${allLoose ? "Untick" : "Tick"} everyone in no group or family`}
+            aria-label={`${allLoose ? "Untick" : "Tick"} everyone in no group or household`}
             checked={allLoose}
             disabled={loose.length === 0}
             onChange={() =>
@@ -171,11 +171,11 @@ export function PlacesBoard({
             }
           />
           <h2 className="font-display text-base text-charcoal">
-            In no group or family<span className="ml-2 font-body text-xs text-slate">{loose.length === 1 ? "1 guest" : `${loose.length} guests`}</span>
+            In no group or household<span className="ml-2 font-body text-xs text-slate">{loose.length === 1 ? "1 guest" : `${loose.length} guests`}</span>
           </h2>
         </div>
         {chips("", "Everyone shown has a place.")}
-        <div className="empty:hidden">{putHere("", "no group or family", loose.map((row) => row.guest.id))}</div>
+        <div className="empty:hidden">{putHere("", "no group or household", loose.map((row) => row.guest.id))}</div>
       </Zone>
 
       <div className="mt-4 gap-4 space-y-4 md:columns-2 xl:columns-3">{nestPlaces(places).map((place) => card(place, 0))}</div>
@@ -183,13 +183,15 @@ export function PlacesBoard({
       {ticked.length > 0 ? (
         <div role="group" aria-label="Move the ticked guests" className="sticky bottom-3 z-30 mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-lg border border-gold/60 bg-parchment px-3 py-2 text-sm shadow-lg">
           <span className="text-charcoal">{ticked.length === 1 ? "One guest ticked" : `${ticked.length} guests ticked`}</span>
-          <select aria-label="Put them in a group or family" value="-" onChange={(event) => onPut(ticked, event.target.value)} className="max-w-40 rounded sm:max-w-60 border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold">
-            <option value="-" disabled>
-              Put them in…
-            </option>
-            <option value="">None</option>
-            <PlaceOptions places={places} />
-          </select>
+          {(["group", "household"] as const).map((of) => (
+            <select key={of} aria-label={`Put them in a ${of}`} value="-" onChange={(event) => onPut(ticked, event.target.value)} className="max-w-40 rounded sm:max-w-60 border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold">
+              <option value="-" disabled>
+                {of === "group" ? "Group…" : "Household…"}
+              </option>
+              <option value={of === "group" ? NO_GROUP : NO_HOUSEHOLD}>None</option>
+              <PlaceOptions places={places} of={of} />
+            </select>
+          ))}
           <Button onClick={() => onTick([...selected], false)}>Untick all</Button>
         </div>
       ) : null}
@@ -237,7 +239,7 @@ function Chip({ row, on, drags, onTick }: { row: GuestRow; on: boolean; drags: r
   );
 }
 
-/** A family's or subgroup's name is its handle: it drags the whole of it into another group. A group sits in nothing, so it stays put. */
+/** A household's or subgroup's name is its handle: it drags the whole of it into another group. A group sits in nothing, so it stays put. */
 function PlaceName({ place }: { place: Place }) {
   const { setNodeRef, listeners } = useDraggable({ id: `place:${place.id}`, data: { place } satisfies Dragged, disabled: place.kind === "group" });
   return (

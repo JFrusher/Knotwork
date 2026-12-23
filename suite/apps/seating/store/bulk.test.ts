@@ -34,10 +34,10 @@ describe('acting on several selected guests at once', () => {
     expect(ids.map((id) => s().guests[id].assignedTableId)).toEqual([null, null, null])
   })
 
-  it('makes them a family, in the subgroup they share and named for the surname they share, as one step', () => {
+  it('makes them a household, named for the surname they share, as one step', () => {
     const id = s().familyFrom(ids)!.meta!.newFamilyId as string
     const family = s().families[id]
-    expect(family).toMatchObject({ name: 'Okafor', parentSubgroupId: 'sub', parentGroupId: 'grp' })
+    expect(family).toMatchObject({ name: 'Okafor', parentSubgroupId: null, parentGroupId: null })
     expect(family.memberIds).toEqual(ids)
     expect(ids.map((g) => s().guests[g].familyId)).toEqual([id, id, id])
     undo()

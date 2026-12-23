@@ -79,13 +79,13 @@ export const CHAPTERS: readonly TourChapter[] = [
       {
         anchor: "guests.filters",
         title: "Find anyone",
-        body: "Search by name, table, what they eat or a tag, and narrow the list by reply, side, table, group, family or dietary requirement. Gather by family to see each household together.",
+        body: "Search by name, table, what they eat or a tag, and narrow the list by reply, side, table, group, household or dietary requirement. Gather by household to see each household together.",
         route: "/guests",
       },
       {
         anchor: "guests.list",
         title: "Change them where they are",
-        body: "A reply, a side, their group or family, what someone eats and where they sit can all be changed in their row. Tick several to change them at once — a family to one table, a batch of replies in. “Groups and families” above shows the same people as cards of names, to drag to where they belong. It is the same list Seating, the place cards and the group shots read.",
+        body: "A reply, a side, their group, their household, what someone eats and where they sit can all be changed in their row. Tick several to change them at once — a household to one table, a batch of replies in. “Groups and households” above shows the same people as cards of names, to drag to where they belong. It is the same list Seating, the place cards and the group shots read.",
         route: "/guests",
       },
     ],
@@ -235,7 +235,7 @@ export const CHAPTERS: readonly TourChapter[] = [
       {
         anchor: "groupshots.seed",
         title: "Do not start from nothing",
-        body: "Seed the classic list gives you the shots almost every wedding wants. The second button builds more from the families and groups you already set up in Seating, so the people are filled in for you.",
+        body: "Seed the classic list gives you the shots almost every wedding wants. The second button builds more from the households and groups you already set up in Seating, so the people are filled in for you.",
         route: "/group-shots",
       },
       {

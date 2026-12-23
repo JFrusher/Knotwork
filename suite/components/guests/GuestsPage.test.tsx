@@ -40,7 +40,7 @@ test("a guest whose family has gone is not added, and the box says so and keeps 
   expect(screen.getByLabelText<HTMLInputElement>("First name").value).toBe("Ada");
 });
 
-test("a new subgroup or family starts in the group its guests are in, and in none when they are in none", () => {
+test("a new subgroup starts in the group its guests are in; a household sits in nothing", () => {
   const places = placesIn({
     groups: { a: { id: "a", name: "A first" }, w: { id: "w", name: "Work" } },
     subgroups: { s: { id: "s", name: "Analysts", parentGroupId: "w" } },
@@ -48,5 +48,5 @@ test("a new subgroup or family starts in the group its guests are in, and in non
   }, {});
   expect(draftPlace("subgroup", "s", places).inside).toBe("w");
   expect(draftPlace("subgroup", "", places).inside).toBe("");
-  expect(draftPlace("family", "f", places).inside).toBe("s");
+  expect(draftPlace("family", "f", places).inside).toBe("");
 });

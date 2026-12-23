@@ -94,7 +94,7 @@ const FIELD: Record<string, string> = {
   gift: "Gift",
   thankedOn: "Thanked on",
   groupId: "Group",
-  familyId: "Family",
+  familyId: "Household",
   label: "Name",
   capacity: "Seats",
   durationMin: "Length (minutes)",

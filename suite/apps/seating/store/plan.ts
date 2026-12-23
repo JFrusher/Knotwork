@@ -213,7 +213,7 @@ const ensureSubgroupShape = (sg: Partial<Subgroup>, id: string): Subgroup => ({
 
 const ensureFamilyShape = (f: Partial<Family>, id: string): Family => ({
   id,
-  name: f.name || 'Family',
+  name: f.name || 'Household',
   colour: f.colour || '#A2B8A2',
   parentGroupId: f.parentGroupId || null,
   parentSubgroupId: f.parentSubgroupId || null,

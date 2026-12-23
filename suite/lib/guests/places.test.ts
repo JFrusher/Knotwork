@@ -8,7 +8,8 @@ const room = {
   subgroups: { sg: { id: "sg", name: "Flatmates", parentGroupId: "gr" }, lost: { id: "lost", name: "Left over", parentGroupId: "gone" } },
   families: { f1: { id: "f1", name: "Byron", parentGroupId: "gr", parentSubgroupId: "sg" }, f2: { id: "f2", name: "Hopper" } },
 };
-const places = placesIn(room, {});
+const inByron = { g: { firstName: "Ada", knownAs: "", groupId: "gr", subgroupId: "sg", familyId: "f1" } };
+const places = placesIn(room, inByron);
 
 it("names each place with what it sits in, and leaves out a subgroup whose group is gone", () => {
   expect(places.map((p) => p.path)).toEqual(["Hopper", "Uni", "Uni › Flatmates", "Uni › Flatmates › Byron"]);
@@ -20,9 +21,9 @@ it("finds the closest place a guest is in", () => {
   expect(placeOf({ groupId: null, subgroupId: null, familyId: null }, places)).toBe("");
 });
 
-it("nests every place once, a family whose subgroup is left out standing in the group instead", () => {
+it("nests every place once, a household all in one group standing in it", () => {
   const stray = { ...room, families: { ...room.families, f3: { id: "f3", name: "Turing", parentGroupId: "gr", parentSubgroupId: "lost" } } };
-  const tree = nestPlaces(placesIn(stray, {}));
+  const tree = nestPlaces(placesIn(stray, { ...inByron, t: { ...inByron.g, subgroupId: "lost", familyId: "f3" } }));
   expect(tree.map((p) => [p.name, p.within.map((q) => [q.name, q.within.map((f) => f.name)])])).toEqual([
     ["Uni", [["Flatmates", ["Byron"]], ["Turing", []]]],
     ["Hopper", []],

@@ -1,7 +1,8 @@
 /**
- * Where a guest belongs: a group, a subgroup of one, or a family, which can
- * stand alone or sit in either. Seating keeps them; everything else offers and
- * names them through here, so they read the same everywhere.
+ * Where a guest belongs: a group or a subgroup of one (how the couple know
+ * them), and a household (who shares their invitation; stored as a "family").
+ * The two are separate. A household is shown inside a group only while all of
+ * it is there. Everything offers and names them through here.
  */
 
 import type { Knotwork } from "@jfrusher/knotwork";
@@ -12,6 +13,8 @@ export interface Place {
   id: string;
   kind: PlaceKind;
   name: string;
+  /** The name, with who is in it when another place would read the same. */
+  called: string;
   /** With what it sits in: "Uni friends › Flatmates". */
   path: string;
   /** What it sits in, when it does. */
@@ -38,7 +41,7 @@ export interface Placed {
 export const PLACE_KINDS: Array<{ kind: PlaceKind; one: string; many: string }> = [
   { kind: "group", one: "group", many: "Groups" },
   { kind: "subgroup", one: "subgroup", many: "Subgroups" },
-  { kind: "family", one: "family", many: "Families" },
+  { kind: "family", one: "household", many: "Households" },
 ];
 
 /** A name two places share, told apart by who is in this one: "Smith (Ann, Bob)". */
@@ -60,12 +63,20 @@ export interface Belonging {
   familyId: string | null;
 }
 
+/** The group and subgroup every one of a household is in, if they all are. */
+export function sharedPlace(familyId: string, guests: Record<string, Belonging>): { groupId: string | null; subgroupId: string | null } {
+  const inIt = Object.values(guests).filter((g) => g.familyId === familyId);
+  const shared = (key: "groupId" | "subgroupId") => (inIt[0] && inIt.every((g) => g[key] === inIt[0]![key]) ? inIt[0][key] : null);
+  return { groupId: shared("groupId"), subgroupId: shared("subgroupId") };
+}
+
 /** Every place a guest can be put, by name. A subgroup whose group is gone is left out: Seating cannot put anyone in it. */
 export function placesIn({ groups, subgroups, families }: Placed, guests: Record<string, Belonging>): Place[] {
   const place = (kind: PlaceKind, it: Named, group?: Named, subgroup?: Named): Place => ({
     id: it.id,
     kind,
     name: it.name,
+    called: it.name,
     path: [group?.name, subgroup?.name, it.name].filter((name) => name !== undefined).join(" › "),
     ...(group ? { groupId: group.id } : {}),
     ...(subgroup ? { subgroupId: subgroup.id } : {}),
@@ -76,11 +87,18 @@ export function placesIn({ groups, subgroups, families }: Placed, guests: Record
     ...Object.values(subgroups)
       .filter((s) => s.parentGroupId && groups[s.parentGroupId])
       .map((s) => place("subgroup", s, groups[s.parentGroupId!])),
-    ...Object.values(families).map((f) => place("family", f, groups[f.parentGroupId ?? ""], subgroups[f.parentSubgroupId ?? ""])),
+    ...Object.values(families).map((f) => {
+      const { groupId, subgroupId } = sharedPlace(f.id, guests);
+      return place("family", f, groups[groupId ?? ""], subgroups[subgroupId ?? ""]);
+    }),
   ];
   const paths = all.map((p) => p.path);
   return all
-    .map((p) => (paths.indexOf(p.path) === paths.lastIndexOf(p.path) ? p : { ...p, path: tellApart(p.path, p.id, guests) }))
+    .map((p) => {
+      if (paths.indexOf(p.path) === paths.lastIndexOf(p.path)) return p;
+      const called = tellApart(p.name, p.id, guests);
+      return { ...p, called, path: p.path.slice(0, -p.name.length) + called };
+    })
     .sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true, sensitivity: "base" }));
 }
 
@@ -89,7 +107,7 @@ export function placeOf(guest: { groupId: string | null; subgroupId: string | nu
   return [guest.familyId, guest.subgroupId, guest.groupId].find((id) => id && places.some((p) => p.id === id)) ?? "";
 }
 
-/** A place with the places in it: a group's subgroups, then the families in either. */
+/** A place with the places in it: a group's subgroups, then the households all there. */
 export interface NestedPlace extends Place {
   within: NestedPlace[];
 }

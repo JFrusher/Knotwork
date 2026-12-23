@@ -127,7 +127,7 @@ test("More holds the rest of a guest's fields; the tags carry on to the next gue
   expect(await added("Testc")).toMatchObject({ knownAs: "Granny Test", entree: "Salmon", notes: "Near the door", tags: ["choir", "bridge club"] });
 });
 
-test("a family made from the ticked guests gathers them, is found again, and Seating has it", async ({ page }) => {
+test("a household made from the ticked guests gathers them, is found again, and Seating has it", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/guests");
   const search = page.getByRole("search");
@@ -135,9 +135,9 @@ test("a family made from the ticked guests gathers them, is found again, and Sea
 
   await search.getByLabel("Find").fill("Zainab Thistlewood");
   await page.getByRole("checkbox", { name: "Tick everyone shown" }).check();
-  await page.getByLabel("Put them in a group or family").selectOption({ label: "New family…" });
-  const box = page.getByRole("dialog", { name: "New family" });
-  await expect(box.getByLabel("Name of the new family")).toHaveValue("Thistlewood");
+  await page.getByLabel("Put them in a household").selectOption({ label: "New household…" });
+  const box = page.getByRole("dialog", { name: "New household" });
+  await expect(box.getByLabel("Name of the new household")).toHaveValue("Thistlewood");
   const { violations } = await new AxeBuilder({ page }).include("dialog[open]").analyze();
   expect(violations).toEqual([]);
   await box.getByRole("button", { name: "Make it" }).click();
@@ -145,17 +145,17 @@ test("a family made from the ticked guests gathers them, is found again, and Sea
 
   // Another joins from their own row.
   await search.getByLabel("Find").fill("Niamh MacIntyre");
-  await page.getByLabel("Niamh MacIntyre’s group or family").selectOption({ label: "Thistlewood" });
+  await page.getByLabel("Niamh MacIntyre’s household").selectOption({ label: "Thistlewood" });
 
   await search.getByRole("button", { name: "Show everyone" }).click();
-  await search.getByLabel("Gather by").selectOption({ label: "Family" });
+  await search.getByLabel("Gather by").selectOption({ label: "Household" });
   await expect(list.getByRole("row", { name: /Tick everyone in Thistlewood.*2 guests/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   // Ctrl+K goes to the family, and shows only them.
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: /^Find a guest/ }).fill("Thistlewood");
-  await page.getByRole("option", { name: /^Family\s*Thistlewood/ }).click();
+  await page.getByRole("option", { name: /^Household\s*Thistlewood/ }).click();
   await expect(page.getByText(/showing 2/)).toBeVisible();
 
   await expect
@@ -166,7 +166,7 @@ test("a family made from the ticked guests gathers them, is found again, and Sea
     .toBe(2);
 });
 
-test("a family typed into the Add guest box is made once, and the next guests join it", async ({ page }) => {
+test("a household typed into the Add guest box is made once, and the next guests join it", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/guests");
   await page.getByRole("button", { name: "Add guest" }).click();
@@ -174,9 +174,9 @@ test("a family typed into the Add guest box is made once, and the next guests jo
 
   await box.getByLabel("First name").fill("Teste");
   await box.getByLabel("Last name").fill("Testington");
-  await box.getByLabel("Group or family").selectOption({ label: "New family…" });
-  await expect(box.getByLabel("Name of the new family")).toHaveValue("Testington");
-  await box.getByLabel("Group the family sits in").selectOption({ label: "Work" });
+  await box.getByLabel("Household (who shares their invitation)").selectOption({ label: "New household…" });
+  await expect(box.getByLabel("Name of the new household")).toHaveValue("Testington");
+  await box.getByRole("combobox", { name: "Group", exact: true }).selectOption({ label: "Work" });
   expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
   await box.getByRole("button", { name: "Add and next" }).click();
   await expect(box.getByRole("status")).toContainText("1 so far");
@@ -186,6 +186,7 @@ test("a family typed into the Add guest box is made once, and the next guests jo
   await box.getByRole("button", { name: "Done" }).click();
 
   await page.getByRole("searchbox").fill("Testington");
-  await expect(page.getByLabel("Testf’s group or family").locator("option:checked")).toHaveText("Work › Testington");
+  await expect(page.getByLabel("Testf’s household").locator("option:checked")).toHaveText("Testington");
+  await expect(page.getByLabel("Testf’s group").locator("option:checked")).toHaveText("Work");
   await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["Teste Testington", "Testf"]);
 });

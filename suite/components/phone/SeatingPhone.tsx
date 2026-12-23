@@ -20,7 +20,7 @@ export function SeatingPhone() {
   const places = placesIn(seating, guests);
   const placed = new Map(Object.values(guests).flatMap((guest) => {
     const id = placeOf(guest, places);
-    return id ? [[guest.id, places.find((place) => place.id === id)!.name] as const] : [];
+    return id ? [[guest.id, places.find((place) => place.id === id)!.called] as const] : [];
   }));
 
   const seat = (id: string, tableId: string | null) => {
