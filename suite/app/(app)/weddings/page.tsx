@@ -22,6 +22,13 @@ async function send(url: string, method: string, body: unknown, fallback: string
   return reply;
 }
 
+async function loadClients(): Promise<Client[]> {
+  const response = await fetch("/api/planner/clients");
+  const reply = (await response.json().catch(() => null)) as { clients?: Client[]; error?: string } | null;
+  if (!response.ok || !reply?.clients) throw new Error(reply?.error ?? "Your clients could not be loaded.");
+  return reply.clients;
+}
+
 /**
  * Every wedding the account is on — for a planner, one per client.
  *
@@ -43,16 +50,14 @@ export default function WeddingsPage() {
   useEffect(() => {
     void (async () => {
       // Our own date, for what has fallen due.
-      const [response, records] = await Promise.all([fetch(`/api/accounts/weddings?today=${todayIso()}`), fetch("/api/planner/clients")]);
+      const response = await fetch(`/api/accounts/weddings?today=${todayIso()}`);
       if (response.status === 401) return setWeddings("signed-out");
       const body = (await response.json().catch(() => null)) as { weddings?: WeddingListingWithState[]; me?: string; error?: string } | null;
-      const kept = (await records.json().catch(() => null)) as { clients?: Client[]; error?: string } | null;
       if (!response.ok || !body?.weddings) return setProblem(body?.error ?? "Your weddings could not be loaded.");
-      if (!records.ok || !kept?.clients) return setProblem(kept?.error ?? "Your clients could not be loaded.");
+      setClients(await loadClients());
       setMe(body.me ?? null);
-      setClients(kept.clients);
       setWeddings(body.weddings);
-    })().catch(() => setProblem("Your weddings could not be loaded."));
+    })().catch((cause: unknown) => setProblem(cause instanceof Error ? cause.message : "Your weddings could not be loaded."));
   }, []);
 
   /** Run something that writes, showing what went wrong if it does. */
@@ -61,7 +66,6 @@ export default function WeddingsPage() {
       await work();
       setProblem(null);
     } catch (cause) {
-      setShown(null);
       setProblem(cause instanceof Error ? cause.message : String(cause));
     }
   }
@@ -74,7 +78,6 @@ export default function WeddingsPage() {
   async function save(client: Client) {
     await send("/api/planner/clients", "PUT", client, "That could not be saved.");
     setClients((list) => (list.some((c) => c.id === client.id) ? list.map((c) => (c.id === client.id ? client : c)) : [...list, client]));
-    setShown(null);
   }
 
   async function removeClient(client: Client) {
@@ -92,15 +95,21 @@ export default function WeddingsPage() {
     });
   }
 
-  /** Make the wedding, tie the record to it, and go through the welcome, which asks the couple's names and date. */
-  async function start(client: Client | null) {
+  /** Go through the welcome, which asks the couple's names and date. */
+  const welcome = (weddingId: string) => window.location.assign(`/open/${weddingId}?next=${encodeURIComponent("/welcome?new=1&client=1")}`);
+
+  async function startClientWedding() {
     setStarting(true);
-    await attempt(async () => {
-      const weddingId = await newWedding();
-      if (client) await save({ ...client, weddingId, content: { ...client.content, stage: "booked" } });
-      window.location.assign(`/open/${weddingId}?next=${encodeURIComponent("/welcome?new=1&client=1")}`);
-    });
+    await attempt(async () => welcome(await newWedding()));
     setStarting(false);
+  }
+
+  /** The record is saved first, so a refusal makes no wedding and loses nothing. */
+  async function startFromEnquiry(client: Client) {
+    await save(client);
+    const weddingId = await newWedding();
+    await save({ ...client, weddingId, content: { ...client.content, stage: "booked" } });
+    welcome(weddingId);
   }
 
   async function leave(wedding: WeddingListingWithState) {
@@ -114,13 +123,16 @@ export default function WeddingsPage() {
     await attempt(async () => {
       await send("/api/accounts/members", "DELETE", { weddingId: wedding.weddingId, userId: me }, "That could not be done.");
       await forgetAside(wedding.weddingId);
+      // Leaving may have deleted the wedding, which empties the link on its record.
+      setClients(await loadClients());
       setWeddings((list) => (Array.isArray(list) ? list.filter((w) => w.weddingId !== wedding.weddingId) : list));
     });
   }
 
   function details(wedding: WeddingListingWithState) {
     const kept = clients.find((c) => c.weddingId === wedding.weddingId);
-    setShown({ client: kept ?? newClient(wedding.weddingId, wedding.names), title: wedding.names || "This client" });
+    const client = kept ? { ...kept, content: { ...kept.content, name: wedding.names || kept.content.name } } : newClient(wedding.weddingId, wedding.names);
+    setShown({ client, title: wedding.names || "This client" });
   }
 
   const listed = Array.isArray(weddings) ? weddings : [];
@@ -138,7 +150,7 @@ export default function WeddingsPage() {
           {rows.map((client) => (
             <li key={client.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <p className="text-charcoal">{client.content.name}</p>
+                <p className="text-charcoal">{client.content.name || "A wedding with no names yet"}</p>
                 <p className="text-sm text-slate">
                   {[STAGES.find((s) => s.value === client.content.stage)!.label, client.content.date ? longDate(client.content.date, words) : "No date yet"].join(" · ")}
                 </p>
@@ -185,12 +197,12 @@ export default function WeddingsPage() {
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
-          {records("Enquiries", loose.filter((c) => c.content.stage !== "lost"))}
+          {records("Enquiries and others", loose.filter((c) => c.content.stage !== "lost"))}
           {list("Coming up", coming)}
           {list("Done", done)}
           {records("Not going ahead", loose.filter((c) => c.content.stage === "lost"))}
           <div className="flex flex-wrap items-center gap-4">
-            <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void start(null)}>
+            <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void startClientWedding()}>
               Start a client’s wedding
             </Button>
             <Button icon={Plus} onClick={() => setShown({ client: newClient(null, ""), title: "New enquiry" })}>
@@ -207,9 +219,12 @@ export default function WeddingsPage() {
         client={shown?.client ?? null}
         title={shown?.title ?? ""}
         onClose={() => setShown(null)}
-        onSave={(client) => attempt(() => save(client))}
+        onSave={async (client) => {
+          await save(client);
+          setShown(null);
+        }}
         onRemove={shown && clients.some((c) => c.id === shown.client.id) ? (c) => void removeClient(c) : undefined}
-        onStart={(client) => void start(client)}
+        onStart={startFromEnquiry}
       />
     </div>
   );
