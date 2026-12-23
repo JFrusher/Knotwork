@@ -18,6 +18,7 @@ import { EYEBROW } from "@/components/ui/eyebrow";
 import { ACCENTS, setOverviewPrefs, useOverviewPrefs, type AccentId } from "@/lib/overview/prefs";
 import { ProgressRing } from "./ProgressRing";
 import { Waiting } from "./Waiting";
+import { NextPlan } from "./NextPlan";
 
 /** Where each area is worked on, and how it is drawn. */
 const PLACES = { guests: GUESTS, ...Object.fromEntries(TOOLS.map((tool) => [tool.id, tool])) } as Record<AreaId, Tab>;
@@ -78,6 +79,8 @@ export function Overview() {
 
       <section aria-label="Next" className="mt-8">
         {next ? <NextStep item={next} /> : anyLeft ? null : <NothingLeft />}
+        {/* The overdue tasks are the Checklist itself: nothing to add to it. */}
+        {next && next.id !== "tasks-overdue" ? <NextPlan key={next.id} item={next} /> : null}
       </section>
 
       <OurStyleLink saved={readStyle(doc.style) !== null} />

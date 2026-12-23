@@ -247,8 +247,19 @@ export function overview(doc: Knotwork, raw: unknown, today: string = todayIso()
   );
 }
 
-/** How far along the whole wedding is: the mean of every part that has a measure, or null when none does. */
-export function overall(areas: readonly Area[]): number | null {
-  const measured = areas.flatMap((area) => (area.progress === null ? [] : [area.progress]));
-  return measured.length === 0 ? null : measured.reduce((sum, p) => sum + p, 0) / measured.length;
+/**
+ * What the couple have done so far, as counts. Not a percentage: a mean of the
+ * parts fell every time they added guests or tables.
+ */
+export function doneSoFar(doc: Knotwork, today: string = todayIso()): string[] {
+  const hidden = hiddenToolIds(doc);
+  const people = Object.values(readGuests(doc));
+  const replies = people.filter((g) => g.rsvpStatus === "confirmed" || g.rsvpStatus === "declined").length;
+  const seated = hidden.has("seating") ? 0 : people.filter((g) => isComing(g) && g.assignedTableId !== null).length;
+  const done = hidden.has("checklist") ? 0 : checklist(readCrew(doc), today).done.length;
+  return [
+    replies > 0 ? plural(replies, "reply in", "replies in") : "",
+    seated > 0 ? `${seated} seated` : "",
+    done > 0 ? plural(done, "task done", "tasks done") : "",
+  ].filter(Boolean);
 }

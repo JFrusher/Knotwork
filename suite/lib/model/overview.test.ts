@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
-import { overall, overview, type AreaId } from "./overview";
+import { doneSoFar, overview, type AreaId } from "./overview";
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8"));
 const byId = (areas: ReturnType<typeof overview>) =>
@@ -53,18 +53,12 @@ describe("the front page's measures", () => {
     expect(byId(overview(migrate(styled), styled)).website.detail).toBe("Our style");
   });
 
-  it("averages only the parts that can be measured", () => {
-    const area = (progress: number | null) => ({ id: "guests" as const, summary: "", detail: "", progress });
-    expect(overall([area(1), area(0.5), area(null)])).toBe(0.75);
-    expect(overall([area(null)])).toBeNull();
-  });
+  it("counts what is done, and adding guests takes none of it away", () => {
+    const before = doneSoFar(migrate(raw));
+    expect(before).toEqual(["101 replies in", "97 seated", "7 tasks done"]);
 
-  it("never reports more than all of the money paid", () => {
-    // A deposit larger than the cost, marked paid: more paid than agreed.
-    const overpaid = {
-      ...raw,
-      crew: { ...raw.crew, teams: raw.crew.teams.map((t: { cost: number | null }) => ({ ...t, deposit: (t.cost ?? 0) * 2, depositPaidOn: "2027-01-01", balancePaidOn: "" })) },
-    };
-    expect(byId(overview(migrate(overpaid), overpaid)).money.progress).toBe(1);
+    const guest = Object.values(raw.guests)[0] as object;
+    const more = { ...raw, guests: { ...raw.guests, extra: { ...guest, id: "extra", rsvpStatus: "pending", assignedTableId: null, assignedSeatIndex: null } } };
+    expect(doneSoFar(migrate(more))).toEqual(before);
   });
 });

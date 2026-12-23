@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { migrate } from "@jfrusher/knotwork";
 import type { Crew, Job } from "@/lib/model/types";
 import { checklist, nextTask, USUAL_TASKS, withUsualTasks } from "./checklist";
 
@@ -39,21 +40,41 @@ describe("the checklist", () => {
 });
 
 describe("the usual tasks", () => {
+  const wedding = (date: string, jobs: Job[] = [], over: { venueName?: string; budget?: number } = {}) =>
+    migrate({ event: { date, venueName: over.venueName ?? "" }, crew: { ...crew(jobs), budget: over.budget ?? null } });
+  const add = (doc: ReturnType<typeof wedding>, today = "2026-01-01") => withUsualTasks(doc, "uk", today).jobs;
+  const named = (jobs: Job[], label: string) => jobs.find((job) => job.label === label);
+
   it("dates each from the wedding's day", () => {
-    const added = withUsualTasks(crew([]), "2028-06-01", "uk").jobs;
+    const added = add(wedding("2028-06-01"));
     expect(added).toHaveLength(USUAL_TASKS.length);
-    expect(added.find((job) => job.label === "Book the venue")).toMatchObject({ blockId: null, dueOn: "2027-06-02", status: "todo" });
-    expect(added.find((job) => job.label === "Print the place cards")?.dueOn).toBe("2028-05-25");
+    expect(named(added, "Book the venue")).toMatchObject({ blockId: null, dueOn: "2027-06-02", status: "todo" });
+    expect(named(added, "Print the place cards")?.dueOn).toBe("2028-05-25");
+  });
+
+  it("starts none of them late: a date already gone becomes a fortnight from today", () => {
+    const added = add(wedding("2027-06-23"), "2026-12-23");
+    expect(checklist(crew(added), "2026-12-23").overdue).toEqual([]);
+    expect(named(added, "Set the budget")?.dueOn).toBe("2027-01-06");
+  });
+
+  it("never dates a catch-up task after the day", () => {
+    expect(named(add(wedding("2027-01-02"), "2026-12-30"), "Set the budget")?.dueOn).toBe("2027-01-02");
+  });
+
+  it("ticks the ones the wedding already answers", () => {
+    const added = add(wedding("2028-06-01", [], { venueName: "The Barn", budget: 20000 }));
+    expect(added.filter((job) => job.status === "done").map((job) => job.label)).toEqual(["Set the budget", "Book the venue"]);
   });
 
   it("adds only what is not there yet, however it was written", () => {
-    const added = withUsualTasks(crew([task("final numbers to the caterer")]), "2028-06-01", "uk").jobs;
+    const added = add(wedding("2028-06-01", [task("final numbers to the caterer")]));
     expect(added.filter((job) => job.label.toLowerCase() === "final numbers to the caterer")).toHaveLength(1);
-    expect(withUsualTasks({ ...crew([]), jobs: added }, "2028-06-01", "uk").jobs).toHaveLength(added.length);
+    expect(add(wedding("2028-06-01", added))).toHaveLength(added.length);
   });
 
   it("leaves them undated while there is no day", () => {
-    expect(withUsualTasks(crew([]), "", "uk").jobs.every((job) => job.dueOn === "")).toBe(true);
+    expect(add(wedding("")).every((job) => job.dueOn === "")).toBe(true);
   });
 });
 

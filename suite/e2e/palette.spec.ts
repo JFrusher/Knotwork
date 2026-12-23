@@ -52,8 +52,10 @@ test("the header's search button opens it too", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Find anything" }).click();
-  await expect(page.getByRole("dialog", { name: "Find anything" })).toBeVisible();
-  await expect(page.getByRole("option")).toHaveCount(15);
+  const palette = page.getByRole("dialog", { name: "Find anything" });
+  await expect(palette).toBeVisible();
+  // Its own options: the page behind has drop-downs of its own.
+  await expect(palette.getByRole("option")).toHaveCount(15);
 });
 
 test("Ctrl/⌘ Shift . opens the toolbox, and the palette lists it", async ({ page }) => {
