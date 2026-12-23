@@ -43,3 +43,19 @@ test("compares with the version from before the last visit, credits the partner,
   expect(seen["other"]).toBe("2026-11-01T00:00:00.000Z");
   expect(seen["w1"]! > "2026-12-02").toBe(true);
 });
+
+test("the front page says nothing when only you changed something", async () => {
+  const task = (status: string) => ({ id: "j1", label: "Book the florist", kind: "task", status });
+  const before = { ...emptyKnotwork(), crew: { jobs: [task("todo")] } };
+  const now = { ...emptyKnotwork(), crew: { jobs: [task("done")] } };
+  const fetch = vi.fn(async (url: string) =>
+    new Response(JSON.stringify(url.includes("/history/old") ? { document: before } : { entries: [{ id: "new", savedAt: "2026-12-03T10:00:00.000Z", yours: true }, { id: "old", savedAt: "2026-12-01T10:00:00.000Z", yours: true }] })),
+  );
+  vi.stubGlobal("fetch", fetch);
+  Object.assign(user.user_metadata, { frontSeen: { w2: "2026-12-02T10:00:00.000Z" } });
+  useKnotworkStore.setState({ weddingId: "w2", status: "ready", raw: now, doc: migrate(now) });
+  const { container } = render(<SinceLast seenKey="frontSeen" partnerOnly />);
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/history/old")));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(container.innerHTML).toBe("");
+});
