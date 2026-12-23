@@ -50,3 +50,21 @@ test("the couple reply and find a seat as a guest would, and nothing is sent or 
   fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
   expect(screen.getByRole("button", { name: /^Edit\s*Gifts$/ })).toBeTruthy();
 });
+
+test("a seat finder kept for the day is shut before it, and can be shown as it will be", () => {
+  const raw = migrate({ event: { coupleNames: "Alex & Sam", date: "2028-06-01" }, site: { sections: { seats: { on: true, when: "day" } } } });
+  useKnotworkStore.setState({ status: "ready", weddingId: "w", raw, doc: raw, past: [], future: [] });
+  useRsvpLinks.setState({ weddingId: "w", links: [] });
+  useGuestLink.setState({ weddingId: "w", link: { token: TOKEN, key: "k", showPlan: false, fingerprint: "", publishedAt: "2028-01-01T00:00:00Z" } });
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({})));
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2028-05-31T12:00:00"));
+
+  render(<ConfirmProvider><SiteBuilder /></ConfirmProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Try it as a guest" }));
+  expect(screen.getByText("You can search for your seat here on 1 June 2028.")).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Your name" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Show it as it will be on the wedding day" }));
+  expect(screen.getByRole("textbox", { name: "Your name" })).toBeTruthy();
+});

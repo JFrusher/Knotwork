@@ -380,6 +380,17 @@ function SectionFields({ section }: { section: Section }) {
           ]}
         />
       ) : null}
+      {kind.when ? (
+        <SelectField
+          label="Guests can search"
+          value={section.when}
+          onChange={(when) => patch({ when })}
+          options={[
+            { value: "always", label: "As soon as they have the link" },
+            { value: "day", label: "Only on the wedding day" },
+          ]}
+        />
+      ) : null}
       {section.id === "reply" ? <ReplyForm onChange={(form) => patch({ form })} /> : null}
       {kind.address ? <TextField label="Address or postcode, for the map" value={section.address} onChange={(address) => patch({ address })} /> : null}
       {kind.text ? <TextArea label="Words" value={section.text} onChange={(text) => patch({ text })} /> : null}

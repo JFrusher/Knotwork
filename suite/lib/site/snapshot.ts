@@ -37,7 +37,7 @@ export const siteSchema = z.object({
   /** The RSVP link whose form is drawn in the page, or null for no form. */
   reply: z.object({ token: z.string().regex(/^[0-9a-f]{32}$/), key: z.string() }).nullable(),
   /** The seat link searched in the page. Absent on every site published before it could be. */
-  seats: z.object({ token: z.string().regex(/^[0-9a-f]{32}$/), key: z.string() }).nullable().optional(),
+  seats: z.object({ token: z.string().regex(/^[0-9a-f]{32}$/), key: z.string(), onDay: z.boolean().optional() }).nullable().optional(),
 });
 export type SiteSnapshot = z.infer<typeof siteSchema>;
 
@@ -54,11 +54,12 @@ export function siteSnapshot(doc: Knotwork, reply: RsvpLink | null, seats: Guest
   const view = siteView(doc);
   // Taken off, its key goes too: a hidden section must not leave guests' names openable from the page.
   const finder = view.sections.some((section) => section.id === "seats") ? seats : null;
+  const onDay = readSections(doc.site).find((section) => section.id === "seats")!.when === "day";
   return {
     v: 1,
     ...view,
     sections: view.sections.filter((section) => (section.id === "reply" ? reply !== null : section.id === "seats" ? finder !== null : !section.empty)),
     reply: reply ? { token: reply.token, key: reply.key } : null,
-    seats: finder ? { token: finder.token, key: finder.key } : null,
+    seats: finder ? { token: finder.token, key: finder.key, ...(onDay ? { onDay } : {}) } : null,
   };
 }

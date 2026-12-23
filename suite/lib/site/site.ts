@@ -37,6 +37,8 @@ const sectionSchema = z.object({
   address: words,
   /** The day only: each part with its place, or just times and names. */
   layout: z.enum(["full", "times"]).catch("full"),
+  /** The seat finder only: open as soon as a guest has the link, or on the wedding day alone. */
+  when: z.enum(["always", "day"]).catch("always"),
   /** The reply form only: which RSVP link's form, when there are several. */
   form: words,
 });
@@ -55,6 +57,7 @@ interface Kind {
   link?: string;
   address?: boolean;
   layout?: boolean;
+  when?: boolean;
   items?: { max: number; title: string; text: string; link?: boolean };
   /** Until the couple add it or take it off. */
   startsOn: boolean;
@@ -70,7 +73,7 @@ export const KINDS: Record<SectionId, Kind> = {
   ask: { heading: "Who to ask", source: "Your own words. Guests will see any number or email you put here.", items: { max: 4, title: "Name", text: "How to reach them" }, startsOn: false },
   note: { heading: "A note from us", source: "Your own words.", text: true, startsOn: false },
   reply: { heading: "Will you be there?", source: "Your reply form. It can move, but it always stays on the site.", startsOn: true },
-  seats: { heading: "Find your seat", source: "Your seat link: each guest’s name and table. Set it up in Settings.", startsOn: false },
+  seats: { heading: "Find your seat", source: "Your seat link: each guest’s name and table. Set it up in Settings.", when: true, startsOn: false },
 };
 
 type Raw = Record<string, unknown>;
@@ -121,7 +124,7 @@ export const written = (section: Section): boolean =>
 /** Choices the couple made that are not words: a design, a photo, an order, a section added, taken off or shown another way. */
 export const siteChoices = (slice: unknown): number => {
   const { look, ours, order, sections } = recordOf(slice);
-  return [look, ours, order, readPhoto(slice) ?? undefined, ...Object.values(recordOf(sections)).flatMap((section) => [recordOf(section)["on"], recordOf(section)["layout"]])].filter((choice) => choice !== undefined).length;
+  return [look, ours, order, readPhoto(slice) ?? undefined, ...Object.values(recordOf(sections)).flatMap((section) => [recordOf(section)["on"], recordOf(section)["layout"], recordOf(section)["when"]])].filter((choice) => choice !== undefined).length;
 };
 
 /** A look of the site's own. False is stored, so a partner's older copy does not bring "Our style" back. */
