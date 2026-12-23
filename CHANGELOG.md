@@ -7,6 +7,9 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## Unreleased
 
 - Households and groups are now separate: a household is who shares an invitation, a group is how you know someone, and changing one leaves the other alone. Three short questions introduce them as your list grows. Plus-ones move with their guest, and households with the same name can be told apart.
+
+## 0.27.0
+
 - A new page says who makes Knotwork, why it is free and how to take your wedding with you, linked from the front page and every footer.
 
 ## 0.26.0
