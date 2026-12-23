@@ -215,10 +215,10 @@ newest one on `main`, or `db push` refuses it: rename it if another merged first
 
 ### Changing the contract package
 
-`src/` is published to npm as `@jfrusher/knotwork` and other tools may
-depend on it. Changes must be additive: a new optional field, never a renamed
-or removed one. `npm run verify` checks that the published build still
-imports cleanly.
+`src/` is the package `@jfrusher/knotwork`. It is not on npm yet, but it is
+meant for other tools to depend on. Changes must be additive: a new optional
+field, never a renamed or removed one. `npm run verify` checks that the
+published build still imports cleanly.
 
 ---
 
@@ -226,7 +226,8 @@ imports cleanly.
 
 Be kind, be patient, and assume good faith. Many people here are planning
 their own wedding and are already stressed. Harassment or personal attacks
-of any kind will get you removed from the project.
+of any kind will get you removed from the project. The full text is in
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Licence
 

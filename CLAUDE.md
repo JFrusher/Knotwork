@@ -1,6 +1,6 @@
 # Knotwork
 
-Wedding-planning suite. Next.js app in `suite/` (AGPL), zod data contract in `src/` (MIT, published to npm).
+Wedding-planning suite. Next.js app in `suite/` (AGPL), zod data contract in `src/` (MIT, not yet published to npm).
 Hosting: Vercel. Data/auth/realtime: Supabase. Errors: Sentry. Full human guide: `CONTRIBUTING.md`.
 
 ## Commands (run from repo root)
