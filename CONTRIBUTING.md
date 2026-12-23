@@ -183,12 +183,14 @@ the `production` branch, and only the maintainer merges into it.
 
 1. Open a PR into `main` that moves the "Unreleased" lines of `CHANGELOG.md`
    under a heading for the version, if any are waiting there.
-2. Open a PR from `main` to `production`, listing the changes. Never turn on
-   auto-merge for it.
+2. The `Release PR` workflow keeps a PR from `main` to `production` open,
+   listing what is not live yet. It runs no checks of its own: the ones that
+   passed on `main` count. Never turn on auto-merge for it.
 3. The maintainer tries the `main` deployment, then merges with a merge
    commit (not squash, or the two branches drift apart).
-4. Check the `Database` run for the merge is green and `/api/health` on the
-   live site reports the version. The `Release` workflow tags it `v<version>`.
+4. The `Release` workflow waits for the live site to serve the commit, then
+   tags it `v<version>`. It and the `Database` workflow fail if something is
+   wrong.
 
 An urgent fix takes the same road: into `main`, then release. If `main` holds
 something not ready, revert it there first. For a bad release, roll back in

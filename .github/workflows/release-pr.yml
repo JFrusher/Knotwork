@@ -1,0 +1,40 @@
+name: Release PR
+
+# Keeps one open PR from main to production, listing what is not live yet.
+# Merging it (with a merge commit) is the release.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Open or update the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(git rev-list --count origin/production..HEAD)" = 0 ] && exit 0
+          title="Release $(node -p "require('./suite/package.json').version")"
+          {
+            echo "**Release with \"Create a merge commit\", never squash.**"
+            echo
+            git diff origin/production HEAD -- CHANGELOG.md | sed -n 's/^+\([^+]\|$\)/\1/p'
+          } > body.md
+          number="$(gh pr list --base production --head main --json number --jq '.[0].number')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file body.md
+          else
+            gh pr create --base production --head main --title "$title" --body-file body.md
+          fi

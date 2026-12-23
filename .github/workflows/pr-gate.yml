@@ -11,6 +11,8 @@ permissions:
 jobs:
   gate:
     name: Verify Contributor & Template
+    # The release PR is opened by release-pr.yml, not by a contributor.
+    if: github.event.pull_request.user.login != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check PR requirements
