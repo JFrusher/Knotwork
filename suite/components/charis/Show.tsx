@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Check, Copy, Mail, MessageSquare, Phone } from "lucide-react";
+import { Check, Copy, Mail, MessageSquare, Phone } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { showsIn, type Show } from "@/lib/assistant/show";
 import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
@@ -16,6 +15,10 @@ import { hhmm, longDate, todayIso } from "@/lib/dates";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { MOST_CHAIRS, TableGlyph } from "./Answer";
 import { pounds } from "@/lib/money/pounds";
+import { Action, Card, Go, StayHere } from "./ShowCard";
+import { Guide, Household, JobCard, Photos, Tasks, Waiting } from "./ShowMore";
+
+export { StayHere };
 
 /**
  * What Charis shows rather than tells: a table and who sits at it, every
@@ -48,38 +51,17 @@ function Shown({ doc, show, ids, onGo }: { doc: Knotwork; show: Show; ids: Recor
   if (show.kind === "helper") return <Helper doc={doc} id={ids[show.code]} onGo={onGo} />;
   if (show.kind === "box") return <BoxCard doc={doc} number={show.number} onGo={onGo} />;
   if (show.kind === "diet") return <Diet doc={doc} need={show.key} onGo={onGo} />;
+  if (show.kind === "guide") return <Guide id={show.id} onGo={onGo} />;
+  if (show.kind === "household") return <Household doc={doc} id={ids[show.code]} onGo={onGo} />;
+  if (show.kind === "job") return <JobCard doc={doc} id={ids[show.code]} onGo={onGo} />;
+  if (show.kind === "tasks") return <Tasks doc={doc} onGo={onGo} />;
+  if (show.kind === "waiting") return <Waiting doc={doc} onGo={onGo} />;
+  if (show.kind === "photos") return <Photos doc={doc} onGo={onGo} />;
   if (show.kind === "ceremony") return <Ceremony doc={doc} onGo={onGo} />;
   if (show.kind === "table") return <OneTable doc={doc} label={show.label} onGo={onGo} />;
   if (show.kind === "tables") return <AllTables doc={doc} onGo={onGo} />;
   if (show.kind === "money") return <Money doc={doc} onGo={onGo} />;
   return <Day doc={doc} onGo={onGo} />;
-}
-
-/** In the Binder a card opens nothing: the day is no time to be sent off to the planner. */
-export const StayHere = createContext(false);
-
-function Go({ href, onGo, className, children }: { href: string; onGo: () => void; className: string; children: ReactNode }) {
-  return useContext(StayHere) ? (
-    <div className={className}>{children}</div>
-  ) : (
-    <Link href={href} onClick={onGo} className={className}>
-      {children}
-    </Link>
-  );
-}
-
-function Card({ href, title, detail, onGo, children }: { href: string; title: string; detail: string; onGo: () => void; children: ReactNode }) {
-  const stay = useContext(StayHere);
-  return (
-    <div className="rounded-[1.35rem] border border-charcoal/10 bg-white/75 p-3.5 shadow-[0_1px_2px_rgb(28_25_23/0.05)]">
-      <Go href={href} onGo={onGo} className="group flex items-baseline gap-2">
-        <span className="font-display text-[1.05rem] text-charcoal">{title}</span>
-        <span className="min-w-0 flex-1 truncate text-xs text-slate">{detail}</span>
-        {stay ? null : <ArrowUpRight size={15} aria-label="Open" className="shrink-0 self-center text-slate/60 transition group-hover:text-gold" />}
-      </Go>
-      <div className="mt-2.5">{children}</div>
-    </div>
-  );
 }
 
 function OneTable({ doc, label, onGo }: { doc: Knotwork; label: string; onGo: () => void }) {
@@ -284,15 +266,6 @@ function Ceremony({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
         ))}
       </ol>
     </Card>
-  );
-}
-
-function Action({ href, label, icon, text }: { href: string; label: string; icon: ReactNode; text: string }) {
-  return (
-    <a href={href} aria-label={label} className="flex min-h-11 items-center gap-1.5 rounded-full border border-charcoal/15 bg-parchment px-4 text-sm text-charcoal transition hover:border-gold">
-      {icon}
-      {text}
-    </a>
   );
 }
 

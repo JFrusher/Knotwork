@@ -1,3 +1,4 @@
+import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
 import { LiveWedding } from "@/components/shell/LiveWedding";
 import { StoreHydrator } from "@/lib/store/StoreHydrator";
 import { BinderCharis } from "@/components/binder/BinderCharis";
@@ -15,6 +16,8 @@ export default function BinderLayout({ children }: { children: React.ReactNode }
     <>
       <StoreHydrator />
       <LiveWedding />
+      {/* What helpers have ticked, so she knows which group photos are taken. */}
+      <HelperLinkKeeper />
       {children}
       {charisAvailable() ? <BinderCharis /> : null}
     </>

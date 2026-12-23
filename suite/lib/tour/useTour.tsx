@@ -132,3 +132,8 @@ export function useTour(): TourState {
   if (!value) throw new Error("useTour must be used inside <TourProvider>");
   return value;
 }
+
+/** For Charis, who is also on pages with no tour (the Binder, the calculators). */
+export function useTourIfAny(): TourState | null {
+  return useContext(TourContext);
+}

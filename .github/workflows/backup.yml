@@ -1,0 +1,60 @@
+name: Backup
+
+# Run by a private repository on a schedule; see docs/BACKUPS.md. Nothing here
+# runs from this repository.
+on:
+  workflow_call:
+    inputs:
+      age_recipient:
+        required: true
+        type: string
+    secrets:
+      DB_URL:
+        required: true
+      SUPABASE_URL:
+        required: true
+      SUPABASE_SERVICE_ROLE_KEY:
+        required: true
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The live branch, so the drill builds the same tables the live database has.
+      - uses: actions/checkout@v7
+        with:
+          repository: JFrusher/Knotwork
+          ref: production
+          persist-credentials: false
+      - name: Refuse a public repository
+        run: test "$(gh api "repos/$GH_REPO" --jq .private)" = true
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y age postgresql-client
+      - name: Export
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: backup/export.sh "$RUNNER_TEMP/export"
+      - name: Restore it into a throwaway Supabase
+        run: backup/drill.sh "$RUNNER_TEMP/export"
+      - name: Encrypt and store
+        env:
+          AGE_RECIPIENT: ${{ inputs.age_recipient }}
+        run: |
+          name="backup-$(date -u +%Y-%m-%d-%H%M)"
+          tar -C "$RUNNER_TEMP/export" -cz . | age -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/$name.tar.gz.age"
+          gh release create "$name" "$RUNNER_TEMP/$name.tar.gz.age" --title "$name" --notes ""
+      # Even after a failed night: the Privacy Policy promises gone within 30 days.
+      # Age comes from the name. GitHub's createdAt is the date of the last
+      # commit, which would delete every copy a month after setup.
+      - name: Delete copies older than 28 days
+        if: always()
+        run: |
+          old=$(gh release list --limit 1000 --json tagName --jq "$(cat backup/expired.jq)")
+          for tag in $old; do gh release delete "$tag" --yes --cleanup-tag; done

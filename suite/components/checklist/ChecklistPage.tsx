@@ -77,12 +77,12 @@ export function ChecklistPage() {
 
       {missing > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate">
-          <Button icon={ListPlus} onClick={() => write((current) => withUsualTasks(current, date, words), "the usual tasks")}>
+          <Button icon={ListPlus} onClick={() => write(() => withUsualTasks(useKnotworkStore.getState().doc, words, today), "the usual tasks")}>
             Add the usual tasks
           </Button>
           <span>
             {missing} things most weddings have to do,{" "}
-            {date ? `dated back from ${longDate(date)}` : "undated until the wedding has a date"}.
+            {date ? `dated back from ${longDate(date)}. Any date already gone becomes two weeks from today` : "undated until the wedding has a date"}.
           </span>
         </div>
       ) : null}

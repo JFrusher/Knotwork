@@ -14,6 +14,7 @@ test("Save to To send follows Undo and Redo, so the same messages are never queu
   render(<ActionCard id="chase-list" steer={{ draft: "Hi {name}, will you come? {couple}" }} />);
   const save = () => screen.getByRole("button", { name: /To send/ }) as HTMLButtonElement;
 
+  await screen.findByRole("button", { name: /To send/ });
   await act(async () => fireEvent.click(save()));
   expect(save().textContent).toMatch(/In To send/);
   expect(save().disabled).toBe(true);

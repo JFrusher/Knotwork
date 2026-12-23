@@ -12,7 +12,7 @@ Hosting: Vercel. Data/auth/realtime: Supabase. Errors: Sentry. Full human guide:
 | Lint (oxlint, config `.oxlintrc.json`) | `npm run lint` |
 | Test contract / suite | `npm test` / `npm run test -w suite` |
 | Build suite | `npm run build -w suite` |
-| E2E + axe (after suite build) | `npm run e2e -w suite` |
+| E2E + axe (after suite build with `GROQ_API_KEY` set to anything) | `npm run e2e -w suite` |
 | Dev server | `npm run dev -w suite` |
 
 Merge gate on `main`: `typecheck`, `test`, `build-suite`, `lint`. Run the relevant ones before saying done.
@@ -44,7 +44,7 @@ Preview builds on Vercel lack some Production env vars; say so when a preview ca
 - New UI reachable by keyboard gets a Playwright spec; every page/dialog must pass axe. A new front-page button must be added to the a11y spec's opacity wait.
 - One change per PR. Branches `fix/`, `feat/`, `docs/`, `refactor/`. Commit messages say what changed for the user, in plain English (not `fix: null check`).
 - PRs are drafts, with auto-merge on (needs non-draft; mark ready first). Ask before pushing, or touching Vercel, Supabase or Sentry settings.
-- `main` is staging; the live site is built from `production`. To release, follow "Releasing" in `CONTRIBUTING.md`. Never merge a release PR or turn auto-merge on for it: only Jacob merges into `production`.
+- `main` is staging; the live site is built from `production`, and `nightly.yml` releases `main` at 3am UK. Don't open release PRs or merge into `production` unless Jacob asks for a release sooner ("Releasing" in `CONTRIBUTING.md`).
 - Don't apply migrations by hand (Supabase MCP included): the `Database` workflow does it, and a hand-applied one stops the history matching `supabase/migrations/`.
 - Review: under ~200 changed lines run `/code-review` and fix real findings; save `@coderabbitai review` for larger PRs.
 

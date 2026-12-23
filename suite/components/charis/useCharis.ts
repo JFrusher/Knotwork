@@ -1,3 +1,4 @@
+import { useHelperLinks } from "@/lib/helpers/links";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
 import { assistantContext, reveal } from "@/lib/assistant/context";
@@ -165,7 +166,8 @@ export const useCharis = create<CharisState>()((set, get) => ({
     if (!question || get().status === "thinking" || get().status === "streaming") return;
 
     // Names come out here, in the browser: the question as well as the wedding.
-    const context = assistantContext(doc, raw);
+    // Photos ticked off on a helper's link are not in the wedding, so they are handed over here.
+    const context = assistantContext(doc, raw, undefined, undefined, new Set(Object.keys(useHelperLinks.getState().ticks)));
     const past = recoded(get().turns, context.names, context.ids);
     const pointed = about ? aboutOf(doc, context, about) : null;
     // Contact details come out here, in the browser, whatever the question: a pasted quote is full of them.

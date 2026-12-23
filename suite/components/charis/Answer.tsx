@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { entries, type Entry } from "@/lib/palette/search";
@@ -173,6 +173,7 @@ export function TableGlyph({
   filled?: readonly boolean[];
   size?: string;
 }) {
+  const still = useReducedMotion();
   const shown = Math.min(capacity, MOST_CHAIRS);
   const chair = shown > 12 ? 1.9 : 2.6;
   return (
@@ -189,8 +190,12 @@ export function TableGlyph({
             <circle cx={20 + 15 * Math.cos(a)} cy={20 + 15 * Math.sin(a)} r="3.4" fill="#D4AF37" stroke="#1C1917" strokeWidth="1" />
           </g>
         ) : (
-          <circle
+          // The chairs she would fill arrive one after another.
+          <motion.circle
             key={i}
+            initial={coming && !still ? { r: 0 } : false}
+            animate={{ r: coming ? chair + 0.5 : chair }}
+            transition={{ delay: coming ? (i - (seated - pending)) * 0.12 : 0, type: "spring", stiffness: 300, damping: 18 }}
             cx={20 + 15 * Math.cos(a)}
             cy={20 + 15 * Math.sin(a)}
             r={coming ? chair + 0.5 : chair}

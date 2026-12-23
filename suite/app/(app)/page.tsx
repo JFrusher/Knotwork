@@ -6,7 +6,6 @@ import { ExampleBanner } from "@/components/shell/ExampleBanner";
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { PartnerNudge } from "@/components/shell/PartnerNudge";
 import { GuestLinkNudge } from "@/components/shell/GuestLinkNudge";
-import { TipCard } from "@/components/shell/TipCard";
 import { FrontPage } from "@/components/shell/FrontPage";
 import { WrappedCard } from "@/components/shell/WrappedCard";
 import { FortnightCard } from "@/components/shell/FortnightCard";
@@ -64,8 +63,6 @@ export default function Home() {
           <WrappedCard />
 
           <Overview />
-
-          <TipCard />
 
           <section id="wedding-pack" className="mt-12">
             <WeddingPack />

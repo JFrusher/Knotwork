@@ -1,0 +1,18 @@
+name: Backup check
+
+# A migration or script change that would break a restore fails here, not at night.
+on:
+  pull_request:
+    paths: [backup/**, supabase/migrations/**, .github/workflows/backup*.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y postgresql-client
+      - run: backup/selftest.sh

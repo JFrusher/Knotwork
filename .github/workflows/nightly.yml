@@ -1,0 +1,77 @@
+name: Nightly release
+
+# Puts main live at 3am UK time, if its checks, staging database and staging
+# build all passed. To hold releases back, disable this workflow in the
+# Actions tab.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+      timezone: "Europe/London"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+  statuses: read
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: nightly-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Release main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # With nothing to merge the two workflows below still run, so a night
+          # that failed after its merge is finished by the next one.
+          if [ "$(git rev-list --count origin/production..HEAD)" = 0 ]; then
+            merged="$(git rev-parse origin/production)"
+          else
+            sha="$(git rev-parse HEAD)"
+
+            for check in typecheck lint test build-suite migrate; do
+              gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=$check" \
+                --jq '.check_runs | any(.conclusion == "success")' | grep -qx true \
+                || { echo "$check has not passed on $sha"; exit 1; }
+            done
+            state="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/status" --jq .state)"
+            [ "$state" = success ] || { echo "The staging build of $sha is $state"; exit 1; }
+
+            title="Release $(node -p "require('./suite/package.json').version")"
+            number="$(gh pr list --base production --head main --json number,isCrossRepository \
+              --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
+            if [ -z "$number" ]; then
+              url="$(gh pr create --base production --head main --title "$title" --body "Nightly release of $sha.")"
+              number="${url##*/}"
+            fi
+            merged="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
+              -f merge_method=merge -f sha="$sha" --jq .sha)"
+          fi
+
+          # A merge made with this token starts no push workflows, so start them.
+          for workflow in database.yml release.yml; do
+            latest() {
+              gh run list --workflow "$workflow" --commit "$merged" --event workflow_dispatch \
+                --limit 1 --json databaseId --jq '.[0].databaseId // empty'
+            }
+            before="$(latest)"
+            gh workflow run "$workflow" --ref production
+            run="$before"
+            for _ in $(seq 30); do
+              sleep 5
+              run="$(latest)"
+              [ "$run" != "$before" ] && break
+            done
+            [ "$run" != "$before" ] || { echo "$workflow did not start"; exit 1; }
+            gh run watch "$run" --exit-status
+          done

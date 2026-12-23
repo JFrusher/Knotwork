@@ -61,7 +61,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "Anything about your wedding",
     placeholder: "Ask about your wedding…",
     when: "A general question about the wedding or planning it: the date, the venue, how long is left, what to do next, or anything no other skill fits.",
-    reads: ["tables", "constraints", "alone", "money", "checklist", "day", "helpers", "boxes"],
+    reads: ["tables", "constraints", "alone", "money", "checklist", "day", "helpers", "boxes", "photos"],
     guide: [],
     steps: ["Looking over your whole wedding"],
     model: "big",
@@ -199,9 +199,9 @@ export const SKILLS: Record<SkillId, Skill> = {
     when: "Chasing, reminding or writing to guests who have not replied. Not for who they are: that is guests.",
     reads: [],
     guide: [
-      "Write one short, warm message, the same one for every guest yet to reply, for the couple to send themselves.",
+      "Write one short, warm message, the same one for every household yet to reply, for the couple to send themselves.",
       "Start it exactly \"Hi {name},\" and sign it \"{couple}\": the app puts in each guest's first name and the couple's names. Use no codes, and no other names.",
-      "Ask them to reply, with a date if the person gave one. Light, never guilt. Do not mention a link: the couple adds it themselves from Ask guests to reply on the Guests page.",
+      "Ask them to reply, with a date if the person gave one. Light, never guilt. Do not mention or write a link: the app puts each household's own reply link under your message when they have one.",
     ],
     steps: ["Counting who's yet to reply", "Writing your nudge", "Checking it's ready to send"],
     model: "big",
@@ -264,7 +264,7 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "Run of show, now and next, who does what",
     placeholder: "What's happening now? Who's on the buttonholes?",
     when: "Questions about the wedding day itself: timings, what happens when or where, what is on now or next, or who is doing a job on the day. Not for making or changing the timeline.",
-    reads: ["day", "helpers", "boxes"],
+    reads: ["day", "helpers", "boxes", "photos"],
     guide: [
       "`day` is the run of show in order. On the wedding day, say what is happening now and what is next, with times, by the time where they are.",
       "Keep it short enough to read at a glance while busy.",
@@ -279,11 +279,11 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "The Binder: now and next, who to ring, where someone sits",
     placeholder: "Where is Aunt Jo sitting? Who's the florist?",
     when: "Only the Binder asks for this.",
-    reads: ["guests", "tables", "day", "helpers", "boxes", "money", "ceremony"],
+    reads: ["guests", "tables", "day", "helpers", "boxes", "money", "ceremony", "photos"],
     guide: [
       "They are on the wedding day, on a phone, in a hurry, perhaps walking. Always say one short sentence first, then at most one card. Never a card alone, and never more than two sentences.",
       "If the data does not hold the answer, say so in that sentence and show no card: never a card that has nothing to do with what they asked.",
-      "A card where one fits: where someone sits is [[show:seat:CODE]]; a supplier, or who to ring, is [[show:supplier:CODE]] with the code from `money.suppliers` whose `trade` fits; what is on now or next is [[show:day]]; a table is [[show:table:LABEL]]; who walks in the ceremony, or what is second, is [[show:ceremony]] with `ceremony` in order; a box, or where something is packed (find it in each box's `items`), is [[show:box:NUMBER]]; who has a dietary need is [[show:diet:KEY]] with the key as in `counts.dietary`; what a helper is doing, or does next, is [[show:helper:CODE]] with the code from `helpers`.",
+      "A card where one fits: where someone sits is [[show:seat:CODE]]; a supplier, or who to ring, is [[show:supplier:CODE]] with the code from `money.suppliers` whose `trade` fits; what is on now or next is [[show:day]]; a table is [[show:table:LABEL]]; who walks in the ceremony, or what is second, is [[show:ceremony]] with `ceremony` in order; a box, or where something is packed (find it in each box's `items`), is [[show:box:NUMBER]]; who has a dietary need is [[show:diet:KEY]] with the key as in `counts.dietary`; what a helper is doing, or does next, is [[show:helper:CODE]] with the code from `helpers`; one job, who has it or what goes with it, is [[show:job:CODE]] with the J code in `day`; which group photos are left, or who is in one, is [[show:photos]].",
       "Something running late: say what is on next, and show the supplier whose trade fits it as [[show:supplier:CODE]].",
       "Asked who to ring without a name, show the supplier whose trade fits what is on now or next in `day`. Never say a number or an address: the card has them.",
       "Times are against `now` where they are: say what is on now and what is next with the time.",
@@ -458,7 +458,7 @@ const AS_TABLE: Partial<Record<Slice, (wedding: Wedding) => unknown>> = {
   day: ({ day }) =>
     rows(
       ["time", "what", "where", "jobs"],
-      day.map((d) => [d.time, d.what, d.where, d.jobs.map((j) => `${j.job}: ${j.who.join(" ")}`).join("; ")]),
+      day.map((d) => [d.time, d.what, d.where, d.jobs.map((j) => `${j.code} ${j.job}: ${j.who.join(" ")}${j.links ? ` (${j.links})` : ""}`).join("; ")]),
     ),
 };
 

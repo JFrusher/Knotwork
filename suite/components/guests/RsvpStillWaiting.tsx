@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { guestName } from "@/lib/model/slices";
-import { stillToReply, type Waiting } from "@/lib/rsvp/chase";
+import { reminder, stillToReply, takesReplies, type Waiting } from "@/lib/rsvp/chase";
 import { rsvpUrl, useRsvpLinks } from "@/lib/rsvp/links";
 import type { RsvpLinkSettings } from "@/lib/rsvp/settings";
 import type { RsvpLink } from "@/lib/rsvp/store";
@@ -24,10 +24,7 @@ export function RsvpStillWaiting({ settings, link }: { settings: RsvpLinkSetting
   useEffect(() => {
     let live = true;
     const unapplied = answers.filter((a) => a.appliedAt === null).map((a) => a.responseKey);
-    // Nobody to remind through a link with no list (an answer cannot be matched to a guest), or one that has stopped taking replies.
-    const closed = settings.closesAt !== null && Date.parse(settings.closesAt) < Date.now() && !settings.acceptsLate;
-    const none = settings.mode === "open" || closed;
-    (none ? Promise.resolve([]) : stillToReply(doc, settings.scope, unapplied)).then(
+    (takesReplies(settings) ? stillToReply(doc, settings.scope, unapplied) : Promise.resolve([])).then(
       (next) => live && setRows(next),
       (cause) => {
         reportError(cause, "working out who has not replied");
@@ -49,11 +46,10 @@ export function RsvpStillWaiting({ settings, link }: { settings: RsvpLinkSetting
         <ul className="mt-2 divide-y divide-charcoal/10">
           {rows.map((row) => {
             const url = rsvpUrl(link, window.location.origin, row.household ? { household: row.household } : row.person ? { person: row.person } : {});
-            const hello = listOf(row.guests.map((g) => g.firstName || guestName(g)));
             return (
               <li key={row.household ?? row.guests[0]!.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                 <span className="text-charcoal">{listOf(row.guests.map(guestName))}</span>
-                <CopyButton text={`Hi ${hello}, we haven’t had your reply yet. Please let us know if you can make it: ${url}`} label="Copy reminder" />
+                <CopyButton text={reminder(row.guests, url)} label="Copy reminder" />
               </li>
             );
           })}

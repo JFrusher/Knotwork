@@ -279,7 +279,7 @@ describe("steered by the conversation", () => {
     expect(plan.steps[1]!.reach!.map((r) => r.via)).toEqual(["text", "whatsapp"]);
     expect(decodeURIComponent(plan.steps[1]!.reach![0]!.href)).toBe("sms:?&body=Hi Bob, can you make it?");
     // Without a message to send, it is the plain list.
-    expect(planAction("chase-list", doc)!.title).toBe("Copy the 2 guests still to reply");
+    expect(planAction("chase-list", doc)!.title).toBe("Copy the 2 households still to reply");
   });
 });
 
@@ -620,4 +620,29 @@ describe("trying another plan", () => {
     expect(raw["seatingBrief"]).toEqual({});
     expect(sidesAt(doc)).toEqual([1, 1]);
   });
+});
+
+it("asks a household once, with their own reply link under her words", () => {
+  const { doc } = wedding({
+    guests: {
+      a: { id: "a", firstName: "Ann", lastName: "Lee", rsvpStatus: "pending", familyId: "f1" },
+      b: { id: "b", firstName: "Bea", lastName: "Lee", email: "bea@example.com", rsvpStatus: "pending", familyId: "f1" },
+      c: { id: "c", firstName: "Cal", rsvpStatus: "pending", rsvpAt: "2027-01-01T00:00:00Z" },
+    },
+  });
+  const plan = planAction("chase-list", doc, { draft: "Hi {name}, can you make it?", replyLink: (members) => `https://example.test/rsvp#h=${members[0]!.familyId}` })!;
+  // One message, to the one with an email; Cal has answered "can't say yet" and is left be.
+  expect(plan.steps.map((step) => [step.key, step.name, step.outgoing?.body])).toEqual([["f1", "Ann Lee and Bea Lee", "Hi Ann and Bea, can you make it?\n\nhttps://example.test/rsvp#h=f1"]]);
+});
+
+it("does not chase a reply that is waiting to be added, and does chase a plus-one of their own", () => {
+  const doc = migrate({
+    ...emptyKnotwork(),
+    guests: {
+      a: { id: "a", firstName: "Ann", rsvpStatus: "pending" },
+      b: { id: "b", firstName: "Bo", rsvpStatus: "confirmed" },
+      c: { id: "c", firstName: "Cy", plusOneOf: "b", rsvpStatus: "pending" },
+    },
+  });
+  expect(planAction("chase-list", doc, { heard: new Set(["a"]) })!.steps.map((s) => s.name)).toEqual(["Cy"]);
 });

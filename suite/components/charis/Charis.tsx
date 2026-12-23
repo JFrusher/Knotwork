@@ -18,6 +18,9 @@ import { Remembered } from "./Remembered";
 import { useAllow } from "@/lib/assistant/useAllow";
 import { mayChange, mayDo } from "@/lib/assistant/allow";
 import { SinceLast } from "./SinceLast";
+import { NextUp } from "./NextUp";
+import { TipCard } from "@/components/shell/TipCard";
+import { useTip } from "@/lib/tips/useTip";
 import { StyleOffers } from "./StyleOffers";
 import { RippleCard } from "./RippleCard";
 import { Shows } from "./Show";
@@ -423,6 +426,8 @@ function useNoticed() {
 function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
   const held = useRef<number | null>(null);
   const noticed = useNoticed().length;
+  // A tip is only shown before a conversation starts, so none is picked, or dotted, after.
+  const tip = useTip(useCharis((s) => s.turns.length === 0)).offered !== null;
   const talking = useRef(false);
   return (
     <motion.button
@@ -430,7 +435,7 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
       type="button"
       transition={SPRING}
       style={{ borderRadius: 18 }}
-      aria-label={`Ask Charis (⌘J). Press and hold to talk.${noticed > 0 ? ` Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}.` : ""}`}
+      aria-label={`Ask Charis (⌘J). Press and hold to talk.${noticed > 0 ? ` Charis noticed ${noticed} thing${noticed === 1 ? "" : "s"}.` : ""}${tip ? " She has a tip for you." : ""}`}
       title="Ask Charis · ⌘J · hold Space to talk"
       onPointerDown={() => {
         if (!voice.supported) return;
@@ -465,6 +470,8 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
         >
           {noticed}
         </motion.span>
+      ) : tip ? (
+        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} aria-hidden="true" className="absolute top-2 right-2 size-2.5 rounded-full bg-gold shadow-[0_0_10px_rgb(212_175_55/0.9)]" />
       ) : null}
     </motion.button>
   );
@@ -602,8 +609,10 @@ function Conversation({
         >
           {greeting()} <span className="text-slate/70">{today.headline || "How can I help?"}</span>
         </motion.p>
+        <NextUp onGo={onGo} />
         {doc.event.date === todayIso() ? <NowNext /> : null}
         <SinceLast />
+        <TipCard onGo={onGo} />
         {today.moments.length > 0 ? (
           <ul className="mt-4 space-y-1.5">
             {today.moments.map((moment, i) => (
