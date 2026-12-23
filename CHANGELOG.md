@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.33.2
+
+- Pressing your names at the top of the page opens Overview straight away.
+
 ## 0.33.1
 
 - Joining your partner when you had already given a date now offers to delete your empty wedding, as it was meant to.
