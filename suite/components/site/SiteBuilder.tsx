@@ -277,10 +277,23 @@ function SeatNote() {
   // The store keeps the last wedding's link until this one's is read.
   const link = useGuestLink((s) => (s.weddingId === weddingId ? s.link : undefined));
   const problem = useGuestLink((s) => s.problem);
+  const doc = useKnotworkStore((s) => s.doc);
+  const shut = !doc.event.date && readSections(doc.site).find((section) => section.id === "seats")!.when === "day";
   // Not read yet is not "none": it would tell a couple who have a link to make one.
   if (weddingId !== null && link === undefined) return <SiteHint>{problem ?? "Checking for your seat link…"}</SiteHint>;
+  if (shut) {
+    return (
+      <SiteHint>
+        You have no wedding date, so guests cannot search yet.{" "}
+        <Link href="/settings?tab=wedding" className="underline">
+          Add it in Settings
+        </Link>
+        .
+      </SiteHint>
+    );
+  }
   return link ? (
-    <SiteHint>Guests will search for their name here, and see their table. It follows your seating plan by itself.</SiteHint>
+    <SiteHint>Guests will search for their name here, and see their table. It follows your seating plan by itself. Once published, the seat code on your stationery opens here.</SiteHint>
   ) : (
     <SiteHint>
       You have no seat link yet, so guests won’t see this section.{" "}
