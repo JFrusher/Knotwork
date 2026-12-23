@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Find your seat and the wedding website open with no signal, once a guest has opened them before.
 - On a phone, links and reminders now have a Send button that opens your share sheet.
 - When your partner has changed something since you last looked, the front page says what.
 - "Waiting for you" now says which printed pieces have changed since you printed them.

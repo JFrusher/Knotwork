@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-23",
-  digest: "6a392035074f538a",
+  digest: "349b37b186ff42fb",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -130,6 +130,7 @@ export const PRIVACY: Policy = {
         "It is encrypted under a key that travels in the link's own fragment — the part after the # — which browsers never send to a server. What the server hands out is sealed; without the whole link, it cannot be read.",
         "The key is also kept with your wedding on your account, so whichever of you changes the seating can keep the link current. That makes it exactly as readable to whoever runs the server as the wedding itself — which already holds everything the link does, and more.",
         "There is only ever one live link per wedding, and it updates itself as seats change, so a link you have already given out stays correct. Taking it down deletes it outright.",
+        "Once opened, a guest's browser keeps a copy, still sealed, so it works with no signal at the venue. Taking the link down removes that copy the next time it is opened with signal, but cannot reach a phone that stays offline.",
       ],
     },
     {
@@ -165,6 +166,7 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "You can publish a website for your guests. Nothing of it can be opened by anyone outside your wedding until you press Publish. It then carries your names, the date and the venue, the parts of the day you marked for your order of the day with their times and places, the words and links you typed into the sections that are showing, a cover photo if you add one, your reply form if you have an RSVP link, and a seat finder if you add Find your seat and have a guest link. Anything you type under Who to ask, such as a phone number, can be read by everyone with the link. It never carries your guests' dietary needs, your notes or your money. The reply form holds what an RSVP link holds, and the seat finder what a guest link holds, both described above: once you add Find your seat and have a guest link, anyone with the website link can look up a name and its table, and see the room plan and order of service if you put them on that link. You can have the seat finder open only on the wedding day: the page then holds it back until that date, which is a courtesy and not a lock. It is not on a website until you add it.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as you change it. Only somebody with the whole link can open it, and search engines are asked not to list it. A button on it that goes to a map, a gift list or a hotel is an ordinary link: that site learns of a guest only if they press it.",
+        "As with a guest link, a guest's browser keeps a sealed copy of the website and its cover photo once opened, so it works with no signal.",
         "The cover photo is made smaller on your device before it is kept, which also removes the place and time a phone stores inside a picture. It is kept with your wedding's uploaded files, and a sealed copy is published with the website. Taking the photo off, or taking the website down, deletes the published copy; the one with your uploaded files goes with the wedding.",
         "If your wedding has a date, the website closes one month after it and the published copy is deleted, although its reply form stops with the RSVP link, a little over a day after. Without a date it stays until you take it down. Taking it down deletes it outright and stops every copy of the link. To stop the links being guessed, reads are counted against the reader's IP address, in the server's memory, for an hour, and written down nowhere.",
       ],
