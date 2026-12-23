@@ -16,7 +16,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ token
     <>
       <SupplierSheet token={token} />
       {/* What a supplier's link publishes, and what it keeps back, is in the policy. */}
-      <Footer />
+      <Footer guest />
     </>
   );
 }

@@ -47,7 +47,7 @@ test("sides and group shots are named after the partners", async ({ page }) => {
   await expect(page.getByText(/Bride|Groom/)).toHaveCount(0);
 
   // Renamed in one place, renamed everywhere.
-  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
   await page.getByLabel("The other").fill("Samira");
   await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Seating" }).click();

@@ -138,7 +138,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
     // wedding that is not reaching the account, or whose day has gone, would hand out one that opens to "not live".
     const blocked = saved.tone === "warn" || saved.tone === "danger" ? (
       <p role="alert" className="text-sm text-danger">
-        Your wedding is not saving to your account, so guests may not be able to open a reply link. {saved.detail} Open Data, at the top of the page, to put it right.
+        Your wedding is not saving to your account, so guests may not be able to open a reply link. {saved.detail} Press the warning at the top of the page to put it right.
       </p>
     ) : linksRunOut(doc.event.date) ? (
       <p role="alert" className="text-sm text-danger">

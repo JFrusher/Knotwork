@@ -41,7 +41,7 @@ export default function SettingsModal() {
 
   return (
     <Modal
-      title="Settings"
+      title="Room settings"
       onClose={closeModal}
       footer={
         <Button variant="primary" onClick={closeModal}>

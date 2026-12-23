@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { CopyButton } from "./CopyButton";
+import { RsvpStillWaiting } from "./RsvpStillWaiting";
 import { Button } from "@/components/ui/controls";
 import { readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -9,29 +11,6 @@ import { rsvpUrl } from "@/lib/rsvp/links";
 import type { RsvpLinkSettings } from "@/lib/rsvp/settings";
 import type { RsvpLink } from "@/lib/rsvp/store";
 import { LinkQrCode } from "./LinkQrCode";
-
-/** Copies text and says so; a refused copy says that instead. */
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  return (
-    <>
-      <Button
-        onClick={() =>
-          void navigator.clipboard.writeText(text).then(
-            () => {
-              setState("copied");
-              setTimeout(() => setState("idle"), 1500);
-            },
-            () => setState("failed"),
-          )
-        }
-      >
-        {state === "copied" ? "Copied" : label}
-      </Button>
-      {state === "failed" ? <span role="alert" className="text-xs text-danger">Could not copy. Select it and copy it yourself.</span> : null}
-    </>
-  );
-}
 
 /** One live link: where it goes, who it is for, and a personal link for each household on the list. */
 export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { settings: RsvpLinkSettings; link: RsvpLink; onChange: () => void; onTakeDown: () => void }) {
@@ -49,6 +28,7 @@ export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { setting
       <p className="text-xs text-slate">
         {settings.closesAt ? `Replies close ${new Date(settings.closesAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}${settings.acceptsLate ? ", then are kept marked late" : ""}.` : "No reply-by date."}
       </p>
+      <RsvpStillWaiting settings={settings} link={link} />
       <HouseholdLinks urlOf={(household) => rsvpUrl(link, origin, { household })}>
         <p className="mt-2 text-xs text-slate">
           <Link href="/stationery?piece=invitation-household" className="underline">Print an invitation for each household</Link>, with its code already on it.

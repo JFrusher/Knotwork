@@ -32,7 +32,7 @@ test("a guest import and a rename in the Data panel survive editing in Seating",
   const guests = page.getByText(/^\d+ guests · \d+ unassigned$/);
   await expect(guests).toHaveText("106 guests · 3 unassigned");
 
-  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Wedding" }).click();
   await page.getByLabel("One of you").fill("Robin");
   await page.getByLabel("The other").fill("Kit");

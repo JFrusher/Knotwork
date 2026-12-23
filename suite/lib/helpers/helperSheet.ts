@@ -8,6 +8,8 @@ import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { neededAt, whereBy } from "@/lib/boxes/view";
 import { dayPlaces, readBoxes, readCast, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
 import { hiddenToolIds } from "@/lib/model/toolbox";
+import { viewLinks } from "@/lib/model/jobLinks";
+import { sharedRoom, sharedTables } from "@/lib/share/snapshot";
 
 /**
  * One day-of helper's sheet: what their link shows. The run of the day, their
@@ -16,8 +18,9 @@ import { hiddenToolIds } from "@/lib/model/toolbox";
  *
  * Built field by field from what a helper needs, never by copying a slice, so
  * nothing new on a guest or a job can arrive here by accident. Never in it:
- * anyone's dietary needs, a guest's email, the guest list, the seating plan,
- * money, notes, or anyone else's Checklist tasks.
+ * anyone's dietary needs, a guest's email, the guest list, who sits where
+ * (bar a guest or chair the couple linked a job to), money, notes, or anyone else's
+ * Checklist tasks.
  */
 export type HelperSheet = z.infer<typeof helperSheetSchema>;
 
@@ -40,16 +43,26 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
     ...(job.teamId ? [teamName.get(job.teamId) ?? ""] : []),
     ...job.personIds.map((id) => personName.get(id) ?? ""),
   ].filter(Boolean);
+  const linked = (job: (typeof mine)[number]) => {
+    // Something since deleted is the couple's to fix, not the helper's to read about.
+    const found = viewLinks(doc, job.links).flatMap(({ slot, found }) => (found ? [{ slot, ...found }] : []));
+    if (found.length === 0) return undefined;
+    return {
+      things: found.map(({ slot, label, detail, kind }) => ({ slot, label, detail: kind === "box" && hidden.has("boxes") ? "" : detail })),
+      spots: [...new Map(found.flatMap(({ spot }) => (spot ? [[`${spot.tableId}:${spot.seat}`, spot] as const] : []))).values()],
+      area: found.some((entry) => entry.kind === "zone"),
+    };
+  };
   const onTheDay = mine
     .filter((job) => job.blockId !== null && blocks.has(job.blockId))
     .sort((a, b) => blocks.get(a.blockId!)!.startMin - blocks.get(b.blockId!)!.startMin)
     .map((job) => {
       const block = blocks.get(job.blockId!)!;
-      return { id: job.id, label: job.label, when: span(block.startMin, block.endMin), where: block.location, who: who(job) };
+      return { id: job.id, label: job.label, when: span(block.startMin, block.endMin), where: block.location, who: who(job), links: linked(job) };
     });
   const before = mine
     .filter((job) => job.blockId === null)
-    .map((job) => ({ id: job.id, label: job.label, when: job.dueOn ? `By ${longDate(job.dueOn)}` : "Before the day", where: "", who: who(job) }));
+    .map((job) => ({ id: job.id, label: job.label, when: job.dueOn ? `By ${longDate(job.dueOn)}` : "Before the day", where: "", who: who(job), links: linked(job) }));
 
   const places = dayPlaces(doc);
   const boxes = hidden.has("boxes")
@@ -92,7 +105,12 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
     return true;
   });
 
+  // The floor plan goes only where a job has something on it to show.
+  const inRoom = mine.some((job) => viewLinks(doc, job.links).some(({ found }) => found && (found.spot || found.kind === "zone")));
+
   return {
+    // The chair is always marked here: the couple linked it for this helper, whatever the guest link shows.
+    ...(inRoom ? { room: { tables: sharedTables(seating), room: { ...sharedRoom(seating), markSeat: true } } } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
     helper: { name: person.name, team: (person.teamId && teamName.get(person.teamId)) || "" },
     day: day.map((block) => ({ label: block.label, when: span(block.startMin, block.endMin), where: block.location })),

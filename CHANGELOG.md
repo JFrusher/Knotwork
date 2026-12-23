@@ -6,6 +6,32 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.26.0
+
+- Phones have Undo on Seating, Timeline and Ceremony.
+- Ticking guests keeps the actions on screen, and a guest can be taken off the list from their name box.
+- Guest cards on a phone say what each box is, and can be sorted.
+- Publish and share is at the top of the Website page, and guests get a Reply button at the top of your website.
+- The header no longer cuts tool names in half, and its buttons stay in one place on a phone.
+- Small buttons are bigger, and buttons that did nothing for you are gone.
+
+## 0.25.1
+
+- A supplier's link shows the parts of the day they are in, not only in the calendar file.
+- Group shots shows which photos a helper has ticked done.
+- Charis's final-details message gives dietary needs to the caterer, not to every supplier.
+
+## 0.25.0
+
+- Attach anything relevant to a job or task: boxes and things in them, tables, chairs, guests, helpers, suppliers, parts of the day or ceremony, group photos, a web address or your own words. All optional.
+- A helper's link shows this, and "Show me where" marks the table or chair on the room plan.
+- A box and a table list the jobs that point at them.
+- A household can reply for everyone on one screen.
+- Guests who come back to their reply see what they sent.
+- After saying yes, guests can add the day to their calendar and get directions.
+- See who hasn't replied, and copy a reminder for each.
+- A link sent to guests now previews as an invitation, not as an advert for Knotwork.
+
 ## 0.24.0
 
 - On the Website page you can try your site as a guest, before or after publishing. Nothing you do there is sent.

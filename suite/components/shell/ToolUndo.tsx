@@ -53,7 +53,7 @@ export function ToolUndo() {
         disabled={!canUndo}
         title={undoText}
         aria-label={undoText}
-        className="rounded p-1.5 text-slate transition hover:bg-stone hover:text-charcoal disabled:pointer-events-none disabled:opacity-30"
+        className="inline-flex items-center rounded p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center text-slate transition hover:bg-stone hover:text-charcoal disabled:pointer-events-none disabled:opacity-30"
       >
         <Undo2 size={16} />
       </button>
@@ -63,7 +63,7 @@ export function ToolUndo() {
         disabled={!canRedo}
         title={redoText}
         aria-label={redoText}
-        className="rounded p-1.5 text-slate transition hover:bg-stone hover:text-charcoal disabled:pointer-events-none disabled:opacity-30"
+        className="inline-flex items-center rounded p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center text-slate transition hover:bg-stone hover:text-charcoal disabled:pointer-events-none disabled:opacity-30"
       >
         <Redo2 size={16} />
       </button>

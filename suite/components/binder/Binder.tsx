@@ -110,7 +110,15 @@ export function Binder() {
 }
 
 function Now({ blocks, clock }: { blocks: BinderBlock[]; clock: ReturnType<typeof dayClock> }) {
-  if (blocks.length === 0) return <p className="text-slate">There is no running order yet. It is made in Timeline.</p>;
+  if (blocks.length === 0) return (
+      <p className="text-slate">
+        There is no running order yet. It is made in{" "}
+        <Link href="/timeline" className="underline">
+          Timeline
+        </Link>
+        .
+      </p>
+    );
   if (clock.phase === "after") return <p className="text-lg text-charcoal">The day is over. Congratulations.</p>;
   if (clock.phase === "before") {
     return (

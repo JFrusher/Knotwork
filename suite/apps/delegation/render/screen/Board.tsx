@@ -3,6 +3,7 @@ import { assigneeNames, type DelegationDoc, type Job } from "../../core/model/ty
 import type { Warning } from "../../core/jobs/coverage";
 import { formatClock } from "@/lib/minutes";
 import { useDelegationDoc, useCover, useStore } from "../../state/store";
+import { JobLinksLine } from "@/components/jobs/JobLinks";
 import styles from "./Board.module.css";
 
 /**
@@ -160,6 +161,7 @@ function JobRow({
         <span className={who.length > 0 ? styles.who : styles.nobody}>
           {who.length > 0 ? who.join(", ") : "nobody yet"}
         </span>
+        <JobLinksLine links={job.links} />
         {worst && <span className={worst.severity === "conflict" ? styles.warning : styles.note}>{worst.message}</span>}
       </button>
     </li>

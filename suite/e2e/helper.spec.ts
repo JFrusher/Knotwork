@@ -25,7 +25,24 @@ async function aSealedSheet(page: Page) {
         { label: "Ceremony", when: "13:30–14:15", where: "Orangery" },
         { label: "Group photos", when: "14:30–15:15", where: "The lawn" },
       ],
-      jobs: [{ label: "Bring the rings", when: "13:30–14:15", where: "Orangery", who: ["Rafferty Sørensen"] }],
+      jobs: [
+        {
+          label: "Bring the rings", when: "13:30–14:15", where: "Orangery", who: ["Rafferty Sørensen"],
+          links: {
+            things: [
+              { slot: "with", label: "Box 1, The rings", detail: "Rings, Licence" },
+              { slot: "nextTo", label: "Alex Morgan’s chair", detail: "Top table, seat 2" },
+              { slot: "also", label: "https://example.com/how-to-tie-a-ribbon", detail: "" },
+            ],
+            spots: [{ tableId: "t1", table: "Top table", seat: 2 }],
+            area: false,
+          },
+        },
+      ],
+      room: {
+        tables: [{ id: "t1", label: "Top table", x: 300, y: 300, type: "round", capacity: 8, rotation: 0 }],
+        room: { pixelsPerUnit: 1, animate: false, markSeat: true, spaces: [], zones: [] },
+      },
       boxes: [{ number: 1, name: "The rings and the paperwork", where: "Orangery, by 13:30", items: ["Rings", "Licence"], takenBy: ["Rafferty Sørensen"] }],
       shots: [{ section: "The couple", shots: [{ label: "The couple, alone", names: ["Alex Morgan", "Sam Reyes"] }] }],
       crew: [{ name: "Eleanor Vane Photography", role: "photographer", phone: "07700 900141" }],
@@ -54,6 +71,8 @@ test("a helper opens their link: their jobs, the day, the boxes, the photos, num
   await expect(main.getByRole("region", { name: "The boxes" })).toContainText("Rings, Licence");
   await expect(main.getByRole("region", { name: "The photos" })).toContainText("Alex Morgan, Sam Reyes");
   await expect(main.getByRole("link", { name: "Ring Eleanor Vane Photography, 07700 900141" })).toHaveAttribute("href", "tel:07700900141");
+  await main.getByRole("button", { name: "Show me where" }).click();
+  await expect(main.getByRole("img", { name: "The room. Top table, seat 2 is highlighted." })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

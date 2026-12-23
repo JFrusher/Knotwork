@@ -21,7 +21,9 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronUp, Copy, GripVertical, Plus, Trash2 } from "lucide-react";
 import { IconButton } from "@/components/ui/controls";
+import { useHelperLinks } from "@/lib/helpers/links";
 import { newId } from "@/lib/model/ids";
+import { useCrew } from "@/lib/model/useSuite";
 import type { Cast, CastSlice, CustomRole, Guest, Seating, Shot, Shots } from "@/lib/model/types";
 import { resolveMembers } from "@/lib/cast/resolve";
 import {
@@ -55,6 +57,8 @@ export function ShotList({
   onChange: (next: Shots) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const ticks = useHelperLinks((s) => s.ticks);
+  const crew = useCrew();
 
   // Arrow keys move a shot to the next position rather than a few pixels.
   const sensors = useSensors(
@@ -149,6 +153,7 @@ export function ShotList({
                         cast={cast.roles}
                         customRoles={cast.customRoles}
                         event={event}
+                        tickedBy={ticks[shot.id] === undefined ? null : crew.people.find((p) => p.id === ticks[shot.id])?.name ?? "a helper"}
                         selected={shot.id === selectedId}
                         onSelect={() => onSelect(shot.id)}
                         onRemove={() => onChange(removeShot(shots, shot.id))}
@@ -194,6 +199,7 @@ function ShotRow({
   cast,
   customRoles,
   event,
+  tickedBy,
   selected,
   onSelect,
   onRemove,
@@ -207,6 +213,8 @@ function ShotRow({
   cast: Cast;
   customRoles: CustomRole[];
   event: WeddingEvent;
+  /** Who ticked it done from their link, or null. */
+  tickedBy: string | null;
   selected: boolean;
   onSelect: () => void;
   onRemove: () => void;
@@ -239,6 +247,7 @@ function ShotRow({
         <div className="truncate text-xs text-slate">
           {resolved.people.map((p) => p.name).join(", ") || "Nobody yet"}
         </div>
+        {tickedBy === null ? null : <div className="text-xs text-slate">✓ Ticked done on the day by {tickedBy}</div>}
       </button>
       <IconButton icon={Copy} label="Duplicate shot" onClick={onDuplicate} />
       <IconButton icon={Trash2} label="Remove shot" tone="danger" onClick={onRemove} />

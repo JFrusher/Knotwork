@@ -16,6 +16,9 @@ const FROM = { you: "You", charis: "Charis", claude: "Claude" } as const;
 export function ToSend() {
   const [open, setOpen] = useState(false);
   const count = useKnotworkStore((s) => readOutbox(s.doc).length);
+  const sent = useKnotworkStore((s) => readSent(s.doc).length);
+  // Nothing ever written for them: no tray to open.
+  if (!count && !sent && !open) return null;
   return (
     <>
       <button
@@ -23,7 +26,7 @@ export function ToSend() {
         onClick={() => setOpen(true)}
         aria-label={count ? `To send: ${count} waiting` : "To send"}
         title="To send"
-        className="relative shrink-0 rounded border border-charcoal/15 p-1.5 text-slate transition hover:border-gold hover:text-charcoal"
+        className="relative inline-flex shrink-0 items-center rounded border border-charcoal/15 p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center text-slate transition hover:border-gold hover:text-charcoal"
       >
         <Send size={15} aria-hidden />
         {count ? (

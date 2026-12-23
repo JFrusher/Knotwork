@@ -303,7 +303,19 @@ test("a family can be renamed by double-clicking its name", async ({ page }) => 
     .toContain("Smith-Jones");
 });
 
+test("closing a dialog from Share & print puts focus back on that button", async ({ page }) => {
+  const trigger = page.getByRole("button", { name: "Share & print" });
+  await trigger.press("Enter");
+  // Seating's reset must not flatten the shell's classes: each row keeps its room to be pressed.
+  expect((await page.getByRole("button", { name: "Export" }).boundingBox())!.height).toBeGreaterThanOrEqual(32);
+  await page.getByRole("button", { name: "Export" }).press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
 test("Share my plan leaves guests' names off until they are chosen", async ({ page }) => {
+  await page.getByRole("button", { name: "Share & print" }).click();
   await page.getByRole("button", { name: "Share my plan" }).click();
   const picture = page.getByRole("img", { name: "Preview of the seating plan picture" });
   const svg = async () => decodeURIComponent((await picture.getAttribute("src"))!.split(",")[1]!);

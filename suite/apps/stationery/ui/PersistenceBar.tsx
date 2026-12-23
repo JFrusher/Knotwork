@@ -60,7 +60,7 @@ export function PersistenceBar({ reason, onRetry }: { reason: string; onRetry: (
   return (
     <div className={styles.bar} role="alert">
       <strong className={styles.headline}>
-        Not saving — export a backup from the Data button now.
+        Not saving — export a backup from Settings now.
       </strong>
       <span className={styles.reason}>{reason}</span>
 

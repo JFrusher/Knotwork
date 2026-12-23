@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Sparkles, Wand2 } from "lucide-react";
 import { Button, Empty, Segmented } from "@/components/ui/controls";
@@ -42,7 +43,13 @@ export function GroupShotsBoard() {
       <>
         {undo}
         <div className="flex h-[calc(100dvh-var(--shell-header-h))] items-center justify-center">
-          <Empty>Nothing to photograph yet. Add a guest list on the Seating tool first.</Empty>
+          <Empty>
+            Nothing to photograph yet.{" "}
+            <Link href="/guests" className="underline">
+              Add your guests
+            </Link>{" "}
+            first.
+          </Empty>
         </div>
       </>
     );

@@ -53,6 +53,7 @@ export function GuestTrial({ photo }: { photo: string | null }) {
           }
           // Nothing to edit; passing it keeps the headings under the page's own.
           controls={() => null}
+          trial
         />
       </div>
     </>

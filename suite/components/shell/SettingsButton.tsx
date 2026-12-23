@@ -13,10 +13,11 @@ export function SettingsButton() {
   return (
     <Link
       href="/settings"
+      data-tour="shell.data"
       aria-label="Settings"
       title="Settings"
       aria-current={here ? "page" : undefined}
-      className={`group inline-flex shrink-0 items-center gap-1.5 rounded border px-2.5 py-1.5 text-sm transition hover:border-gold hover:text-charcoal ${
+      className={`group inline-flex shrink-0 items-center gap-1.5 rounded border px-2.5 py-1.5 text-sm transition pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center hover:border-gold hover:text-charcoal ${
         here ? "border-gold text-charcoal" : "border-charcoal/15 text-slate"
       }`}
     >

@@ -48,7 +48,7 @@ export function Overview() {
   const raw = useKnotworkStore((s) => s.raw);
   const status = useKnotworkStore((s) => s.status);
   const savedAt = useKnotworkStore((s) => s.savedAt);
-  const onAccount = useKnotworkStore((s) => s.weddingId !== null);
+  const onAccount = useKnotworkStore((s) => s.weddingId !== null && s.cloudStatus !== "disabled");
 
   // Blocking first; `sort` is stable, so each keeps What is left's order.
   const { items, anyLeft } = useMemo(
@@ -118,8 +118,8 @@ export function Overview() {
             ? `Saved to this browser at ${new Date(savedAt).toLocaleTimeString()}.`
             : "Saved to this browser as you work."}{" "}
           {onAccount
-            ? "The Data button shows whether your account is up to date."
-            : "Export a backup from the Data button — it is the only copy that survives clearing the browser."}
+            ? "Settings shows whether your account is up to date."
+            : "Export a backup from Settings — it is the only copy that survives clearing the browser."}
         </p>
         <TakeTheTour />
       </section>

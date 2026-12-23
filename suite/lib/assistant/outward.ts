@@ -34,7 +34,7 @@ function dayLine(doc: Knotwork, job: { blockId: string | null; label: string }):
   return `${hhmm(place.startMin)}–${hhmm(place.endMin)} ${place.label}${place.location ? ` (${place.location})` : ""}: ${job.label}`;
 }
 
-/** Every supplier the final numbers, dietary needs and their part of the day, and when they confirmed. */
+/** Every supplier the final numbers and their part of the day, and when they confirmed; the caterer the dietary needs too. */
 export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   const crew = readCrew(doc);
   const accounts = money(crew);
@@ -51,6 +51,8 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
   const sign = signature(doc);
 
   const letter = (team: (typeof suppliers)[number]) => {
+    // Health data: only to the caterer, or a team added by hand, whose trade nothing records.
+    const feeds = team.tag === null || /cater/i.test(team.tag);
     const theirs = crew.jobs.filter((job) => job.teamId === team.id).flatMap((job) => dayLine(doc, job) ?? []);
     const owed = accounts.toPay.filter((p) => p.teamId === team.id);
     return [
@@ -59,7 +61,7 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
       `Here are the final details for our wedding${when(doc)}.`,
       "",
       `- Guests: ${yes} confirmed${waiting ? `, ${waiting} still to reply` : ""}`,
-      dietary ? `- Dietary needs: ${dietary}` : "",
+      feeds && dietary ? `- Dietary needs: ${dietary}` : "",
       ...(theirs.length ? ["- Your part of the day:", ...theirs.map((line) => `  - ${line}`)] : []),
       ...owed.map((p) => `- ${p.kind === "deposit" ? "Deposit" : "Balance"} of ${pounds(p.amount)}${p.dueOn ? ` due ${longDate(p.dueOn)}` : ""}`),
       "",

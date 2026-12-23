@@ -1,3 +1,4 @@
+import { Popover } from '@/components/ui/Popover'
 import { useStore } from '../../store/useStore'
 import { useWarnings } from '../../store/warningsContext'
 import IconButton from '../ui/IconButton'
@@ -65,10 +66,18 @@ export default function Toolbar() {
             onClick={() => openModal('constraints')}
           />
           <IconButton icon="camera" label="Snapshots" onClick={() => openModal('snapshots')} />
-          <IconButton icon="printer" label="Print &amp; PDF" onClick={() => openModal('print')} />
-          <IconButton icon="share" label="Share my plan" onClick={() => openModal('share')} />
-          <IconButton icon="download" label="Export" onClick={() => openModal('export')} />
-          <IconButton icon="settings" label="Settings" onClick={() => openModal('settings')} />
+          <IconButton icon="settings" label="Room settings" onClick={() => openModal('settings')} />
+          <Popover
+            align="end"
+            label="Share & print"
+            buttonClassName="whitespace-nowrap rounded border border-charcoal/15 px-2.5 py-1.5 text-sm text-charcoal hover:border-gold"
+          >
+            {([['print', 'Print & PDF'], ['share', 'Share my plan'], ['export', 'Export']] as const).map(([modal, label]) => (
+              <button key={modal} type="button" data-closes onClick={() => openModal(modal)} className="block w-full rounded px-2.5 py-2 text-left text-sm text-charcoal hover:bg-stone">
+                {label}
+              </button>
+            ))}
+          </Popover>
         </div>
         <span className={styles.divider} />
         <div className={styles.group}>

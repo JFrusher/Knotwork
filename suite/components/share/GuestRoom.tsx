@@ -27,7 +27,21 @@ const MIN_ZOOM_WIDTH = 440;
  * wants to know where somebody else sits can search for them by name like
  * anybody else.
  */
-export function GuestRoom({ snapshot, highlight, heading: Heading = "h2" }: { snapshot: ShareSnapshot; highlight: SharedGuest | null; heading?: "h2" | "h3" }) {
+export function GuestRoom({
+  snapshot,
+  highlight,
+  heading: Heading = "h2",
+  zoomLabel = "Zoom to my table",
+  label = "The room",
+}: {
+  snapshot: Pick<ShareSnapshot, "tables" | "room">;
+  highlight: SharedGuest | null;
+  heading?: "h2" | "h3";
+  /** A helper is not zooming to their own table. */
+  zoomLabel?: string;
+  /** Names the landmark, where a page can show more than one room. */
+  label?: string;
+}) {
   const ppu = snapshot.room?.pixelsPerUnit || DEFAULT_PPU;
   const boxes = useMemo(
     () => (snapshot.tables ?? []).map((table) => ({ table, geometry: getTableGeometry(newTable({ ...table }), ppu) })),
@@ -90,7 +104,7 @@ export function GuestRoom({ snapshot, highlight, heading: Heading = "h2" }: { sn
     : "The room, with the tables labelled";
 
   return (
-    <section className="mt-12" aria-label="The room">
+    <section className="mt-12" aria-label={label}>
       <Heading className={`mb-3 text-center text-slate ${EYEBROW}`}>The room</Heading>
       <div className="overflow-hidden rounded-lg border border-charcoal/10 bg-stone/60" style={{ aspectRatio: ratio }}>
         <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block h-full w-full ${animate ? "" : styles.still}`} role="img" aria-label={description}>
@@ -129,7 +143,7 @@ export function GuestRoom({ snapshot, highlight, heading: Heading = "h2" }: { sn
             {markSeat && highlight?.seat ? `, seat ${highlight.seat}` : ""}
           </span>
           <button type="button" className="underline underline-offset-2" onClick={() => setOverviewOf(overviewOf === key ? null : key)}>
-            {overviewOf === key ? "Zoom to my table" : "Show the whole room"}
+            {overviewOf === key ? zoomLabel : "Show the whole room"}
           </button>
         </div>
       ) : null}

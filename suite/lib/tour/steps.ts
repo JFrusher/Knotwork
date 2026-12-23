@@ -67,7 +67,7 @@ export const CHAPTERS: readonly TourChapter[] = [
       {
         anchor: "shell.data",
         title: "Your data lives here",
-        body: "Everything is saved in this browser as you work. Export a backup from here — without an account, it is the only copy that survives clearing your browser.",
+        body: "Everything is saved in this browser as you work. Export a backup from Settings, under Account, sharing & data — without an account, it is the only copy that survives clearing your browser.",
         route: "/",
       },
     ],

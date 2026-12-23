@@ -16,6 +16,9 @@ export interface Reach {
 
 const enc = encodeURIComponent;
 
+/** Opened by whoever taps it, so no map service hears of anyone who only reads the page. */
+export const mapLink = (place: string) => `https://www.google.com/maps/search/?api=1&query=${enc(place)}`;
+
 export const email = (to: string, subject: string, body: string): Reach => ({
   via: "email",
   // Each side of the @ encoded, so a ? or & in an address stays part of it.
@@ -65,6 +68,7 @@ export interface CalendarEvent {
   /** YYYY-MM-DD: the same time each week until then. */
   weeklyUntil?: string;
   notes?: string;
+  location?: string;
 }
 
 /** Entries for any calendar app, as one .ics file to open. */
@@ -85,6 +89,7 @@ export function calendar(events: CalendarEvent[], file: string): Reach {
     // UNTIL takes the same form as the start: a time of day for a timed entry, else a date.
     if (event.weeklyUntil) lines.push(`RRULE:FREQ=WEEKLY;UNTIL=${event.weeklyUntil.replace(/-/g, "")}${event.time ? "T235959" : ""}`);
     lines.push(`SUMMARY:${escape(event.title)}`);
+    if (event.location) lines.push(`LOCATION:${escape(event.location)}`);
     if (event.notes) lines.push(`DESCRIPTION:${escape(event.notes)}`);
     lines.push("END:VEVENT");
   });

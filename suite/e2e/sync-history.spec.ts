@@ -52,9 +52,10 @@ test("the account's saved versions: who saved each, what changed, and one put ba
   await seedExampleWedding(page);
   const account = await anAccount(page);
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Data. Saved on this device and to your account." })).toBeVisible();
+  await expect(page.getByText("Saved on this device and to your account.", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Account, sharing & data" }).click();
   await page.getByRole("main").getByRole("button", { name: "Sync & history" }).click();
   const panel = page.getByRole("dialog", { name: "Sync & history" });
   await expect(panel).toBeVisible();
@@ -79,7 +80,8 @@ test("the account's saved versions: who saved each, what changed, and one put ba
   await expect.poll(() => Object.keys((account.document as { guests: object }).guests).length).toBe(104);
 
   // And the wedding as it was is kept on this device.
-  await page.getByRole("button", { name: /^Data/ }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Account, sharing & data" }).click();
   await expect(page.getByRole("main").getByText(/Before putting back the version from/)).toBeVisible();
 });
 
@@ -118,7 +120,7 @@ test("a partner's change to one guest merges in; the same guest changed on both 
   });
 
   await page.goto("/guests");
-  await expect(page.getByRole("button", { name: "Data. Saved on this device and to your account." })).toBeVisible();
+  await expect(page.getByText("Saved on this device and to your account.", { exact: true })).toBeVisible();
 
   // Meanwhile, on the partner's device.
   const theirs = structuredClone(account.document!);
