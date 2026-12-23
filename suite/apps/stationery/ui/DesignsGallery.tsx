@@ -10,7 +10,7 @@ import { useStationery } from "../state/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { cardStyle, takesStyle } from "../state/ourStyle";
 import type { Style } from "@/lib/style/style";
-import { LOOK_NAMES } from "@/lib/site/site";
+import { LOOK_NAMES, LOOKS } from "@/lib/site/site";
 import { OurStyle } from "./OurStyle";
 import styles from "./DesignsGallery.module.css";
 
@@ -37,7 +37,7 @@ const detailOf = ({ entry, ours }: Tile) => {
 
 /** Each design of a kind, then the kind once more in the couple's style: in its layout, where the kind is drawn in each. */
 function tilesOf(kind: string, style: Style | null): Tile[] {
-  const designs = GALLERY.filter((entry) => entry.kind === kind);
+  const designs = GALLERY.filter((entry) => entry.kind === kind).sort((a, b) => LOOKS.indexOf(a.layout!) - LOOKS.indexOf(b.layout!));
   const tiles = designs.map((entry) => ({ entry, ours: false }));
   const own = designs.find((entry) => !entry.layout || entry.layout === style?.layout);
   return style && own && takesStyle(own) ? [...tiles, { entry: own, ours: true }] : tiles;
@@ -181,11 +181,11 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
         {SHELVES.map((shelf) => (
           <section key={shelf.title} aria-label={say(shelf.title)}>
             <h3 className={styles.group}>{say(shelf.title)}</h3>
-            <ul className={style ? `${styles.grid} ${styles.four}` : styles.grid}>
+            <ul className={styles.grid}>
               {shelf.kinds
-                .flatMap((kind) => tilesOf(kind, style))
-                .map((tile) => (
-                  <li key={keyOf(tile)}>
+                .flatMap((kind) => tilesOf(kind, style).map((tile, i, all) => ({ tile, first: i === 0 && all.length > 2 })))
+                .map(({ tile, first }) => (
+                  <li key={keyOf(tile)} className={first ? styles.first : undefined}>
                     <button
                       ref={(el) => {
                         if (el) items.current.set(keyOf(tile), el);

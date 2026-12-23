@@ -156,3 +156,21 @@ test("from the front page to a sheet for suppliers, by keyboard", async ({ page 
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Change our style" })).toBeVisible();
 });
+
+test("a ready-made style sets all three parts, and any one can then be changed", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/stationery?designs=style");
+  const designs = page.getByRole("dialog", { name: "Designs" });
+  await designs.getByRole("button", { name: "Barn" }).press("Enter");
+  await expect(designs.getByRole("img", { name: "Invitation in terracotta, storybook lettering, Banded layout" })).toBeVisible();
+  await designs.getByRole("button", { name: "Corners" }).press("Enter");
+  await expect(designs.getByRole("button", { name: "Barn" })).toHaveAttribute("aria-pressed", "false");
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+  await designs.getByRole("button", { name: "Use as our style" }).press("Enter");
+  await expect.poll(() => style(page)).toEqual({ colours: "terracotta", lettering: "storybook", layout: "corners" });
+  await page.goto("/website");
+  await page.getByRole("radio", { name: "Banded" }).check();
+  expect((await new AxeBuilder({ page }).include("[data-look]").analyze()).violations).toEqual([]);
+  await page.getByRole("radio", { name: "Corners" }).check();
+  expect((await new AxeBuilder({ page }).include("[data-look]").analyze()).violations).toEqual([]);
+});
