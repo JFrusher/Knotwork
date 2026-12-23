@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- The privacy policy now says what the feedback box keeps.
+
 ## 0.27.0
 
 - A new page says who makes Knotwork, why it is free and how to take your wedding with you, linked from the front page and every footer.
