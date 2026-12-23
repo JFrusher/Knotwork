@@ -44,8 +44,10 @@ import { HOUSEHOLD_TOKEN, roomRows, withMerges, type Merged } from "./fromRoom";
 import { roomScene } from "./roomScene";
 import { bookletData } from "./fromCeremony";
 import { PAGE_ROLE_COLUMN } from "../core/data/booklet";
-import { backOf, handChanged, putOn, takeOff } from "./ourStyle";
-import { recordPrint, type PrintBasis } from "./printed";
+import { backOf, handChanged, putOn, styleOnPaper, takeOff } from "./ourStyle";
+import { printBasis, recordPrint, sincePrinted, type PrintBasis } from "./printed";
+import { columnsUsed } from "../core/template/rebind";
+import { loadEveryFont } from "./fontLoader";
 import { normalise, type Artefact } from "../core/data/artefacts";
 import { artefactsOf } from "../core/data/parts";
 import { makeResolveOptions } from "../core/template/resolve";
@@ -941,11 +943,56 @@ function replyLinksFor(doc: Knotwork, rowIds: string[], merged: Record<string, s
   if (!links?.length || !secret || typeof window === "undefined") return rowIds.map(() => "");
   const missing = rowIds.flatMap((id) => merged[id] ?? [id]).filter((id) => !replyKeys.has(keyId(secret, id)));
   if (missing.length > 0) {
-    void Promise.all(missing.map(async (id) => replyKeys.set(keyId(secret, id), await responseKey(secret, id)))).then(() => follow(useKnotworkStore.getState()));
+    void hashReplyKeys(secret, missing).then(() => follow(useKnotworkStore.getState()));
   }
   // A combined card may name guests since removed: it carries a link for the ones still on the list.
   const here = readGuests(doc);
   return rowIds.map((id) => personalLink(doc, (merged[id] ?? [id]).filter((g) => here[g]), links, replyKeys, window.location.origin));
+}
+
+async function hashReplyKeys(secret: string, ids: string[]): Promise<void> {
+  await Promise.all(ids.map(async (id) => replyKeys.set(keyId(secret, id), await responseKey(secret, id))));
+}
+
+/** A piece that now prints differently from its last export. */
+export interface OutOfDate {
+  pieceId: string;
+  name: string;
+  /** Cards that would come out differently, new ones included. */
+  changed: number;
+  /** Cards printed then that nothing prints now. */
+  gone: number;
+}
+
+/**
+ * Every piece that has changed since it was last exported, asked without
+ * opening Stationery. A piece that prints a link this device has not read yet
+ * is left out until it has: compared without it, every card would look changed.
+ */
+export async function changedSincePrinted(wedding: Wedding): Promise<OutOfDate[]> {
+  const { suite } = readSuite(wedding);
+  const printed = suite.pieces.filter((piece) => piece.printed);
+  if (printed.length === 0) return [];
+  // Unread covers signed out and not yet synced too, where comparing with no link would call every card changed.
+  const unread = [
+    ...(useRsvpLinks.getState().links === undefined ? ["RSVP Link", "Household RSVP Link"] : []),
+    ...(useGuestLink.getState().link === undefined || useSiteLink.getState().link === undefined ? ["Guest Link"] : []),
+  ];
+  const secret = readSecret(wedding.doc);
+  if (secret) await hashReplyKeys(secret, Object.keys(readGuests(wedding.doc)));
+  const fonts = printed.some((piece) => piece.booklet) ? (await loadEveryFont()).fonts : new Map<string, LoadedFont>();
+  return printed.flatMap((piece) => {
+    const design = designIn(wedding, suite, piece.id);
+    if (columnsUsed(design.template).some((column) => unread.includes(column))) return [];
+    const data = live(wedding, design, fonts);
+    const since = sincePrinted(
+      design.printed!,
+      artefactsOf(design.template, data.rows, data.headers, data.rowIds),
+      printBasis(design.template, data.room, styleOnPaper(design, wedding.doc)),
+    );
+    if (since.changed.length === 0 && since.gone.length === 0) return [];
+    return [{ pieceId: piece.id, name: piece.name, changed: since.changed.length, gone: since.gone.length }];
+  });
 }
 
 /** What `{{Household RSVP Link}}` says on each card: one link for everyone on that guest's invitation. */

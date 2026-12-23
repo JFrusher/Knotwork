@@ -1,5 +1,6 @@
 "use client";
 
+import { send, useCanSend } from "@/lib/share/send";
 import { NoSignUp } from "@/components/shell/NoSignUp";
 import { useState } from "react";
 import { browserClient } from "@/lib/accounts/browserClient";
@@ -23,6 +24,7 @@ export function HelperLinkField({ personId, name }: { personId: string; name: st
   const takeDown = useHelperLinks((s) => s.takeDown);
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
+  const canSend = useCanSend();
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -65,6 +67,7 @@ export function HelperLinkField({ personId, name }: { personId: string; name: st
               className={styles.linkUrl}
               onFocus={(event) => event.target.select()}
             />
+            {canSend ? <Button onClick={() => void send({ url }).catch((e: Error) => setProblem(e.message))}>Send</Button> : null}
             <Button
               onClick={async () => {
                 setProblem(null);

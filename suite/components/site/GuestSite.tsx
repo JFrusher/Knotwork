@@ -7,6 +7,8 @@ import { SeatFinder } from "@/components/share/FindMySeat";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 import { importShareKey, unseal, unsealBytes } from "@/lib/share/crypto";
 import { useLinkHash } from "@/lib/share/useLinkHash";
+import { forgetKept, keptFetch } from "@/lib/share/keptFetch";
+import { keepForOffline } from "@/lib/offline";
 import { siteSchema, type SiteSnapshot } from "@/lib/site/snapshot";
 import { SEATS_ANCHOR, SitePage, SiteReplySheet, SiteSeatsSheet } from "./SitePage";
 
@@ -27,7 +29,7 @@ export function GuestSite({ token }: { token: string }) {
     let live = true;
     let drawn: string | null = null;
     const read = async (path: string) => {
-      const response = await fetch(`/api/site/${token}${path}`);
+      const response = await keptFetch(`/api/site/${token}${path}`);
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`website: ${response.status}`);
       return (await response.json()) as Sealed & { hasPhoto?: boolean };
@@ -37,6 +39,7 @@ export function GuestSite({ token }: { token: string }) {
       try {
         const sealed = await read("");
         if (!sealed) {
+          forgetKept("/api/share/");
           reportProblem("website link not live");
           if (live) setProblem(NOT_LIVE);
           return;
@@ -51,7 +54,10 @@ export function GuestSite({ token }: { token: string }) {
         if (live) setProblem("This page could not be opened. Check that you have the whole link, then reload the page.");
         return;
       }
-      if (!hasPhoto) return;
+      if (!hasPhoto) {
+        forgetKept(`/api/site/${token}/photo`);
+        return void keepForOffline("/site/");
+      }
       try {
         const sealed = await read("/photo");
         if (!sealed) return;
@@ -59,6 +65,7 @@ export function GuestSite({ token }: { token: string }) {
         if (!live) return;
         drawn = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
         setPhoto(drawn);
+        void keepForOffline("/site/");
       } catch (cause) {
         // The page without its photo still tells a guest everything they came for.
         reportError(cause, "opening a wedding website's photo");

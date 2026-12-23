@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link2, LogOut, UserMinus } from "lucide-react";
 import type { PersonRecord, Role } from "@/lib/accounts/store";
 import { mayInvite, mayRemove, ROLE_CAP } from "@/lib/accounts/store";
+import { createInviteLink } from "@/lib/accounts/inviteLink";
+import { CopyButton } from "@/components/guests/CopyButton";
 import { closeWedding } from "@/lib/store/openWedding";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
@@ -38,6 +40,8 @@ export function WeddingPeople({
   const [people, setPeople] = useState<PersonRecord[] | null>(null);
   const [role, setRole] = useState<Role>("partner");
   const confirm = useConfirm();
+  // Kept with the role it was made for: a partner's link must never be sent as a planner's.
+  const [made, setMade] = useState<{ role: Role; link: string } | null>(null);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/accounts/members?wedding=${encodeURIComponent(weddingId)}`);
@@ -99,17 +103,14 @@ export function WeddingPeople({
   /** A link to send however they like. It is not emailed: the invitee signs in themselves, in their own browser. */
   async function invite() {
     if (!inviteRole) return;
-    const response = await fetch("/api/accounts/invite", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ weddingId, role: inviteRole }),
-    });
-    const body = await readJson<{ error?: string; token?: string }>(response);
-    if (!response.ok || !body?.token) {
-      onNotice(body?.error ?? "Could not make the invite.", "error");
+    let link: string;
+    try {
+      link = await createInviteLink(weddingId, inviteRole);
+    } catch (cause) {
+      onNotice(cause instanceof Error ? cause.message : String(cause), "error");
       return;
     }
-    const link = `${window.location.origin}/invite/${body.token}`;
+    setMade({ role: inviteRole, link });
     // The invite exists either way: a refused clipboard still shows the link to copy by hand.
     const copied = await navigator.clipboard.writeText(link).then(() => true, () => false);
     onNotice(`${copied ? "Invite link copied" : "Copy this invite link"}: ${link} — it works once, for 14 days.`, "ok");
@@ -169,6 +170,7 @@ export function WeddingPeople({
               Copy an invite link
             </Button>
             <p className="text-sm text-slate">Send it by text, WhatsApp, email, anywhere.</p>
+            {made?.role === inviteRole ? <div className="flex flex-wrap gap-2"><CopyButton text={made.link} label="Copy it again" /></div> : null}
           </div>
         </section>
       ) : null}

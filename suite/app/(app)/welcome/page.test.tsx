@@ -46,6 +46,13 @@ test("a new couple names the wedding, is offered a passkey, then goes in", async
 
 test("someone with a passkey already goes straight on to where they were going", async () => {
   list.mockResolvedValueOnce({ data: [{ id: "k1" }] });
+  at("?next=%2Fweddings");
+  await act(async () => render(<WelcomePage />));
+  expect(screen.queryByRole("heading")).toBeNull();
+  expect(window.location.replace).toHaveBeenCalledWith("/weddings");
+});
+
+test("someone joining their partner is not stopped for a passkey", async () => {
   at("?next=%2Finvite%2Fabc");
   await act(async () => render(<WelcomePage />));
   expect(screen.queryByRole("heading")).toBeNull();

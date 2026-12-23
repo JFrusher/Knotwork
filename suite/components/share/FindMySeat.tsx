@@ -5,6 +5,8 @@ import { say, wordsOf } from "@/lib/words/words";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { importShareKey, unseal } from "@/lib/share/crypto";
+import { keptFetch } from "@/lib/share/keptFetch";
+import { keepForOffline } from "@/lib/offline";
 import { isEveryone } from "@/lib/ceremony/guestCopy";
 import { findSeat, type ShareSnapshot, type SharedGuest, type SharedPart } from "@/lib/share/snapshot";
 import { GuestRoom } from "./GuestRoom";
@@ -60,7 +62,7 @@ export function SeatFinder({ token, linkKey, embedded = false }: { token: string
 
     void (async () => {
       try {
-        const response = await fetch(`/api/share/${token}`);
+        const response = await keptFetch(`/api/share/${token}`);
         if (!response.ok) {
           reportProblem(`seat link not live: ${response.status}`);
           setProblem(embedded ? "The seat finder is not available just now. Ask the couple where you are sitting." : "This link is not live. Ask the couple for a new one.");
@@ -69,6 +71,8 @@ export function SeatFinder({ token, linkKey, embedded = false }: { token: string
         const sealed = (await response.json()) as { ciphertext: string; iv: string };
         const opened = (await unseal(await importShareKey(linkKey), sealed)) as ShareSnapshot;
         if (live) setSnapshot(opened);
+        // On the website, the website keeps itself.
+        if (!embedded) void keepForOffline("/seat/");
       } catch (cause) {
         reportError(cause, "opening a seat link");
         if (live) setProblem("This link could not be opened. Copy the whole link and try again.");

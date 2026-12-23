@@ -51,7 +51,8 @@ function laterChosen(): boolean {
 
 async function passkeyOrOn(next: string, setStep: (step: Step) => void) {
   const client = browserClient();
-  if (client && typeof window.PublicKeyCredential === "function" && !laterChosen()) {
+  // Someone on their way to join their partner is not stopped for a passkey; the next sign-in offers it.
+  if (client && !next.startsWith("/invite/") && typeof window.PublicKeyCredential === "function" && !laterChosen()) {
     const { data } = await client.auth.passkey.list();
     if (data && data.length === 0) return setStep("passkey");
   }

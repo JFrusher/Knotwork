@@ -5,6 +5,7 @@ import Link from "next/link";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { SignInFailed } from "@/components/shell/SignInFailed";
 import { reportError } from "@/lib/sentry/report";
+import { JoinInstead } from "./JoinInstead";
 
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -13,6 +14,9 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   );
   const [message, setMessage] = useState<string | null>(null);
   const client = browserClient();
+  // Set when their own wedding is what stands in the way.
+  const [blocked, setBlocked] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!client) {
@@ -32,7 +36,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         // An unhandled server error comes back as HTML, and parsing that would
         // reject inside this callback — leaving the page stuck on "One moment…"
         // with nothing on screen to explain why.
-        const body = (await response.json().catch(() => null)) as { error?: string; weddingId?: string } | null;
+        const body = (await response.json().catch(() => null)) as { error?: string; weddingId?: string; reason?: string } | null;
         if (response.ok && body?.weddingId) {
           setStatus("done");
           // Through `/open`, a full load: this device opens the wedding just
@@ -40,6 +44,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
           // is asked about rather than replaced.
           window.location.assign(`/open/${body.weddingId}`);
         } else {
+          if (body?.reason === "already-in-a-wedding") setBlocked(data.user.id);
           setStatus("error");
           setMessage(body?.error ?? "That invite could not be accepted.");
         }
@@ -49,7 +54,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         setStatus("error");
         setMessage("Something went wrong. Please try again.");
       });
-  }, [client, token]);
+  }, [client, token, attempt]);
 
   return (
     <div className="mx-auto max-w-md px-6 py-12 text-center sm:py-16">
@@ -83,6 +88,16 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
           <p role="alert" className="rounded border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-charcoal">
             {message}
           </p>
+        )}
+
+        {status === "error" && blocked && (
+          <JoinInstead
+            me={blocked}
+            onLeft={() => {
+              setBlocked(null);
+              setAttempt((n) => n + 1);
+            }}
+          />
         )}
       </div>
     </div>
