@@ -28,7 +28,7 @@ const sideLabel = (side: Guest['side'], meta: Plan['meta']): string =>
 function buildAssignmentTable(state: PlanSource): { headers: string[]; rows: Cell[][] } {
   const { guests = {}, tables = {}, groups = {}, subgroups = {}, families = {} } = state
   // Group, Subgroup and Family nest, so they read left to right.
-  const headers = ['Table', 'Seat', 'Guest', 'Side', 'RSVP', 'Dietary', 'Group', 'Subgroup', 'Family', 'Notes']
+  const headers = ['Table', 'Seat', 'Guest', 'Side', 'RSVP', 'Dietary', 'Group', 'Subgroup', 'Household', 'Notes']
   const belongs = (g: Guest): Cell[] => [
     (g.groupId && groups[g.groupId]?.name) || '',
     (g.subgroupId && subgroups[g.subgroupId]?.name) || '',

@@ -23,10 +23,6 @@ describe("seating the example wedding from nothing", () => {
   it("seats everyone coming, over no table's capacity, with almost no one left among strangers", () => {
     const seated = run(["clear-seating", "seat-unseated"]);
     expect(seated).toMatchObject({ unseated: 0, overfull: 0 });
-    expect(seated.alone).toBeLessThanOrEqual(3);
-  });
-
-  it("leaves no one among strangers once Charis has sat them with their people", () => {
-    expect(run(["clear-seating", "seat-unseated", "keep-company"]).alone).toBe(0);
+    expect(seated.alone).toBe(0);
   });
 });

@@ -55,7 +55,7 @@ export const MAPPABLE_FIELDS: Array<{ key: keyof FieldMapping; label: string }> 
   { key: "side", label: "Side" },
   { key: "notes", label: "Notes" },
   { key: "knownAs", label: "Known as" },
-  { key: "family", label: "Family" },
+  { key: "family", label: "Household" },
   { key: "group", label: "Group" },
   { key: "tags", label: "Tags" },
 ];
@@ -411,19 +411,24 @@ function joinPlace(slices: GuestSlices, { guestId, family, group }: { guestId: s
     const [key, parent] = PARTS[kind];
     const held = (next.seating[key] ?? {}) as Record<string, Record<string, unknown>>;
     const named = Object.entries(held).filter(([, it]) => String(it["name"] ?? "").trim().toLowerCase() === name.toLowerCase());
-    const sitsIn = (it: Record<string, unknown>) => (kind === "family" ? it["parentSubgroupId"] || it["parentGroupId"] : parent ? it[parent] : "") || "";
+    // A household is the same one if someone in it is where this row is; one named by rows with no group joins the first.
+    const members = (it: Record<string, unknown>) => ((it["memberIds"] ?? []) as string[]).map((id) => (next.guests[id] ?? {}) as Record<string, unknown>);
+    const under = (it: Record<string, unknown>) => (parent ? String(it[parent] ?? "") : "");
     const same =
-      named.find(([, it]) => sitsIn(it) === inside) ??
-      // One household, though only some of its rows say which group: never split in two.
-      (kind === "family" ? named.find(([, it]) => inside === "" || sitsIn(it) === "") : undefined);
+      kind === "family"
+        ? (named.find(([, it]) => inside === "" || members(it).some((g) => (g["subgroupId"] || g["groupId"]) === inside)) ??
+          named.find(([, it]) => members(it).every((g) => !g["groupId"])))
+        : named.find(([, it]) => under(it) === inside);
     if (same) return same[0];
-    const made = makePlace(next, { kind, name, inside });
+    const made = makePlace(next, { kind, name, inside: kind === "family" ? "" : inside });
     next = made.slices;
     return made.id;
   };
   const [groupName = "", subgroupName = ""] = group.split(" · ").map((name) => name.trim());
   let id = groupName ? find("group", groupName, "") : "";
   if (id && subgroupName) id = find("subgroup", subgroupName, id);
-  if (family) id = find("family", family, id);
-  return placeGuests(next, [guestId], id);
+  // The group and the household are separate answers: the household is matched near the row's group, then joined on its own.
+  const home = family ? find("family", family, id) : "";
+  if (id) next = placeGuests(next, [guestId], id);
+  return home ? placeGuests(next, [guestId], home) : next;
 }

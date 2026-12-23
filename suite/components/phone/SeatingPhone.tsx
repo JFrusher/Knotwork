@@ -17,10 +17,10 @@ export function SeatingPhone() {
   const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   const unseated = Object.values(guests).filter((guest) => isComing(guest) && !guest.assignedTableId);
 
-  const places = placesIn(seating);
+  const places = placesIn(seating, guests);
   const placed = new Map(Object.values(guests).flatMap((guest) => {
     const id = placeOf(guest, places);
-    return id ? [[guest.id, places.find((place) => place.id === id)!.name] as const] : [];
+    return id ? [[guest.id, places.find((place) => place.id === id)!.called] as const] : [];
   }));
 
   const seat = (id: string, tableId: string | null) => {

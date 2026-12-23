@@ -10,7 +10,7 @@ import { seedExampleWedding, storedDocument } from "./wedding";
 async function openCards(page: Page) {
   await seedExampleWedding(page);
   await page.goto("/guests");
-  await page.getByRole("group", { name: "Show guests as" }).getByRole("button", { name: "Groups and families" }).click();
+  await page.getByRole("group", { name: "Show guests as" }).getByRole("button", { name: "Groups and households" }).click();
 }
 
 const familyOf = async (page: Page, name: string) => {
@@ -23,15 +23,16 @@ const familyOf = async (page: Page, name: string) => {
 };
 
 async function makeFamily(page: Page, name: string) {
-  await page.getByRole("button", { name: "New family", exact: true }).click();
-  const box = page.getByRole("dialog", { name: "New family" });
-  await box.getByLabel("Name of the new family").fill(name);
+  await page.getByRole("button", { name: "New household", exact: true }).click();
+  const box = page.getByRole("dialog", { name: "New household" });
+  await box.getByLabel("Name of the new household").fill(name);
   await box.getByRole("button", { name: "Make it" }).click();
   await expect(box).toBeHidden();
 }
 
 async function drag(page: Page, from: ReturnType<Page["locator"]>, to: ReturnType<Page["locator"]>) {
-  await to.scrollIntoViewIfNeeded();
+  // To the middle: a drop target near the window's edge makes the board scroll under the pointer, and the drop misses.
+  await to.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -41,7 +42,7 @@ async function drag(page: Page, from: ReturnType<Page["locator"]>, to: ReturnTyp
   await page.mouse.up();
 }
 
-test("ticked guests go into a new family by button, with the keyboard alone, and undo brings them back", async ({ page }) => {
+test("ticked guests go into a new household by button, with the keyboard alone, and undo brings them back", async ({ page }) => {
   await openCards(page);
   await makeFamily(page, "Testington");
   const card = page.getByRole("region", { name: "Testington", exact: true });
@@ -61,11 +62,11 @@ test("ticked guests go into a new family by button, with the keyboard alone, and
   await expect(page.getByRole("group", { name: "Move the ticked guests" })).toBeHidden();
   await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: "Testington", group: undefined });
 
-  await page.getByRole("button", { name: "Undo groups and families" }).click();
+  await page.getByRole("button", { name: "Undo groups and households" }).click();
   await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: undefined, group: undefined });
 });
 
-test("a name drags into a family, the family drags into a group, and Edit renames, moves and removes it", async ({ page }) => {
+test("a name drags into a household, the household drags into a group, and Edit renames, moves and removes it", async ({ page }) => {
   await openCards(page);
   await makeFamily(page, "Testington");
   await page.getByRole("searchbox").fill("Zainab Thistlewood");
@@ -82,16 +83,15 @@ test("a name drags into a family, the family drags into a group, and Edit rename
   const box = page.getByRole("dialog", { name: "Edit Testington" });
   expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
   await box.getByLabel("Name", { exact: true }).fill("Testerly");
-  await box.getByLabel("Sits in").selectOption({ label: "None, on its own" });
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box).toBeHidden();
-  await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: "Testerly", group: undefined });
+  await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: "Testerly", group: "Work" });
 
   await page.getByRole("button", { name: "Edit Testerly" }).click();
-  await page.getByRole("dialog", { name: "Edit Testerly" }).getByRole("button", { name: "Remove family" }).click();
+  await page.getByRole("dialog", { name: "Edit Testerly" }).getByRole("button", { name: "Remove household" }).click();
   await page.getByRole("dialog", { name: "Remove Testerly?" }).getByRole("button", { name: "Remove it" }).click();
-  await expect(page.getByRole("region", { name: "In no group or family" }).getByRole("button", { name: "Zainab Thistlewood" })).toBeVisible();
-  await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: undefined, group: undefined });
+  await expect(page.getByRole("region", { name: "Work", exact: true }).getByRole("button", { name: "Zainab Thistlewood" })).toBeVisible();
+  await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: undefined, group: "Work" });
 });
 
 test("ticks outlast someone else's drag, a whole group ticked is not offered its own card, and removing the place filtered to shows everyone", async ({ page }) => {
@@ -107,10 +107,29 @@ test("ticks outlast someone else's drag, a whole group ticked is not offered its
   await expect(page.getByRole("region", { name: "School friends", exact: true }).getByRole("button", { name: /^Put 10 here/ })).toBeVisible();
   await expect(work.getByRole("button", { name: /^Put/ })).toHaveCount(0);
 
-  await page.getByRole("search").getByLabel("Group or family").selectOption({ label: "Work" });
+  await page.getByRole("search").getByLabel("Group or household").selectOption({ label: "Work" });
   await page.getByRole("button", { name: "Edit Work" }).click();
   await page.getByRole("dialog", { name: "Edit Work" }).getByRole("button", { name: "Remove group" }).click();
   await page.getByRole("dialog", { name: "Remove Work?" }).getByRole("button", { name: "Remove it" }).click();
   await expect(work).toBeHidden();
   await expect(page.getByRole("button", { name: "Zainab Thistlewood", exact: true })).toBeVisible();
+});
+
+test("a household split across groups can be dragged out of them all", async ({ page }) => {
+  await openCards(page);
+  await makeFamily(page, "Testington");
+  const card = page.getByRole("region", { name: "Testington", exact: true });
+  const names = ["Zainab Thistlewood", "Niamh MacIntyre"];
+  for (const name of names) await page.getByRole("button", { name, exact: true }).click();
+  await card.getByRole("button", { name: /^Put 2 here/ }).click();
+  for (const [name, group] of [["Zainab Thistlewood", "Work"], ["Niamh MacIntyre", "School friends"]]) {
+    await card.getByRole("button", { name: name!, exact: true }).click();
+    await page.getByLabel("Put them in a group").selectOption({ label: group! });
+  }
+  await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: "Testington", group: "Work" });
+  // Fewer names on the board, so the card and where it is going are on screen together.
+  await page.getByRole("searchbox").fill("Zainab Thistlewood");
+
+  await drag(page, card.getByRole("heading").getByText("Testington", { exact: true }), page.getByRole("heading", { name: /^In no group or household/ }));
+  for (const name of names) await expect.poll(() => familyOf(page, name)).toEqual({ family: "Testington", group: undefined });
 });

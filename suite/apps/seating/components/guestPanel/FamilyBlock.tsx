@@ -41,8 +41,6 @@ export default function FamilyBlock({
     data: {
       type: 'family',
       familyId: family.id,
-      parentGroupId: family.parentGroupId,
-      parentSubgroupId: family.parentSubgroupId,
     },
   })
 
@@ -51,8 +49,6 @@ export default function FamilyBlock({
     data: {
       type: 'family',
       familyId: family.id,
-      parentGroupId: family.parentGroupId,
-      parentSubgroupId: family.parentSubgroupId,
     },
   })
 
@@ -81,12 +77,12 @@ export default function FamilyBlock({
     { label: 'Recolour', icon: 'square', onClick: () => setRecolouring((v) => !v) },
     { separator: true },
     {
-      label: 'Dissolve family',
+      label: 'Dissolve household',
       icon: 'trash',
       danger: true,
       onClick: () =>
         openModal('confirm', {
-          title: 'Dissolve family?',
+          title: 'Dissolve household?',
           message: `"${family.name}" will be removed. Its ${members.length} guests stay where they are.`,
           confirmLabel: 'Dissolve',
           danger: true,
@@ -109,7 +105,7 @@ export default function FamilyBlock({
           ref={setActivatorNodeRef}
           type="button"
           className={styles.handle}
-          aria-label={`Drag family ${family.name}`}
+          aria-label={`Drag household ${family.name}`}
           {...listeners}
           {...attributes}
         >
@@ -168,7 +164,7 @@ export default function FamilyBlock({
       {!collapsed && (
         <div className={styles.members}>
           {members.length === 0 ? (
-            <p className={styles.emptyHint}>Drag guests here to add them to this family.</p>
+            <p className={styles.emptyHint}>Drag guests here to add them to this household.</p>
           ) : (
             members.map((g) => (
               <GuestCard

@@ -59,7 +59,7 @@ export function guestsCsv(rows: GuestRow[], doc: Knotwork): string {
   const events = readEvents(doc);
   const questions = readQuestions(doc);
   return toCsv(
-    ["Name", "Known as", "Email", "Reply", "Side", "Table", "Diet", "Main course", "Plus-one", "Group", "Family", "Tags", "Notes", ...events.map((e) => e.name), ...questions.map((q) => q.text)],
+    ["Name", "Known as", "Email", "Reply", "Side", "Table", "Diet", "Main course", "Plus-one", "Group", "Household", "Tags", "Notes", ...events.map((e) => e.name), ...questions.map((q) => q.text)],
     rows.map((row) => [
       row.name,
       row.guest.knownAs,
@@ -89,13 +89,13 @@ export interface ListFilter {
   table: string;
   /** A requirement, "any" for anyone with one, or "all". */
   dietary: DietaryKey | "any" | "all";
-  /** The id of a group, subgroup or family, "none" for guests in none of them, or "all". */
+  /** The id of a group, subgroup or household, "none" for guests in none of them, or "all". */
   group: string;
 }
 
 export const NO_FILTER: ListFilter = { text: "", reply: "all", side: "all", table: "all", dietary: "all", group: "all" };
 
-export type SortKey = "name" | "reply" | "side" | "dietary" | "table" | "group";
+export type SortKey = "name" | "reply" | "side" | "dietary" | "table" | "group" | "household";
 
 export interface ListSort {
   key: SortKey;
@@ -134,6 +134,8 @@ function byKey(key: SortKey): (a: GuestRow, b: GuestRow) => number {
       return (a, b) => compare(a.dietary, b.dietary);
     case "table":
       return (a, b) => compare(a.table, b.table);
+    case "household":
+      return (a, b) => compare(a.family, b.family);
     case "group":
       return (a, b) => compare(a.group, b.group) || compare(a.family, b.family);
   }
@@ -148,7 +150,7 @@ export function shownRows(rows: readonly GuestRow[], filter: ListFilter, sort: L
   const sign = sort.direction === "ascending" ? 1 : -1;
   const primary = byKey(sort.key);
   const blank = (row: GuestRow) =>
-    sort.key === "table" ? row.table === "" : sort.key === "dietary" ? row.dietary === "" : sort.key === "side" ? row.guest.side === "" : sort.key === "group" ? row.group === "" && row.family === "" : false;
+    sort.key === "table" ? row.table === "" : sort.key === "dietary" ? row.dietary === "" : sort.key === "side" ? row.guest.side === "" : sort.key === "group" ? row.group === "" : sort.key === "household" ? row.family === "" : false;
   return rows
     .filter((row) => matches(row, filter))
     .sort((a, b) => {

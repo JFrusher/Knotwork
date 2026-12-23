@@ -11,7 +11,7 @@ import type { Turn } from "./useCharis";
 import { WishesBox } from "./WishesBox";
 
 const HOW: Array<[title: string, text: string]> = [
-  ["Check your groups", "I use groups, families and plus-ones to keep people together. I will point out anyone left out. I never change them myself."],
+  ["Check your groups", "I use groups, households and plus-ones to keep people together. I will point out anyone left out. I never change them myself."],
   ["Answer a few questions", `${QUESTIONS.length} quick ones: children, the two sides, the top table. Each answer becomes a rule I keep, and you can change them any time.`],
   ["Look over my plan", "I show who goes where and why, and light the tables up on the floor plan. Nothing moves until you press the button. Try another gives a different plan, and you can untick anyone to leave them put."],
   ["Adjust by hand", "Drag anyone in Seating. Pin a guest to a table and I will never move them. Undo takes it all back."],

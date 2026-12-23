@@ -36,10 +36,15 @@ describe("finding anything by name", () => {
     expect(pages).toEqual(["Overview", "Guests", "Seating", "Add or remove tools"]);
   });
 
-  it("finds a family, opening the list found to it by id", () => {
-    const family = search(all, "okonkwo").find((entry) => entry.kind === "Family");
+  it("finds a household, opening the list found to it by id", () => {
+    const family = search(all, "okonkwo").find((entry) => entry.kind === "Household");
     expect(family).toMatchObject({ name: "Okonkwo", detail: "5 guests" });
     expect(family!.href).not.toContain("Okonkwo");
+  });
+
+  it("says who is in each of two households of one name", () => {
+    const two = entries(migrate({ ...raw, guests: { a: { id: "a", firstName: "Ann", familyId: "f1" }, b: { id: "b", firstName: "Bob", familyId: "f2" } }, seating: { families: { f1: { id: "f1", name: "Smith" }, f2: { id: "f2", name: "Smith" } } } }));
+    expect(two.filter((entry) => entry.kind === "Household").map((entry) => [entry.name, entry.detail])).toEqual([["Smith (Ann)", "1 guest"], ["Smith (Bob)", "1 guest"]]);
   });
 
   it("finds a guest and says where they sit, opening the list found to them by id", () => {

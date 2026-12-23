@@ -49,7 +49,7 @@ describe('the subgroup and family columns', () => {
       families: { fam: { id: 'fam', name: 'Okafor', colour: '#000', parentGroupId: null, parentSubgroupId: 'sub', memberIds: ['g1'] } },
     } as unknown as PlanSource)
     const [headers, row] = csv.trim().split('\r\n')
-    expect(headers).toBe('Table,Seat,Guest,Side,RSVP,Dietary,Group,Subgroup,Family,Notes')
+    expect(headers).toBe('Table,Seat,Guest,Side,RSVP,Dietary,Group,Subgroup,Household,Notes')
     expect(row).toBe('Table 1,,Ada Okafor,,confirmed,,Work,Analysts,Okafor,')
   })
 })

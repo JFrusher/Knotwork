@@ -4,6 +4,8 @@ import Icon from '../ui/Icon'
 import IconButton from '../ui/IconButton'
 import Button from '../ui/Button'
 import GuestCard from './GuestCard'
+import { FirstQuestions } from '@/components/guests/FirstQuestions'
+import { sharedPlace } from '@/lib/guests/places'
 import GroupBlock from './GroupBlock'
 import FamilyBlock from './FamilyBlock'
 import GuestSearch from './GuestSearch'
@@ -86,6 +88,9 @@ export default function GuestPanel() {
     )
     const subgroupArr = Object.values(subgroups)
     const familyArr = Object.values(families)
+    // A household is drawn inside a group only while all of it is there.
+    const home = new Map(familyArr.map((f) => [f.id, sharedPlace(f.id, guests)]))
+    const nested = (m: Guest) => Boolean(m.familyId && groups[home.get(m.familyId)?.groupId ?? ''])
     const showEmpty = !search && !filters.length
     const shown = (g: Guest) => {
       const names = [groups[g.groupId ?? '']?.name, subgroups[g.subgroupId ?? '']?.name, families[g.familyId ?? '']?.name]
@@ -106,14 +111,13 @@ export default function GuestPanel() {
         const vSubgroups = groupSubgroups
           .map((sg): ShownSubgroup => {
             const sgAllMembers = allMembers.filter((m) => m.subgroupId === sg.id)
-            const sgFamilies = familyArr.filter((f) => f.parentSubgroupId === sg.id)
-            const famIdSet = new Set(sgFamilies.map((f) => f.id))
+            const sgFamilies = familyArr.filter((f) => home.get(f.id)!.subgroupId === sg.id)
             const vFamilies = sgFamilies
               .map((f): ShownFamily => ({ family: f, members: sgAllMembers.filter((m) => m.familyId === f.id) }))
               .filter((vf) => vf.members.length > 0 || showEmpty)
             return {
               subgroup: sg,
-              members: sgAllMembers.filter((m) => !m.familyId || !famIdSet.has(m.familyId)),
+              members: sgAllMembers.filter((m) => !nested(m)),
               families: vFamilies,
             }
           })
@@ -124,22 +128,17 @@ export default function GuestPanel() {
               showEmpty
           )
 
-        // Families attached directly to this group (not via one of its subgroups)
-        const groupFamilies = familyArr.filter(
-          (f) => f.parentGroupId === group.id && !f.parentSubgroupId
-        )
-        const gFamIdSet = new Set(groupFamilies.map((f) => f.id))
+        // Households all in this group but not all in one of its subgroups.
+        const groupFamilies = familyArr.filter((f) => {
+          const at = home.get(f.id)!
+          return at.groupId === group.id && !sgIdSet.has(at.subgroupId ?? '')
+        })
         const vGroupFamilies = groupFamilies
           .map((f) => ({ family: f, members: allMembers.filter((m) => m.familyId === f.id) }))
           .filter((vf) => vf.members.length > 0 || showEmpty)
 
-        // Direct members: in the group, not in any of its subgroups, not in any
-        // family attached directly to the group.
-        const directMembers = allMembers.filter((m) => {
-          if (m.subgroupId && sgIdSet.has(m.subgroupId)) return false
-          if (m.familyId && gFamIdSet.has(m.familyId)) return false
-          return true
-        })
+        // Direct members: in the group, not shown in a subgroup or a household.
+        const directMembers = allMembers.filter((m) => !(m.subgroupId && sgIdSet.has(m.subgroupId)) && !nested(m))
 
         return { group, members: directMembers, subgroups: vSubgroups, families: vGroupFamilies }
       })
@@ -153,17 +152,17 @@ export default function GuestPanel() {
           (!search && (vg.group.memberIds || []).length === 0)
       )
 
-    // Families with no parent group/subgroup at all — stand on their own.
+    // Households not all in one group stand on their own, holding whoever is in none.
     const standalone = familyArr
-      .filter((f) => !f.parentGroupId && !f.parentSubgroupId)
+      .filter((f) => !groups[home.get(f.id)!.groupId ?? ''])
       .map((f): ShownFamily => ({
         family: f,
         members: (f.memberIds || [])
           .map((id) => guests[id])
-          .filter(Boolean)
+          .filter((g) => g && !groups[g.groupId ?? ''])
           .filter(shown),
       }))
-      .filter((vf) => vf.members.length > 0 || showEmpty)
+      .filter((vf) => vf.members.length > 0 || (showEmpty && (vf.family.memberIds || []).length === 0))
       .sort((a, b) => String(a.family.name).localeCompare(String(b.family.name)))
 
     const ung = list
@@ -197,7 +196,7 @@ export default function GuestPanel() {
     const multi = selectedGuestIds.length > 1 && selectedGuestIds.includes(g.id)
     const items: Array<MenuItem | '' | null | false> = [
       { label: 'Edit details', icon: 'user', onClick: () => select('guest', g.id) },
-      // Dragging a family member moves the whole family; the inspector's table
+      // Dragging a household member moves the whole household; the inspector's table
       // choice moves just them. This takes you there.
       !multi &&
         g.familyId && {
@@ -217,7 +216,7 @@ export default function GuestPanel() {
         },
       },
       multi && {
-        label: `Family from ${selectedGuestIds.length} selected`,
+        label: `Household from ${selectedGuestIds.length} selected`,
         icon: 'users',
         onClick: () => {
           familyFrom(selectedGuestIds)
@@ -225,7 +224,7 @@ export default function GuestPanel() {
         },
       },
       g.familyId && {
-        label: 'Remove from family',
+        label: 'Remove from household',
         icon: 'x',
         onClick: () => removeFromFamily(g.id),
       },
@@ -305,7 +304,7 @@ export default function GuestPanel() {
 
   const hasGuests = total > 0
   // Fixed 2026-08-08: standaloneFamilies was omitted here, so a search matching
-  // only an ungrouped family showed "No guests match" directly above the
+  // only an ungrouped household showed "No guests match" directly above the
   // actual matching results.
   const noResults =
     hasGuests &&
@@ -339,6 +338,8 @@ export default function GuestPanel() {
       {hasGuests && <GuestSearch />}
 
       <div className={styles.scroll}>
+        <FirstQuestions about="seating" />
+
         {/* No flash of this prompt for a list that is on its way: Seating
             renders only once the wedding has been read, and its guests are
             the wedding's from the first frame. */}
@@ -389,9 +390,9 @@ export default function GuestPanel() {
 
         {hasGuests && (
           <div className={styles.groupsBar}>
-            <span className={styles.sectionLabel}>Families</span>
+            <span className={styles.sectionLabel}>Households</span>
             <button type="button" className={styles.newGroupBtn} onClick={handleNewFamily}>
-              <Icon name="plus" size={12} /> New family
+              <Icon name="plus" size={12} /> New household
             </button>
           </div>
         )}
