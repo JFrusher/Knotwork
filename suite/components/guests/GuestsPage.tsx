@@ -426,7 +426,7 @@ export function GuestsPage() {
                       onChange={() => setSelected(allShown ? new Set() : new Set(shown.map((row) => row.guest.id)))}
                     />
                   </th>
-                  <td className="py-1 sm:hidden">
+                  <td className="flex flex-wrap items-center gap-2 py-1 sm:hidden">
                     <label className="flex items-center gap-2 normal-case">
                       Sort by
                       <select value={sort.key} onChange={(event) => setSort({ key: event.target.value as SortKey, direction: "ascending" })} className={CONTROL}>
@@ -438,6 +438,7 @@ export function GuestsPage() {
                         <option value="table">Table</option>
                       </select>
                     </label>
+                    <Button onClick={() => setSort({ ...sort, direction: sort.direction === "ascending" ? "descending" : "ascending" })}>Reverse order</Button>
                   </td>
                   <SortHeader label="Name" by="name" sort={sort} onSort={setSort} />
                   <th scope="col" className="px-3 py-2 font-normal" title="What the place cards and plans call them, when it is not their name">

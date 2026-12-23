@@ -209,7 +209,7 @@ export function Header() {
           <div className="flex shrink-0 grow basis-auto items-center justify-end-safe gap-1 max-sm:order-last max-sm:w-full max-sm:has-[[data-chrome-slot]:empty]:hidden [&_button]:whitespace-nowrap [&>*]:shrink-0">
             <ChromeSlot name="tool-actions" />
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0 xl:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:max-w-full max-sm:flex-wrap sm:ml-0 xl:gap-3">
           <div className="flex shrink-0 items-center">
             <ChromeSlot name="tool-undo" />
           </div>

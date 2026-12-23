@@ -14,7 +14,7 @@ test("a couple signed in is not told this browser holds the only copy", () => {
   useKnotworkStore.setState({ status: "ready", weddingId: "w1" });
   render(<Overview />);
   expect(screen.queryByText(/only copy/)).toBeNull();
-  expect(screen.getByText(/your account falls behind/)).toBeTruthy();
+  expect(screen.getByText(/your account is up to date/)).toBeTruthy();
 });
 
 test("without an account the backup warning stays", () => {

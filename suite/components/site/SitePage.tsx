@@ -21,6 +21,8 @@ interface SitePageProps {
   reply: ReactNode;
   seats: ReactNode;
   controls?: (section: SiteViewSection) => ReactNode;
+  /** The couple trying their page as a guest: `controls` is there only for the heading levels. */
+  trial?: boolean;
 }
 
 /** Where a seat QR code lands a guest. */
@@ -36,7 +38,7 @@ function inStyle({ look, style }: SiteView): CSSProperties | undefined {
   return { ...pages, "--ink": text, "--soft": quiet, "--line": line, "--accent": accent, "--band": accent } as CSSProperties;
 }
 
-export function SitePage({ view, photo, reply, seats, controls }: SitePageProps) {
+export function SitePage({ view, photo, reply, seats, controls, trial }: SitePageProps) {
   const Names = controls ? "h2" : "h1";
   return (
     <div className={styles.site} data-look={view.look} data-lettering={view.style?.lettering} style={inStyle(view)}>
@@ -48,7 +50,7 @@ export function SitePage({ view, photo, reply, seats, controls }: SitePageProps)
           {view.date ? <span className="block">{longDate(view.date, view.words)}</span> : null}
           {view.venue ? <span className="block">{view.venue}</span> : null}
         </p>
-        {!controls && view.sections.some((section) => section.id === "reply" && !section.empty) ? (
+        {(!controls || trial) && view.sections.some((section) => section.id === "reply" && !section.empty) ? (
           // Not a link to an anchor: the key that unseals this page is in the address after the #.
           <button type="button" className={styles.button} onClick={() => document.getElementById(REPLY_ID)?.focus()}>
             Reply

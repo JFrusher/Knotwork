@@ -25,6 +25,15 @@ test.describe("on a phone", () => {
     await expect(bins).toHaveCount(27);
   });
 
+  test("guests can be sorted either way", async ({ page }) => {
+    await seedExampleWedding(page);
+    await page.goto("/guests");
+    const first = page.getByRole("button", { name: /name and email$/ }).first();
+    const top = await first.getAttribute("aria-label");
+    await page.getByRole("button", { name: "Reverse order" }).click();
+    await expect(first).not.toHaveAttribute("aria-label", top!);
+  });
+
   test("ticking a guest far down the list keeps the actions on screen, and one can be taken off from their name", async ({ page }) => {
     await seedExampleWedding(page);
     await page.goto("/guests");

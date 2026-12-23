@@ -306,6 +306,8 @@ test("a family can be renamed by double-clicking its name", async ({ page }) => 
 test("closing a dialog from Share & print puts focus back on that button", async ({ page }) => {
   const trigger = page.getByRole("button", { name: "Share & print" });
   await trigger.press("Enter");
+  // Seating's reset must not flatten the shell's classes: each row keeps its room to be pressed.
+  expect((await page.getByRole("button", { name: "Export" }).boundingBox())!.height).toBeGreaterThanOrEqual(32);
   await page.getByRole("button", { name: "Export" }).press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
