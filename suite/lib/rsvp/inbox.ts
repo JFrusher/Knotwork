@@ -10,6 +10,9 @@ import { useRsvpLinks } from "./links";
 import { readEvents, readQuestions, readRsvp } from "./settings";
 import type { RsvpLink, SealedAnswer } from "./store";
 
+/** Only what names an answer: the server refuses a request that carries anything more. */
+const named = (answers: Array<{ responseKey: string; submittedAt: string }>) => answers.map(({ responseKey, submittedAt }) => ({ responseKey, submittedAt }));
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Keeps answers to questions and events the couple actually has: whoever holds a link can seal anything. */
@@ -66,7 +69,7 @@ export async function acceptAnswers(items: Item[]): Promise<void> {
   );
   // Marked applied only once the edit is kept: an answer the server has been told is in, whose edit was lost, would never come back.
   await confirmSaved();
-  await send("PATCH", { weddingId, answers: items.map(({ responseKey, submittedAt }) => ({ responseKey, submittedAt })) });
+  await send("PATCH", { weddingId, answers: named(items) });
   await useRsvpLinks.getState().load(weddingId);
 }
 
@@ -74,6 +77,6 @@ export async function acceptAnswers(items: Item[]): Promise<void> {
 export async function discardAnswers(answers: Array<{ responseKey: string; submittedAt: string }>): Promise<void> {
   const { weddingId } = useKnotworkStore.getState();
   if (!weddingId || answers.length === 0) return;
-  await send("DELETE", { weddingId, answers });
+  await send("DELETE", { weddingId, answers: named(answers) });
   await useRsvpLinks.getState().load(weddingId);
 }

@@ -11,13 +11,13 @@ import { hiddenToolIds } from "@/lib/model/toolbox";
 
 /**
  * One day-of helper's sheet: what their link shows. The run of the day, their
- * jobs and their team's, the boxes, the group shots with the names in each,
+ * jobs and their team's (tasks before the day included), the boxes, the group shots with the names in each,
  * and the crew's numbers.
  *
  * Built field by field from what a helper needs, never by copying a slice, so
  * nothing new on a guest or a job can arrive here by accident. Never in it:
  * anyone's dietary needs, a guest's email, the guest list, the seating plan,
- * money, notes, or anything from the Checklist.
+ * money, notes, or anyone else's Checklist tasks.
  */
 export type HelperSheet = z.infer<typeof helperSheetSchema>;
 

@@ -32,7 +32,7 @@ export function wordsOf(event: Pick<Event, "words">): Words {
 // Every subscriber of the store runs its selector on every write, and a drag writes every frame:
 // building an Intl.DateTimeFormat each time cost ~25ms a frame. The browser's English does not change.
 let browserDefault: Words | undefined;
-function browserWords(): Words {
+export function browserWords(): Words {
   if (browserDefault) return browserDefault;
   if (typeof navigator === "undefined") return "uk";
   const american = navigator.language === "en-US" && Intl.DateTimeFormat().resolvedOptions().timeZone.startsWith("America/");

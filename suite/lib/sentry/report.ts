@@ -1,3 +1,10 @@
+/** True from the moment the page starts to go: a reload, a new address, a closed tab. */
+let leaving = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => (leaving = true));
+  window.addEventListener("pageshow", () => (leaving = false));
+}
+
 /**
  * How the browser puts a caught error on record.
  *
@@ -10,6 +17,8 @@
  */
 export function reportError(error: unknown, where: string): void {
   console.error(`[Knotwork] ${where}:`, error);
+  // `fetch` fails with a TypeError when the page it is on goes away.
+  if (leaving && error instanceof TypeError) return;
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return;
   void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error, { tags: { where } }));
 }

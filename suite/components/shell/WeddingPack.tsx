@@ -170,7 +170,7 @@ async function jobList(): Promise<Uint8Array | null> {
     import("@/apps/delegation/state/sliceBridge"),
   ]);
   const doc = readSlice(useKnotworkStore.getState().doc);
-  if (doc.jobs.length === 0) return null;
+  if (!doc.jobs.some((job) => job.blockId !== null)) return null;
 
   return renderJobList(doc, {
     fontSource: browserFontSource(),

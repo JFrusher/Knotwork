@@ -157,7 +157,9 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
         for (const link of current) {
           assertCurrent();
           const sheet = helperSheet(doc, link.personId);
-          if (!sheet) await takeDownNow(weddingId, link.personId);
+          // While a crew clash is unanswered this device's crew may lack someone a partner added.
+          if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
+          else if (!sheet) await takeDownNow(weddingId, link.personId);
           else if (fingerprint(sheet) === link.fingerprint) links.push(link);
           else links.push(await publishNow(weddingId, doc, link.personId, link, assertCurrent));
         }

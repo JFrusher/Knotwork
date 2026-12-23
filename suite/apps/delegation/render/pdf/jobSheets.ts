@@ -1,6 +1,7 @@
 import { PDFDocument, type PDFFont } from "pdf-lib";
 import { assigneeNames, blockFor, type DelegationDoc, type Job } from "../../core/model/types";
 import { formatClock } from "@/lib/minutes";
+import { longDate } from "@/lib/dates";
 import { embedFamily } from "@/lib/pdf/embedFonts";
 import type { FontSource } from "@/lib/pdf/fontSource";
 import { addSheet, hexColour, type Colour, type Sheet } from "@/lib/pdf/page";
@@ -69,7 +70,7 @@ interface Piece {
   jobs: Job[];
 }
 
-/** Every job on the day, whoever holds it — the coordinator's copy. */
+/** Every job on the day, whoever holds it — the coordinator's copy. Tasks before it are the Checklist's. */
 export async function renderJobList(
   doc: DelegationDoc,
   options: SheetOptions,
@@ -83,7 +84,7 @@ export async function renderJobList(
           .filter(Boolean)
           .join("  ·  "),
         columns: MASTER,
-        jobs: inDayOrder(doc, doc.jobs),
+        jobs: inDayOrder(doc, doc.jobs.filter((job) => job.blockId !== null)),
       },
     ],
     options,
@@ -317,13 +318,16 @@ async function renderPieces(
 function measureRow(doc: DelegationDoc, job: Job, columns: Column[], font: PDFFont): Row {
   const block = blockFor(doc, job);
   const who = assigneeNames(doc, job).join(", ");
+  // A task (or a box with no place) never had a block, so none has been deleted.
+  const offDay = job.blockId === null;
+  const wanted = job.dueOn ? `By ${longDate(job.dueOn)}` : job.dueOn === "" ? "Before the day" : "";
 
   const values: Record<string, string> = {
     time: block ? formatClock(block.startMin) : "--:--",
     label: job.label,
     location: block?.location ?? "",
     who: who || "nobody yet",
-    during: block ? `${block.label}${block.moment ? " (moment)" : ""}` : "block deleted",
+    during: block ? `${block.label}${block.moment ? " (moment)" : ""}` : offDay ? wanted : "block deleted",
     notes: job.notes,
   };
 
@@ -338,7 +342,7 @@ function measureRow(doc: DelegationDoc, job: Job, columns: Column[], font: PDFFo
   const lines = Math.max(...cells.map((cell) => cell.lines.length));
   return {
     cells,
-    trouble: block === null,
+    trouble: block === null && !offDay,
     heightMm: ptToMm(lines * BODY_PT * LEADING) + 2.6,
   };
 }

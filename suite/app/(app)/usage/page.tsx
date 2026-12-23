@@ -30,7 +30,7 @@ const DAYS = 30;
 export default async function Usage() {
   const owner = env().ANALYTICS_OWNER_EMAIL;
   const admin = adminDocumentsClient();
-  if (!owner || !admin || (await currentUser())?.email?.toLowerCase() !== owner.toLowerCase()) notFound();
+  if (!owner || !admin || (await currentUser({ inPage: true }))?.email?.toLowerCase() !== owner.toLowerCase()) notFound();
 
   const today = new Date();
   const since = new Date(today.getTime() - DAYS * 86_400_000).toISOString();

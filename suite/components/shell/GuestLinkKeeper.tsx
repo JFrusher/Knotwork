@@ -10,8 +10,7 @@ const REPUBLISH_DELAY_MS = 3000;
 /**
  * Keeps a published guest link current, from whichever page is open: reads
  * the link once the wedding is known, then republishes a few seconds after
- * what guests would see changes. Nothing at all happens while there is no
- * link.
+ * what guests would see changes.
  */
 export function GuestLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
@@ -25,7 +24,8 @@ export function GuestLinkKeeper() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = useKnotworkStore.subscribe((state, prev) => {
-      if (state.doc === prev.doc || !useGuestLink.getState().link) return;
+      // None known to this device is asked about too: a partner may have published since it last looked.
+      if (state.doc === prev.doc || !useGuestLink.getState().weddingId) return;
       clearTimeout(timer);
       timer = setTimeout(() => void useGuestLink.getState().keepCurrent(), REPUBLISH_DELAY_MS);
     });

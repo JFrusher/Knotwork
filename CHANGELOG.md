@@ -6,6 +6,41 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.23.4
+
+- Typing while your wedding is still saving no longer loses the newest words, or asks you to choose between your own edits.
+- Deleting a guest's reply works.
+- American browsers no longer load a page twice over its American spellings.
+
+## 0.23.3
+
+- While you and your partner have an unanswered clash about the crew, their helper and supplier links are no longer taken down.
+
+## 0.23.2
+
+- A phone or laptop left open now keeps helper and supplier links up to date too.
+
+## 0.23.1
+
+- A phone or laptop left open now keeps your seat and reply links up to date, even when they were published from another device after it was opened.
+- Setup shows your wedding, and keeps what you have typed when you tap away, even right after the app has loaded.
+
+## 0.23.0
+
+- A Checklist task can be given to a person or a team on the Checklist itself. Delegation now shows only the jobs on the day.
+- The Checklist says when a helper has ticked a task done from their link.
+- The printed job list no longer includes every Checklist task, and a task on someone's own sheet no longer says its part of the day was deleted.
+- The Privacy Policy now says a helper's link shows the tasks you have given that helper.
+
+## 0.22.0
+
+- Your wedding website can now tell guests where they sit, so one link does everything. Add "Find your seat" to it, and guests look up their table there, using your seat link. Links and printed codes you have already sent keep working.
+
+## 0.21.0
+
+- The front page has one "Waiting for you" list: changes you and your partner need to choose between, replies to accept, and the next tasks.
+- Settings has a new Links tab showing all your private links, who each is for and whether it is on.
+
 ## 0.20.1
 
 - Setup keeps what you have entered when you tap away and come back.

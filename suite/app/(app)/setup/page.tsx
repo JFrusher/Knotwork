@@ -100,7 +100,8 @@ let held: Held | null = null;
 
 function begin(): Held {
   const { doc, raw, weddingId } = useKnotworkStore.getState();
-  if (held && held.weddingId === weddingId) return held;
+  // One begun before the account had answered is for the same wedding: it is saved as changes onto it.
+  if (held && (held.weddingId === weddingId || held.weddingId === null)) return held;
   const seating = raw["seating"];
   // From the wedding as it is: running setup again adds to it.
   const start: Draft = {
@@ -115,20 +116,29 @@ function begin(): Held {
 }
 
 function Setup() {
-  const [from] = useState(begin);
+  const [from, setFrom] = useState(begin);
   const [draft, setDraft] = useState<Draft>(from.draft);
+  const raw = useKnotworkStore((s) => s.raw);
+  const weddingId = useKnotworkStore((s) => s.weddingId);
   const [step, setStep] = useState<Step>(from.step);
   // Asked for on the guests step, opened once the draft is saved: the link is made from the saved guest list.
   const [replyLink, setReplyLink] = useState(from.replyLink);
   const at = STEPS.findIndex((s) => s.id === step);
   const next = () => setStep(STEPS[at + 1]!.id);
+  // Until something is entered the form follows the wedding: the account's copy can arrive after the page.
+  if (draft === from.start && raw !== from.base) {
+    const fresh = begin();
+    setFrom(fresh);
+    setDraft(fresh.draft);
+  }
   // The draft is written only at the room step: until then a reload or a
   // closed tab loses it, so the browser asks first.
   const unsaved = step !== "together" && draft !== from.start;
   useWarnBeforeLeaving(unsaved);
   useEffect(() => {
-    held = unsaved ? { ...from, draft, step, replyLink } : null;
-  }, [from, draft, step, replyLink, unsaved]);
+    // Pinned to the first account wedding it sees, so it is never offered to another.
+    held = unsaved ? { ...from, weddingId: from.weddingId ?? weddingId, draft, step, replyLink } : null;
+  }, [from, weddingId, draft, step, replyLink, unsaved]);
 
   return (
     <div className="mx-auto max-w-xl px-6 py-12 sm:py-16">
@@ -296,10 +306,12 @@ function Room({ draft, base, start, onDone }: { draft: Draft; base: Record<strin
     // Only the details changed here, for the same reason.
     const details = { partners: draft.partners, date: draft.date, venue: draft.venue, words: draft.words };
     const changed = (key: keyof typeof details) => JSON.stringify(details[key]) !== JSON.stringify(start[key]);
+    // Name by name: the form may have been blank when only one of them was typed.
+    const partners = details.partners.map((name, i) => (name === start.partners[i] ? doc.event.partners[i]! : name)) as Draft["partners"];
     setSlices(
       [
         ...eventChange(doc, {
-          ...(changed("partners") ? { partners: details.partners } : {}),
+          ...(changed("partners") ? { partners } : {}),
           ...(changed("date") ? { date: details.date } : {}),
           ...(changed("venue") ? { venueName: details.venue } : {}),
           ...(changed("words") ? { words: details.words } : {}),

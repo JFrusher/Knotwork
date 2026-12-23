@@ -127,6 +127,10 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
   };
   const others = (teamId: string) => (get().links ?? []).filter((link) => link.teamId !== teamId);
 
+  useKnotworkStore.subscribe((state, previous) => {
+    if (state.weddingId !== previous.weddingId) set({ weddingId: null, links: undefined, problem: null });
+  });
+
   return {
     weddingId: null,
     links: undefined,
@@ -153,13 +157,18 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         // Read again first: a partner's device may already have republished
         // this very change, and a supplier may have confirmed since.
         const weddingId = wedding();
+        const held = get().links?.length;
         const current = await fetchLinks(weddingId);
+        // Finding none says nothing about one published while this was looking.
+        if (!held && current.length === 0) return {};
         applyConfirmations(current);
         const { doc } = useKnotworkStore.getState();
         const links: SupplierLink[] = [];
         for (const link of current) {
           const sheet = callSheet(doc, link.teamId);
-          if (!sheet) await takeDownNow(weddingId, link.teamId);
+          // While a crew clash is unanswered this device's crew may lack someone a partner added.
+          if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
+          else if (!sheet) await takeDownNow(weddingId, link.teamId);
           else if (fingerprint(sheet) === link.fingerprint) links.push(link);
           else links.push(await publishNow(weddingId, doc, link.teamId, link));
         }

@@ -127,11 +127,11 @@ See [`.env.example`](.env.example). The schema is in
 
 ## Deploying
 
-**Apply the migrations before you deploy the code, not after.** Every write
-this app makes names columns the migrations add, so a deploy that lands first
-fails every write with a 503 until the database catches up — creating a wedding,
-the first thing anyone does after signing in, included. The server log
-says so explicitly when it happens.
+The `Database` workflow applies new migrations when a change reaches `main`
+(staging) or `production` (live). It runs beside Vercel's build, so check it is
+green: if it fails, every write that names a new column returns a 503 until the
+database catches up, and the server log says so. See "Releasing" in
+[`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 Migrations are in [`../supabase/migrations`](../supabase/migrations), applied in
 filename order. The `migrations.test.ts` files under `lib/` run them against a real Postgres

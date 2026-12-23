@@ -6,7 +6,7 @@ import styles from "./WarningsList.module.css";
 export function WarningsList() {
   const cover = useCover();
   const select = useStore((state) => state.select);
-  const jobs = useKnotworkStore((state) => delegationDoc(state.doc).jobs.length);
+  const jobs = useKnotworkStore((state) => delegationDoc(state.doc).jobs.filter((job) => job.blockId !== null).length);
 
   if (jobs === 0) return <p className={styles.clear}>No jobs yet.</p>;
 

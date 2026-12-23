@@ -30,7 +30,7 @@ async function applyStraight(): Promise<void> {
   }
 }
 
-/** Keeps RSVP links current from whichever page is open, and looks for new answers. Nothing happens while there are no links. */
+/** Keeps RSVP links current from whichever page is open, and looks for new answers. */
 export function RsvpLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useRsvpLinks((s) => s.load);
@@ -52,7 +52,8 @@ export function RsvpLinkKeeper() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = useKnotworkStore.subscribe((state, prev) => {
-      if (state.doc === prev.doc || !useRsvpLinks.getState().links?.length) return;
+      // None known to this device is asked about too: a partner may have published since it last looked.
+      if (state.doc === prev.doc || !useRsvpLinks.getState().weddingId) return;
       clearTimeout(timer);
       timer = setTimeout(() => void useRsvpLinks.getState().keepCurrent(), REPUBLISH_DELAY_MS);
     });

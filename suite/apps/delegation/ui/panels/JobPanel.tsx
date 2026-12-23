@@ -12,7 +12,7 @@ export function JobPanel() {
   const deleteJob = useStore((state) => state.deleteJob);
   const tickedBy = useHelperLinks((state) => state.ticks);
 
-  const job = doc.jobs.find((entry) => entry.id === selectedJobId);
+  const job = doc.jobs.find((entry) => entry.id === selectedJobId && entry.blockId !== null);
   if (!job) {
     return (
       <Panel title="Job" data-tour="delegation.jobs">
@@ -34,7 +34,7 @@ export function JobPanel() {
         label="During"
         value={job.blockId ?? ""}
         options={[
-          { value: "", label: "— not tied to the day —" },
+          { value: "", label: "— move to the Checklist —" },
           ...(orphan && job.blockId !== null
             ? [{ value: job.blockId, label: "— block deleted —" }]
             : []),

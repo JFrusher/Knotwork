@@ -528,6 +528,36 @@ test("typing again while a push is in flight does not conflict with the push bef
   expect(server.document.event).toEqual({ coupleNames: "AB" });
 });
 
+test("a refusal that arrives after a later save does not undo it, or ask to choose", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const server = fakeServer({ version: 1, document: base });
+  // As on the wire: a refusal carries the whole wedding back, so it is the slow answer.
+  const answer = pushDocumentMock.getMockImplementation()!;
+  pushDocumentMock.mockImplementation(async (...args: unknown[]) => {
+    const result = await answer(...args);
+    if (!result.ok) await new Promise((resolve) => setTimeout(resolve, 200));
+    return result;
+  });
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base), raw: base });
+  const type = (coupleNames: string) => {
+    useKnotworkStore.setState({ raw: { ...base, event: { coupleNames } } });
+    return useKnotworkStore.getState().syncToCloud();
+  };
+
+  const first = type("A");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const second = type("AB");
+  await new Promise((resolve) => setTimeout(resolve, 100)); // the first is answered, the second is not
+  const third = type("ABC");
+  await Promise.all([first, second, third]);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+
+  const state = useKnotworkStore.getState();
+  expect(state.cloudConflicts).toEqual([]);
+  expect(state.raw["event"]).toEqual({ coupleNames: "ABC" });
+  expect(server.document.event).toEqual({ coupleNames: "ABC" });
+});
+
 test("a partner's save announced while this device's push is in flight is still pulled", async () => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   const server = fakeServer({ version: 1, document: base });

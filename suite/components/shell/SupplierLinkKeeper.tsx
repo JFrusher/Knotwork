@@ -10,7 +10,7 @@ const REPUBLISH_DELAY_MS = 3000;
 /**
  * Keeps suppliers' links current, from whichever page is open: reads them —
  * and any confirmations — once the wedding is known, then republishes a few
- * seconds after a change. Nothing at all happens while there are none.
+ * seconds after a change.
  */
 export function SupplierLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
@@ -23,7 +23,8 @@ export function SupplierLinkKeeper() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = useKnotworkStore.subscribe((state, prev) => {
-      if (state.doc === prev.doc || !useSupplierLinks.getState().links?.length) return;
+      // None known to this device is asked about too: a partner may have published since it last looked.
+      if (state.doc === prev.doc || !useSupplierLinks.getState().weddingId) return;
       clearTimeout(timer);
       timer = setTimeout(() => void useSupplierLinks.getState().keepCurrent(), REPUBLISH_DELAY_MS);
     });
