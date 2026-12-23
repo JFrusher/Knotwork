@@ -90,6 +90,14 @@ describe("pushDocument", () => {
     expect(idbStore.size).toBe(0);
   });
 
+  // Pushes go one at a time, so one that never settles would stop every later one.
+  it("reports queued when the answer is cut off, and gives up on a save that hangs", async () => {
+    const fetched = vi.fn(async (_url: string, _init?: RequestInit) => new Response("{", { status: 200 }));
+    vi.stubGlobal("fetch", fetched);
+    expect(await pushDocument("w1", {}, 2)).toEqual({ ok: false, reason: "queued" });
+    expect(fetched.mock.calls[0]![1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("surfaces a conflict without treating it as queueable", async () => {
     vi.stubGlobal(
       "fetch",
