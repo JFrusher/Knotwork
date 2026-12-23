@@ -55,7 +55,7 @@ test("undo in the window takes the style back", async ({ page }) => {
   // What is picked but not saved outlives a look at the card designs, and the undo.
   await designs.getByRole("button", { name: "Elegant" }).click();
   await designs.getByRole("button", { name: "Card designs" }).click();
-  await designs.getByRole("button", { name: "Our style" }).click();
+  await designs.getByRole("button", { name: "Our style", exact: true }).click();
   await designs.getByRole("button", { name: "Undo" }).click();
   await expect(designs.getByRole("button", { name: "Elegant" })).toHaveAttribute("aria-pressed", "true");
   await expect(designs.getByRole("button", { name: "Sage" })).toHaveAttribute("aria-pressed", "true");
@@ -85,7 +85,7 @@ test("cards wear the style by keyboard, follow each change, say when a print is 
   const designs = page.getByRole("dialog", { name: "Designs" });
   const wear = async (part: string) => {
     await pieces.getByRole("button", { name: "Designs" }).click();
-    await designs.getByRole("button", { name: "Our style" }).click();
+    await designs.getByRole("button", { name: "Our style", exact: true }).click();
     await designs.getByRole("button", { name: part }).click();
     await designs.getByRole("button", { name: "Use as our style" }).click();
   };
@@ -94,6 +94,19 @@ test("cards wear the style by keyboard, follow each change, say when a print is 
   await designs.getByRole("button", { name: "Put all your cards in our style" }).press("Enter");
   await expect(designs.getByText("All your cards are in our style, and change with it.")).toBeVisible();
   await page.keyboard.press("Escape");
+
+  // Their style is one more design to start from, beside the looks it could be, and by keyboard.
+  await pieces.getByRole("button", { name: "Designs" }).click();
+  await designs.getByRole("button", { name: "Card designs" }).click();
+  await expect(designs.getByRole("button", { name: /^Save the date Our style, A6 card/ })).toBeVisible();
+  // The place cards they have are in it: that tile says so, and the look they left does not.
+  await expect(designs.getByRole("button", { name: /^Place card Our style.*In your stationery$/ })).toBeVisible();
+  await expect(designs.getByRole("button", { name: /^Place card Classic.*In your stationery$/ })).toHaveCount(0);
+  await designs.getByRole("button", { name: /^Save the date Our style/ }).press("Enter");
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+  await designs.getByRole("button", { name: "Add to your stationery" }).press("Enter");
+  await expect(pieces.getByRole("group", { name: "The look of Save the date" }).getByRole("button", { name: "Our style" })).toHaveAttribute("aria-pressed", "true");
+  await pieces.getByRole("button", { name: "Place cards", exact: true }).click();
 
   const name = page.getByRole("region", { name: "Card" }).getByText("Alex Morgan", { exact: true }).first();
   const inkOf = () => name.evaluate((el) => getComputedStyle(el).color + getComputedStyle(el).fontFamily + (el.getAttribute("fill") ?? ""));

@@ -64,6 +64,11 @@
   list-style: none;
 }
 
+/* A kind's three looks and the couple's own, side by side. */
+.four {
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+}
+
 .item {
   position: relative;
   display: flex;
