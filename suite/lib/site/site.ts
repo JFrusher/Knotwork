@@ -18,9 +18,9 @@ import { newId } from "@/lib/model/ids";
  * Only what the couple changed is stored. Defaults are not, or two partners'
  * first edits would clash over sections neither of them touched.
  */
-export const LOOKS = ["classic", "modern", "script"] as const;
+export const LOOKS = ["classic", "modern", "script", "banded", "corners"] as const;
 export type Look = (typeof LOOKS)[number];
-export const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script" };
+export const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script", banded: "Banded", corners: "Corners" };
 
 export const SECTION_IDS = ["day", "travel", "stay", "know", "gifts", "story", "ask", "note", "reply", "seats"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];

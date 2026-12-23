@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Once you have saved your own style, Card designs shows each card in it beside the other looks.
 - The privacy policy now says what the feedback box keeps.
+- Two new layouts (Banded and Corners), four new colour sets, three new lettering pairs, and ready-made styles to start from.
 
 ## 0.27.0
 

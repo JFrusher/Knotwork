@@ -20,7 +20,22 @@ const FROM_LOOK: Record<Look, Style> = {
   classic: { colours: "gold", lettering: "flowing", layout: "classic" },
   modern: { colours: "sage", lettering: "clean", layout: "modern" },
   script: { colours: "blush", lettering: "handwritten", layout: "script" },
+  banded: { colours: "dusty-blue", lettering: "bold", layout: "banded" },
+  corners: { colours: "terracotta", lettering: "elegant", layout: "corners" },
 };
+
+/** Ready-made styles to start from. Picking one sets all three parts, each still theirs to change. */
+const COMBOS: { title: string; style: Style }[] = [
+  { title: "Candlelit", style: { colours: "gold", lettering: "flowing", layout: "classic" } },
+  { title: "Garden party", style: { colours: "sage", lettering: "timeless", layout: "corners" } },
+  { title: "Soft romance", style: { colours: "blush", lettering: "handwritten", layout: "script" } },
+  { title: "Black tie", style: { colours: "navy", lettering: "elegant", layout: "classic" } },
+  { title: "City", style: { colours: "mono", lettering: "clean", layout: "modern" } },
+  { title: "Barn", style: { colours: "terracotta", lettering: "storybook", layout: "banded" } },
+  { title: "Winter", style: { colours: "forest", lettering: "bold", layout: "corners" } },
+  { title: "Summer", style: { colours: "coral", lettering: "airy", layout: "banded" } },
+  { title: "Twilight", style: { colours: "lavender", lettering: "bookish", layout: "script" } },
+];
 
 const LABEL = "our style";
 
@@ -159,6 +174,15 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
 
       <div className={styles.trays}>
         <StyleCharis style={draft} chosen={style !== null || Object.keys(picks).length > 0} tryOn={pick} />
+        <Tray title="Start from" className={styles.colours}>
+          {COMBOS.map(({ title, style: combo }) => (
+            <Choice key={title} on={PARTS.every((part) => same(combo, draft, part))} pick={() => pick(combo)}>
+              <Swatch palette={paletteOf(combo)} />
+              {title}
+            </Choice>
+          ))}
+        </Tray>
+
         <Tray title="Colours" className={styles.colours}>
           {COLOUR_IDS.map((id) => (
             <Choice key={id} on={draft.colours === id} pick={() => pick({ colours: id })}>
@@ -234,6 +258,8 @@ function LayoutPicture({ layout }: { layout: Look }) {
       )}
       {layout === "modern" && <path d="M0 0h7v62H0z" fill="currentColor" />}
       {layout === "script" && <path d="M5 58V23a18 18 0 0 1 36 0v35z" fill="none" stroke="currentColor" />}
+      {layout === "banded" && <path d="M0 0h46v10H0zM0 59h46v3H0z" fill="currentColor" />}
+      {layout === "corners" && <path d="M5 16V5h11M30 5h11v11M41 46v11H30M16 57H5V46" fill="none" stroke="currentColor" />}
       {lines(layout === "modern" ? 13 : 0)}
     </svg>
   );

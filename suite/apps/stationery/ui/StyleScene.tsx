@@ -60,6 +60,10 @@ const DYES: Record<ColourId, Record<Dyed, string>> = {
   burgundy: { cloth: "#7d2b42", wax: "#661d31", flower: "#dfa3af" },
   "dusty-blue": { cloth: "#94b2c8", wax: "#5f849f", flower: "#e4eef6" },
   mono: { cloth: "#302f2c", wax: "#23211f", flower: "#ffffff" },
+  forest: { cloth: "#2f5a41", wax: "#b59a54", flower: "#f4f0df" },
+  lavender: { cloth: "#b7a8d0", wax: "#6d5a92", flower: "#e6dcf4" },
+  coral: { cloth: "#ee9880", wax: "#b9462f", flower: "#ffd3c6" },
+  copper: { cloth: "#45413e", wax: "#b06f47", flower: "#f3e2d6" },
 };
 const dyesOf = ({ colours }: Style): Record<Dyed, string> =>
   typeof colours === "string" ? DYES[colours] : { cloth: colours.main, wax: colours.main, flower: colours.second };

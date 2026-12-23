@@ -1,0 +1,287 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "invitation-banded",
+  "kind": "invitation",
+  "layout": "banded",
+  "name": "Invitation — Banded, 5 × 7 in",
+  "description": "One invitation per guest with a band of colour across the top and a finer one along the foot, with the date, time and venue from the wedding's details, a line to reply on and a code that opens your reply link. Two to a sheet of A4.",
+  "card": {
+    "widthMm": 127,
+    "heightMm": 178,
+    "fold": "none",
+    "foldPositionMm": 89,
+    "bleedMm": 0
+  },
+  "sheet": {
+    "orientation": "landscape"
+  },
+  "template": {
+    "backgroundHex": "#f5f8fa",
+    "rowScope": {
+      "kind": "per-row"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "band",
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 10,
+        "z": 0,
+        "fillHex": "#3b5f78",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "foot",
+        "x": 0,
+        "y": 176.0,
+        "w": 127,
+        "h": 2.0,
+        "z": 0,
+        "fillHex": "#a3bac8",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "line"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "host",
+        "x": 12.0,
+        "y": 18.6,
+        "w": 103.0,
+        "h": 8,
+        "z": 1,
+        "template": "Together with their families",
+        "fontId": "lato",
+        "fontSizePt": 9.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#54646f",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "couple",
+        "x": 8.6,
+        "y": 28.8,
+        "w": 109.8,
+        "h": 30.5,
+        "z": 2,
+        "template": "{{Couple}}",
+        "fontId": "playfair",
+        "fontSizePt": 31.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#22303a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 22.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "invite",
+        "x": 12.0,
+        "y": 64.4,
+        "w": 103.0,
+        "h": 13.6,
+        "z": 3,
+        "template": "invite {{Known As}} to celebrate their wedding",
+        "fontId": "lato",
+        "fontSizePt": 10.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#22303a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.0,
+          "maxLines": 2,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "rule",
+        "x": 46.35,
+        "y": 84.8,
+        "w": 34.3,
+        "h": 1,
+        "z": 4,
+        "strokeHex": "#a3bac8",
+        "strokeWidthMm": 0.4,
+        "dashed": false,
+        "roles": {
+          "strokeHex": "line"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "date",
+        "x": 12.0,
+        "y": 91.5,
+        "w": 103.0,
+        "h": 10.2,
+        "z": 5,
+        "template": "{{Date}}",
+        "fontId": "playfair",
+        "fontSizePt": 17.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#22303a",
+        "letterSpacingMm": 0.3,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 9.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "time",
+        "x": 12.0,
+        "y": 103.4,
+        "w": 103.0,
+        "h": 8,
+        "z": 6,
+        "template": "{{Time}}",
+        "fontId": "lato",
+        "fontSizePt": 11.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#22303a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 7.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "venue",
+        "x": 12.0,
+        "y": 112.7,
+        "w": 103.0,
+        "h": 10,
+        "z": 7,
+        "template": "{{Venue}}",
+        "fontId": "lato",
+        "fontSizePt": 12.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#22303a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 7.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "reply",
+        "x": 12.0,
+        "y": 142.4,
+        "w": 103.0,
+        "h": 8,
+        "z": 8,
+        "template": "Kindly let us know if you can come",
+        "fontId": "lato",
+        "fontSizePt": 9.0,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#54646f",
+        "letterSpacingMm": 0.4,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 5.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
+      },
+      {
+        "kind": "qr",
+        "id": "reply-code",
+        "x": 51.5,
+        "y": 151.7,
+        "w": 24,
+        "h": 24,
+        "z": 9,
+        "data": "{{RSVP Link}}",
+        "colorHex": "#22303a",
+        "roles": {
+          "colorHex": "text"
+        }
+      }
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
+  }
+}

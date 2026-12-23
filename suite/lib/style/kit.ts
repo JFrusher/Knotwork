@@ -22,7 +22,7 @@ export interface Palette {
   line: string;
 }
 
-export const COLOUR_IDS = ["gold", "sage", "blush", "navy", "terracotta", "burgundy", "dusty-blue", "mono"] as const;
+export const COLOUR_IDS = ["gold", "sage", "blush", "navy", "terracotta", "burgundy", "dusty-blue", "mono", "forest", "lavender", "coral", "copper"] as const;
 export type ColourId = (typeof COLOUR_IDS)[number];
 
 export const COLOURS: Record<ColourId, Palette & { title: string }> = {
@@ -34,10 +34,14 @@ export const COLOURS: Record<ColourId, Palette & { title: string }> = {
   burgundy: { title: "Burgundy", ground: "#fdf8f6", panel: "#f6eaea", text: "#2f1a1e", quiet: "#6e5257", accent: "#6f1d34", line: "#c39aa2" },
   "dusty-blue": { title: "Dusty blue", ground: "#f5f8fa", panel: "#e6eef3", text: "#22303a", quiet: "#54646f", accent: "#3b5f78", line: "#a3bac8" },
   mono: { title: "Black and white", ground: "#ffffff", panel: "#f4f3f1", text: "#171613", quiet: "#595754", accent: "#171613", line: "#a8a29a" },
+  forest: { title: "Forest green", ground: "#fbfaf5", panel: "#eceee3", text: "#1c2a20", quiet: "#525e52", accent: "#1f4a32", line: "#b7a46a" },
+  lavender: { title: "Lavender", ground: "#faf8fd", panel: "#efeaf6", text: "#2a2435", quiet: "#605871", accent: "#584578", line: "#b9aad0" },
+  coral: { title: "Coral", ground: "#fff8f5", panel: "#fdebe4", text: "#38221d", quiet: "#75524a", accent: "#a63a28", line: "#ee9c85" },
+  copper: { title: "Charcoal and copper", ground: "#fbfaf9", panel: "#f1edea", text: "#24211f", quiet: "#5c5653", accent: "#3a3634", line: "#b87b56" },
 };
 
 /** Fonts by their Stationery id (`apps/stationery/assets/fonts`): one for names and headings, one for the rest. */
-export const LETTERING_IDS = ["flowing", "handwritten", "clean", "bookish", "elegant", "bold"] as const;
+export const LETTERING_IDS = ["flowing", "handwritten", "clean", "bookish", "elegant", "bold", "airy", "timeless", "storybook"] as const;
 export type LetteringId = (typeof LETTERING_IDS)[number];
 
 export const LETTERING: Record<LetteringId, { title: string; heading: string; body: string; strong: string }> = {
@@ -47,6 +51,9 @@ export const LETTERING: Record<LetteringId, { title: string; heading: string; bo
   bookish: { title: "Bookish", heading: "crimson-semibold", body: "crimson", strong: "crimson-semibold" },
   elegant: { title: "Elegant", heading: "cormorant", body: "lato", strong: "lato" },
   bold: { title: "Bold", heading: "playfair", body: "lato", strong: "lato" },
+  airy: { title: "Airy", heading: "great-vibes", body: "lato", strong: "lato" },
+  timeless: { title: "Timeless", heading: "marcellus", body: "crimson", strong: "crimson-semibold" },
+  storybook: { title: "Storybook", heading: "playfair", body: "crimson", strong: "crimson-semibold" },
 };
 
 /** How big each face has to be set to look the size the others do: display faces run large or small. */

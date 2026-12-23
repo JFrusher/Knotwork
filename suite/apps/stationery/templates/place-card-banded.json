@@ -1,0 +1,136 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "place-card-banded",
+  "kind": "place-card",
+  "layout": "banded",
+  "name": "Place card — Banded, bands top and bottom",
+  "description": "One guest per card with a band of colour across the top and a finer one along the foot: the name, the table beneath it, dietary icon in the corner.",
+  "card": {
+    "widthMm": 85,
+    "heightMm": 55,
+    "fold": "none",
+    "foldPositionMm": 27.5,
+    "bleedMm": 0
+  },
+  "template": {
+    "backgroundHex": "#f5f8fa",
+    "rowScope": {
+      "kind": "per-row"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "band",
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 5,
+        "z": 0,
+        "fillHex": "#3b5f78",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "foot",
+        "x": 0,
+        "y": 54.0,
+        "w": 85,
+        "h": 1.0,
+        "z": 0,
+        "fillHex": "#a3bac8",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "line"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "name",
+        "x": 8,
+        "y": 18,
+        "w": 69,
+        "h": 16,
+        "z": 1,
+        "template": "{{Known As}}",
+        "fontId": "playfair",
+        "fontSizePt": 18.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.15,
+        "colorHex": "#22303a",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 11.0,
+          "maxLines": 2,
+          "anchor": "align"
+        },
+        "optical": {
+          "opticalAlign": true,
+          "hangingPunctuation": false,
+          "features": null
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "table",
+        "x": 8,
+        "y": 35,
+        "w": 69,
+        "h": 7,
+        "z": 2,
+        "template": "{{Table}}",
+        "fontId": "lato",
+        "fontSizePt": 9.0,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#54646f",
+        "letterSpacingMm": 0.4,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
+      },
+      {
+        "kind": "icon",
+        "id": "dietary",
+        "x": 69,
+        "y": 39,
+        "w": 8,
+        "h": 8,
+        "z": 3,
+        "sourceField": "Dietary",
+        "rules": [],
+        "fallbackIconId": null,
+        "colorHex": "#54646f",
+        "roles": {
+          "colorHex": "quiet"
+        }
+      }
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
+  }
+}

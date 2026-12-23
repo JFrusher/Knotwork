@@ -1,0 +1,232 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "place-card-corners",
+  "kind": "place-card",
+  "layout": "corners",
+  "name": "Place card — Corners, marked corners",
+  "description": "One guest per card with a fine mark at each corner: the name, the table beneath it, dietary icon in the corner.",
+  "card": {
+    "widthMm": 85,
+    "heightMm": 55,
+    "fold": "none",
+    "foldPositionMm": 27.5,
+    "bleedMm": 0
+  },
+  "template": {
+    "backgroundHex": "#fdf6f0",
+    "rowScope": {
+      "kind": "per-row"
+    },
+    "elements": [
+      {
+        "kind": "rect",
+        "id": "corner-top-left-across",
+        "x": 4,
+        "y": 4,
+        "w": 9,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "corner-top-left-down",
+        "x": 4,
+        "y": 4,
+        "w": 0.5,
+        "h": 9,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "corner-top-right-across",
+        "x": 72,
+        "y": 4,
+        "w": 9,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "corner-top-right-down",
+        "x": 80.5,
+        "y": 4,
+        "w": 0.5,
+        "h": 9,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "corner-bottom-left-across",
+        "x": 4,
+        "y": 50.5,
+        "w": 9,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "corner-bottom-left-down",
+        "x": 4,
+        "y": 42,
+        "w": 0.5,
+        "h": 9,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "corner-bottom-right-across",
+        "x": 72,
+        "y": 50.5,
+        "w": 9,
+        "h": 0.5,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "corner-bottom-right-down",
+        "x": 80.5,
+        "y": 42,
+        "w": 0.5,
+        "h": 9,
+        "z": 0,
+        "fillHex": "#96432a",
+        "strokeHex": null,
+        "strokeWidthMm": 0,
+        "dashed": false,
+        "roles": {
+          "fillHex": "accent"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "name",
+        "x": 8,
+        "y": 18,
+        "w": 69,
+        "h": 16,
+        "z": 1,
+        "template": "{{Known As}}",
+        "fontId": "cormorant",
+        "fontSizePt": 22.5,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.15,
+        "colorHex": "#33231b",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 11.0,
+          "maxLines": 2,
+          "anchor": "align"
+        },
+        "optical": {
+          "opticalAlign": true,
+          "hangingPunctuation": false,
+          "features": null
+        },
+        "roles": {
+          "fontId": "heading",
+          "fontSizePt": "heading",
+          "colorHex": "text"
+        }
+      },
+      {
+        "kind": "text",
+        "id": "table",
+        "x": 8,
+        "y": 35,
+        "w": 69,
+        "h": 7,
+        "z": 2,
+        "template": "{{Table}}",
+        "fontId": "lato",
+        "fontSizePt": 9.0,
+        "align": "center",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#74564a",
+        "letterSpacingMm": 0.4,
+        "fit": {
+          "mode": "shrink",
+          "minFontSizePt": 6.0,
+          "maxLines": 1,
+          "anchor": "align"
+        },
+        "roles": {
+          "fontId": "body",
+          "fontSizePt": "body",
+          "colorHex": "quiet"
+        }
+      },
+      {
+        "kind": "icon",
+        "id": "dietary",
+        "x": 69,
+        "y": 39,
+        "w": 8,
+        "h": 8,
+        "z": 3,
+        "sourceField": "Dietary",
+        "rules": [],
+        "fallbackIconId": null,
+        "colorHex": "#74564a",
+        "roles": {
+          "colorHex": "quiet"
+        }
+      }
+    ],
+    "roles": {
+      "backgroundHex": "ground"
+    }
+  }
+}

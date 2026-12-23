@@ -64,9 +64,9 @@
   list-style: none;
 }
 
-/* A kind's three looks and the couple's own, side by side. */
-.four {
-  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+/* A kind drawn in several looks starts its own row. */
+.first {
+  grid-column-start: 1;
 }
 
 .item {
