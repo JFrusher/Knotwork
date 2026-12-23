@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- "Waiting for you" now names a supplier whose sheet has changed since they confirmed it.
 - Ask Charis "What's next?" for one thing to do. Her tips now live with her, not on the front page, she mentions group photos when the day is close, and finishing a list gets a little burst.
 - Charis can show your next tasks (tick them off there), who has not replied, a whole household, one job on the day and your group photos, and can walk you round a page. Reminders now go one to a household, with their own reply link.
 
