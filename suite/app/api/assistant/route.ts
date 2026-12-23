@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { charisAvailable, env } from "@/lib/env";
 import { currentUser } from "@/lib/accounts/serverClient";
@@ -103,6 +103,10 @@ export async function POST(request: Request) {
       key = { kind: "groq", key: env().GROQ_API_KEY! };
     }
 
+    // The server can be frozen as soon as the answer is sent, so `after` holds it until every count is written.
+    const counts: Promise<void>[] = [];
+    if (admin) after(() => Promise.all(counts));
+
     const events = answer(
       {
         key,
@@ -113,7 +117,7 @@ export async function POST(request: Request) {
         // What each call cost: in the logs, and added to the day's count in Postgres.
         meter: (call, usage) => {
           requestLog(request).info({ call, ...usage }, "[assistant] usage");
-          if (admin) recordUsage(admin, call, usage).catch((error) => requestLog(request).error({ err: error }, "[assistant] usage count"));
+          if (admin) counts.push(recordUsage(admin, call, usage).catch((error) => requestLog(request).error({ err: error }, "[assistant] usage count")));
         },
       },
       (error) => requestLog(request).error({ err: error }, "[assistant] harness"),
