@@ -1,5 +1,5 @@
 /*
- * The website's three looks, taken from Stationery's three orders of service.
+ * The website's looks, taken from Stationery's orders of service.
  * Everything a look changes is one of the variables at the top; sizes follow
  * the site's own width, so the builder's preview and a phone lay out alike.
  *
@@ -98,6 +98,40 @@
   --radius: 24px;
 }
 
+.site[data-look="banded"] {
+  --ground: #f5f8fa;
+  --panel: #f5f8fa;
+  --panel-alt: #e6eef3;
+  --ink: #22303a;
+  --soft: #54646f;
+  --line: #a3bac8;
+  --accent: #3b5f78;
+  --band: #3b5f78;
+  --display-face: "Site Playfair", serif;
+  --heading-size: 2rem;
+  --heading-ink: var(--ink);
+  --text-face: var(--font-body);
+  --align: center;
+  --items: center;
+  --radius: 2px;
+}
+.site[data-look="corners"] {
+  --ground: #fdf6f0;
+  --panel: #fdf6f0;
+  --panel-alt: #f8e8dc;
+  --ink: #33231b;
+  --soft: #74564a;
+  --line: #d3a084;
+  --accent: #96432a;
+  --display-face: "Site Cormorant", serif;
+  --heading-size: 2.375rem;
+  --heading-ink: var(--ink);
+  --text-face: var(--font-body);
+  --align: center;
+  --items: center;
+  --radius: 0;
+}
+
 /* "Our style": its lettering goes with any look, and its colours are set on the page itself. */
 .site[data-lettering] {
   --text-face: "Site Crimson", Georgia, serif;
@@ -183,6 +217,40 @@
 }
 .site[data-look="script"] {
   padding-top: 1.5rem;
+}
+
+/* Banded: a band of colour over the names, and a fine one under every part. */
+.site[data-look="banded"] .cover {
+  border-top: clamp(1.25rem, 6cqw, 2.75rem) solid var(--band);
+}
+.site[data-look="banded"] .cover,
+.site[data-look="banded"] .body {
+  border-bottom: 0.5rem solid var(--line);
+}
+/* Corners: a mark at each corner of every part. */
+.site[data-look="corners"] .cover,
+.site[data-look="corners"] .body {
+  --mark: linear-gradient(var(--accent), var(--accent));
+  background-image: var(--mark), var(--mark), var(--mark), var(--mark), var(--mark), var(--mark), var(--mark), var(--mark);
+  background-position:
+    left 12px top 12px,
+    left 12px top 12px,
+    right 12px top 12px,
+    right 12px top 12px,
+    left 12px bottom 12px,
+    left 12px bottom 12px,
+    right 12px bottom 12px,
+    right 12px bottom 12px;
+  background-size:
+    2rem 1px,
+    1px 2rem,
+    2rem 1px,
+    1px 2rem,
+    2rem 1px,
+    1px 2rem,
+    2rem 1px,
+    1px 2rem;
+  background-repeat: no-repeat;
 }
 
 .photo {

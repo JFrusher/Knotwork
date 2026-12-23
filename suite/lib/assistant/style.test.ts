@@ -41,7 +41,7 @@ describe("what she is told of their style", () => {
 
 describe("the checks", () => {
   it.each([
-    ["a colour set there is not", offer({ colours: "forest" })],
+    ["a colour set there is not", offer({ colours: "ochre" })],
     ["colours of their own they never put in", offer({ colours: "own" })],
     ["the style they have", offer({ colours: "navy", lettering: "bold", layout: "script" })],
     ["no reason", offer({ why: " " })],

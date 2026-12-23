@@ -146,7 +146,7 @@ describe("what Designs offers", () => {
 
   it("never offers to turn place cards into a floor plan", () => {
     const placeCards = { designId: "place-card-classic", booklet: null };
-    expect(GALLERY.filter((g) => canRestyle(g, placeCards)).map((g) => g.id)).toEqual(["place-card-classic", "place-card-modern", "place-card-script"]);
+    expect(GALLERY.filter((g) => canRestyle(g, placeCards)).map((g) => g.id)).toEqual(["place-card-banded", "place-card-classic", "place-card-corners", "place-card-modern", "place-card-script"]);
   });
 
   it("restyles one order of service as another, and a blank piece as any card", () => {

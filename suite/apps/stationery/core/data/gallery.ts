@@ -18,6 +18,16 @@ import invitationModern from "../../templates/invitation-modern.json";
 import invitationScript from "../../templates/invitation-script.json";
 import invitationHouseholdModern from "../../templates/invitation-household-modern.json";
 import invitationHouseholdScript from "../../templates/invitation-household-script.json";
+import saveTheDateBanded from "../../templates/save-the-date-banded.json";
+import invitationBanded from "../../templates/invitation-banded.json";
+import invitationHouseholdBanded from "../../templates/invitation-household-banded.json";
+import placeCardBanded from "../../templates/place-card-banded.json";
+import orderOfServiceBanded from "../../templates/order-of-service-banded.json";
+import saveTheDateCorners from "../../templates/save-the-date-corners.json";
+import invitationCorners from "../../templates/invitation-corners.json";
+import invitationHouseholdCorners from "../../templates/invitation-household-corners.json";
+import placeCardCorners from "../../templates/place-card-corners.json";
+import orderOfServiceCorners from "../../templates/order-of-service-corners.json";
 import serviceDockets from "../../templates/service-dockets.json";
 import tableMenu from "../../templates/table-menu.json";
 import orderOfServiceClassic from "../../templates/order-of-service-classic.json";
@@ -81,6 +91,16 @@ const FILES: Record<string, unknown> = {
   "invitation-script.json": invitationScript,
   "invitation-household-modern.json": invitationHouseholdModern,
   "invitation-household-script.json": invitationHouseholdScript,
+  "save-the-date-banded.json": saveTheDateBanded,
+  "invitation-banded.json": invitationBanded,
+  "invitation-household-banded.json": invitationHouseholdBanded,
+  "place-card-banded.json": placeCardBanded,
+  "order-of-service-banded.json": orderOfServiceBanded,
+  "save-the-date-corners.json": saveTheDateCorners,
+  "invitation-corners.json": invitationCorners,
+  "invitation-household-corners.json": invitationHouseholdCorners,
+  "place-card-corners.json": placeCardCorners,
+  "order-of-service-corners.json": orderOfServiceCorners,
   "service-dockets.json": serviceDockets,
   "table-menu.json": tableMenu,
   "order-of-service-classic.json": orderOfServiceClassic,
