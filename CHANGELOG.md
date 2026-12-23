@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- The privacy policy now describes a nightly encrypted backup, kept for 30 days.
+
 ## 0.29.1
 
 - Charis's daily count is no longer lost when the server goes to sleep after answering, and a save the browser stops no longer says it failed because of "null".
