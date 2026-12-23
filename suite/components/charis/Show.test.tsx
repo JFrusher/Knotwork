@@ -5,6 +5,7 @@ import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { Shows, StayHere } = await import("./Show");
 const { readCrew } = await import("@/lib/model/slices");
+const { withTool } = await import("@/lib/model/toolbox");
 
 afterEach(cleanup);
 
@@ -197,4 +198,22 @@ test("in the Binder a job keeps its call and offers no way to another page", () 
   render(<StayHere.Provider value>{card}</StayHere.Provider>);
   expect(screen.queryByRole("link", { name: /on the room plan/ })).toBeNull();
   expect(screen.getByRole("link", { name: "Call Dee" })).toBeTruthy();
+});
+
+test("a job's card leaves out a linked photo once Group shots is removed", () => {
+  const show = (removed: boolean) => {
+    const base = {
+      ...emptyKnotwork(),
+      crew: { teams: [], people: [], jobs: [{ id: "k1", blockId: null, label: "Gather them", personIds: [], status: "todo", links: { with: [], at: [], nextTo: [], also: [{ kind: "shot", ref: "sh1" }] } }] },
+      shots: { sections: [{ id: "s1", name: "Family", shots: [{ id: "sh1", label: "Both families", members: [], notes: "" }] }] },
+    };
+    const raw = removed ? { ...base, tools: withTool(base, "group-shots", false) } : base;
+    useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw), past: [], future: [] });
+    render(<Shows text="[[show:job:J1]]" ids={{ J1: "k1" }} onGo={() => {}} />);
+  };
+  show(false);
+  expect(screen.getByText("Both families")).toBeTruthy();
+  cleanup();
+  show(true);
+  expect(screen.queryByText("Both families")).toBeNull();
 });

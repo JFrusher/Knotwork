@@ -236,7 +236,8 @@ export function JobCard({ doc, id, onGo }: { doc: Knotwork; id: string | undefin
   const people = crew.people.filter((person) => job.personIds.includes(person.id));
   const team = crew.teams.find((entry) => entry.id === job.teamId);
   const on = [...people.map((person) => ({ id: person.id, name: personName(person, guests), phone: person.phone })), ...(team ? [{ id: team.id, name: team.name, phone: team.phone }] : [])];
-  const links = viewLinks(doc, job.links).flatMap((view) => (view.found ? [{ ...view, found: view.found }] : []));
+  const noShots = hiddenToolIds(doc).has("group-shots");
+  const links = viewLinks(doc, job.links).flatMap((view) => (view.found && !(view.ref.kind === "shot" && noShots) ? [{ ...view, found: view.found }] : []));
   const spot = links.find((view) => view.found.spot)?.found.spot;
   return (
     <Card href="/delegation" title={job.label} detail={place ? `${formatClock(place.startMin)} · ${place.label}` : ""} onGo={onGo}>

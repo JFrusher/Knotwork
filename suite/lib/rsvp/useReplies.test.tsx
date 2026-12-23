@@ -74,3 +74,15 @@ test("a matching failure is cleared by a later match that works", async () => {
   rerender({ doc: wedding({ a: ann, b: { id: "b", firstName: "Bea", rsvpStatus: "pending" } }) });
   await waitFor(() => expect(result.current.wait).toBeNull());
 });
+
+test("a link check that failed stays said when the matching works afterwards", async () => {
+  let finish!: (map: Map<string, Guest>) => void;
+  matching.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  // No secret: the published form cannot be rebuilt to compare.
+  const doc = migrate({ ...emptyKnotwork(), guests: { a: ann }, rsvp: { links: { l: settings } } });
+  useRsvpLinks.setState({ links: [{ linkId: "l", token: "l", key: "k", fingerprint: "", closesAt: null, acceptsLate: false, publishedAt: "" }], answers: [] });
+  const { result } = renderHook(() => useReplies(doc));
+  await waitFor(() => expect(result.current.wait).toContain("could not be worked out"));
+  await act(async () => finish(new Map()));
+  expect(result.current.wait).toContain("could not be worked out");
+});

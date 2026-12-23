@@ -23,7 +23,9 @@ export function useReplies(doc: Knotwork) {
   // Matching rests on the secret and on who is listed: when either changes, the last match says nothing.
   const source = [readSecret(doc), ...Object.values(readGuests(doc)).map((guest) => `${guest.id} ${guest.rsvpKey ?? ""}`)].join();
   const [matched, setMatched] = useState<{ source: string; byKey: Map<string, Guest> } | null>(null);
+  // Kept apart from the link check's failure: one succeeding must not clear the other.
   const [failed, setFailed] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
   useEffect(() => {
     let live = true;
     guestsByKey(doc).then(
@@ -56,10 +58,14 @@ export function useReplies(doc: Knotwork) {
         return same ? [held.linkId] : [];
       }),
     ).then(
-      (ids) => live && setChecked({ doc, links, current: new Set(ids.flat()) }),
+      (ids) => {
+        if (!live) return;
+        setChecked({ doc, links, current: new Set(ids.flat()) });
+        setCheckFailed(false);
+      },
       (cause) => {
         reportError(cause, "making reply links");
-        if (live) setFailed(true);
+        if (live) setCheckFailed(true);
       },
     );
     return () => {
@@ -86,6 +92,6 @@ export function useReplies(doc: Knotwork) {
     [links, doc, byKey, current],
   );
   // Null once a reminder can be trusted; else what to say instead of offering one.
-  const wait = failed ? "Who has replied could not be worked out. Reload the page to try again." : byKey && current && !(onAccount && links === undefined) ? null : (problem ?? "Checking who has replied…");
+  const wait = failed || checkFailed ? "Who has replied could not be worked out. Reload the page to try again." : byKey && current && !(onAccount && links === undefined) ? null : (problem ?? "Checking who has replied…");
   return { heard, replyLink, wait };
 }
