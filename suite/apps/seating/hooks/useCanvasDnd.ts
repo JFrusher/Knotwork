@@ -122,15 +122,10 @@ export function useCanvasDnd() {
       return
     }
 
-    // Guest → group. If the guest is already in this group and has a subgroup,
-    // dropping on the parent group demotes them to a direct member (removes subgroup).
+    // Guest → group. Dropped on the group they are already in, this takes them
+    // out of its subgroup or family and leaves them a direct member.
     if (data.type === 'guest' && overData?.type === 'group') {
-      const guest = store.guests[data.guestId]
-      if (guest?.groupId === overData.groupId && guest?.subgroupId) {
-        store.removeFromSubgroup(data.guestId)
-      } else {
-        store.addToGroup(overData.groupId, data.guestId)
-      }
+      store.addToGroup(overData.groupId, data.guestId)
       return
     }
 

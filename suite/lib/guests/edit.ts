@@ -202,13 +202,9 @@ export function editPlace(slices: GuestSlices, id: string, { name, colour, insid
  */
 export function removePlace(stored: GuestSlices, id: string): GuestSlices {
   const slices = settled(stored, id);
-  const kind = kindOf(slices, id);
-  if (kind === "family") return run(slices, [actionCreators.dissolveFamily(id)]);
-  const { subgroups, groups } = { subgroups: heldIn(slices, "subgroups") as Record<string, Subgroup>, groups: heldIn(slices, "groups") };
-  const outer = kind === "subgroup" ? (subgroups[id]!.parentGroupId ?? "") : "";
-  const held = familiesIn(slices, (f) => f.parentSubgroupId === id || f.parentGroupId === id || (f.parentSubgroupId !== null && subgroups[f.parentSubgroupId ?? ""]?.parentGroupId === id));
-  const kept = held.reduce((so, familyId) => movePlace(so, familyId, outer in groups ? outer : ""), slices);
-  return run(kept, [kind === "group" ? actionCreators.dissolveGroup(id) : actionCreators.dissolveSubgroup(id)]);
+  const { dissolveFamily, dissolveGroup, dissolveSubgroup } = actionCreators;
+  const dissolve = { group: dissolveGroup, subgroup: dissolveSubgroup, family: dissolveFamily }[kindOf(slices, id)];
+  return run(slices, [dissolve(id)]);
 }
 
 /** Put everyone and everything in one place into another of its kind, and take the emptied one away. */

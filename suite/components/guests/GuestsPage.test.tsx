@@ -45,7 +45,7 @@ test("a new subgroup or family starts in the group its guests are in, and in non
     groups: { a: { id: "a", name: "A first" }, w: { id: "w", name: "Work" } },
     subgroups: { s: { id: "s", name: "Analysts", parentGroupId: "w" } },
     families: { f: { id: "f", name: "Okafor", parentGroupId: "w", parentSubgroupId: "s" } },
-  });
+  }, {});
   expect(draftPlace("subgroup", "s", places).inside).toBe("w");
   expect(draftPlace("subgroup", "", places).inside).toBe("");
   expect(draftPlace("family", "f", places).inside).toBe("s");

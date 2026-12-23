@@ -85,7 +85,7 @@ export default function SubgroupBlock({
       onClick: () =>
         openModal('confirm', {
           title: 'Dissolve subgroup?',
-          message: `"${subgroup.name}" will be removed. Its ${members.length} guests stay in the parent group.`,
+          message: `"${subgroup.name}" will be removed. Its ${members.length} guests stay in the parent group, and families in it are kept.`,
           confirmLabel: 'Dissolve',
           danger: true,
           onConfirm: () => dissolveSubgroup(subgroup.id),

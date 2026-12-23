@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { newGuest } from '@/lib/model/factories'
-import { addConstraint, addToFamily, createFamily, createGroup, dissolveGroup, mergeGroups, removeConstraint, removeFromFamily } from './actions'
+import { actionCreators, addConstraint, addToFamily, createFamily, createGroup, dissolveGroup, mergeGroups, removeConstraint, removeFromFamily } from './actions'
 import { applyPatch } from './patch'
 import { emptyPlan } from './plan'
 import type { Action, Guest, Plan } from './types'
@@ -149,4 +149,40 @@ test('merging a group takes its families along, and joining a family whose group
 
   const stale: Plan = { ...merged, families: { [familyId]: { ...merged.families[familyId], parentGroupId: uni } } }
   expect(run(stale, addToFamily(familyId, 'g2')).guests.g2.groupId).toBeNull()
+})
+
+test('dissolving a group or subgroup keeps the families in it', () => {
+  const [g, m] = step(plan, actionCreators.createEmptyGroup({ name: 'Work' }))
+  const groupId = m.newGroupId as string
+  const [sg, m2] = step(g, actionCreators.createSubgroup(groupId))
+  const subgroupId = m2.newSubgroupId as string
+  const [f, m3] = step(sg, createFamily({ parentSubgroupId: subgroupId }))
+  const familyId = m3.newFamilyId as string
+  const full = run(f, addToFamily(familyId, 'g1'))
+
+  const noSub = run(full, actionCreators.dissolveSubgroup(subgroupId))
+  expect(noSub.families[familyId]).toMatchObject({ parentGroupId: groupId, parentSubgroupId: null })
+  expect(noSub.guests.g1).toMatchObject({ groupId, subgroupId: null, familyId })
+
+  const noGroup = run(full, dissolveGroup(groupId))
+  expect(noGroup.families[familyId]).toMatchObject({ parentGroupId: null, parentSubgroupId: null })
+  expect(noGroup.guests.g1).toMatchObject({ groupId: null, subgroupId: null, familyId })
+})
+
+test('a plus-one follows their guest into a group and a subgroup, unless put elsewhere', () => {
+  const withPlusOnes: Plan = {
+    ...plan,
+    guests: { ...plan.guests, g2: { ...plan.guests.g2, plusOneOf: 'g1' }, g3: { ...plan.guests.g3, plusOneOf: 'g1' } },
+  }
+  const [a, m] = step(withPlusOnes, createGroup(['g3'], { name: 'Own' }))
+  const [b, m2] = step(a, actionCreators.createEmptyGroup({ name: 'Uni' }))
+  const uni = m2.newGroupId as string
+  const inUni = run(b, actionCreators.addToGroup(uni, 'g1'))
+  expect(inUni.guests.g2.groupId).toBe(uni)
+  expect(inUni.guests.g3.groupId).toBe(m.newGroupId)
+
+  const [c, m3] = step(inUni, actionCreators.createSubgroup(uni))
+  const inSub = run(c, actionCreators.addToSubgroup(m3.newSubgroupId as string, 'g1'))
+  expect(inSub.guests.g2.subgroupId).toBe(m3.newSubgroupId)
+  expect(inSub.subgroups[m3.newSubgroupId as string].memberIds).toEqual(['g1', 'g2'])
 })

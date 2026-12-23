@@ -95,7 +95,7 @@ export default function GroupBlock({
       onClick: () =>
         openModal('confirm', {
           title: 'Dissolve group?',
-          message: `"${group.name}" will be removed. Its ${memberCount} guests stay in your list.`,
+          message: `"${group.name}" will be removed. Its ${memberCount} guests stay in your list, and families in it are kept.`,
           confirmLabel: 'Dissolve',
           danger: true,
           onConfirm: () => dissolveGroup(group.id),

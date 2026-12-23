@@ -783,18 +783,18 @@ export const dissolveGroup =
     ownSubgroups.forEach((sg) => {
       subgroups[sg.id] = null
     })
-    // …and all families attached to this group, directly or via one of its subgroups.
+    // Families in it stay, on their own: a family is who shares an invitation.
     const ownSubgroupIds = new Set(ownSubgroups.map((sg) => sg.id))
-    const families: Record<string, null> = {}
+    const families: Record<string, Family> = {}
     Object.values(plan.families)
       .filter((f) => f.parentGroupId === groupId || (f.parentSubgroupId && ownSubgroupIds.has(f.parentSubgroupId)))
       .forEach((f) => {
-        families[f.id] = null
+        families[f.id] = { ...f, parentGroupId: null, parentSubgroupId: null }
       })
     const guests: Record<string, Guest> = {}
     ;(group.memberIds || []).forEach((gid) => {
       const g = plan.guests[gid]
-      if (g) guests[gid] = { ...g, groupId: null, subgroupId: null, familyId: null }
+      if (g) guests[gid] = { ...g, groupId: null, subgroupId: null }
     })
     return {
       type: 'DISSOLVE_GROUP',
@@ -819,7 +819,7 @@ const recolourGroup =
     return { type: 'RECOLOUR_GROUP', label: 'Recolour group', payload: { groups: { [groupId]: { ...group, colour } } } }
   }
 
-const addToGroup =
+const joinGroup =
   (groupId: string, guestId: string): Action =>
   (plan) => {
     const group = plan.groups[groupId]
@@ -848,6 +848,9 @@ const addToGroup =
       },
     }
   }
+
+const addToGroup = (groupId: string, guestId: string): Action => (plan) =>
+  inSequence('ADD_TO_GROUP', 'Add to group', withCompanions(plan, guestId).map((id) => joinGroup(groupId, id)))(plan)
 
 export const mergeGroups =
   (sourceGroupId: string, targetGroupId: string): Action =>
@@ -949,17 +952,17 @@ const dissolveSubgroup =
   (plan) => {
     const sg = plan.subgroups[subgroupId]
     if (!sg) return null
-    // Also dissolve any families attached to this subgroup.
-    const families: Record<string, null> = {}
+    // Families in it stay, in the group.
+    const families: Record<string, Family> = {}
     Object.values(plan.families)
       .filter((f) => f.parentSubgroupId === subgroupId)
       .forEach((f) => {
-        families[f.id] = null
+        families[f.id] = { ...f, parentSubgroupId: null }
       })
     const guests: Record<string, Guest> = {}
     ;(sg.memberIds || []).forEach((gid) => {
       const g = plan.guests[gid]
-      if (g) guests[gid] = { ...g, subgroupId: null, familyId: null }
+      if (g) guests[gid] = { ...g, subgroupId: null }
     })
     return {
       type: 'DISSOLVE_SUBGROUP',
@@ -968,7 +971,7 @@ const dissolveSubgroup =
     }
   }
 
-const addToSubgroup =
+const joinSubgroup =
   (subgroupId: string, guestId: string): Action =>
   (plan) => {
     const sg = plan.subgroups[subgroupId]
@@ -1010,6 +1013,9 @@ const addToSubgroup =
       },
     }
   }
+
+const addToSubgroup = (subgroupId: string, guestId: string): Action => (plan) =>
+  inSequence('ADD_TO_SUBGROUP', 'Add to subgroup', withCompanions(plan, guestId).map((id) => joinSubgroup(subgroupId, id)))(plan)
 
 const removeFromSubgroup =
   (guestId: string): Action =>
@@ -1126,6 +1132,17 @@ const plusOnesWith = (plan: Plan, guest: Guest): string[] =>
   Object.values(plan.guests)
     .filter((g) => g.plusOneOf === guest.id && (g.familyId ?? null) === (guest.familyId ?? null))
     .map((g) => g.id)
+
+// The guest, and the plus-ones who are still beside them: in the same places,
+// or in none. One put somewhere else on purpose stays there.
+function withCompanions(plan: Plan, guestId: string): string[] {
+  const host = plan.guests[guestId]
+  if (!host) return []
+  const beside = (g: Guest) =>
+    (!g.groupId && !g.familyId) ||
+    (['groupId', 'subgroupId', 'familyId'] as const).every((key) => (g[key] ?? null) === (host[key] ?? null))
+  return [guestId, ...Object.values(plan.guests).filter((g) => g.plusOneOf === guestId && beside(g)).map((g) => g.id)]
+}
 
 // Adds a guest to a family, re-parenting them into the family's own group/
 // subgroup chain (or clearing group/subgroup entirely for a standalone

@@ -41,7 +41,7 @@ export function entries(doc: Knotwork): Entry[] {
       // By id, never by name: an address is logged, and a guest's name is not ours to spread.
       return { kind: "Guest" as const, name, detail: table || "No table yet", href: `/guests?select=${encodeURIComponent(guest.id)}` };
     }),
-    ...placesIn(seating).map((place) => {
+    ...placesIn(seating, guests).map((place) => {
       const count = Object.values(guests).filter((guest) => [guest.groupId, guest.subgroupId, guest.familyId].includes(place.id)).length;
       return {
         kind: place.kind === "family" ? ("Family" as const) : ("Group" as const),

@@ -41,8 +41,27 @@ export const PLACE_KINDS: Array<{ kind: PlaceKind; one: string; many: string }> 
   { kind: "family", one: "family", many: "Families" },
 ];
 
+/** A name two places share, told apart by who is in this one: "Smith (Ann, Bob)". */
+export function tellApart(name: string, id: string, guests: Record<string, Belonging>): string {
+  const inIt = Object.values(guests)
+    .filter((g) => [g.familyId, g.subgroupId, g.groupId].includes(id))
+    .map((g) => g.firstName || g.knownAs)
+    .filter(Boolean);
+  if (inIt.length === 0) return name;
+  return `${name} (${inIt.slice(0, 2).join(", ")}${inIt.length > 2 ? ` +${inIt.length - 2}` : ""})`;
+}
+
+/** What `tellApart` reads of a guest. */
+export interface Belonging {
+  firstName: string;
+  knownAs: string;
+  groupId: string | null;
+  subgroupId: string | null;
+  familyId: string | null;
+}
+
 /** Every place a guest can be put, by name. A subgroup whose group is gone is left out: Seating cannot put anyone in it. */
-export function placesIn({ groups, subgroups, families }: Placed): Place[] {
+export function placesIn({ groups, subgroups, families }: Placed, guests: Record<string, Belonging>): Place[] {
   const place = (kind: PlaceKind, it: Named, group?: Named, subgroup?: Named): Place => ({
     id: it.id,
     kind,
@@ -52,13 +71,17 @@ export function placesIn({ groups, subgroups, families }: Placed): Place[] {
     ...(subgroup ? { subgroupId: subgroup.id } : {}),
     ...(it.colour ? { colour: it.colour } : {}),
   });
-  return [
+  const all = [
     ...Object.values(groups).map((g) => place("group", g)),
     ...Object.values(subgroups)
       .filter((s) => s.parentGroupId && groups[s.parentGroupId])
       .map((s) => place("subgroup", s, groups[s.parentGroupId!])),
     ...Object.values(families).map((f) => place("family", f, groups[f.parentGroupId ?? ""], subgroups[f.parentSubgroupId ?? ""])),
-  ].sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true, sensitivity: "base" }));
+  ];
+  const paths = all.map((p) => p.path);
+  return all
+    .map((p) => (paths.indexOf(p.path) === paths.lastIndexOf(p.path) ? p : { ...p, path: tellApart(p.path, p.id, guests) }))
+    .sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true, sensitivity: "base" }));
 }
 
 /** The closest place a guest is in: their family, else their subgroup, else their group, else "". */

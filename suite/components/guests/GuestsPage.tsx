@@ -73,7 +73,7 @@ export function GuestsPage() {
     const { doc } = useKnotworkStore.getState();
     const guest = readGuests(doc)[id];
     if (guest) setFilter({ ...NO_FILTER, text: guestName(guest) });
-    else if (placesIn(readSeating(doc)).some((place) => place.id === id)) setFilter({ ...NO_FILTER, group: id });
+    else if (placesIn(readSeating(doc), readGuests(doc)).some((place) => place.id === id)) setFilter({ ...NO_FILTER, group: id });
   }, []);
   useSelectFromAddress(findGuest);
   const [sort, setSort] = useState<ListSort>({ key: "name", direction: "ascending" });
@@ -81,7 +81,7 @@ export function GuestsPage() {
 
   const rows = useMemo(() => guestRows(doc), [doc]);
   const progress = useMemo(() => replyProgress(rows), [rows]);
-  const places = useMemo(() => placesIn(readSeating(doc)), [doc]);
+  const places = useMemo(() => placesIn(readSeating(doc), readGuests(doc)), [doc]);
   // Filtered to a place that has since been removed or joined is filtered to nothing, not to nobody.
   const filter = useMemo(() => (["all", "none"].includes(asked.group) || places.some((p) => p.id === asked.group) ? asked : { ...asked, group: "all" }), [asked, places]);
   const shown = useMemo(() => shownRows(rows, filter, sort), [rows, filter, sort]);

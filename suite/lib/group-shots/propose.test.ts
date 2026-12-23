@@ -122,3 +122,17 @@ describe("propose: generate", () => {
     expect(second).toEqual(first);
   });
 });
+
+describe("propose: families with one name", () => {
+  const guests = { g1: guest("g1", { familyId: "f1" }), g2: guest("g2", { familyId: "f2" }) };
+  const rooms = seating({
+    families: { f1: { id: "f1", name: "Smith", memberIds: ["g1"] }, f2: { id: "f2", name: "Smith", memberIds: ["g2"] } },
+  });
+  const familyShots = (sections: ReturnType<typeof propose>) => sections.flatMap((s) => s.shots).filter((s) => s.members[0]?.kind === "family");
+
+  it("gives each its own shot, told apart by who is in it, and only once", () => {
+    const once = propose([], guests, rooms, "generate", NAMES);
+    expect(familyShots(once).map((s) => s.label)).toEqual(["Smith (g1)", "Smith (g2)"]);
+    expect(familyShots(propose(once, guests, rooms, "generate", NAMES))).toHaveLength(2);
+  });
+});

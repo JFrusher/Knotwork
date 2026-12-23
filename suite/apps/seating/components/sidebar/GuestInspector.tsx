@@ -54,7 +54,8 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
   // Every table, by its label, with how many seats are left. The way to seat
   // someone without dragging — which is the only way from a keyboard.
   const choices = useMemo(() => tableChoices(tables), [tables])
-  const places = useMemo(() => placesIn({ groups, subgroups, families }), [groups, subgroups, families])
+  const guests = useStore((s) => s.guests)
+  const places = useMemo(() => placesIn({ groups, subgroups, families }, guests), [groups, subgroups, families, guests])
 
   if (!guest) return null
 
