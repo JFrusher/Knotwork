@@ -6,6 +6,7 @@ import { calendarFile, slug } from "@/apps/timeline/render/ics/calendar";
 import { Button } from "@/components/ui/controls";
 import { download } from "@/lib/data/file";
 import { localDay, longDate } from "@/lib/dates";
+import { formatClock } from "@/lib/minutes";
 import { importShareKey, unseal } from "@/lib/share/crypto";
 import type { CallSheet } from "@/lib/suppliers/callSheet";
 import type { SealedSheet } from "@/lib/suppliers/store";
@@ -96,6 +97,8 @@ export function SupplierSheet({ token }: { token: string }) {
     );
   }
 
+  // A sheet sealed before calendars were carried has none until the couple's app republishes it.
+  const parts = sheet.calendar?.events ?? [];
   const confirmedOn = confirmedAt === null ? null : dayOf(confirmedAt);
   const confirmedCurrent = confirmedAt !== null && Date.parse(confirmedAt) >= Date.parse(publishedAt);
 
@@ -122,7 +125,7 @@ export function SupplierSheet({ token }: { token: string }) {
           On the day
         </h2>
         {sheet.jobs.length === 0 ? (
-          <p className="text-sm text-slate">Nothing on the running order for you yet.</p>
+          parts.length === 0 ? <p className="text-sm text-slate">Nothing on the running order for you yet.</p> : null
         ) : (
           <ol className="divide-y divide-charcoal/10">
             {sheet.jobs.map((job) => (
@@ -136,8 +139,26 @@ export function SupplierSheet({ token }: { token: string }) {
             ))}
           </ol>
         )}
-        {/* A sheet sealed before calendars were carried has none until the couple's app republishes it. */}
-        {sheet.calendar && sheet.calendar.events.length > 0 && sheet.wedding.date ? (
+        {parts.length > 0 ? (
+          <>
+            <h3 className="mt-3 text-sm text-slate">The parts of the day you are in</h3>
+            <ol className="divide-y divide-charcoal/10">
+              {parts.map((part) => (
+                <li key={part.id} className="flex gap-4 py-2">
+                  <span className="w-28 shrink-0 text-charcoal tabular-nums">
+                    {formatClock(part.startMin)}
+                    {part.endMin > part.startMin ? `–${formatClock(part.endMin)}` : null}
+                  </span>
+                  <span>
+                    <span className="block text-charcoal">{part.label}</span>
+                    {part.location ? <span className="block text-sm text-slate">{part.location}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : null}
+        {parts.length > 0 && sheet.wedding.date ? (
           <div className="mt-3">
             <Button
               icon={CalendarPlus}

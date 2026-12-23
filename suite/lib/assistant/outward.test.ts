@@ -59,6 +59,25 @@ describe("the supplier desk", () => {
   });
 });
 
+describe("dietary needs in the supplier desk", () => {
+  const doc = wedding({
+    guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed", dietary: "vegan" } },
+    crew: {
+      teams: [
+        { id: "cat", name: "Caterer", tag: "caterer", cost: 1 },
+        { id: "own", name: "Added by hand", cost: 1 },
+        { id: "car", name: "Cars", tag: "transport", cost: 1 },
+        { id: "food", name: "Food van", tag: "Catering", cost: 1 },
+      ],
+    },
+  });
+
+  it("go to the caterer, and to a supplier of unknown trade, but to no other trade", () => {
+    const told = planAction("supplier-desk", doc)!.steps.filter((step) => step.outgoing!.body.includes("Dietary needs"));
+    expect(told.map((step) => step.name)).toEqual(["Caterer", "Added by hand", "Food van"]);
+  });
+});
+
 describe("texts to helpers", () => {
   it("texts each helper their jobs and times, to their number", () => {
     const doc = wedding({
