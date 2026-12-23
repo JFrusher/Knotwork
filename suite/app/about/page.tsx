@@ -19,8 +19,8 @@ export default function About() {
       <h1 className="text-3xl">Who&rsquo;s behind Knotwork</h1>
 
       <p className="mt-6 text-slate">
-        I&rsquo;m {CONTROLLER.name}. I started Knotwork because doing a seating plan in Excel was painful and I couldn&rsquo;t
-        visualise it. I look after it myself.
+        I&rsquo;m {CONTROLLER.name}, a mechanical engineering student, happily married to my gorgeous wife Charis. I started
+        Knotwork because doing a seating plan in Excel was painful and I couldn&rsquo;t visualise it. I look after it myself.
       </p>
 
       <figure className="mt-8">
@@ -34,6 +34,18 @@ export default function About() {
         />
         <figcaption className="mt-3 text-center text-sm text-slate">Our wedding. We planned it with Knotwork. Photo: Sam and Esther Photography.</figcaption>
       </figure>
+
+      <section className="mt-8">
+        <h2 className="text-xl">Why we married</h2>
+        <p className="mt-3 text-slate">
+          We are Christians, and to us marriage is more than a contract. It is a covenant: a promise made before God to love
+          each other and stay, in the good times and the hard ones. That is the promise we wanted to make, in front of the
+          people we love.
+        </p>
+        <p className="mt-3 text-slate">
+          &ldquo;A threefold cord is not quickly broken&rdquo; (Ecclesiastes 4:12). Husband, wife and God.
+        </p>
+      </section>
 
       <section className="mt-8">
         <h2 className="text-xl">Why it is free</h2>
