@@ -4,6 +4,7 @@ import { newId } from "@/lib/model/ids";
 import { dayPlaces, guestName, isComing, publishDay, readBar, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
 import type { Place } from "@/lib/model/slices";
 import type { BlockSpan, Box } from "@/lib/model/types";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { DEFAULT_BLOCK_OUTPUTS } from "@/apps/timeline/core/model/defaults";
 import { addJob } from "@/lib/model/crewActions";
 import { addBox, addItem } from "@/lib/boxes/actions";

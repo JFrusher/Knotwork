@@ -15,7 +15,9 @@ import type { Guest, Job, Seating, Table } from "@/lib/model/types";
 import { isTask } from "@/lib/checklist/checklist";
 import { households, waitingGuests } from "@/lib/rsvp/chase";
 import type { SliceName } from "@jfrusher/knotwork";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { planFrom } from "@/apps/seating/store/plan";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { makeId } from "@/apps/seating/utils/ids";
 import { readSeatingBrief, type Emphasis, type NewRule } from "@/lib/seating/brief";
 import { livePins } from "@/lib/seating/pins";

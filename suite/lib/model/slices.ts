@@ -22,8 +22,11 @@ type _EventFieldsExist = Assert<
     ? true
     : false
 >;
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { resolve } from "@/apps/timeline/core/schedule/resolve";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { resolvedDay as resolveDaySlice } from "@/apps/timeline/core/project/day";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { DEFAULT_LANES, DEFAULT_OUTPUTS, defaultDay, defaultStyles, emptyDoc } from "@/apps/timeline/core/model/defaults";
 import type {
   Constraint,
