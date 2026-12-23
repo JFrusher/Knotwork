@@ -54,7 +54,8 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
   // Every table, by its label, with how many seats are left. The way to seat
   // someone without dragging — which is the only way from a keyboard.
   const choices = useMemo(() => tableChoices(tables), [tables])
-  const places = useMemo(() => placesIn({ groups, subgroups, families }), [groups, subgroups, families])
+  const guests = useStore((s) => s.guests)
+  const places = useMemo(() => placesIn({ groups, subgroups, families }, guests), [groups, subgroups, families, guests])
 
   if (!guest) return null
 
@@ -184,27 +185,22 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
         </div>
 
         <div className={f.field}>
-          <span className={f.label}>Group or family</span>
+          <span className={f.label}>Group</span>
           <select
             className={f.select}
-            aria-label="Group or family"
-            value={placeOf(guest, places)}
+            aria-label="Group"
+            value={placeOf({ ...guest, familyId: null }, places)}
             onChange={(e) => {
               const v = e.target.value
-              const kind = places.find((p) => p.id === v)?.kind
-              // Sentinels: make a brand-new one holding this guest.
-              if (v === '__group__') addToGroup(createEmptyGroup()!.meta!.newGroupId, guestId)
-              else if (v === '__family__') familyFrom([guestId])
-              else if (kind === 'family') addToFamily(v, guestId)
-              else if (kind === 'subgroup') addToSubgroup(v, guestId)
-              else if (kind === 'group') addToGroup(v, guestId)
-              // Out of a group is out of the family in it too, as one undo step.
-              else if (guest.groupId) removeFromGroup(guestId)
-              else removeFromFamily(guestId)
+              // Sentinel: make a brand-new one holding this guest.
+              if (v === '__new__') addToGroup(createEmptyGroup()!.meta!.newGroupId, guestId)
+              else if (!v) removeFromGroup(guestId)
+              else if (places.find((p) => p.id === v)?.kind === 'subgroup') addToSubgroup(v, guestId)
+              else addToGroup(v, guestId)
             }}
           >
             <option value="">None</option>
-            {PLACE_KINDS.map(({ kind, many }) => (
+            {PLACE_KINDS.filter(({ kind }) => kind !== 'family').map(({ kind, many }) => (
               <optgroup key={kind} label={many}>
                 {places
                   .filter((p) => p.kind === kind)
@@ -215,8 +211,31 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
                   ))}
               </optgroup>
             ))}
-            <option value="__group__">+ New group…</option>
-            <option value="__family__">+ New family…</option>
+            <option value="__new__">+ New group…</option>
+          </select>
+        </div>
+        <div className={f.field}>
+          <span className={f.label}>Household (shares an invitation)</span>
+          <select
+            className={f.select}
+            aria-label="Household"
+            value={guest.familyId ?? ''}
+            onChange={(e) => {
+              const v = e.target.value
+              if (v === '__new__') familyFrom([guestId])
+              else if (v) addToFamily(v, guestId)
+              else removeFromFamily(guestId)
+            }}
+          >
+            <option value="">None</option>
+            {places
+              .filter((p) => p.kind === 'family')
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.called}
+                </option>
+              ))}
+            <option value="__new__">+ New household…</option>
           </select>
         </div>
       </div>
@@ -247,7 +266,7 @@ export default function GuestInspector({ guestId }: { guestId: string }) {
         )}
         {family && (
           <p id={`alone-${guestId}`} className={styles.unassigned}>
-            Moves {guest.fullName} alone. Dragging moves the whole {family.name} family.
+            Moves {guest.fullName} alone. Dragging moves the whole {family.name} household.
           </p>
         )}
         <select

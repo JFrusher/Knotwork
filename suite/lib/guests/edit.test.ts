@@ -174,10 +174,10 @@ describe("groups, subgroups and families from the list", () => {
   const at = (s: GuestSlices, id: string) => s.guests[id] as Record<string, unknown>;
   const members = (s: GuestSlices, key: string, id: string) => (s.seating[key] as Record<string, { memberIds: string[] }>)[id]!.memberIds;
 
-  it("makes a subgroup and a family in it, and joining the family joins all three", () => {
+  it("joins a subgroup and a household separately, and leaves both with ''", () => {
     const sub = makePlace(slices(), { kind: "subgroup", name: " Flatmates ", inside: "gr" });
     const fam = makePlace(sub.slices, { kind: "family", name: "Byron", inside: sub.id });
-    const next = placeGuests(fam.slices, ["g1", "g3"], fam.id);
+    const next = placeGuests(placeGuests(fam.slices, ["g1", "g3"], sub.id), ["g1", "g3"], fam.id);
     expect(at(next, "g1")).toMatchObject({ groupId: "gr", subgroupId: sub.id, familyId: fam.id, assignedTableId: "t1", seatingOnly: "kept" });
     expect((next.seating["subgroups"] as Record<string, unknown>)[sub.id]).toMatchObject({ name: "Flatmates", parentGroupId: "gr" });
     for (const [key, id] of [["subgroups", sub.id], ["families", fam.id]] as const) expect(members(next, key, id)).toEqual(["g1", "g3"]);
@@ -189,17 +189,19 @@ describe("groups, subgroups and families from the list", () => {
     expect(members(out, "groups", "gr")).not.toContain("g1");
   });
 
-  it("takes only the guest named out of a group, not their plus-one", () => {
+  it("takes only the guest named out of a group, and the plus-one out of the household", () => {
     const fam = makePlace(slices(), { kind: "family", name: "Byron", inside: "gr" });
-    const start = placeGuests({ ...fam.slices, guests: { ...fam.slices.guests, g2: { ...at(fam.slices, "g2"), plusOneOf: "g1" } } }, ["g1", "g2"], fam.id);
+    const both = { ...fam.slices, guests: { ...fam.slices.guests, g2: { ...at(fam.slices, "g2"), plusOneOf: "g1" } } };
+    const start = placeGuests(placeGuests(both, ["g1", "g2"], "gr"), ["g1", "g2"], fam.id);
     const out = placeGuests(start, ["g1"], "");
     expect(at(out, "g1")).toMatchObject({ groupId: null, familyId: null });
-    expect(at(out, "g2")).toEqual(at(start, "g2"));
+    // The plus-one leaves the household with their host, but not the group.
+    expect(at(out, "g2")).toMatchObject({ groupId: "gr", familyId: null });
   });
 
   it("adds a guest straight into a family on its own", () => {
     const fam = makePlace(slices(), { kind: "family", name: "Clarke", inside: "" });
-    const next = addOneGuest(fam.slices, { firstName: "Joan" }, "t1", fam.id);
+    const next = addOneGuest(fam.slices, { firstName: "Joan" }, "t1", [fam.id]);
     const id = members(next, "families", fam.id)[0]!;
     expect(at(next, id)).toMatchObject({ firstName: "Joan", familyId: fam.id, groupId: null, assignedTableId: "t1" });
   });
@@ -216,7 +218,7 @@ describe("changing a whole group, subgroup or family", () => {
   const held = (s: GuestSlices, key: "groups" | "subgroups" | "families") => (s.seating[key] ?? {}) as Record<string, Held>;
   const at = (s: GuestSlices, id: string) => {
     const { groupId, subgroupId, familyId } = s.guests[id] as Record<string, unknown>;
-    return { groupId, subgroupId, familyId };
+    return { groupId, subgroupId, familyId: familyId ?? null };
   };
   /** Work › Analysts › Byron holds g1, and g2 is an analyst in no family. */
   const start = () => {
@@ -225,7 +227,7 @@ describe("changing a whole group, subgroup or family", () => {
     const work = makePlace(room, { kind: "group", name: "Work", inside: "" });
     const sub = makePlace(work.slices, { kind: "subgroup", name: "Analysts", inside: work.id });
     const fam = makePlace(sub.slices, { kind: "family", name: "Byron", inside: sub.id });
-    const all = placeGuests(placeGuests(fam.slices, ["g1"], fam.id), ["g2"], sub.id);
+    const all = placeGuests(placeGuests(placeGuests(fam.slices, ["g1"], sub.id), ["g1"], fam.id), ["g2"], sub.id);
     return { all, work: work.id, sub: sub.id, fam: fam.id };
   };
   /** Both sides of every membership say the same thing. */
@@ -250,27 +252,27 @@ describe("changing a whole group, subgroup or family", () => {
     expect(next.seating["room"]).toEqual({ width: 20 });
   });
 
-  it("moves a subgroup with its families, and only into a group", () => {
+  it("moves a subgroup, leaving households alone, and only into a group", () => {
     const { all, sub, fam } = start();
     const next = movePlace(all, sub, "gr");
     expect(at(next, "g1")).toEqual({ groupId: "gr", subgroupId: sub, familyId: fam });
     expect(at(next, "g2")).toEqual({ groupId: "gr", subgroupId: sub, familyId: null });
-    expect(held(next, "families")[fam]).toMatchObject({ parentGroupId: "gr", parentSubgroupId: sub });
     agree(next);
     expect(() => movePlace(all, sub, "")).toThrow("cannot go there");
     expect(() => movePlace(all, sub, fam)).toThrow("cannot go there");
   });
 
   it("renames, recolours and moves in one go, and refuses no name", () => {
-    const { all, fam, work } = start();
-    const next = editPlace(all, fam, { name: " Lovelace ", colour: "#123456", inside: work });
-    expect(held(next, "families")[fam]).toMatchObject({ name: "Lovelace", colour: "#123456", parentGroupId: work, parentSubgroupId: null, memberIds: ["g1"] });
+    const { all, fam } = start();
+    const next = editPlace(all, fam, { name: " Lovelace ", colour: "#123456", inside: "" });
+    expect(held(next, "families")[fam]).toMatchObject({ name: "Lovelace", colour: "#123456", memberIds: ["g1"] });
+    expect(at(next, "g1")).toEqual(at(all, "g1"));
     agree(next);
     expect(() => editPlace(all, fam, { name: " ", colour: "", inside: "" })).toThrow("name");
     expect(() => editPlace(all, "gone", { name: "X", colour: "", inside: "" })).toThrow("is gone");
   });
 
-  it("removes a group or subgroup and keeps the families in it, and everyone on the list", () => {
+  it("removes a group or subgroup and keeps households, and everyone on the list", () => {
     const { all, sub, fam, work } = start();
     const noSub = removePlace(all, sub);
     expect(at(noSub, "g1")).toEqual({ groupId: work, subgroupId: null, familyId: fam });
@@ -296,7 +298,7 @@ describe("changing a whole group, subgroup or family", () => {
     agree(subs);
     const byrons = makePlace(all, { kind: "family", name: "The Byrons", inside: "" });
     const fams = joinPlaces(byrons.slices, fam, byrons.id);
-    expect(at(fams, "g1")).toEqual({ groupId: null, subgroupId: null, familyId: byrons.id });
+    expect(at(fams, "g1")).toEqual({ groupId: work, subgroupId: sub, familyId: byrons.id });
     agree(fams);
     expect(at(joinPlaces(all, work, "gr"), "g1")).toEqual({ groupId: "gr", subgroupId: sub, familyId: fam });
     expect(() => joinPlaces(all, fam, "gr")).toThrow("two of a kind");

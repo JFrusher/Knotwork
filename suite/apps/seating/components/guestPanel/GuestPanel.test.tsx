@@ -77,11 +77,11 @@ describe("a family member's menu", () => {
 })
 
 describe('the menu of a guest in a selection', () => {
-  it('offers to make a family of everyone selected', () => {
+  it('offers to make a household of everyone selected', () => {
     search('work')
     useStore.getState().setSelectedGuestIds(['g3', 'g4'])
     fireEvent.contextMenu(screen.getByText('Alan Turing'))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Family from 2 selected' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Household from 2 selected' }))
     const families = Object.values(useStore.getState().families).filter((f) => f.id !== 'fam')
     expect(families.map((f) => f.memberIds)).toEqual([['g3', 'g4']])
   })

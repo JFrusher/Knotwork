@@ -1,3 +1,4 @@
+import { placeGuests } from "@/lib/guests/edit";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { changeGuests, dropGuests, type GuestSlices } from "@/lib/guests/edit";
 import { newGuest } from "@/lib/model/factories";
@@ -176,7 +177,8 @@ function groupFromAnswers(slices: GuestSlices, guestId: string, answers: RsvpAns
   for (const q of questions) {
     const chosen = answers[q.id];
     const groupId = typeof chosen === "string" ? q.groups[chosen] : undefined;
-    if (groupId && groupId in groups) return joinGroup(slices, guestId, groupId, null);
+    // As the couple moving them would: their family comes with them.
+    if (groupId && groupId in groups) return placeGuests(slices, [guestId], groupId);
   }
   return null;
 }

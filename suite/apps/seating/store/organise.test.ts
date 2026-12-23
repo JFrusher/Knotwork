@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { newGuest } from '@/lib/model/factories'
-import { addConstraint, addToFamily, createFamily, createGroup, dissolveGroup, mergeGroups, removeConstraint, removeFromFamily } from './actions'
+import { actionCreators, addConstraint, addToFamily, createFamily, createGroup, dissolveGroup, mergeGroups, removeConstraint, removeFromFamily } from './actions'
 import { applyPatch } from './patch'
 import { emptyPlan } from './plan'
 import type { Action, Guest, Plan } from './types'
@@ -136,17 +136,66 @@ describe('family colours', () => {
   })
 })
 
-test('merging a group takes its families along, and joining a family whose group is gone does not point at it', () => {
-  const [a, ma] = step(plan, createGroup(['g1'], { name: 'Uni' }))
-  const [b, mb] = step(a, createGroup(['g2'], { name: 'Work' }))
-  const [uni, work] = [ma.newGroupId as string, mb.newGroupId as string]
-  const [c, mc] = step(b, createFamily({ parentGroupId: uni }))
-  const familyId = mc.newFamilyId as string
+describe('households and groups are separate', () => {
+  // A household of g1 and g2, and a group with a subgroup.
+  const setUp = () => {
+    const [f, m] = step(plan, createFamily())
+    const home = m.newFamilyId as string
+    const [g, m2] = step(run(f, addToFamily(home, 'g1'), addToFamily(home, 'g2')), actionCreators.createEmptyGroup({ name: 'Work' }))
+    const work = m2.newGroupId as string
+    const [full, m3] = step(g, actionCreators.createSubgroup(work))
+    return { full, home, work, sub: m3.newSubgroupId as string }
+  }
 
-  const merged = run(c, mergeGroups(uni, work), addToFamily(familyId, 'g3'))
-  expect(merged.families[familyId].parentGroupId).toBe(work)
-  expect(merged.guests.g3.groupId).toBe(work)
+  test('moving one of a household to a group or subgroup leaves the household alone', () => {
+    const { full, home, work, sub } = setUp()
+    const next = run(full, actionCreators.addToSubgroup(sub, 'g1'))
+    expect(next.guests.g1).toMatchObject({ groupId: work, subgroupId: sub, familyId: home })
+    expect(next.guests.g2.groupId ?? null).toBeNull()
+    expect(next.families[home].memberIds).toEqual(['g1', 'g2'])
+  })
 
-  const stale: Plan = { ...merged, families: { [familyId]: { ...merged.families[familyId], parentGroupId: uni } } }
-  expect(run(stale, addToFamily(familyId, 'g2')).guests.g2.groupId).toBeNull()
+  test('joining a household leaves the guest in their group', () => {
+    const { full, home, work } = setUp()
+    const next = run(full, actionCreators.addToGroup(work, 'g3'), addToFamily(home, 'g3'))
+    expect(next.guests.g3).toMatchObject({ groupId: work, familyId: home })
+    expect(run(next, removeFromFamily('g3')).guests.g3.groupId).toBe(work)
+  })
+
+  test('leaving, dissolving or merging a group keeps households', () => {
+    const { full, home, work, sub } = setUp()
+    const inSub = run(full, actionCreators.addToSubgroup(sub, 'g1'))
+    for (const action of [actionCreators.removeFromGroup('g1'), dissolveGroup(work), actionCreators.dissolveSubgroup(sub)])
+      expect(run(inSub, action).guests.g1.familyId).toBe(home)
+    const [two, m] = step(inSub, actionCreators.createEmptyGroup({ name: 'Uni' }))
+    const merged = run(two, mergeGroups(work, m.newGroupId as string))
+    expect(merged.guests.g1.familyId).toBe(home)
+    expect(merged.families[home].memberIds).toEqual(['g1', 'g2'])
+  })
+})
+
+test('a plus-one follows their guest into a group and a subgroup, unless put elsewhere', () => {
+  const withPlusOnes: Plan = {
+    ...plan,
+    guests: { ...plan.guests, g2: { ...plan.guests.g2, plusOneOf: 'g1' }, g3: { ...plan.guests.g3, plusOneOf: 'g1' } },
+  }
+  const [a, m] = step(withPlusOnes, createGroup(['g3'], { name: 'Own' }))
+  const [b, m2] = step(a, actionCreators.createEmptyGroup({ name: 'Uni' }))
+  const uni = m2.newGroupId as string
+  const inUni = run(b, actionCreators.addToGroup(uni, 'g1'))
+  expect(inUni.guests.g2.groupId).toBe(uni)
+  expect(inUni.guests.g3.groupId).toBe(m.newGroupId)
+
+  const [c, m3] = step(inUni, actionCreators.createSubgroup(uni))
+  const inSub = run(c, actionCreators.addToSubgroup(m3.newSubgroupId as string, 'g1'))
+  expect(inSub.guests.g2.subgroupId).toBe(m3.newSubgroupId)
+  expect(inSub.subgroups[m3.newSubgroupId as string].memberIds).toEqual(['g1', 'g2'])
+})
+
+test('a plus-one taken out of every group stays out when their guest is moved', () => {
+  const withPlusOne: Plan = { ...plan, guests: { ...plan.guests, g2: { ...plan.guests.g2, plusOneOf: 'g1' } } }
+  const [a] = step(withPlusOne, createGroup(['g1'], { name: 'Work' }))
+  const lone = run(a, actionCreators.removeFromGroup('g2'))
+  const [b, m] = step(lone, actionCreators.createEmptyGroup({ name: 'Uni' }))
+  expect(run(b, actionCreators.addToGroup(m.newGroupId as string, 'g1')).guests.g2.groupId).toBeNull()
 })

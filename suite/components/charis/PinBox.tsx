@@ -81,7 +81,7 @@ export function PinBox() {
               <optgroup label="Subgroups">
                 {Object.values(seating.subgroups).filter((s) => coming.some((x) => x.subgroupId === s.id)).map((s) => <option key={s.id} value={`subgroup:${s.id}`}>{s.name}</option>)}
               </optgroup>
-              <optgroup label="Families">
+              <optgroup label="Households">
                 {Object.values(seating.families).filter((f) => coming.some((x) => x.familyId === f.id)).map((f) => <option key={f.id} value={`family:${f.id}`}>{f.name}</option>)}
               </optgroup>
               <optgroup label="Guests">

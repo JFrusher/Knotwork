@@ -12,7 +12,7 @@ import { placesIn } from "@/lib/guests/places";
  * that record, the Guests page found to that guest, the Checklist.
  */
 
-export type EntryKind = "Page" | "Guest" | "Group" | "Family" | "Table" | "Block" | "Job" | "Task";
+export type EntryKind = "Page" | "Guest" | "Group" | "Household" | "Table" | "Block" | "Job" | "Task";
 
 export interface Entry {
   kind: EntryKind;
@@ -22,7 +22,7 @@ export interface Entry {
   href: string;
 }
 
-const KIND_ORDER: EntryKind[] = ["Page", "Guest", "Group", "Family", "Table", "Block", "Job", "Task"];
+const KIND_ORDER: EntryKind[] = ["Page", "Guest", "Group", "Household", "Table", "Block", "Job", "Task"];
 
 export function entries(doc: Knotwork): Entry[] {
   const guests = readGuests(doc);
@@ -41,12 +41,12 @@ export function entries(doc: Knotwork): Entry[] {
       // By id, never by name: an address is logged, and a guest's name is not ours to spread.
       return { kind: "Guest" as const, name, detail: table || "No table yet", href: `/guests?select=${encodeURIComponent(guest.id)}` };
     }),
-    ...placesIn(seating).map((place) => {
+    ...placesIn(seating, guests).map((place) => {
       const count = Object.values(guests).filter((guest) => [guest.groupId, guest.subgroupId, guest.familyId].includes(place.id)).length;
       return {
-        kind: place.kind === "family" ? ("Family" as const) : ("Group" as const),
-        name: place.name,
-        detail: `${place.path === place.name ? "" : `${place.path.slice(0, -place.name.length - 3)} · `}${count === 1 ? "1 guest" : `${count} guests`}`,
+        kind: place.kind === "family" ? ("Household" as const) : ("Group" as const),
+        name: place.called,
+        detail: `${place.path === place.called ? "" : `${place.path.slice(0, -place.called.length - 3)} · `}${count === 1 ? "1 guest" : `${count} guests`}`,
         href: `/guests?select=${encodeURIComponent(place.id)}`,
       };
     }),

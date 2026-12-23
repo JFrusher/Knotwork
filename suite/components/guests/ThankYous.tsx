@@ -33,7 +33,7 @@ export function ThankYous() {
       <p className="mt-1 text-sm text-slate">Everyone who said yes. Write down what they gave, and tick them off as each note goes.</p>
       {families.length > 0 ? (
         <fieldset className="mt-3 text-sm text-slate">
-          <legend>One note for a whole family</legend>
+          <legend>One note for a whole household</legend>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
             {families.map((family) => {
               const all = family.ids.every((id) => guests[id]!.thankedOn);

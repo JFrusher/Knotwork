@@ -56,6 +56,16 @@ describe("applying an answer", () => {
     expect(go({ ...ada, groupId: "g9" }, "School").guests["ada"]).toMatchObject({ groupId: "g9" });
     expect((go(ada, "Work").guests["ada"] as { groupId: unknown }).groupId).toBeNull();
   });
+  it("a group answer groups the guest and leaves their household as it is", () => {
+    const question = { id: "how", text: "How do you know us?", groups: { School: "g1" } } as unknown as RsvpQuestion;
+    const room: GuestSlices = {
+      guests: { ada: { ...ada, familyId: "f" }, bo: { ...ada, id: "bo", familyId: "f", assignedTableId: null } },
+      seating: { groups: { g1: { id: "g1", name: "School", memberIds: [] } }, families: { f: { id: "f", name: "Example", memberIds: ["ada", "bo"] } } },
+    };
+    const out = applyItem(room, sort(opened({ answers: { how: "School" } })), newLink("l"), [question]);
+    expect(out.guests["ada"]).toMatchObject({ groupId: "g1", familyId: "f" });
+    expect(out.guests["bo"]).toMatchObject({ familyId: "f", groupId: null });
+  });
   it("a no empties the chair", () => {
     expect(guestsOf(applyItem(slices(), sort(opened({ status: "no" })), newLink("l")))[0]).toMatchObject({ rsvpStatus: "declined", assignedTableId: null });
   });

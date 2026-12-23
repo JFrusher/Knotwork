@@ -8,7 +8,7 @@ import { normaliseDietary } from "@/lib/model/dietary";
 import type { NewPlace } from "@/lib/guests/edit";
 import type { Place } from "@/lib/guests/places";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
-import { draftPlace, newKind, placeReady, NewPlaceFields, PlaceOptions } from "./PlaceFields";
+import { draftPlace, newKind, placeReady, NewPlaceFields, PlaceOptions, type PlaceAxis } from "./PlaceFields";
 
 const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
   { value: "confirmed", label: "Yes" },
@@ -35,8 +35,8 @@ export function AddGuestDialog({
   sides: Array<{ value: Side; label: string }>;
   tables: Array<{ id: string; label: string; free: number }>;
   places: Place[];
-  /** `place` is the id of a group, subgroup or family, "" for none, or one to make first. Says the id they went in. */
-  onAdd: (who: Partial<Guest>, tableId: string | null, place: string | NewPlace) => string;
+  /** `places` are a group and a household: an id, "" for none, or one to make first. Says the ids they went in. */
+  onAdd: (who: Partial<Guest>, tableId: string | null, places: ReadonlyArray<string | NewPlace>) => string[];
 }) {
   return (
     <Dialog open={open} onClose={onClose} labelledBy="add-guest-title" width="max-w-lg">
@@ -57,12 +57,11 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
   const [reply, setReply] = useState<RsvpStatus>("pending");
   const [side, setSide] = useState<Side>("");
   const [tableId, setTableId] = useState("");
-  const [place, setPlace] = useState<string | NewPlace>("");
+  const [chosen, setChosen] = useState<Record<PlaceAxis, string | NewPlace>>({ group: "", household: "" });
   const [problem, setProblem] = useState("");
   const [added, setAdded] = useState<string[]>([]);
   const tagList = [...new Set(tags.split(",").map((tag) => tag.trim()).filter(Boolean))];
-  const making = typeof place !== "string";
-  const ready = (firstName.trim() !== "" || lastName.trim() !== "") && (!making || placeReady(place));
+  const ready = (firstName.trim() !== "" || lastName.trim() !== "") && Object.values(chosen).every((each) => typeof each === "string" || placeReady(each));
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,21 +72,21 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
       setProblem(`Not added. ${full.label} is full. Choose another table.`);
       return;
     }
-    let joined: string;
+    let joined: string[];
     try {
       joined = onAdd(
         { firstName, lastName, knownAs, email, rsvpStatus: reply, side, dietary: normaliseDietary(food), dietaryRaw: food.trim(), entree: entree.trim(), notes, tags: tagList },
         tableId || null,
-        place,
+        [chosen.group, chosen.household],
       );
     } catch (cause) {
       // Their group or family went while the box was open: nobody was added.
       setProblem(`Not added. ${cause instanceof Error ? cause.message : String(cause)} Choose another.`);
-      setPlace("");
+      setChosen({ group: "", household: "" });
       return;
     }
     setProblem("");
-    setPlace(joined);
+    setChosen({ group: joined[0]!, household: joined[1]! });
     setAdded([...added, `${firstName} ${lastName}`.trim()]);
     setFirstName("");
     setLastName("");
@@ -121,21 +120,30 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
           onChange={setTableId}
           options={[{ value: "", label: "No table yet" }, ...tables.map((t) => ({ value: t.id, label: `${t.label} — ${t.free > 0 ? `${t.free} free` : "full"}`, disabled: t.free <= 0 }))]}
         />
-        <label className="col-span-2 block">
-          <span className="mb-1 block text-xs text-slate">Group or family</span>
-          <select
-            value={making ? `new:${place.kind}` : place}
-            onChange={(event) => {
-              const kind = newKind(event.target.value);
-              setPlace(kind ? draftPlace(kind, making ? place.inside : place, places, kind === "family" ? lastName.trim() : "") : event.target.value);
-            }}
-            className="w-full rounded border border-charcoal/15 bg-parchment px-2 py-1.5 text-sm text-charcoal focus:border-gold"
-          >
-            <option value="">None yet</option>
-            <PlaceOptions places={places} />
-          </select>
-        </label>
-        {making ? <NewPlaceFields draft={place} onChange={setPlace} places={places} /> : null}
+        {(["group", "household"] as const).map((of) => {
+          const place = chosen[of];
+          const making = typeof place !== "string";
+          const put = (next: string | NewPlace) => setChosen((was) => ({ ...was, [of]: next }));
+          return (
+            <div key={of} className="col-span-2 space-y-3">
+              <label className="block">
+                <span className="mb-1 block text-xs text-slate">{of === "group" ? "Group" : "Household (who shares their invitation)"}</span>
+                <select
+                  value={making ? `new:${place.kind}` : place}
+                  onChange={(event) => {
+                    const kind = newKind(event.target.value);
+                    put(kind ? draftPlace(kind, making ? place.inside : place, places, kind === "family" ? lastName.trim() : "") : event.target.value);
+                  }}
+                  className="w-full rounded border border-charcoal/15 bg-parchment px-2 py-1.5 text-sm text-charcoal focus:border-gold"
+                >
+                  <option value="">None yet</option>
+                  <PlaceOptions places={places} of={of} />
+                </select>
+              </label>
+              {making ? <NewPlaceFields draft={place} onChange={put} places={places} /> : null}
+            </div>
+          );
+        })}
       </div>
       <details className="mt-4">
         {/* The tags carry on to the next guest, so they show even when this is closed. */}

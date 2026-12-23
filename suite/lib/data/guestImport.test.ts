@@ -304,3 +304,11 @@ test("reads a surname-first name, and leaves a +1 out of the surname", () => {
   const plan = planImport(table, guessMapping(table.headers), { rsvp: {}, side: {} }, {});
   expect(plan.added.map((guest) => [guest.firstName, guest.lastName])).toEqual([["John", "Smith"], ["Ann", "Lee"], ["Bo Day", "Jr"]]);
 });
+
+test("a household is matched on where its people sit, whichever row comes first", () => {
+  const rows = ["Ann Lee,Lee,Work · Analysts", "Bo Lee,Lee,Work"];
+  for (const order of [rows, [...rows].reverse()]) {
+    const written = applyImport(plan(["Name,Household,Group", ...order, ""].join("\r\n")), { add: new Set(), remove: new Set() }, {});
+    expect(Object.keys(written.seating!["families"] as object)).toHaveLength(2);
+  }
+});

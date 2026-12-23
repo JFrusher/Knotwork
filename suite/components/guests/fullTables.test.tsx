@@ -47,7 +47,7 @@ test("a table without room for all the ticked guests cannot be chosen", async ()
 });
 
 test("adding to a table that is full says so, and keeps what was typed", async () => {
-  const onAdd = vi.fn(() => "");
+  const onAdd = vi.fn(() => ["", ""]);
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };

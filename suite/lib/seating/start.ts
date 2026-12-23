@@ -32,10 +32,14 @@ export function packedStart(plan: Plan, frozen: Record<string, string>, apart: M
   const hostOf = (g: Guest): Guest => (g.plusOneOf && movable.has(g.plusOneOf) ? (plan.guests.get(g.plusOneOf) ?? g) : g);
   const groupKey = (g: Guest) => g.groupId ?? `~${g.id}`;
   const units = new Map<string, Guest[]>();
+  const homes = new Map<string, string>();
   for (const id of [...movable].sort()) {
     const g = plan.guests.get(id)!;
     const h = hostOf(g);
-    const key = [groupKey(h), h.subgroupId ?? "", h.familyId ?? "", h.familyId ? "" : h.id].join("|");
+    // A household sits together whichever groups its people are in, filed under its first member's.
+    const mine = [groupKey(h), h.subgroupId ?? "", h.familyId ?? "", h.familyId ? "" : h.id].join("|");
+    const key = h.familyId ? (homes.get(h.familyId) ?? mine) : mine;
+    if (h.familyId) homes.set(h.familyId, key);
     units.set(key, [...(units.get(key) ?? []), g]);
   }
   const groupSize = new Map<string, number>();

@@ -31,7 +31,7 @@ const CARRIES: Record<Kind, string> = {
 const REPLACES: Record<Exclude<Kind, Adding>, string> = {
   cards: "The card design here is replaced. Who the cards are for is not.",
   day: "The running order here is replaced. Jobs tied to its blocks will need new ones.",
-  room: "The room here is replaced, and everyone is unseated. Families and groups stay.",
+  room: "The room here is replaced, and everyone is unseated. Households and groups stay.",
   processional: "The order of service and the processional here are replaced. The officiant, the witnesses and who is who are not.",
   bar: "The bar's settings here are replaced. How many are coming, and what is already bought, are not.",
 };

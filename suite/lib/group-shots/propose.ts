@@ -1,3 +1,4 @@
+import { tellApart } from "@/lib/guests/places";
 import { newId } from "@/lib/model/ids";
 import type { Event as WeddingEvent } from "@jfrusher/knotwork";
 import { partnerNames, possessive } from "@/lib/model/partners";
@@ -96,20 +97,30 @@ function appendFamiliesAndGroups(
   seating: Seating,
   event: Pick<WeddingEvent, "partners">,
 ): void {
+  // By who a shot holds, not what it is called: two families can share a name.
+  const shot = new Set(sections.flatMap((s) => s.shots).flatMap((s) => (s.members.length === 1 && s.members[0]!.kind !== "role" ? [`${s.members[0]!.kind}:${s.members[0]!.ref}`] : [])));
+  const names = [seating.families, seating.groups, seating.subgroups].flatMap((held) => Object.values(held).map((it) => it.name));
+  const labelled = (name: string, id: string) => (names.indexOf(name) === names.lastIndexOf(name) ? name : tellApart(name, id, guests));
+
   for (const family of Object.values(seating.families)) {
+    if (shot.has(`family:${family.id}`)) continue;
     const section = sectionNamed(sections, sectionFor(sideOf(family.memberIds, guests) ?? "both", event));
-    if (section.shots.some((s) => s.label === family.name)) continue;
-    section.shots.push({ id: newId("shot"), label: family.name, members: [{ kind: "family", ref: family.id }], notes: "" });
+    const label = labelled(family.name, family.id);
+    // And by what it is called, for one the couple has added people to or typed themselves.
+    if (section.shots.some((s) => s.label === label)) continue;
+    section.shots.push({ id: newId("shot"), label, members: [{ kind: "family", ref: family.id }], notes: "" });
   }
 
   const namedGroups = { ...seating.groups, ...seating.subgroups };
   for (const group of Object.values(namedGroups)) {
+    if (shot.has(`group:${group.id}`)) continue;
     const memberIds = Object.values(guests)
       .filter((g) => g.groupId === group.id || g.subgroupId === group.id)
       .map((g) => g.id);
     const section = sectionNamed(sections, sectionFor(sideOf(memberIds, guests) ?? "both", event));
-    if (section.shots.some((s) => s.label === group.name)) continue;
-    section.shots.push({ id: newId("shot"), label: group.name, members: [{ kind: "group", ref: group.id }], notes: "" });
+    const label = labelled(group.name, group.id);
+    if (section.shots.some((s) => s.label === label)) continue;
+    section.shots.push({ id: newId("shot"), label, members: [{ kind: "group", ref: group.id }], notes: "" });
   }
 }
 

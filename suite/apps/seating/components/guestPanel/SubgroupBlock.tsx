@@ -21,7 +21,6 @@ export default function SubgroupBlock({
   const renameSubgroup = useStore((s) => s.renameSubgroup)
   const recolourSubgroup = useStore((s) => s.recolourSubgroup)
   const dissolveSubgroup = useStore((s) => s.dissolveSubgroup)
-  const createFamily = useStore((s) => s.createFamily)
   const openModal = useStore((s) => s.openModal)
   const showColours = useStore((s) => s.settings.showGroupColours)
 
@@ -72,11 +71,6 @@ export default function SubgroupBlock({
   const menuItems: MenuItem[] = [
     { label: 'Rename', icon: 'edit', onClick: () => setEditing(true) },
     { label: 'Recolour', icon: 'square', onClick: () => setRecolouring((v) => !v) },
-    {
-      label: 'New family',
-      icon: 'link',
-      onClick: () => createFamily({ parentSubgroupId: subgroup.id }),
-    },
     { separator: true },
     {
       label: 'Dissolve subgroup',
@@ -85,7 +79,7 @@ export default function SubgroupBlock({
       onClick: () =>
         openModal('confirm', {
           title: 'Dissolve subgroup?',
-          message: `"${subgroup.name}" will be removed. Its ${members.length} guests stay in the parent group.`,
+          message: `"${subgroup.name}" will be removed. Its ${members.length} guests stay in the parent group, and households are kept.`,
           confirmLabel: 'Dissolve',
           danger: true,
           onConfirm: () => dissolveSubgroup(subgroup.id),
