@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SeatsOnDay } from "./SeatsOnDay";
 import { SiteReply } from "@/components/rsvp/RsvpPage";
 import { SeatFinder } from "@/components/share/FindMySeat";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 import { importShareKey, unseal, unsealBytes } from "@/lib/share/crypto";
 import { useLinkHash } from "@/lib/share/useLinkHash";
 import { siteSchema, type SiteSnapshot } from "@/lib/site/snapshot";
-import { SitePage, SiteReplySheet, SiteSeatsSheet } from "./SitePage";
+import { SEATS_ANCHOR, SitePage, SiteReplySheet, SiteSeatsSheet } from "./SitePage";
 
 type Sealed = { ciphertext: string; iv: string };
 
@@ -69,6 +70,8 @@ export function GuestSite({ token }: { token: string }) {
     };
   }, [token, key]);
 
+  useScrollTo(site && hash?.to === "seats" ? SEATS_ANCHOR : null);
+
   const wrong = hash && !key ? "This link is missing the part after the # that unlocks it. Copy the whole link." : problem;
   if (wrong) {
     return (
@@ -100,11 +103,34 @@ export function GuestSite({ token }: { token: string }) {
         seats={
           site.seats ? (
             <SiteSeatsSheet>
-              <SeatFinder token={site.seats.token} linkKey={site.seats.key} embedded />
+              <SeatsOnDay onDay={site.seats.onDay} date={site.date} words={site.words}>
+                <SeatFinder token={site.seats.token} linkKey={site.seats.key} embedded />
+              </SeatsOnDay>
             </SiteSeatsSheet>
           ) : null
         }
       />
     </main>
   );
+}
+
+/**
+ * Brings the element with `id` to the top, and keeps it there while the photo and forms above
+ * it arrive and push it down, until the guest takes over.
+ */
+function useScrollTo(id: string | null) {
+  useEffect(() => {
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    const show = () => target.scrollIntoView();
+    const watch = new ResizeObserver(show);
+    watch.observe(document.body);
+    const stop = () => watch.disconnect();
+    const theirs = ["pointerdown", "keydown", "wheel", "touchstart"];
+    for (const type of theirs) window.addEventListener(type, stop, { once: true, passive: true });
+    return () => {
+      stop();
+      for (const type of theirs) window.removeEventListener(type, stop);
+    };
+  }, [id]);
 }

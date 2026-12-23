@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button, IconButton, SelectField, TextArea, TextField } from "@/components/ui/controls";
@@ -23,6 +23,7 @@ import { usePhoto } from "@/lib/site/usePhoto";
 import { siteView } from "@/lib/site/view";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useWideScreen } from "@/components/shell/LandscapeGate";
+import { GuestTrial } from "./GuestTrial";
 import { SiteHint, SitePage } from "./SitePage";
 import { SiteShare } from "./SiteShare";
 
@@ -55,6 +56,7 @@ export function SiteBuilder() {
   const photoId = readPhoto(doc.site);
   const photo = usePhoto(photoId);
   const [openId, setOpenId] = useState<SectionId | null>(null);
+  const [trying, setTrying] = useState(false);
   const more = useRef<HTMLHeadingElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -120,120 +122,134 @@ export function SiteBuilder() {
 
   return (
     <div data-tour="website.builder" className="mx-auto max-w-3xl px-4 py-6">
-      <ToolUndo />
+      {trying ? null : <ToolUndo />}
       <h1 className="text-2xl text-charcoal">Your website</h1>
-      <p className="mt-1 text-sm text-slate">Made from the wedding you have planned. Guests see nothing until you publish it.</p>
-      {charis ? (
-        <div className="mt-3">
-          <Button icon={Sparkles} onClick={askCharis}>
-            Ask Charis to fill it in
-          </Button>
-        </div>
-      ) : null}
-      {!view.names || !view.date || !view.venue ? (
-        <p className="mt-2 text-sm text-slate">
-          Your names, date and venue come from your{" "}
-          <Link href="/settings?tab=wedding" className="underline hover:text-charcoal">
-            wedding details
-          </Link>
-          .
-        </p>
-      ) : null}
-      <fieldset className="my-4 flex flex-wrap gap-2">
-        <legend className="mb-1 text-xs text-slate">Design</legend>
-        {LOOKS.map((id) => (
-          <label key={id} className={DESIGN}>
-            <input type="radio" name="look" checked={look === id} onChange={() => change((slice) => withLook(slice, id), "the website’s design")} className="accent-charcoal" />
-            {LOOK_NAMES[id]}
-          </label>
-        ))}
-        {styled ? (
-          <label className={DESIGN}>
-            <input type="radio" name="look" checked={look === null} onChange={() => change(withOurs, "the website’s design")} className="accent-charcoal" />
-            Our style
-          </label>
-        ) : null}
-        {wide ? (
-          <Link href="/stationery?designs=style" className="self-center px-1 py-2 text-sm text-charcoal underline">
-            {styled ? "Change our style" : "Make a style of your own"}
-          </Link>
-        ) : (
-          <p className="self-center px-1 py-2 text-sm text-slate">{styled ? "Change our style" : "Make a style of your own"} on a laptop or tablet.</p>
-        )}
-      </fieldset>
+      <p className="mt-1 text-sm text-slate">
+        {trying ? "This is what guests get. Try it: nothing you do here is sent or saved." : "Made from the wedding you have planned. Guests see nothing until you publish it."}
+      </p>
+      <div className="my-3">
+        {/* One button in one place, so the keyboard stays on it both ways. */}
+        <Button icon={trying ? Pencil : Eye} onClick={() => setTrying(!trying)}>
+          {trying ? "Back to editing" : "Try it as a guest"}
+        </Button>
+      </div>
+      {trying ? (
+        <GuestTrial photo={photo.url} />
+      ) : (
+        <>
+          {charis ? (
+            <div className="mt-3">
+              <Button icon={Sparkles} onClick={askCharis}>
+                Ask Charis to fill it in
+              </Button>
+            </div>
+          ) : null}
+          {!view.names || !view.date || !view.venue ? (
+            <p className="mt-2 text-sm text-slate">
+              Your names, date and venue come from your{" "}
+              <Link href="/settings?tab=wedding" className="underline hover:text-charcoal">
+                wedding details
+              </Link>
+              .
+            </p>
+          ) : null}
+          <fieldset className="my-4 flex flex-wrap gap-2">
+            <legend className="mb-1 text-xs text-slate">Design</legend>
+            {LOOKS.map((id) => (
+              <label key={id} className={DESIGN}>
+                <input type="radio" name="look" checked={look === id} onChange={() => change((slice) => withLook(slice, id), "the website’s design")} className="accent-charcoal" />
+                {LOOK_NAMES[id]}
+              </label>
+            ))}
+            {styled ? (
+              <label className={DESIGN}>
+                <input type="radio" name="look" checked={look === null} onChange={() => change(withOurs, "the website’s design")} className="accent-charcoal" />
+                Our style
+              </label>
+            ) : null}
+            {wide ? (
+              <Link href="/stationery?designs=style" className="self-center px-1 py-2 text-sm text-charcoal underline">
+                {styled ? "Change our style" : "Make a style of your own"}
+              </Link>
+            ) : (
+              <p className="self-center px-1 py-2 text-sm text-slate">{styled ? "Change our style" : "Make a style of your own"} on a laptop or tablet.</p>
+            )}
+          </fieldset>
 
-      <CoverPhoto id={photoId} missing={photo.missing} />
-      <div className="border border-charcoal/15">
-        <SitePage
-          view={view}
-          photo={photo.url}
-          reply={reply}
-          seats={seats}
-          controls={({ id, heading }) => {
-            const at = on.findIndex((section) => section.id === id);
-            const section = on[at]!;
-            const open = openId === id;
-            return (
-              <div className="border-y border-charcoal/10 bg-parchment p-3 text-left font-body text-sm leading-normal text-charcoal">
-                <div className="flex items-center gap-2">
-                  <p className="min-w-0 flex-1 truncate text-slate">{KINDS[id].heading}</p>
-                  <button
-                    type="button"
-                    ref={open ? toggle : undefined}
-                    // Mounted open only when just added: the button that added it has gone.
-                    autoFocus={open}
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : id)}
-                    className="inline-flex items-center gap-1.5 rounded border border-charcoal/15 px-3 py-1.5 text-charcoal transition hover:border-gold"
-                  >
-                    {open ? <X size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
-                    {open ? "Close" : "Edit"}
-                    <span className="sr-only"> {heading}</span>
-                  </button>
-                </div>
-                {open ? (
-                  <div className="mt-3 flex flex-col gap-3">
-                    <p className="text-slate">{KINDS[id].source}</p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button icon={ArrowUp} disabled={at === 0} onClick={() => move(id, -1, at === 1)}>
-                        Move up
-                      </Button>
-                      <Button icon={ArrowDown} disabled={at === on.length - 1} onClick={() => move(id, 1, at === on.length - 2)}>
-                        Move down
-                      </Button>
-                      {id === "reply" ? null : (
-                        <Button icon={Trash2} tone="danger" onClick={() => takeOff(id)}>
-                          Take off
-                        </Button>
-                      )}
+          <CoverPhoto id={photoId} missing={photo.missing} />
+          <div className="border border-charcoal/15">
+            <SitePage
+              view={view}
+              photo={photo.url}
+              reply={reply}
+              seats={seats}
+              controls={({ id, heading }) => {
+                const at = on.findIndex((section) => section.id === id);
+                const section = on[at]!;
+                const open = openId === id;
+                return (
+                  <div className="border-y border-charcoal/10 bg-parchment p-3 text-left font-body text-sm leading-normal text-charcoal">
+                    <div className="flex items-center gap-2">
+                      <p className="min-w-0 flex-1 truncate text-slate">{KINDS[id].heading}</p>
+                      <button
+                        type="button"
+                        ref={open ? toggle : undefined}
+                        // Mounted open only when just added: the button that added it has gone.
+                        autoFocus={open}
+                        aria-expanded={open}
+                        onClick={() => setOpenId(open ? null : id)}
+                        className="inline-flex items-center gap-1.5 rounded border border-charcoal/15 px-3 py-1.5 text-charcoal transition hover:border-gold"
+                      >
+                        {open ? <X size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
+                        {open ? "Close" : "Edit"}
+                        <span className="sr-only"> {heading}</span>
+                      </button>
                     </div>
-                    <SectionFields section={section} />
+                    {open ? (
+                      <div className="mt-3 flex flex-col gap-3">
+                        <p className="text-slate">{KINDS[id].source}</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button icon={ArrowUp} disabled={at === 0} onClick={() => move(id, -1, at === 1)}>
+                            Move up
+                          </Button>
+                          <Button icon={ArrowDown} disabled={at === on.length - 1} onClick={() => move(id, 1, at === on.length - 2)}>
+                            Move down
+                          </Button>
+                          {id === "reply" ? null : (
+                            <Button icon={Trash2} tone="danger" onClick={() => takeOff(id)}>
+                              Take off
+                            </Button>
+                          )}
+                        </div>
+                        <SectionFields section={section} />
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
-            );
-          }}
-        />
-      </div>
+                );
+              }}
+            />
+          </div>
 
-      <h2 ref={more} tabIndex={-1} className="mt-6 mb-2 text-lg text-charcoal">
-        {off.length > 0 ? "Add a section" : "Every section is on your site"}
-      </h2>
-      <div className="flex flex-wrap gap-2">
-        {off.map(({ id }) => (
-          <Button
-            key={id}
-            icon={Plus}
-            onClick={() => {
-              change((slice) => patchSection(slice, id, { on: true }), `adding ${KINDS[id].heading}`);
-              setOpenId(id);
-            }}
-          >
-            {KINDS[id].heading}
-          </Button>
-        ))}
-      </div>
-      <SiteShare />
+          <h2 ref={more} tabIndex={-1} className="mt-6 mb-2 text-lg text-charcoal">
+            {off.length > 0 ? "Add a section" : "Every section is on your site"}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {off.map(({ id }) => (
+              <Button
+                key={id}
+                icon={Plus}
+                onClick={() => {
+                  change((slice) => patchSection(slice, id, { on: true }), `adding ${KINDS[id].heading}`);
+                  setOpenId(id);
+                }}
+              >
+                {KINDS[id].heading}
+              </Button>
+            ))}
+          </div>
+          <SiteShare />
+        </>
+      )}
     </div>
   );
 }
@@ -261,10 +277,23 @@ function SeatNote() {
   // The store keeps the last wedding's link until this one's is read.
   const link = useGuestLink((s) => (s.weddingId === weddingId ? s.link : undefined));
   const problem = useGuestLink((s) => s.problem);
+  const doc = useKnotworkStore((s) => s.doc);
+  const shut = !doc.event.date && readSections(doc.site).find((section) => section.id === "seats")!.when === "day";
   // Not read yet is not "none": it would tell a couple who have a link to make one.
   if (weddingId !== null && link === undefined) return <SiteHint>{problem ?? "Checking for your seat link…"}</SiteHint>;
+  if (shut) {
+    return (
+      <SiteHint>
+        You have no wedding date, so guests cannot search yet.{" "}
+        <Link href="/settings?tab=wedding" className="underline">
+          Add it in Settings
+        </Link>
+        .
+      </SiteHint>
+    );
+  }
   return link ? (
-    <SiteHint>Guests will search for their name here, and see their table. It follows your seating plan by itself.</SiteHint>
+    <SiteHint>Guests will search for their name here, and see their table. It follows your seating plan by itself. Once published, the seat code on your stationery opens here.</SiteHint>
   ) : (
     <SiteHint>
       You have no seat link yet, so guests won’t see this section.{" "}
@@ -361,6 +390,17 @@ function SectionFields({ section }: { section: Section }) {
           options={[
             { value: "full", label: "Times, names and places" },
             { value: "times", label: "Times and names only" },
+          ]}
+        />
+      ) : null}
+      {kind.when ? (
+        <SelectField
+          label="Guests can search"
+          value={section.when}
+          onChange={(when) => patch({ when })}
+          options={[
+            { value: "always", label: "As soon as they have the link" },
+            { value: "day", label: "Only on the wedding day" },
           ]}
         />
       ) : null}

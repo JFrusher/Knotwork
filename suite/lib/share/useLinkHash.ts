@@ -6,6 +6,8 @@ export interface LinkHash {
   /** A household's own link names it, and a personal one names a guest by their answer key. */
   household: string | null;
   person: string | null;
+  /** A section of the website to open on. */
+  to: string | null;
 }
 
 /** What is after the `#` of a guest's link; null until the page is in a browser. */
@@ -14,7 +16,7 @@ export function useLinkHash(): LinkHash | null {
   useEffect(() => {
     const read = () => {
       const held = new URLSearchParams(window.location.hash.slice(1));
-      setHash({ key: held.get("k"), household: held.get("h"), person: held.get("p") });
+      setHash({ key: held.get("k"), household: held.get("h"), person: held.get("p"), to: held.get("to") });
     };
     read();
     // The whole link pasted over half of one changes only this part, which does not reload the page.

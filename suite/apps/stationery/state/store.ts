@@ -53,6 +53,8 @@ import { centredOn, chairCells, chairNameSize, placeChairs, planLayout, stampabl
 import { chairToken } from "../core/template/chairs";
 import { linkUrl, useGuestLink } from "@/lib/share/guestLink";
 import { useRsvpLinks } from "@/lib/rsvp/links";
+import { siteUrl, useSiteLink } from "@/lib/site/link";
+import { readSections } from "@/lib/site/site";
 import { responseKey } from "@/lib/rsvp/form";
 import { readGuests } from "@/lib/model/slices";
 import { keyId, personalLink } from "@/lib/rsvp/personal";
@@ -282,7 +284,7 @@ function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "bo
   }
   const { merged } = design;
   const chairName = design.template.chairName;
-  const link = guestLinkUrl();
+  const link = guestLinkUrl(wedding.doc);
   const replyLinks = useRsvpLinks.getState().links;
   const inputs = [wedding.raw["guests"], wedding.raw["seating"], wedding.raw["event"], wedding.raw["rsvp"], merged, link, replyLinks, replyKeys.size, chairName];
   if (lastLive && inputs.every((input, i) => input === lastLive!.inputs[i])) return lastLive.data;
@@ -911,12 +913,16 @@ function reconciled(s: StationeryState, template: Template, data: RoomData): Par
  */
 useKnotworkStore.subscribe((state, prev) => {
   // A booklet reads the ceremony, its people and its time as well.
-  const watched = ["stationery", "style", "guests", "seating", "event", "ceremony", "cast", "timeline"] as const;
+  const watched = ["stationery", "style", "guests", "seating", "event", "ceremony", "cast", "timeline", "site"] as const;
   if (watched.some((slice) => state.raw[slice] !== prev.raw[slice])) follow(state);
 });
 
 // A guest link published, or taken down, is on the cards at once.
 useGuestLink.subscribe((state, prev) => {
+  if (state.link !== prev.link) follow(useKnotworkStore.getState());
+});
+
+useSiteLink.subscribe((state, prev) => {
   if (state.link !== prev.link) follow(useKnotworkStore.getState());
 });
 
@@ -955,10 +961,16 @@ function householdLinksFor(doc: Knotwork, invited: string[], { rows, rowIds }: P
   });
 }
 
-/** The published guest link's address, or empty: what `{{Guest Link}}` says. */
-function guestLinkUrl(): string {
+/**
+ * Where a guest finds their seat, or empty: what `{{Guest Link}}` says. The website's own
+ * Find your seat when the published website has it, else the guest link's page.
+ */
+function guestLinkUrl(doc: Knotwork): string {
   const { link } = useGuestLink.getState();
-  return link && typeof window !== "undefined" ? linkUrl(link, window.location.origin) : "";
+  if (!link || typeof window === "undefined") return "";
+  const site = useSiteLink.getState().link;
+  const onSite = site && readSections(doc.site).some((section) => section.id === "seats" && section.on);
+  return onSite ? siteUrl(site, window.location.origin, { to: "seats" }) : linkUrl(link, window.location.origin);
 }
 
 /** The row of the card on screen: what a chair's place is worked out for. */

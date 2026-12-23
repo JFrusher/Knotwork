@@ -23,6 +23,9 @@ interface SitePageProps {
   controls?: (section: SiteViewSection) => ReactNode;
 }
 
+/** Where a seat QR code lands a guest. */
+export const SEATS_ANCHOR = "find-your-seat";
+
 /** Classic sits on cards over a deeper page; the others are the page, with every other part tinted. */
 function inStyle({ look, style }: SiteView): CSSProperties | undefined {
   if (!style) return undefined;
@@ -57,7 +60,7 @@ function SiteSection({ section, reply, seats, controls }: { section: SiteViewSec
   const Heading = controls ? "h3" : "h2";
   const Title = controls ? "h4" : "h3";
   return (
-    <section className={styles.section}>
+    <section className={styles.section} id={section.id === "seats" ? SEATS_ANCHOR : undefined}>
       {controls?.(section)}
       <div className={styles.body}>
         <Heading className={styles.heading}>{section.heading}</Heading>

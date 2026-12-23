@@ -10,9 +10,9 @@ import { readPhoto } from "./site";
 import { replyLink, siteSnapshot } from "./snapshot";
 import type { PublishSite, SiteLink } from "./store";
 
-/** The website's address; with a household, one whose reply form opens on that household's people. */
-export function siteUrl(link: SiteLink, origin: string, who: { household?: string } = {}): string {
-  return `${origin}/site/${link.token}#k=${link.key}${who.household ? `&h=${encodeURIComponent(who.household)}` : ""}`;
+/** The website's address; with a household, one whose reply form opens on that household's people, and `to: "seats"` opens at Find your seat. */
+export function siteUrl(link: SiteLink, origin: string, who: { household?: string; to?: "seats" } = {}): string {
+  return `${origin}/site/${link.token}#k=${link.key}${who.household ? `&h=${encodeURIComponent(who.household)}` : ""}${who.to ? `&to=${who.to}` : ""}`;
 }
 
 async function readJson<T>(response: Response): Promise<T> {
