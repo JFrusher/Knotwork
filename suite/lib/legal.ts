@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-23",
-  digest: "349b37b186ff42fb",
+  digest: "f91cb9652721bfdb",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -92,6 +92,7 @@ export const PRIVACY: Policy = {
         "Earlier versions are kept alongside the current one, so a mistake can be recovered rather than being final: one for every ten minutes each of you spends changing it, and past a month, one for each day it changed.",
         "While more than one of you has the wedding open, each change reaches the others as it is saved. What travels to announce it is a version number, not the wedding; each device then fetches the change the way it fetches everything else. The others with it open see your email address and which page you are on — nobody outside the wedding does.",
         "A planner can also keep a library of their own — card designs, rooms, running orders and checklists — to use again for other weddings. It is theirs alone: no other account can see it, and nothing personal goes into it, so no guests, no dates and no suppliers' names or numbers. It stays until they remove it or delete their account.",
+        "A planner can also keep their own record of each client, including couples who have only enquired: names, a date, how to reach them, private notes, the planner's fee and supplier commission, and a to-do list. Only the planner's account can read it; the couple and the planner's assistants cannot. It is kept in the same database as weddings until the planner deletes the record or their account, even if the wedding is deleted. Charis is never sent it.",
       ],
     },
     {
@@ -183,7 +184,7 @@ export const PRIVACY: Policy = {
       heading: "Deleting it yourself",
       paragraphs: [
         "Deleting your account is on the account page — signing in is what proves it is yours. It takes you off every wedding you are on, and deletes each one nobody else is still on, with its history, its files, its guest link, its website and its suppliers', helpers' and RSVP links, immediately. A wedding someone else is on stays with them, because it is their wedding too.",
-        "Leaving one wedding works the same way, for that wedding alone. Deleting your account also deletes your library, if you kept one.",
+        "Leaving one wedding works the same way, for that wedding alone. Deleting your account also deletes your library and your client records, if you kept any.",
         "Your own browser keeps its copy unless you choose otherwise, because withdrawing from a server is not the same as wanting to lose your seating plan. Signing out asks whether to remove it from the device; clearing this site's data in your browser removes it too.",
       ],
     },
