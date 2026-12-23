@@ -38,48 +38,47 @@ export default function About() {
       <section className="mt-8">
         <h2 className="text-xl">Why we married</h2>
         <p className="mt-3 text-slate">
-          We are Christians, and to us marriage is more than a contract. It is a covenant: a promise made before God to love
-          each other and stay, in the good times and the hard ones. That is the promise we wanted to make, in front of the
-          people we love.
+          We&rsquo;re Christians, and we see marriage as a covenant: a promise made before God to love each other and stay, in
+          good times and hard ones. We wanted to make that promise in front of the people we love.
         </p>
         <p className="mt-3 text-slate">
-          &ldquo;A threefold cord is not quickly broken&rdquo; (Ecclesiastes 4:12). Husband, wife and God.
+          &ldquo;A threefold cord is not quickly broken&rdquo; (Ecclesiastes 4:12). For us the three are husband, wife and God.
         </p>
       </section>
 
       <section className="mt-8">
-        <h2 className="text-xl">Why it is free</h2>
+        <h2 className="text-xl">Why it&rsquo;s free</h2>
         <p className="mt-3 text-slate">
-          There is no paid tier, no adverts and nobody paying to be recommended to you. If it saves you an evening you can{" "}
-          <a href={KO_FI_URL} className={LINK}>leave a tip</a>, which changes nothing about what you can use.
+          Knotwork has no paid tier or adverts, and nobody pays to be recommended to you. If it saves you an evening, you can{" "}
+          <a href={KO_FI_URL} className={LINK}>leave a tip</a>. It changes nothing about what you can use.
         </p>
       </section>
 
       <section className="mt-8">
-        <h2 className="text-xl">Your wedding is yours</h2>
+        <h2 className="text-xl">Your wedding and your data</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-slate">
           <li>Without an account, your wedding stays in your browser.</li>
           <li>
-            With an account, it is also kept on a server, encrypted at rest. That is not end-to-end encryption: as the person
-            running it, I could read the database. The <Link href="/privacy" className={LINK}>privacy policy</Link> has the
+            With an account, it&rsquo;s also kept on a server, encrypted at rest. It isn&rsquo;t end-to-end encrypted, so as the
+            person running it I could read the database. The <Link href="/privacy" className={LINK}>privacy policy</Link> has the
             detail.
           </li>
           <li>
-            You can take it with you: <strong>Export backup</strong> in <Link href="/settings?tab=account" className={LINK}>Settings, Account</Link>{" "}
-            saves the whole wedding as one file. Keep a copy somewhere safe.
+            <strong>Export backup</strong>, under <Link href="/settings?tab=account" className={LINK}>Settings then Account</Link>,
+            saves your whole wedding as one file. Keep a copy somewhere safe.
           </li>
           <li>
-            The <a href="https://github.com/JFrusher/Knotwork" className={LINK}>code is public</a>, so you can check all of this,
-            or run your own copy.
+            The <a href="https://github.com/JFrusher/Knotwork" className={LINK}>code is public</a>, so you can check all this or
+            run your own copy.
           </li>
         </ul>
       </section>
 
       <section className="mt-8">
-        <h2 className="text-xl">It is being looked after</h2>
+        <h2 className="text-xl">Updates and help</h2>
         <p className="mt-3 text-slate">
-          <a href="https://github.com/JFrusher/Knotwork/blob/main/CHANGELOG.md" className={LINK}>What&rsquo;s new</a> lists every
-          change. If something is broken or missing, email me at{" "}
+          <a href="https://github.com/JFrusher/Knotwork/blob/main/CHANGELOG.md" className={LINK}>What&rsquo;s new</a> lists what
+          has changed. If something is broken or missing, email me at{" "}
           <a href={`mailto:${CONTROLLER.email}`} className={LINK}>{CONTROLLER.email}</a> or use <em>Give feedback</em> at the foot
           of any page.
         </p>
