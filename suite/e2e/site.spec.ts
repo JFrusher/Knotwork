@@ -12,10 +12,10 @@ const TOKEN = "0123456789abcdef0123456789abcdef";
 const RSVP = "fedcba9876543210fedcba9876543210";
 const SEATS = "abcdefabcdefabcdefabcdefabcdef12";
 
-async function aSealedSite(page: Page, look: string) {
+async function aSealedSite(page: Page, look: string, { date = "2028-06-01", onDay = false } = {}) {
   await page.goto("/support");
   const { key, site, photo, form, seats } = await page.evaluate(
-    async ({ look, RSVP, SEATS }) => {
+    async ({ look, date, onDay, RSVP, SEATS }) => {
       const raw = crypto.getRandomValues(new Uint8Array(32));
       const b64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
       const key = b64(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -37,7 +37,7 @@ async function aSealedSite(page: Page, look: string) {
         key,
         site: await seal(
           json({
-            v: 1, look, words: "uk", names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary", reply: { token: RSVP, key }, seats: { token: SEATS, key },
+            v: 1, look, words: "uk", names: "Alex & Sam", date, venue: "The Old Granary", reply: { token: RSVP, key }, seats: { token: SEATS, key, onDay },
             sections: [
               section("day", "The day", { items: [{ time: "14:00", title: "Ceremony", text: "The barn", link: null }] }),
               section("travel", "Getting there", { button: { label: "Open in maps", href: "https://www.google.com/maps/search/?api=1&query=The%20Old%20Granary" } }),
@@ -66,7 +66,7 @@ async function aSealedSite(page: Page, look: string) {
         ),
       };
     },
-    { look, RSVP, SEATS },
+    { look, date, onDay, RSVP, SEATS },
   );
   await page.route(`**/api/share/${SEATS}`, (route) => route.fulfill({ json: seats }));
   await page.route(`**/api/site/${TOKEN}`, (route) => route.fulfill({ json: { ...site, hasPhoto: true } }));
@@ -121,4 +121,28 @@ test("a link with no key, or one taken down, says so", async ({ page }) => {
   // Only the fragment changed, which the browser does not reload for: the page reads it again itself.
   await expect(page.getByText("This link is not live. Ask whoever sent it for a new one.")).toBeVisible();
   expect(await violations(page)).toEqual([]);
+});
+
+test("a seat code lands on Find your seat, and stays there while the page above it fills", async ({ page }) => {
+  const key = await aSealedSite(page, "classic");
+  await page.goto(`/site/${TOKEN}#k=${key}&to=seats`);
+  await expect(page.getByRole("img", { name: "Cover photo" })).toBeAttached();
+  await expect(page.getByRole("textbox", { name: "Your name" }).last()).toBeVisible();
+  // It is the last section, so as near the top as the page goes: at it, or at the bottom of the page.
+  await expect
+    .poll(() => page.evaluate(() => document.getElementById("find-your-seat")!.getBoundingClientRect().top < 5 || scrollY >= document.documentElement.scrollHeight - innerHeight - 5))
+    .toBe(true);
+  await expect(page.getByRole("heading", { name: "Find your seat" })).toBeInViewport();
+});
+
+test("a seat finder kept for the day opens on it and not before", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2028-05-31T12:00:00"));
+  const key = await aSealedSite(page, "classic", { onDay: true });
+  await page.goto(`/site/${TOKEN}#k=${key}&to=seats`);
+  await expect(page.getByText("You can search for your seat here on 1 June 2028.")).toBeInViewport();
+  expect(await violations(page)).toEqual([]);
+  await page.clock.setFixedTime(new Date("2028-06-01T12:00:00"));
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Your name" })).toBeVisible();
+  await expect(page.getByText("You can search for your seat here on")).toHaveCount(0);
 });

@@ -54,7 +54,6 @@ const Opening = () => (
 export function SeatFinder({ token, linkKey, embedded = false }: { token: string; linkKey: string; embedded?: boolean }) {
   const [snapshot, setSnapshot] = useState<ShareSnapshot | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -81,13 +80,15 @@ export function SeatFinder({ token, linkKey, embedded = false }: { token: string
     };
   }, [token, linkKey, embedded]);
 
-  const matches = useMemo(
-    () => (snapshot ? findSeat(snapshot, query) : []),
-    [snapshot, query],
-  );
-
   if (problem) return embedded ? <p role="alert" className="text-center text-slate">{problem}</p> : <NotThisLink>{problem}</NotThisLink>;
   if (!snapshot) return embedded ? <p className="text-center text-slate">Opening…</p> : <Opening />;
+  return <SeatSearch snapshot={snapshot} embedded={embedded} />;
+}
+
+/** The search over an opened seat plan. */
+export function SeatSearch({ snapshot, embedded = false }: { snapshot: ShareSnapshot; embedded?: boolean }) {
+  const [query, setQuery] = useState("");
+  const matches = useMemo(() => findSeat(snapshot, query), [snapshot, query]);
 
   const Frame = embedded ? "div" : "main";
   return (

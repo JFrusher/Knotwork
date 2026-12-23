@@ -6,6 +6,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.24.0
+
+- On the Website page you can try your site as a guest, before or after publishing. Nothing you do there is sent.
+- Find your seat on your website can be set to open only on the wedding day.
+- The guest link's QR code on your stationery now takes guests straight to Find your seat on your website, when your website has it.
+
 ## 0.23.4
 
 - Typing while your wedding is still saving no longer loses the newest words, or asks you to choose between your own edits.

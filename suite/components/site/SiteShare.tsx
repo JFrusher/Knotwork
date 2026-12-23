@@ -98,7 +98,7 @@ function Share() {
   const takeDown = async () => {
     const yes = await confirm({
       title: "Take your website down?",
-      body: "Every copy of the link stops working, and publishing again makes a new one. Your words and design stay here.",
+      body: "Every copy of the link stops working, including seat codes printed from Stationery that open your website. Publishing again makes a new one. Your words and design stay here.",
       action: "Take it down",
       tone: "danger",
     });

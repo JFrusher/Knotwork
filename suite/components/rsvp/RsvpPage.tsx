@@ -11,7 +11,7 @@ import { reportError, reportProblem } from "@/lib/sentry/report";
 /** A form filled in faster than this was not filled in by a person. */
 const MIN_FILL_MS = 2500;
 
-interface Opened {
+export interface Opened {
   form: RsvpFormView;
   /** Past the reply-by date and no longer taking answers. */
   closed: boolean;
@@ -144,6 +144,16 @@ export function SiteReply({ token, linkKey, household, person }: { token: string
   );
 }
 
+/** The website's form for the couple to try: everything a guest does, and nothing is sent. */
+export function SiteReplyTrial({ opened }: { opened: Opened }) {
+  return (
+    <>
+      {opened.form.intro ? <p className="mb-4 whitespace-pre-line text-charcoal">{opened.form.intro}</p> : null}
+      <Reply token="practice" opened={opened} linkKey="" household={null} person={null} practice />
+    </>
+  );
+}
+
 const Closed = () => (
   <p role="status" className="rounded border border-charcoal/10 bg-stone/60 p-4 text-charcoal">
     Replies have closed. Please ask the couple.
@@ -151,7 +161,7 @@ const Closed = () => (
 );
 
 /** The form, until it is sent. `household` shows that household's people instead of a search; `person` opens on one guest, and "Not you?" still leaves. */
-function Reply({ token, opened, linkKey, household, person: named }: { token: string; opened: Opened; linkKey: string; household: string | null; person: string | null }) {
+function Reply({ token, opened, linkKey, household, person: named, practice = false }: { token: string; opened: Opened; linkKey: string; household: string | null; person: string | null; practice?: boolean }) {
   const { form, closed, late } = opened;
   const [sent, setSent] = useState<string | null>(null);
   const [person, setPerson] = useState(named);
@@ -159,7 +169,7 @@ function Reply({ token, opened, linkKey, household, person: named }: { token: st
     return (
       <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
         <h2 className="text-lg text-charcoal">Thank you, {sent}</h2>
-        <p className="mt-1 text-sm text-slate">Your answer is sent. Open this link again to change it.</p>
+        <p className="mt-1 text-sm text-slate">{practice ? "This was a practice, so nothing was sent." : "Your answer is sent. Open this link again to change it."}</p>
         {household ? (
           <button type="button" className="mt-3 rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal" onClick={() => {
               setPerson(null);
@@ -181,7 +191,7 @@ function Reply({ token, opened, linkKey, household, person: named }: { token: st
       ) : form.closesAt ? (
         <p className="mb-4 text-sm text-slate">Please reply by {longDate(localDay(new Date(form.closesAt)))}.</p>
       ) : null}
-      <AnswerForm token={token} form={form} linkKey={linkKey} household={household} person={person} onSent={setSent} />
+      <AnswerForm token={token} form={form} linkKey={linkKey} household={household} person={person} practice={practice} onSent={setSent} />
     </>
   );
 }
@@ -199,7 +209,7 @@ const whoOf = (p: RsvpFormView["people"][number]): Who => ({
   ...(p.plusOnes !== undefined ? { plusOnes: p.plusOnes } : {}),
 });
 
-function AnswerForm({ token, form, linkKey, household, person, onSent }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; person: string | null; onSent: (name: string) => void }) {
+function AnswerForm({ token, form, linkKey, household, person, practice, onSent }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; person: string | null; practice: boolean; onSent: (name: string) => void }) {
   const id = useId();
   const opened = useRef(0);
   // From the moment someone is chosen: the clock measures filling in the answer, not reading the page.
@@ -286,6 +296,7 @@ function AnswerForm({ token, form, linkKey, household, person, onSent }: { token
         ...(who.asked ? { asked: true } : {}),
         at: new Date().toISOString(),
       });
+      if (practice) return onSent(who.name);
       const sealed = await seal(await importShareKey(linkKey), answer);
       if (sealed.ciphertext.length > MAX_ANSWER) throw new Error("Your answer is too long to send. Shorten the longer answers and send again.");
       const response = await fetch(`/api/rsvp/${token}`, {
