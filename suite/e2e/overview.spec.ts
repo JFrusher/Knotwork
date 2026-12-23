@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { seedExampleWedding } from "./wedding";
 
@@ -37,4 +38,21 @@ test("the overview leads to the page of private links, reachable by keyboard", a
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/tab=links/);
   await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Links" })).toHaveAttribute("aria-current", "page");
+});
+
+test("the next step can be given to somebody with a day, by keyboard, and lands on the Checklist", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2028-02-20T10:00:00Z"));
+  await seedExampleWedding(page);
+  await page.goto("/");
+  const next = page.getByRole("region", { name: "Next" });
+  await expect(page.getByRole("list", { name: "Done so far" })).toContainText("97 seated");
+
+  await next.getByText("Who will do it, and when?").press("Enter");
+  await next.getByLabel("Done by").fill("2028-03-01");
+  expect((await new AxeBuilder({ page }).include('section[aria-label="Next"]').analyze()).violations).toEqual([]);
+  await next.getByRole("button", { name: "Add to checklist" }).press("Enter");
+
+  await expect(next).toContainText("by 1 March 2028");
+  await next.getByRole("link", { name: "Checklist" }).click();
+  await expect(page.locator('li[data-charis^="job:next-"]')).toHaveCount(1);
 });

@@ -1,5 +1,7 @@
+import type { Knotwork } from "@jfrusher/knotwork";
 import { say, type Words } from "@/lib/words/words";
-import { addTask } from "@/lib/model/crewActions";
+import { addTask, setJobStatus } from "@/lib/model/crewActions";
+import { readCeremony, readCrew } from "@/lib/model/slices";
 import type { Crew, Job } from "@/lib/model/types";
 import { daysUntil } from "@/lib/dates";
 
@@ -80,15 +82,32 @@ export function daysBefore(iso: string, days: number): string {
   return when.toISOString().slice(0, 10);
 }
 
+/** How long a couple starting late gets for a task whose usual date has gone. */
+const CATCH_UP_DAYS = 14;
+
+/** The usual tasks the wedding's own facts show are done already. */
+const ANSWERED: Record<string, (doc: Knotwork) => boolean> = {
+  "Set the budget": (doc) => readCrew(doc).budget !== null,
+  "Book the venue": (doc) => doc.event.venueName.trim() !== "",
+  "Book the registrar or celebrant": (doc) => readCeremony(doc).officiant.trim() !== "",
+};
+
 /**
- * The usual tasks this wedding does not have yet — matched by name, so it can
- * be asked for twice without doubling up — dated from the wedding's day, or
- * undated while there is no day.
+ * The crew with the usual tasks this wedding does not have yet — matched by
+ * name, so it can be asked for twice without doubling up — dated from the
+ * wedding's day, or undated while there is no day. None is born late: a date
+ * already gone becomes a fortnight from today, or the day itself if sooner.
  */
-export function withUsualTasks(crew: Crew, weddingDate: string, words: Words): Crew {
+export function withUsualTasks(doc: Knotwork, words: Words, today: string): Crew {
+  const crew = readCrew(doc);
+  const date = doc.event.date;
   const have = new Set(crew.jobs.filter(isTask).map((task) => task.label.trim().toLowerCase()));
-  return USUAL_TASKS.map((task) => ({ ...task, label: say(task.label, words) })).filter((task) => !have.has(task.label.toLowerCase())).reduce(
-    (next, task) => addTask(next, task.label, weddingDate ? daysBefore(weddingDate, task.daysBefore) : ""),
-    crew,
-  );
+  const catchUp = [daysBefore(today, -CATCH_UP_DAYS), date].sort()[0]!;
+  return USUAL_TASKS.reduce((next, task) => {
+    const label = say(task.label, words);
+    if (have.has(label.toLowerCase())) return next;
+    const usual = date ? daysBefore(date, task.daysBefore) : "";
+    const added = addTask(next, label, usual && usual < today ? catchUp : usual);
+    return ANSWERED[task.label]?.(doc) ? setJobStatus(added, added.jobs.at(-1)!.id, "done") : added;
+  }, crew);
 }
