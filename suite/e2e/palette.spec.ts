@@ -11,6 +11,8 @@ async function find(page: Page, text: string) {
   const palette = page.getByRole("dialog", { name: "Find anything" });
   await expect(palette).toBeVisible();
   await palette.getByRole("combobox").fill(text);
+  // With Charis on the page "Ask Charis" is offered first; the best match is one down.
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(palette).toBeHidden();
 }
@@ -29,6 +31,7 @@ test("a table, another table, a job and a guest, each opened where it lives", as
   await expect(options.first()).toHaveAttribute("aria-selected", "true");
   expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
   await palette.getByRole("combobox").fill("table 13");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/seating$/);

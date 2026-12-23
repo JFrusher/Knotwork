@@ -94,7 +94,7 @@ function Bar() {
   return (
     <>
     <ListeningOrb listening={voice.listening} level={voice.level} transcript={voice.transcript} />
-    <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg border-t border-charcoal/10 bg-parchment/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <aside aria-label="Ask about the day" className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg border-t border-charcoal/10 bg-parchment/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       {showing ? (
         <section aria-label="Charis" className="max-h-[60dvh] overflow-y-auto border-b border-charcoal/10 px-4 py-3">
           <div className="flex items-start gap-2">
@@ -185,7 +185,7 @@ function Bar() {
           <ArrowUp size={20} aria-hidden />
         </button>
       </form>
-    </div>
+    </aside>
     </>
   );
 }

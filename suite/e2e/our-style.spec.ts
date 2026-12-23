@@ -20,7 +20,7 @@ test("a couple make their style by keyboard, put their website in it, and it fol
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
 
   await designs.getByRole("button", { name: "Use as our style" }).press("Enter");
-  await expect(designs.getByRole("status")).toHaveText("Saved as our style.");
+  await expect(designs.getByRole("status").filter({ hasText: "Saved as our style." })).toBeVisible();
   await expect(designs.getByRole("button", { name: "This is our style" })).toBeFocused();
   await expect.poll(() => style(page)).toEqual({ colours: "navy", lettering: "bold", layout: "script" });
 
@@ -150,7 +150,7 @@ test("from the front page to a sheet for suppliers, by keyboard", async ({ page 
   const downloading = page.waitForEvent("download");
   await sheet.press("Enter");
   expect((await downloading).suggestedFilename()).toBe("our-style.pdf");
-  await expect(designs.getByRole("status")).toHaveText("Sheet downloaded.");
+  await expect(designs.getByRole("status").filter({ hasText: "Sheet downloaded." })).toBeVisible();
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
 
   await page.goto("/");
