@@ -5,7 +5,7 @@ import { reportError } from "@/lib/sentry/report";
 import { useSay } from "@/lib/words/useWords";
 import { LOOK_NAMES, LOOKS, readLook, readOurs, type Look } from "@/lib/site/site";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS } from "@/lib/style/kit";
+import { COLOUR_IDS, COLOURS, LETTERING, LETTERING_IDS, type Palette } from "@/lib/style/kit";
 import { paletteOf, readStyle, withStyle, type Style } from "@/lib/style/style";
 import { styleSheet } from "../export/styleSheet";
 import { canWear } from "../state/ourStyle";
@@ -174,10 +174,11 @@ export function OurStyle({ picks, setPicks }: { picks: Partial<Style>; setPicks:
 
       <div className={styles.trays}>
         <StyleCharis style={draft} chosen={style !== null || Object.keys(picks).length > 0} tryOn={pick} />
-        <Tray title="Start from" className={styles.colours}>
+        <Tray title="Ready-made styles" className={styles.layouts}>
           {COMBOS.map(({ title, style: combo }) => (
             <Choice key={title} on={PARTS.every((part) => same(combo, draft, part))} pick={() => pick(combo)}>
-              <Swatch palette={paletteOf(combo)} />
+              {/* Drawn as a little card, all three parts at once, so it is not taken for another set of colours. */}
+              <LayoutPicture layout={combo.layout} palette={paletteOf(combo)} font={familyOf(LETTERING[combo.lettering].heading)} />
               {title}
             </Choice>
           ))}
@@ -242,14 +243,17 @@ const Tray = ({ title, className, children }: { title: string; className: string
   </section>
 );
 
-function LayoutPicture({ layout }: { layout: Look }) {
+/** A layout as a little card: of grey lines for names, or of a whole style, its names in its own lettering and colours. */
+function LayoutPicture({ layout, palette, font }: { layout: Look; palette?: Palette; font?: string }) {
   const lines = (x: number) => [
     [20, 26, 3],
     [30, 16, 1.5],
     [36, 20, 1.5],
-  ].map(([y, length, width]) => <path key={y} d={`M${x || 23 - length! / 2} ${y}h${length}`} stroke="currentColor" strokeWidth={width} />);
+  ]
+    .slice(font ? 1 : 0)
+    .map(([y, length, width]) => <path key={y} d={`M${x || 23 - length! / 2} ${y}h${length}`} stroke="currentColor" strokeWidth={width} />);
   return (
-    <svg viewBox="0 0 46 62" aria-hidden className={styles.picture}>
+    <svg viewBox="0 0 46 62" aria-hidden className={styles.picture} style={palette && { background: palette.ground, color: palette.accent }}>
       {layout === "classic" && (
         <g fill="none" stroke="currentColor">
           <rect x="4" y="4" width="38" height="54" />
@@ -261,6 +265,11 @@ function LayoutPicture({ layout }: { layout: Look }) {
       {layout === "banded" && <path d="M0 0h46v10H0zM0 59h46v3H0z" fill="currentColor" />}
       {layout === "corners" && <path d="M5 16V5h11M30 5h11v11M41 46v11H30M16 57H5V46" fill="none" stroke="currentColor" />}
       {lines(layout === "modern" ? 13 : 0)}
+      {font && (
+        <text x={layout === "modern" ? 26 : 23} y="28" textAnchor="middle" fontSize="11" fill="currentColor" style={{ fontFamily: `"${font}"` }}>
+          A&amp;B
+        </text>
+      )}
     </svg>
   );
 }
