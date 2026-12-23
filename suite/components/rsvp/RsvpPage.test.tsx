@@ -250,6 +250,42 @@ test("coming back shows what was sent, and there is nothing to send until it cha
   expect(button.disabled).toBe(false);
 });
 
+test("on a shared phone, the next person typed in does not see the last one's answer", async () => {
+  open({ mode: "open", people: [] });
+  render(<RsvpPage token={TOKEN} />);
+  const typed = async (name: string) => {
+    fireEvent.change(await screen.findByLabelText("Your full name"), { target: { value: name } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  };
+  await typed("Cy Example");
+  fireEvent.click(screen.getByLabelText("Yes, I will be there"));
+  fireEvent.change(screen.getByLabelText(/what you eat/), { target: { value: "coeliac" } });
+  sendNow("Send my answer");
+  fireEvent.click(await screen.findByRole("button", { name: "Change an answer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Not you?" }));
+  await typed("Di Example");
+  expect((screen.getByLabelText("Yes, I will be there") as HTMLInputElement).checked).toBe(false);
+  expect(screen.queryByText(/This is what you sent/)).toBeNull();
+});
+
+test("a message written for a later answer goes with that one, not a sent one", async () => {
+  window.location.hash = "#k=key&h=f1";
+  open(HOUSE);
+  render(<RsvpPage token={TOKEN} />);
+  await screen.findByRole("group", { name: "Ada Example" });
+  fireEvent.click(personOf("Ada Example").getByLabelText("Yes, I will be there"));
+  sendNow("Send our answers");
+  fireEvent.click(await screen.findByRole("button", { name: "Answer for the others" }));
+  // Coming back, the way there is still offered.
+  expect(screen.getByRole("link", { name: "Directions" })).toBeTruthy();
+  fireEvent.click(personOf("Bo Example").getByLabelText("Yes, I will be there"));
+  fireEvent.change(screen.getByLabelText(/message for the couple/), { target: { value: "See you" } });
+  sendNow("Send our answers");
+  await screen.findByText("Thank you, Bo Example");
+  expect(sealedNames()).toEqual(["Ada Example", "Bo Example"]);
+  expect((vi.mocked(seal).mock.calls[1]![1] as { message?: string }).message).toBe("See you");
+});
+
 test("a guest who is coming is offered the day for their calendar and the way there; one who is not, neither", async () => {
   open();
   render(<RsvpPage token={TOKEN} />);

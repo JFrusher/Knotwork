@@ -267,7 +267,7 @@ function Reply({ token, opened, linkKey, household, person, practice = false }: 
       ) : form.closesAt ? (
         <p className="mb-4 text-sm text-slate">Please reply by {longDate(localDay(new Date(form.closesAt)))}.</p>
       ) : null}
-      <AnswerForm token={token} form={form} linkKey={linkKey} household={household} person={person} practice={practice} />
+      <AnswerForm key={`${household}|${person}`} token={token} form={form} linkKey={linkKey} household={household} person={person} practice={practice} />
     </>
   );
 }
@@ -312,15 +312,22 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
     return q.length < 2 ? [] : form.people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 8);
   }, [search, form.people]);
 
-  const draft = (who: Who) => drafts[who.key] ?? draftOf(sent[who.key]);
+  // Under this name only: a typed name shares the phone's one key, and the next person must not see the last one's answer.
+  const held = (who: Who) => (sent[who.key]?.name === who.name ? sent[who.key] : undefined);
+  const draft = (who: Who) => drafts[who.key] ?? draftOf(held(who));
   // One message for the group, kept with whoever sent it before, so changing another's answer does not repeat it.
-  const author = group.find((w) => sent[w.key]?.message) ?? group.find((w) => sheet(form, w, draft(w)).answered);
-  const message = typedMessage ?? (author ? (sent[author.key]?.message ?? "") : "");
+  // A new message goes with whoever is being answered for now.
+  const changed = (w: Who) => {
+    const answer = answerOf(form, w, draft(w), held(w)?.message ?? "");
+    return answer !== null && !sameAnswer(answer, held(w));
+  };
+  const author = group.find((w) => held(w)?.message) ?? group.find(changed) ?? group.find((w) => sheet(form, w, draft(w)).answered);
+  const message = typedMessage ?? (author ? (held(author)?.message ?? "") : "");
   const toSend = group.flatMap((who) => {
     const answer = answerOf(form, who, draft(who), who.key === author?.key ? message : "");
-    return answer && !sameAnswer(answer, sent[who.key]) ? [{ who, answer }] : [];
+    return answer && !sameAnswer(answer, held(who)) ? [{ who, answer }] : [];
   });
-  const unfinished = group.some((who) => sheet(form, who, draft(who)).unfinished);
+  const unfinished = group.filter((who) => sheet(form, who, draft(who)).unfinished).map((who) => who.name);
 
   // Whoever answers next starts clean: nothing typed for one person is sent as another's.
   const clear = () => {
@@ -334,7 +341,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
   };
 
   const send = async () => {
-    if (!toSend.length || unfinished) return;
+    if (!toSend.length || unfinished.length) return;
     setProblem(null);
     // A script fills the hidden box, or answers in a blink. A person with autofill can hit it too, so it is told, never thanked.
     if (trap || Date.now() - opened.current < MIN_FILL_MS) {
@@ -372,14 +379,16 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
     }
   };
 
+  const coming = group.some((w) => held(w)?.status === "yes");
+
   if (done) {
-    const waiting = group.filter((w) => !sent[w.key]).map((w) => w.name);
+    const waiting = group.filter((w) => !held(w)).map((w) => w.name);
     return (
       <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
         <h2 className="text-lg text-charcoal">Thank you, {listOf(done)}</h2>
         <p className="mt-1 text-sm text-slate">{practice ? "This was a practice, so nothing was sent." : "Your answer is sent. Open this link again to see or change it."}</p>
         {waiting.length ? <p className="mt-1 text-sm text-slate">Still to answer: {listOf(waiting)}.</p> : null}
-        {group.some((w) => sent[w.key]?.status === "yes") ? <NextSteps form={form} /> : null}
+        {coming ? <NextSteps form={form} /> : null}
         <button type="button" className={`mt-3 ${PLAIN}`} onClick={() => {
             setDone(null);
             setDrafts({});
@@ -438,7 +447,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
   const fields = (who: Who) => (
     <PersonFields form={form} who={who} draft={draft(who)} onChange={(next) => setDrafts({ ...drafts, [who.key]: next })} />
   );
-  const before = group.some((w) => sent[w.key]);
+  const before = group.some(held);
 
   return (
     <form
@@ -472,6 +481,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
           ))}
         </>
       )}
+      {coming ? <NextSteps form={form} /> : null}
       {form.fields.message ? (
         <label className="block text-sm text-slate">
           A message for the couple (optional)
@@ -483,8 +493,13 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
         <label>Leave this empty<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
       </div>
       {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
+      {unfinished.length ? (
+        <p role="status" className="text-sm text-charcoal">
+          To send, finish the answer for {listOf(unfinished)}: every part of the day, anything marked required, and the name of any guest added.
+        </p>
+      ) : null}
       <p className="text-xs text-slate">Your answer is sealed on this device before it is sent. Only the couple, and Knotwork&rsquo;s hosting, can open it. A copy stays on this device, so you can see it when you come back.</p>
-      <button type="submit" disabled={busy || unfinished || !toSend.length} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
+      <button type="submit" disabled={busy || unfinished.length > 0 || !toSend.length} className="rounded border border-charcoal bg-charcoal px-5 py-2.5 text-parchment disabled:opacity-40">
         {busy ? "Sending…" : group.length > 1 ? "Send our answers" : "Send my answer"}
       </button>
     </form>
@@ -591,7 +606,7 @@ function PersonFields({ form, who, draft, onChange }: { form: RsvpFormView; who:
 /** One of the couple's own questions, as the type they chose asks it. */
 function Question({ q, value, onChange }: { q: RsvpFormView["questions"][number]; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
   const id = useId();
-  const label = `${q.text}${q.required ? "" : " (optional)"}`;
+  const label = `${q.text} (${q.required ? "required" : "optional"})`;
   const help = q.help ? <span className="block text-xs text-slate">{q.help}</span> : null;
   if (q.type === "text" || q.type === "long") {
     const props = { value: typeof value === "string" ? value : "", onChange: (e: { target: { value: string } }) => onChange(e.target.value), "aria-required": q.required, className: `${FIELD} mt-1` };

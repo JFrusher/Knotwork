@@ -7,6 +7,7 @@ import { stillToReply, type Waiting } from "@/lib/rsvp/chase";
 import { rsvpUrl, useRsvpLinks } from "@/lib/rsvp/links";
 import type { RsvpLinkSettings } from "@/lib/rsvp/settings";
 import type { RsvpLink } from "@/lib/rsvp/store";
+import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { CopyButton } from "./CopyButton";
 
@@ -18,17 +19,28 @@ export function RsvpStillWaiting({ settings, link }: { settings: RsvpLinkSetting
   const answers = useRsvpLinks((s) => s.answers);
   const [rows, setRows] = useState<Waiting[]>([]);
   const [show, setShow] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
     const unapplied = answers.filter((a) => a.appliedAt === null).map((a) => a.responseKey);
-    void stillToReply(doc, settings.scope, unapplied).then((next) => live && setRows(next));
+    // Nobody to remind through a link with no list (an answer cannot be matched to a guest), or one that has stopped taking replies.
+    const closed = settings.closesAt !== null && Date.parse(settings.closesAt) < Date.now() && !settings.acceptsLate;
+    const none = settings.mode === "open" || closed;
+    (none ? Promise.resolve([]) : stillToReply(doc, settings.scope, unapplied)).then(
+      (next) => live && setRows(next),
+      (cause) => {
+        reportError(cause, "working out who has not replied");
+        if (live) setFailed(true);
+      },
+    );
     return () => {
       live = false;
     };
-  }, [doc, answers, settings.scope]);
+  }, [doc, answers, settings]);
 
   const count = rows.reduce((sum, row) => sum + row.guests.length, 0);
+  if (failed) return <p role="alert" className="text-danger">Who has not replied could not be worked out. Reload the page to try again.</p>;
   if (count === 0) return null;
   return (
     <div>
