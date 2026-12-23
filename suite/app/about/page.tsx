@@ -32,7 +32,7 @@ export default function About() {
           alt="A bride in a white gown and a groom in a blue suit walking down a church aisle, smiling, as guests take photos."
           className="mx-auto w-full max-w-sm rounded-lg border border-charcoal/10 shadow-lg"
         />
-        <figcaption className="mt-3 text-center text-sm text-slate">Our wedding. We planned it with Knotwork.</figcaption>
+        <figcaption className="mt-3 text-center text-sm text-slate">Our wedding. We planned it with Knotwork. Photo: Sam and Esther Photography.</figcaption>
       </figure>
 
       <section className="mt-8">
