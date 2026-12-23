@@ -6,6 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.25.0
+
+- A household can reply for everyone on one screen.
+- Guests who come back to their reply see what they sent.
+- After saying yes, guests can add the day to their calendar and get directions.
+- See who hasn't replied, and copy a reminder for each.
+- A link sent to guests now previews as an invitation, not as an advert for Knotwork.
+
 ## 0.24.0
 
 - On the Website page you can try your site as a guest, before or after publishing. Nothing you do there is sent.

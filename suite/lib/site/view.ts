@@ -1,4 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import { mapLink } from "@/lib/assistant/reach";
 import { formatClock } from "@/lib/minutes";
 import { wordsOf, type Words } from "@/lib/words/words";
 import { dayPlaces, readTimeline } from "@/lib/model/slices";
@@ -38,9 +39,6 @@ export interface SiteView {
   venue: string;
   sections: SiteViewSection[];
 }
-
-/** Opened by the guest, so no map service hears of anyone who only reads the page. */
-const mapLink = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
 
 /**
  * The website as guests would see it, worked out from the wedding.

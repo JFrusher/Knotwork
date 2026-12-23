@@ -112,7 +112,7 @@ test("the couple publish, and a guest's phone opens the page, the photo and the 
   expect(await screen.findByRole("heading", { name: "Alex & Sam", level: 1 })).toBeTruthy();
   expect(await screen.findByRole("img", { name: "Cover photo" })).toBeTruthy();
   expect(await screen.findByText("Do say yes.")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Ada Example" })).toBeTruthy();
+  expect(screen.getByText("Ada Example")).toBeTruthy();
 });
 
 test("with no reply form the site is published without one, and gains it once there is one", async () => {

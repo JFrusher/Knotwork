@@ -6,6 +6,9 @@ import { Footer } from "@/components/shell/Footer";
 export const metadata: Metadata = {
   title: "Find your seat",
   description: "Look up your table.",
+  // The app's own preview is an advert for Knotwork, which is not what a couple are sending.
+  openGraph: { title: "Find your seat", description: "Look up your table." },
+  twitter: { card: "summary_large_image", title: "Find your seat", description: "Look up your table." },
   // A guest link is not for a search index, and the fragment that decrypts it
   // would never reach one anyway.
   robots: { index: false, follow: false },
