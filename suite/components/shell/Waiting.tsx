@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { changedSinceConfirmed, useSupplierLinks } from "@/lib/suppliers/links";
+import { useGuestLink } from "@/lib/share/guestLink";
+import { useSiteLink } from "@/lib/site/link";
+import { reportError } from "@/lib/sentry/report";
+import type { OutOfDate } from "@/apps/stationery/state/store";
 import { checklist } from "@/lib/checklist/checklist";
 import { readCrew } from "@/lib/model/slices";
 import { daysUntil, todayIso } from "@/lib/dates";
@@ -31,6 +35,31 @@ interface Row {
   to: string | (() => void);
 }
 
+/** What printed pieces have changed since. Stationery's code is only fetched once something has been printed. */
+function useOutOfDate(): { pieces: OutOfDate[]; problem: boolean } {
+  const raw = useKnotworkStore((s) => s.raw);
+  const replyLinks = useRsvpLinks((s) => s.links);
+  const seatLink = useGuestLink((s) => s.link);
+  const siteLink = useSiteLink((s) => s.link);
+  const [found, setFound] = useState<{ pieces: OutOfDate[]; problem: boolean }>({ pieces: [], problem: false });
+  useEffect(() => {
+    const stationery = raw["stationery"] as { pieces?: { printed?: unknown }[] } | undefined;
+    if (!stationery?.pieces?.some((piece) => piece.printed)) return setFound({ pieces: [], problem: false });
+    let gone = false;
+    import("@/apps/stationery/state/store")
+      .then(({ changedSincePrinted }) => changedSincePrinted(useKnotworkStore.getState()))
+      .then((pieces) => !gone && setFound({ pieces, problem: false }))
+      .catch((cause: unknown) => {
+        reportError(cause, "checking printed pieces");
+        if (!gone) setFound({ pieces: [], problem: true });
+      });
+    return () => {
+      gone = true;
+    };
+  }, [raw, replyLinks, seatLink, siteLink]);
+  return found;
+}
+
 /**
  * Everything that waits on the couple, in one list: what two people changed at
  * once, replies to accept, what a later change made out of date, and the next
@@ -44,6 +73,7 @@ export function Waiting() {
   const openSync = useSyncPanel((s) => s.show);
   const supplierLinks = useSupplierLinks((s) => s.links);
   const wide = useWideScreen();
+  const printed = useOutOfDate();
   const today = todayIso();
   const tasks = useMemo(() => {
     const list = checklist(readCrew(doc), today);
@@ -57,6 +87,12 @@ export function Waiting() {
     rows.push({ key: "replies", label: `Replies could not be checked: ${repliesProblem}`, note: "Guests", urgent: true, to: "/guests" });
   if (replies > 0)
     rows.push({ key: "replies", label: replies === 1 ? "1 reply waiting" : `${replies} replies waiting`, note: "Look and accept", urgent: false, to: "/guests" });
+  if (printed.problem)
+    rows.push({ key: "printed", label: "Your printed cards could not be checked for changes", note: "Stationery", urgent: true, to: "/stationery" });
+  for (const piece of printed.pieces) {
+    const label = piece.changed > 0 ? `${piece.name}: ${piece.changed} changed since you printed` : `${piece.name}: ${piece.gone} printed and no longer needed`;
+    rows.push({ key: `printed-${piece.pieceId}`, label, note: "Print them", urgent: false, to: `/stationery?piece=${piece.pieceId}` });
+  }
   for (const link of supplierLinks?.filter(changedSinceConfirmed) ?? []) {
     const team = readCrew(doc).teams.find((t) => t.id === link.teamId);
     // A supplier just removed: their link is coming down.
@@ -75,7 +111,7 @@ export function Waiting() {
       </h2>
       <ol className="relative ml-2 border-l border-charcoal/15">
         {rows.map((row, i) => {
-          const blocked = !wide && typeof row.to === "string" && !worksOnAPhone(row.to);
+          const blocked = !wide && typeof row.to === "string" && !worksOnAPhone(row.to.split("?")[0]!);
           const content = (
             <>
               <span className="min-w-0 flex-1">{row.label}</span>
