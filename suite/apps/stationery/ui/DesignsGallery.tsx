@@ -71,20 +71,22 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   // Kept here, so a look at the card designs loses none of it.
   const [picks, setPicks] = useState<Partial<Style>>({});
   const style = useMemo(() => cardStyle(doc), [doc]);
-  const [chosen, setChosen] = useState<Tile | null>(null);
+  const [picked, setChosen] = useState<Tile | null>(null);
+  // Read afresh: a style changed or gone on another device changes, or takes, their own tile.
+  const chosen = picked && tilesOf(picked.entry.kind, style).find((t) => t.ours === picked.ours && (t.ours || t.entry.id === picked.entry.id));
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
 
   useEffect(() => {
-    if (!chosen) return;
-    const item = items.current.get(keyOf(chosen));
+    if (!picked) return;
+    const item = items.current.get(keyOf(picked));
     dialog.current!.scrollTop = 0;
     back.current!.focus();
     // Back on the shelves, carry on from the design that was being looked at.
     return () => item?.focus();
-  }, [chosen]);
+  }, [picked]);
 
   const previews = useMemo(
     () =>
@@ -171,7 +173,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
       )}
 
       {/* Kept while one is shown large, so going back lands where it was. */}
-      <div hidden={chosen !== null || showing === "style"}>
+      <div hidden={Boolean(chosen) || showing === "style"}>
         <p className={styles.intro}>
           Pick one to see it large, then make it yours: every font, colour, picture and position can be changed afterwards.
           Each is shown with your own names.
