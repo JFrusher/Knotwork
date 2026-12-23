@@ -22,9 +22,16 @@ async function read<T>(url: string): Promise<T> {
 
 const blank = (value: unknown) => value === null || value === "" || (typeof value === "object" && Object.keys(value).length === 0);
 
+// `day` is the timeline's published copy, there as soon as a date is: only what has been put on it counts.
+const content = (key: string, value: unknown) => {
+  if (key !== "day" || !value) return value;
+  const day = value as { blocks: unknown[]; teams: unknown[] };
+  return [...day.blocks, ...day.teams];
+};
+
 /** Nothing on it but what a new wedding is asked for: names, date, venue, and which tools show. */
 const untouched = (document: Record<string, unknown> | null) =>
-  Object.entries(document ?? {}).every(([key, value]) => ["kind", "version", "event", "tools"].includes(key) || blank(value));
+  Object.entries(document ?? {}).every(([key, value]) => ["kind", "version", "event", "tools"].includes(key) || blank(content(key, value)));
 
 /**
  * The wedding in the way, when it is safe to offer to delete it: the person's

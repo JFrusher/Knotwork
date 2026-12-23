@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.33.1
+
+- Joining your partner when you had already given a date now offers to delete your empty wedding, as it was meant to.
+
 ## 0.33.0
 
 - Inviting your partner is one tap from the front page, and they can join even if they already started an empty wedding of their own.
