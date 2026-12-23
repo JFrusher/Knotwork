@@ -416,7 +416,7 @@ function joinPlace(slices: GuestSlices, { guestId, family, group }: { guestId: s
     const under = (it: Record<string, unknown>) => (parent ? String(it[parent] ?? "") : "");
     const same =
       kind === "family"
-        ? (named.find(([, it]) => inside === "" || members(it).some((g) => g["subgroupId"] === inside || g["groupId"] === inside)) ??
+        ? (named.find(([, it]) => inside === "" || members(it).some((g) => (g["subgroupId"] || g["groupId"]) === inside)) ??
           named.find(([, it]) => members(it).every((g) => !g["groupId"])))
         : named.find(([, it]) => under(it) === inside);
     if (same) return same[0];

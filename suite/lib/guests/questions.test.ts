@@ -18,3 +18,9 @@ it("asks who sits together until there is a group, then who is closest only when
   expect(seatingQuestion(room(2), new Set())).toMatchObject({ kind: "subgroup", group: "Work", seats: 2 });
   expect(seatingQuestion(room(8), new Set())).toBeNull();
 });
+
+it("leaves guests who have declined out of the seating questions", () => {
+  const guests = { a: guest("a", "A", { groupId: "g" }), b: guest("b", "B", { groupId: "g" }), c: guest("c", "C", { groupId: "g", rsvpStatus: "declined" }) };
+  const doc = migrate({ guests, seating: { groups: { g: { id: "g", name: "Work" } }, tables: { t: { id: "t", capacity: 2 } } } });
+  expect(seatingQuestion(doc, new Set())).toBeNull();
+});

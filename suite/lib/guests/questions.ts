@@ -1,5 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { readGuests, readSeating } from "@/lib/model/slices";
+import { isComing, readGuests, readSeating } from "@/lib/model/slices";
 
 /**
  * The questions that introduce households, groups and subgroups, each asked
@@ -30,7 +30,7 @@ export function householdQuestion(doc: Knotwork, skipped: ReadonlySet<string>): 
 /** First "who should sit together", then, only for a group too big for any table, "who is closest". */
 export function seatingQuestion(doc: Knotwork, skipped: ReadonlySet<string>): Question | null {
   const { groups, subgroups, tables } = readSeating(doc);
-  const guests = Object.values(readGuests(doc));
+  const guests = Object.values(readGuests(doc)).filter(isComing);
   if (guests.length < 2) return null;
   if (Object.keys(groups).length === 0) return skipped.has("group") ? null : { kind: "group", key: "group", people: guests.map(person) };
   const seats = Math.max(0, ...Object.values(tables).map((t) => t.capacity));

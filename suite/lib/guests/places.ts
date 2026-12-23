@@ -92,10 +92,11 @@ export function placesIn({ groups, subgroups, families }: Placed, guests: Record
       return place("family", f, groups[groupId ?? ""], subgroups[subgroupId ?? ""]);
     }),
   ];
-  const paths = all.map((p) => p.path);
+  // A household is often listed by name alone, so its name must differ from every other household's.
+  const reads = (p: Place) => (p.kind === "family" ? p.name : p.path);
   return all
     .map((p) => {
-      if (paths.indexOf(p.path) === paths.lastIndexOf(p.path)) return p;
+      if (!all.some((other) => other.id !== p.id && other.kind === p.kind && reads(other) === reads(p))) return p;
       const called = tellApart(p.name, p.id, guests);
       return { ...p, called, path: p.path.slice(0, -p.name.length) + called };
     })

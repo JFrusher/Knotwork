@@ -25,7 +25,8 @@ export function FirstQuestions({ about }: { about: "households" | "seating" }) {
   if (!question && !learnt) return null;
 
   const skip = (key: string) => {
-    const next = new Set([...skipped, key]);
+    // Read again: another tab may have waved something away since.
+    const next = new Set([...(JSON.parse(localStorage.getItem(keyOf(weddingId)) ?? "[]") as string[]), key]);
     localStorage.setItem(keyOf(weddingId), JSON.stringify([...next]));
     setSkipped(next);
     setLearnt("");
@@ -46,7 +47,7 @@ export function FirstQuestions({ about }: { about: "households" | "seating" }) {
           <p className="font-medium">Should these get one invitation?</p>
           <p className="mt-1">{question.names.join(", ")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button onClick={() => put({ kind: "family", name: question.surname, inside: "" }, question.ids, "That is a household: one invitation and one reply link.")}>Yes, together</Button>
+            <Button onClick={() => put({ kind: "family", name: question.surname, inside: "" }, question.ids, "That is a household: they share one invitation.")}>Yes, together</Button>
             <Button onClick={() => skip(question.key)}>No, separately</Button>
             <Button onClick={() => skip(all)}>Stop asking</Button>
           </div>
@@ -63,7 +64,9 @@ function Pick({ question, onPick, onSkip }: { question: Exclude<Question, { kind
   const [name, setName] = useState("");
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const group = question.kind === "group";
-  const ready = ticked.size > 0 && (!group || name.trim() !== "");
+  // Only who is still listed: someone ticked can have been moved since.
+  const chosen = question.people.filter((p) => ticked.has(p.id)).map((p) => p.id);
+  const ready = chosen.length > 0 && (!group || name.trim() !== "");
   return (
     <>
       <p className="font-medium">{group ? "Who do you want seated near each other?" : `${question.group} has ${question.people.length} people. Your tables seat ${question.seats}. Who is closest?`}</p>
@@ -85,8 +88,8 @@ function Pick({ question, onPick, onSkip }: { question: Exclude<Question, { kind
               disabled={!ready}
               onClick={() =>
                 question.kind === "group"
-                  ? onPick({ kind: "group", name, inside: "" }, [...ticked], "That is a group. It only affects seating, never invitations.")
-                  : onPick({ kind: "subgroup", name: `${question.group}, closest`, inside: question.groupId }, [...ticked], "That is a subgroup: the people in a group who most want one table.")
+                  ? onPick({ kind: "group", name, inside: "" }, chosen, "That is a group, for seating. It does not change who shares an invitation.")
+                  : onPick({ kind: "subgroup", name: `${question.group}, closest`, inside: question.groupId }, chosen, "That is a subgroup: the people in a group who most want one table.")
               }
             >
               {group ? "Seat them near each other" : "Keep these together"}

@@ -142,7 +142,8 @@ export function PlacesBoard({
         const what = active.data.current as Dragged;
         const target = targetOf(over.id);
         if ("place" in what) {
-          if ((what.place.subgroupId ?? what.place.groupId ?? "") !== target) onMove(what.place.id, target);
+          // A household split across groups sits in none, yet dropping it outside them all still takes its people out.
+          if (!target || (what.place.subgroupId ?? what.place.groupId) !== target) onMove(what.place.id, target);
         } else if (what.guests.some((id) => placeOf(rows.find((row) => row.guest.id === id)!.guest, places) !== target)) onPut(what.guests, target);
       }}
     >

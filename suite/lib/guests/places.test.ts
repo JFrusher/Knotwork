@@ -42,3 +42,10 @@ it("tells two places of one name apart by who is in them", () => {
   const named = placesIn(two, { 1: person("Ann", "a"), 2: person("Bob", "a"), 3: person("Cy", "a"), 4: person("Di", "b") });
   expect(named.map((p) => p.path)).toEqual(["Smith (Ann, Bob +1)", "Smith (Di)"]);
 });
+
+it("tells two households of one name apart though they sit in different groups", () => {
+  const two = { groups: { w: { id: "w", name: "Work" }, u: { id: "u", name: "Uni" } }, subgroups: {}, families: { a: { id: "a", name: "Smith" }, b: { id: "b", name: "Smith" } } };
+  const person = (firstName: string, familyId: string, groupId: string) => ({ firstName, knownAs: "", groupId, subgroupId: null, familyId });
+  const named = placesIn(two, { 1: person("Ann", "a", "w"), 2: person("Bob", "b", "u") }).filter((p) => p.kind === "family");
+  expect(named.map((p) => p.called).sort()).toEqual(["Smith (Ann)", "Smith (Bob)"]);
+});

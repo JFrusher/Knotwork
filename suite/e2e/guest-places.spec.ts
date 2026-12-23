@@ -114,3 +114,22 @@ test("ticks outlast someone else's drag, a whole group ticked is not offered its
   await expect(work).toBeHidden();
   await expect(page.getByRole("button", { name: "Zainab Thistlewood", exact: true })).toBeVisible();
 });
+
+test("a household split across groups can be dragged out of them all", async ({ page }) => {
+  await openCards(page);
+  await makeFamily(page, "Testington");
+  const card = page.getByRole("region", { name: "Testington", exact: true });
+  const names = ["Zainab Thistlewood", "Niamh MacIntyre"];
+  for (const name of names) await page.getByRole("button", { name, exact: true }).click();
+  await card.getByRole("button", { name: /^Put 2 here/ }).click();
+  for (const [name, group] of [["Zainab Thistlewood", "Work"], ["Niamh MacIntyre", "School friends"]]) {
+    await card.getByRole("button", { name: name!, exact: true }).click();
+    await page.getByLabel("Put them in a group").selectOption({ label: group! });
+  }
+  await expect.poll(() => familyOf(page, "Zainab Thistlewood")).toEqual({ family: "Testington", group: "Work" });
+  // Fewer names on the board, so the card and where it is going are on screen together.
+  await page.getByRole("searchbox").fill("Zainab Thistlewood");
+
+  await drag(page, card.getByRole("heading").getByText("Testington", { exact: true }), page.getByRole("heading", { name: /^In no group or household/ }));
+  for (const name of names) await expect.poll(() => familyOf(page, name)).toEqual({ family: "Testington", group: undefined });
+});
