@@ -59,6 +59,7 @@ export function Footer({ guest = false }: { guest?: boolean }) {
             <p className="font-bold text-charcoal">Help</p>
             <ul>
               <li><Link href="/blog" className={LINK}>Guides and stories</Link></li>
+              <li><Link href="/about" className={LINK}>Who&apos;s behind this</Link></li>
               <li><Link href="/support" className={LINK}>Support</Link></li>
               <li><FeedbackButton /></li>
               <li><a href="https://github.com/JFrusher/Knotwork/blob/main/CHANGELOG.md" className={LINK}>What&apos;s new</a></li>

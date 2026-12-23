@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: base, changeFrequency: "monthly", priority: 1 },
     { url: `${base}/privacy`, lastModified: PRIVACY.updated, changeFrequency: "yearly" },
     { url: `${base}/terms`, lastModified: TERMS.updated, changeFrequency: "yearly" },
+    { url: `${base}/about`, changeFrequency: "yearly" },
     { url: `${base}/support`, changeFrequency: "yearly" },
     { url: `${base}/charis`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/connect`, changeFrequency: "monthly", priority: 0.8 },
