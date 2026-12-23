@@ -26,10 +26,10 @@ const PLACES = { guests: GUESTS, ...Object.fromEntries(TOOLS.map((tool) => [tool
 const WIDE_ONLY = new Set<string>(TOOLS.filter((tool) => !worksOnAPhone(tool.href)).map((tool) => tool.href));
 
 /** Said in place of the action when the screen cannot open where it leads. */
-const ON_A_LAPTOP = "On a laptop or tablet";
+export const ON_A_LAPTOP = "On a laptop or tablet";
 
 /** Whether this item can be done on the screen it is read on. */
-function useDoableHere(item: Readiness): boolean {
+export function useDoableHere(item: { href: string }): boolean {
   return useWideScreen() || !WIDE_ONLY.has(item.href);
 }
 

@@ -24,7 +24,7 @@ const readEventDate = (raw: Record<string, unknown>) => String((raw["event"] as 
  * work in a short clip (a spotlight). What it has said lives in this browser,
  * like the other nudges.
  */
-export function useTip(): { offered: Offered | null; mute: () => void } {
+export function useTip(enabled = true): { offered: Offered | null; mute: () => void } {
   const raw = useKnotworkStore((s) => s.raw);
   const doc = useKnotworkStore((s) => s.doc);
   const ready = useKnotworkStore((s) => s.status === "ready");
@@ -32,7 +32,8 @@ export function useTip(): { offered: Offered | null; mute: () => void } {
   const [offered, setOffered] = useState<Offered | null>(null);
 
   useEffect(() => {
-    if (!ready || isExampleWedding(raw)) return setOffered(null);
+    // Disabled where there is nowhere to show it, so it is not recorded as offered.
+    if (!enabled || !ready || isExampleWedding(raw)) return setOffered(null);
     const hidden = hiddenToolIds(doc);
     const today = todayIso();
     // Nobody wants a new feature in the final week.
@@ -48,7 +49,7 @@ export function useTip(): { offered: Offered | null; mute: () => void } {
     const spot = chooseSpotlight(new Set(TOOLS.map((t) => t.id).filter((id) => !hidden.has(id))), spotlights, today);
     if (spot.state !== spotlights) localStorage.setItem(keyOf("spotlight", weddingId), JSON.stringify(spot.state));
     setOffered(spot.spotlight && { kind: "spotlight", spotlight: spot.spotlight, state: spot.state });
-  }, [ready, weddingId, raw, doc]);
+  }, [enabled, ready, weddingId, raw, doc]);
 
   const mute = () => {
     if (!offered) return;

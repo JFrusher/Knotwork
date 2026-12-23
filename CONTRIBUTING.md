@@ -141,7 +141,7 @@ package first; everything else needs it.
 | Test the contract | `npm test` |
 | Test the suite | `npm run test -w suite` |
 | Build the suite | `npm run build -w suite` |
-| End-to-end, with axe | `npm run e2e -w suite` (after the suite build; needs Playwright's Chromium) |
+| End-to-end, with axe | `npm run e2e -w suite` (after a suite build made with `GROQ_API_KEY` set to any value; needs Playwright's Chromium) |
 | Dependency audit | `npm audit --audit-level=high` |
 
 If `tsc` in the suite reports `Cannot find name 'LayoutProps'`, it is not a

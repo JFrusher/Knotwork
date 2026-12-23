@@ -17,6 +17,6 @@ Paste the output or confirm you ran the local checks from `CONTRIBUTING.md`:
 - [ ] `npm run build` (root contract package)
 - [ ] `npm run typecheck && npm run typecheck -w suite`
 - [ ] `npm test && npm run test -w suite`
-- [ ] `npm run build -w suite && npm run e2e -w suite` (if UI/routes changed)
+- [ ] `GROQ_API_KEY=e2e npm run build -w suite && npm run e2e -w suite` (if UI/routes changed)
 
 <!-- For bug fixes: briefly describe the test you added that failed before your fix. -->

@@ -12,7 +12,7 @@ Hosting: Vercel. Data/auth/realtime: Supabase. Errors: Sentry. Full human guide:
 | Lint (oxlint, config `.oxlintrc.json`) | `npm run lint` |
 | Test contract / suite | `npm test` / `npm run test -w suite` |
 | Build suite | `npm run build -w suite` |
-| E2E + axe (after suite build) | `npm run e2e -w suite` |
+| E2E + axe (after suite build with `GROQ_API_KEY` set to anything) | `npm run e2e -w suite` |
 | Dev server | `npm run dev -w suite` |
 
 Merge gate on `main`: `typecheck`, `test`, `build-suite`, `lint`. Run the relevant ones before saying done.

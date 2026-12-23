@@ -7,6 +7,7 @@ import { withTool } from "@/lib/model/toolbox";
 import { TOOLBOX_HREF, TOOLS } from "@/lib/tools";
 import type { Spotlight } from "@/lib/spotlight/spotlight";
 import { useTip } from "@/lib/tips/useTip";
+import { useAllow } from "@/lib/assistant/useAllow";
 
 const BUTTON = "inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25";
 const QUIET = "min-h-11 px-2 text-sm text-slate underline underline-offset-2 hover:text-charcoal";
@@ -15,6 +16,7 @@ const QUIET = "min-h-11 px-2 text-sm text-slate underline underline-offset-2 hov
 export function TipCard({ onGo }: { onGo: () => void }) {
   const { offered, mute } = useTip();
   const setSlice = useKnotworkStore((s) => s.setSlice);
+  const { level } = useAllow();
 
   if (!offered) return null;
   if (offered.kind === "spotlight") return <SpotlightView spotlight={offered.spotlight} onNotInterested={mute} onGo={onGo} />;
@@ -29,9 +31,12 @@ export function TipCard({ onGo }: { onGo: () => void }) {
         <p className="mt-0.5 text-slate">{tip.body}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={add} className={BUTTON}>
-          Add {tool.name}
-        </button>
+        {/* At Chat only she never offers to change anything. */}
+        {level === "chat" ? null : (
+          <button type="button" onClick={add} className={BUTTON}>
+            Add {tool.name}
+          </button>
+        )}
         <Link href={TOOLBOX_HREF} onClick={onGo} className={QUIET}>
           What is it?
         </Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Burst } from "./Burst";
 import { Check, Phone } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
@@ -315,6 +315,7 @@ export function Photos({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
   const cast = readCast(doc);
   const guests = readGuests(doc);
   const seating = readSeating(doc);
+  const still = useReducedMotion();
   const shots = readShots(doc).sections.flatMap((section) => section.shots);
   if (shots.length === 0 || hiddenToolIds(doc).has("group-shots")) return null;
   const left = shots.filter((shot) => ticks[shot.id] === undefined);
@@ -329,7 +330,7 @@ export function Photos({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
         {left.slice(0, PHOTOS_SHOWN).map((shot) => {
           const group = resolveMembers(shot, guests, seating, cast.roles, cast.customRoles, doc.event);
           return (
-            <motion.li key={shot.id} className="flex items-center gap-2" exit={{ rotateX: 90, opacity: 0 }} transition={{ duration: 0.45 }}>
+            <motion.li key={shot.id} className="flex items-center gap-2" exit={still ? { opacity: 0 } : { rotateX: 90, opacity: 0 }} transition={{ duration: 0.45 }}>
               <Ticked done={false} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{group.label}</span>

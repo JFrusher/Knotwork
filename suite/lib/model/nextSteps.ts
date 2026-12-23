@@ -10,6 +10,6 @@ export function nextSteps(doc: Knotwork, raw: unknown, today: string = todayIso(
   // The fortnight card already lists what would print wrong: said once, not twice.
   const listed = fortnight(doc, raw, today)?.open ?? [];
   // Blocking first; `sort` is stable, so each keeps What is left's order.
-  const all = readiness(doc, raw).sort((a, b) => rank(a) - rank(b));
+  const all = readiness(doc, raw, today).sort((a, b) => rank(a) - rank(b));
   return { items: all.filter((item) => !listed.some((other) => other.id === item.id)), all };
 }

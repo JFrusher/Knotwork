@@ -426,9 +426,8 @@ function useNoticed() {
 function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
   const held = useRef<number | null>(null);
   const noticed = useNoticed().length;
-  const offered = useTip().offered !== null;
-  // A tip is only shown before a conversation starts, so the dot must not promise one after.
-  const tip = useCharis((s) => s.turns.length === 0) && offered;
+  // A tip is only shown before a conversation starts, so none is picked, or dotted, after.
+  const tip = useTip(useCharis((s) => s.turns.length === 0)).offered !== null;
   const talking = useRef(false);
   return (
     <motion.button

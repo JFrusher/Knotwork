@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { migrate } from "@jfrusher/knotwork";
+import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { fortnight } from "./fortnight";
 import { nextSteps } from "./nextSteps";
 
@@ -16,4 +16,9 @@ describe("nextSteps", () => {
     expect(all.map((item) => item.id)).toEqual(expect.arrayContaining(listed));
     expect(listed.length).toBeGreaterThan(0);
   });
+});
+
+it("reads what is left as of the day it was given", () => {
+  const undated = { ...emptyKnotwork(), event: { date: "2001-06-01" } };
+  expect(nextSteps(migrate(undated), undated, "2001-01-01").all.map((item) => item.id)).toContain("no-guests");
 });
