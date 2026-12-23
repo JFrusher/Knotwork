@@ -210,7 +210,9 @@ of their own wedding.
 Do not apply migrations by hand. The `Database` workflow applies them to the
 staging database on a merge to `main`, and to the live one on a release. It
 runs alongside Vercel's build, and the old app meets the new schema in between,
-so add to the schema; never rename or remove. A new file must sort after the
+so add to the schema; never rename or remove. A test fails a new migration that
+does; once the old app no longer uses what goes, say so in the file with
+`-- old-app-safe: <reason>`. A new file must sort after the
 newest one on `main`, or `db push` refuses it: rename it if another merged first.
 
 ### Changing the contract package
