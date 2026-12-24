@@ -115,4 +115,6 @@ test("no record can be opened or made for a wedding until the records have loade
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Eve and Fin");
   await expect(page.getByRole("button", { name: "Notes and fee" })).toHaveCount(0);
+  // Saving a new one would leave a part list, which reads as loaded.
+  await expect(page.getByRole("button", { name: "New enquiry" })).toBeDisabled();
 });

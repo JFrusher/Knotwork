@@ -83,7 +83,7 @@ export default function WeddingsPage() {
 
   async function save(client: Client) {
     await send("/api/planner/clients", "PUT", client, "That could not be saved.");
-    setClients((list) => (list?.some((c) => c.id === client.id) ? list.map((c) => (c.id === client.id ? client : c)) : [...(list ?? []), client]));
+    setClients((list) => list && (list.some((c) => c.id === client.id) ? list.map((c) => (c.id === client.id ? client : c)) : [...list, client]));
   }
 
   async function removeClient(client: Client) {
@@ -214,7 +214,7 @@ export default function WeddingsPage() {
             <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void startClientWedding()}>
               Start a client’s wedding
             </Button>
-            <Button icon={Plus} onClick={() => setShown({ client: newClient(null, ""), title: "New enquiry" })}>
+            <Button icon={Plus} disabled={!kept} onClick={() => setShown({ client: newClient(null, ""), title: "New enquiry" })}>
               New enquiry
             </Button>
             <Link href="/library" className="text-sm text-charcoal underline">
