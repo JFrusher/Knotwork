@@ -2,7 +2,7 @@ import { z } from "zod";
 import { longDate } from "@/lib/dates";
 
 /** A web address to pay at. Only https: it is put in a link on the invoice. */
-const payLink = z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(500)]);
+const payLink = z.union([z.literal(""), z.url({ protocol: /^https$/ }).startsWith("https://").max(500)]);
 
 /** How a planner is paid, copied onto each new invoice. */
 export const paymentSchema = z.object({ details: z.string().max(2000), link: payLink });
@@ -37,8 +37,9 @@ export function nextNumber(taken: string[], year: string): string {
 
 /** A message asking for a late invoice to be paid, in the planner's own email app. */
 export function chaseMailto(bill: Bill, contact: string): string {
-  // The record's "how to reach them" is free text; an address in it is used, else the planner picks one.
-  const to = contact.match(/[^\s,;<>?&#%]+@[^\s,;<>?&#%]+\.[a-z]{2,}/i)?.[0] ?? "";
+  // The record's "how to reach them" is free text: a whole address in it is used, else the planner picks one.
+  const found = contact.split(/[\s,;:/()<>"']+/).find((word) => /^[^@]+@[^@]+\.[a-z]{2,}$/i.test(word.replace(/\.$/, "")));
+  const to = found?.replace(/\.$/, "").replace(/[?&#%]/g, encodeURIComponent) ?? "";
   const body = [
     "Hello,",
     `A friendly reminder that invoice ${bill.number} for ${money(totals(bill).total)} was due on ${longDate(bill.due)}.`,

@@ -27,3 +27,15 @@ test("only an https address can be a pay link", () => {
   expect(paymentSchema.safeParse({ details: "", link: "http://pay.example" }).success).toBe(false);
   expect(paymentSchema.safeParse({ details: "", link: "" }).success).toBe(true);
 });
+
+test("a chase goes to a whole address, not a piece of the words around it", () => {
+  const bill = billSchema.parse({ kind: "invoice", number: "1", date: "2026-05-01", due: "2026-05-15", to: "", lines: [], vat: 0, notes: "", paid: false });
+  const to = (contact: string) => chaseMailto(bill, contact).slice("mailto:".length).split("?")[0];
+  expect(to("(gus@example.com)")).toBe("gus@example.com");
+  expect(to("Email:gus@example.com or 07700900123/hal@example.com")).toBe("gus@example.com");
+  expect(to("tom&jerry@example.com")).toBe("tom%26jerry@example.com");
+});
+
+test("a pay link without its slashes would point back at Knotwork", () => {
+  expect(paymentSchema.safeParse({ details: "", link: "https:pay.example" }).success).toBe(false);
+});
