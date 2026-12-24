@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-24",
-  digest: "90e25ff2328c0b8f",
+  digest: "55784d714aded534",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -93,7 +93,7 @@ export const PRIVACY: Policy = {
         "While more than one of you has the wedding open, each change reaches the others as it is saved. What travels to announce it is a version number, not the wedding; each device then fetches the change the way it fetches everything else. The others with it open see your email address and which page you are on — nobody outside the wedding does.",
         "A planner can also keep a library of their own — card designs, rooms, running orders and checklists — to use again for other weddings. It is theirs alone: no other account can see it, and nothing personal goes into it, so no guests, no dates and no suppliers' names or numbers. It stays until they remove it or delete their account.",
         "A planner can also keep their own record of each client, including couples who have only enquired: names, a date, how to reach them, private notes, the planner's fee and supplier commission, and a to-do list. Only the planner's account can read it; the couple and the planner's assistants cannot. It is kept in the same database as weddings until the planner deletes the record or their account, even if the wedding is deleted. Charis is never sent it.",
-        "A planner can also give their business name, a phone number or email, a website, a colour and a logo. These are shown to everyone on the weddings they plan, and go with each supplier's and helper's link for those weddings. They stay until the planner removes them or deletes their account; a link already published takes new or removed details the next time it is republished: a helper's after the next change to the wedding, a supplier's after the next change to what that supplier sees, so that new details alone never undo their confirmation.",
+        "Where a wedding has a planner, they can ask for your yes to the running order or the seating plan; we keep when they asked, who of you said yes and when, and a fingerprint of what you saw, visible to everyone on the wedding and deleted with it. A planner can also give their business name, a phone number or email, a website, a colour and a logo. These are shown to everyone on the weddings they plan, and go with each supplier's and helper's link for those weddings. They stay until the planner removes them or deletes their account; a link already published takes new or removed details the next time it is republished: a helper's after the next change to the wedding, a supplier's after the next change to what that supplier sees, so that new details alone never undo their confirmation.",
       ],
     },
     {

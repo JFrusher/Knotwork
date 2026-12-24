@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.42.0
+
+- Planners can ask the couple for a yes to the running order or seating plan, see who agreed, and see when it has changed since.
+
 ## 0.41.0
 
 - Planners: invite a couple with a message written for you, sent from your own email. Their link greets them by name before they sign in.
