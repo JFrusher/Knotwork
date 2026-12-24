@@ -95,6 +95,11 @@ export default function LoginPage() {
       .catch((cause: unknown) => reportError(cause, "reading which sign-in providers are on"));
   }, [client]);
 
+  // Already signed in (the planners page links here): straight on, not asked again.
+  useEffect(() => {
+    void client?.auth.getUser().then(({ data }) => data.user && finishRef.current());
+  }, [client]);
+
   // A saved passkey offered in the email field's own autofill, as the browser shows it.
   useEffect(() => {
     const conditional = window.PublicKeyCredential?.isConditionalMediationAvailable;

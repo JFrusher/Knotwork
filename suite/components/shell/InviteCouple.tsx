@@ -80,10 +80,15 @@ export function InviteCouple({ weddingId }: { weddingId: string }) {
           <CopyButton text={greeted(shownLink)} label="Copy invite" />
         ) : (
           <Button disabled={busy} onClick={() => void withLink(setShownLink)}>
-            Copy the link instead
+            Make a link to copy
           </Button>
         )}
       </div>
+      {shownLink ? (
+        <p role="status" className="text-sm text-charcoal">
+          Your link is ready. Press Copy invite to copy it.
+        </p>
+      ) : null}
       {problem ? (
         <p role="alert" className="text-sm text-danger">
           {problem}

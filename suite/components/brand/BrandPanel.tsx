@@ -11,16 +11,24 @@ import { PlannedBy } from "./PlannedBy";
 export function BrandPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   // Closing while a save is out would take its failure with it.
   const [saving, setSaving] = useState(false);
+  // Escape or a click outside would drop what was typed; Discard changes says so first.
+  const [dirty, setDirty] = useState(false);
   return (
-    <SlideOver open={open} onClose={onClose} labelledBy="brand-title" locked={saving}>
-      {open ? <BrandForm onClose={onClose} busy={saving} setBusy={setSaving} /> : null}
+    <SlideOver open={open} onClose={onClose} labelledBy="brand-title" locked={saving || dirty}>
+      {open ? <BrandForm onClose={onClose} busy={saving} setBusy={setSaving} onDirty={setDirty} /> : null}
     </SlideOver>
   );
 }
 
-function BrandForm({ onClose, busy, setBusy }: { onClose: () => void; busy: boolean; setBusy: (busy: boolean) => void }) {
+function BrandForm({ onClose, busy, setBusy, onDirty }: { onClose: () => void; busy: boolean; setBusy: (busy: boolean) => void; onDirty: (dirty: boolean) => void }) {
   /** Undefined until read: saving before then would overwrite what is kept. */
   const [brand, setBrand] = useState<Brand>();
+  const [kept, setKept] = useState<Brand>();
+  const dirty = brand !== kept;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
   const [account, setAccount] = useState("");
   const [reading, setReading] = useState(false);
   /** The picture chosen last: one chosen before it may finish after, and counts for nothing. */
@@ -32,7 +40,9 @@ function BrandForm({ onClose, busy, setBusy }: { onClose: () => void; busy: bool
     readBrand()
       .then((read) => {
         setAccount(read.account);
-        setBrand(read.brand ?? NEW_BRAND);
+        const found = read.brand ?? NEW_BRAND;
+        setBrand(found);
+        setKept(found);
       })
       .catch(say);
   }, []);
@@ -66,7 +76,7 @@ function BrandForm({ onClose, busy, setBusy }: { onClose: () => void; busy: bool
           Your name and logo
         </h2>
         <Button icon={X} disabled={busy} onClick={onClose}>
-          <span className="sr-only">Close</span>
+          {dirty ? "Discard changes" : <span className="sr-only">Close</span>}
         </Button>
       </div>
       <p className="mt-1 text-sm">Your couples see this, and so do their suppliers and helpers on their links.</p>

@@ -13,6 +13,7 @@ import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
 import { coupleMailto } from "@/lib/planner/coupleMailto";
+import { clearHandover, handOver } from "@/lib/accounts/enquiryHandover";
 import type { PersonRecord } from "@/lib/accounts/store";
 import { fortnight } from "@/lib/planner/fortnight";
 import { longDate, todayIso } from "@/lib/dates";
@@ -114,6 +115,7 @@ export default function WeddingsPage() {
 
   async function startClientWedding() {
     setStarting(true);
+    clearHandover();
     await attempt(async () => welcome(await newWedding()));
     setStarting(false);
   }
@@ -126,6 +128,7 @@ export default function WeddingsPage() {
     await save({ ...kept, weddingId, content: { ...kept.content, stage: "booked" } });
     // Shut the panel first: still open, it would warn about leaving work that is saved.
     flushSync(() => setShown(null));
+    handOver(client.content.name, client.content.date);
     welcome(weddingId);
   }
 
@@ -152,7 +155,7 @@ export default function WeddingsPage() {
       const reply = (await response.json().catch(() => null)) as { people?: PersonRecord[]; error?: string } | null;
       if (!response.ok || !reply?.people) throw new Error(reply?.error ?? "Their email addresses could not be read.");
       const href = coupleMailto(reply.people, wedding.names);
-      if (!href) throw new Error(`Neither of the couple has joined ${wedding.names || "that wedding"} yet. Open it to invite them.`);
+      if (!href) throw new Error(`Neither of the couple has joined ${wedding.names || "that wedding"} yet. Invite them from their wedding's home page.`);
       window.location.assign(href);
     });
   }

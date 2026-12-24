@@ -10,7 +10,8 @@ const signInWithPasskey = vi.fn(
     error: null,
   }),
 );
-const client = { auth: { signInWithOtp, verifyOtp, signInWithOAuth, signInWithPasskey } };
+const getUser = vi.fn(async () => ({ data: { user: null } }));
+const client = { auth: { signInWithOtp, verifyOtp, signInWithOAuth, signInWithPasskey, getUser } };
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => client }));
 const enabledProviders = vi.fn(async (): Promise<string[]> => ["google"]);
 vi.mock("@/lib/accounts/providers", () => ({ enabledProviders }));
