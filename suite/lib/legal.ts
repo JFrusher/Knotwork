@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-24",
-  digest: "55784d714aded534",
+  digest: "a2077c061d906c85",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -92,7 +92,7 @@ export const PRIVACY: Policy = {
         "Earlier versions are kept alongside the current one, so a mistake can be recovered rather than being final: one for every ten minutes each of you spends changing it, and past a month, one for each day it changed.",
         "While more than one of you has the wedding open, each change reaches the others as it is saved. What travels to announce it is a version number, not the wedding; each device then fetches the change the way it fetches everything else. The others with it open see your email address and which page you are on — nobody outside the wedding does.",
         "A planner can also keep a library of their own — card designs, rooms, running orders and checklists — to use again for other weddings. It is theirs alone: no other account can see it, and nothing personal goes into it, so no guests, no dates and no suppliers' names or numbers. It stays until they remove it or delete their account.",
-        "A planner can also keep their own record of each client, including couples who have only enquired: names, a date, how to reach them, private notes, the planner's fee and supplier commission, and a to-do list. Only the planner's account can read it; the couple and the planner's assistants cannot. It is kept in the same database as weddings until the planner deletes the record or their account, even if the wedding is deleted. Charis is never sent it.",
+        "A planner can also keep an address book of suppliers to use on other weddings: each one’s name, trade, phone number and email, seen only by the planner’s account and kept until they remove it or delete their account. A planner can also keep their own record of each client, including couples who have only enquired: names, a date, how to reach them, private notes, the planner's fee and supplier commission, and a to-do list. Only the planner's account can read it; the couple and the planner's assistants cannot. It is kept in the same database as weddings until the planner deletes the record or their account, even if the wedding is deleted. Charis is never sent it.",
         "Where a wedding has a planner, they can ask for your yes to the running order or the seating plan; we keep when they asked, who of you said yes and when, and a fingerprint of what you saw, visible to everyone on the wedding and deleted with it. A planner can also give their business name, a phone number or email, a website, a colour and a logo. These are shown to everyone on the weddings they plan, and go with each supplier's and helper's link for those weddings. They stay until the planner removes them or deletes their account; a link already published takes new or removed details the next time it is republished: a helper's after the next change to the wedding, a supplier's after the next change to what that supplier sees, so that new details alone never undo their confirmation.",
       ],
     },
