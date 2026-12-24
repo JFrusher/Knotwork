@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Fingerprint } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { sameOriginPath } from "@/lib/accounts/sameOriginPath";
+import { clearHandover, handedOver } from "@/lib/accounts/enquiryHandover";
 import { eventChange } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
@@ -80,9 +81,10 @@ const WORDS = {
 
 function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
   const words = WORDS[client ? "client" : "couple"];
-  const [a, setA] = useState("");
-  const [b, setB] = useState("");
-  const [date, setDate] = useState(() => useKnotworkStore.getState().doc.event.date);
+  const [handed] = useState(() => (client ? handedOver() : null));
+  const [a, setA] = useState(handed?.partners[0] ?? "");
+  const [b, setB] = useState(handed?.partners[1] ?? "");
+  const [date, setDate] = useState(() => useKnotworkStore.getState().doc.event.date || (handed?.date ?? ""));
 
   const startFrom = useStartFrom(client);
 
@@ -90,7 +92,9 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
     const { doc, setSlices } = useKnotworkStore.getState();
     setSlices(eventChange(doc, { partners: [a.trim(), b.trim()], date }), { label: "naming the wedding" });
     // After the date, which a kept checklist counts back from.
-    if (await startFrom.apply()) onDone();
+    if (!(await startFrom.apply())) return;
+    clearHandover();
+    onDone();
   }
 
   return (
@@ -105,7 +109,7 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block text-sm text-slate">{words.one}</span>
-            <input autoFocus autoComplete="given-name" value={a} onChange={(e) => setA(e.target.value)} placeholder="Alex" className={BIG_FIELD} />
+            <input autoFocus required={client} autoComplete="given-name" value={a} onChange={(e) => setA(e.target.value)} placeholder="Alex" className={BIG_FIELD} />
           </label>
           <label className="block">
             <span className="mb-1 block text-sm text-slate">The other</span>
@@ -121,9 +125,12 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
           {words.go}
           <ArrowRight size={16} aria-hidden="true" />
         </button>
-        <button type="button" onClick={onDone} className="w-full text-sm text-slate underline hover:text-charcoal">
-          Skip for now
-        </button>
+        {/* Skipping a client's wedding would leave it, and the planner, with no names to find it by. */}
+        {client ? null : (
+          <button type="button" onClick={onDone} className="w-full text-sm text-slate underline hover:text-charcoal">
+            Skip for now
+          </button>
+        )}
       </form>
     </AuthCard>
   );

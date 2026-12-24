@@ -4,6 +4,8 @@ import axe from "axe-core";
 import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "u" } } }) } }) }));
+const confirm = vi.fn(async () => true);
+vi.mock("@/components/ui/Confirm", () => ({ useConfirm: () => confirm }));
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { SIGNED_OFF } = await import("@/lib/signoff/signoff");
 const { SignOff } = await import("./SignOff");
@@ -27,6 +29,9 @@ test("the couple see only what they were asked, and their yes is to what is on s
   const yes = await screen.findByRole("button", { name: "Approve the running order" });
   expect(screen.queryByText("Seating plan")).toBeNull();
   expect((await axe.run(container)).violations).toEqual([]);
+  confirm.mockResolvedValueOnce(false);
+  await act(async () => fireEvent.click(yes));
+  expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   await act(async () => fireEvent.click(yes));
   const post = fetch.mock.calls.find(([, init]) => init?.method === "POST")!;
   expect(JSON.parse(post[1]!.body as string)).toEqual({ wedding: "w1", item: "timeline", of: SIGNED_OFF.timeline(useKnotworkStore.getState().doc) });

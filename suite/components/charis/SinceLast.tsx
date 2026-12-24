@@ -69,7 +69,7 @@ export function SinceLast({ seenKey = "charisSeen", partnerOnly = false }: { see
   if (!since || since.lines.length === 0 || (partnerOnly && !since.partner)) return null;
   return (
     <div className="mt-4 rounded-2xl border border-gold/30 bg-white/50 px-3.5 py-2.5 text-sm text-charcoal">
-      <div className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">{since.partner ? "Since you were last here, with your partner" : "Since you were last here"}</div>
+      <div className="text-[0.65rem] tracking-[0.14em] text-slate/80 uppercase">{since.partner ? "Since you were last here, with others' changes" : "Since you were last here"}</div>
       <ul className="mt-1 space-y-0.5">
         {since.lines.map((line) => (
           <li key={line}>{line}</li>

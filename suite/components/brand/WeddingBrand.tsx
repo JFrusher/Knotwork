@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { fetchBrand, type Brand } from "@/lib/brand/brand";
 import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -21,5 +22,15 @@ export function WeddingBrand() {
       gone = true;
     };
   }, [weddingId]);
-  return brand ? <PlannedBy brand={brand} /> : null;
+  return brand ? (
+    <>
+      <PlannedBy brand={brand} />
+      <p className="-mt-4 mb-6 text-sm text-slate">
+        Everyone on this wedding, planner included, can see and change the plan.{" "}
+        <Link href="/settings?tab=account" className="underline">
+          Who has access
+        </Link>
+      </p>
+    </>
+  ) : null;
 }

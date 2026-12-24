@@ -22,6 +22,8 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   // Set when their own wedding is what stands in the way.
   const [blocked, setBlocked] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Most often their own link, opened again from the same message.
+  const [used, setUsed] = useState(false);
   const [greeting, setGreeting] = useState<Greeting | null>(null);
   const [google, setGoogle] = useState(false);
   const next = `/invite/${token}`;
@@ -70,6 +72,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
           window.location.assign(`/open/${body.weddingId}`);
         } else {
           if (body?.reason === "already-in-a-wedding") setBlocked(data.user.id);
+          if (body?.reason === "already-accepted") setUsed(true);
           setStatus("error");
           setMessage(body?.error ?? "That invite could not be accepted.");
         }
@@ -129,6 +132,15 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         {status === "error" && (
           <p role="alert" className="rounded border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-charcoal">
             {message}
+          </p>
+        )}
+
+        {status === "error" && used && (
+          <p className="mt-4 text-sm text-slate">
+            If it was you who used it, you are already in.{" "}
+            <Link href="/" className="underline">
+              Open your plan
+            </Link>
           </p>
         )}
 

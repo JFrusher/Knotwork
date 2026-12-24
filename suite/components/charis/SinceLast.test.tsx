@@ -36,7 +36,7 @@ test("compares with the version from before the last visit, credits the partner,
   vi.stubGlobal("fetch", fetch);
   useKnotworkStore.setState({ weddingId: "w1", cloudStatus: "idle", status: "ready", raw: now, doc: migrate(now) });
   render(<SinceLast />);
-  expect(await screen.findByText("Since you were last here, with your partner")).toBeTruthy();
+  expect(await screen.findByText("Since you were last here, with others' changes")).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/documents/history/old"));
   await vi.waitFor(() => expect(updateUser).toHaveBeenCalled());
   // This visit, for this wedding, with the others' left as they were.

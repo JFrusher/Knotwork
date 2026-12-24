@@ -95,6 +95,13 @@ export default function LoginPage() {
       .catch((cause: unknown) => reportError(cause, "reading which sign-in providers are on"));
   }, [client]);
 
+  // The planners page links here: someone already signed in goes straight on. Only to their weddings,
+  // as any other way on can start a wedding for someone who has none. Replaced, so Back does not return.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("next") !== "/weddings") return;
+    void client?.auth.getUser().then(({ data }) => data.user && window.location.replace(callbackUrl("/weddings")));
+  }, [client]);
+
   // A saved passkey offered in the email field's own autofill, as the browser shows it.
   useEffect(() => {
     const conditional = window.PublicKeyCredential?.isConditionalMediationAvailable;
