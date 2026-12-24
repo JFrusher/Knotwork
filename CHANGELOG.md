@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.45.0
+
+- Planners can subscribe to their wedding dates, enquiries, fees due and to-dos in their own calendar app.
+
 ## 0.44.0
 
 - Planners: an address book of suppliers, filled from one wedding and used on the next, in Delegation.
