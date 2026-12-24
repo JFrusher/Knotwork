@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.48.0
+
+- Planners: write a quote or invoice for a client, with your name and logo, and print it or save it as a PDF.
+
 ## 0.47.0
 
 - Planners: keep contracts and other files with each client. Only you see them, until you share one with the couple.

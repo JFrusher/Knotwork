@@ -11,6 +11,7 @@ test("a counted page view carries the route, never a link's token, a wedding's i
   expect(countedUrl("https://knotwork.app/site/fed654#k=key&h=house")).toBe("https://knotwork.app/site/[token]");
   expect(countedUrl("https://knotwork.app/invite/0a1b2c")).toBe("https://knotwork.app/invite/[token]");
   expect(countedUrl("https://knotwork.app/open/7f3e-wedding")).toBe("https://knotwork.app/open/[wedding]");
+  expect(countedUrl("https://knotwork.app/weddings/bill/7f3e-bill")).toBe("https://knotwork.app/weddings/bill/[bill]");
   expect(countedUrl("https://knotwork.app/guests?select=g_42")).toBe("https://knotwork.app/guests");
   expect(countedUrl("https://knotwork.app/")).toBe("https://knotwork.app/");
   // Which post was read is worth knowing, and nobody's business to hide.
