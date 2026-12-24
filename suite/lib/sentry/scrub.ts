@@ -25,7 +25,7 @@ export function stripFragment(url: string): string {
 /** An RSVP token lets its holder send answers and an invite's lets them join, so unlike the others they stay out of reports. */
 export function redactToken(url: string): string {
   // The separator is `%2F` where the path travels as `?next=` on the way through signing in.
-  return url.replace(/((?:\/|%2F)(?:rsvp|invite)(?:\/|%2F))[^/?#&%]+/gi, "$1redacted");
+  return url.replace(/((?:\/|%2F)(?:rsvp|invite)(?:\/|%2F))[^/?#&]+/gi, "$1redacted");
 }
 
 /**

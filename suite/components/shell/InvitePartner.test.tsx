@@ -44,6 +44,15 @@ test("a planner with no couple yet is offered a message to send them, with one l
   expect((await axe.run(container)).violations).toEqual([]);
 });
 
+test("nothing can be edited while the link is being made, so the draft matches the form", async () => {
+  wedding([{ userId: "alex", role: "planner" }]);
+  render(<InvitePartner />);
+  const copy = await screen.findByRole("button", { name: "Copy the link instead" });
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+  fireEvent.click(copy);
+  expect(screen.getByLabelText("Their email").closest("fieldset")?.disabled).toBe(true);
+});
+
 test("with both of the couple there, or a planner whose couple have joined, it says nothing", async () => {
   for (const people of [[{ userId: "alex", role: "partner" }, { userId: "sam", role: "partner" }], [{ userId: "alex", role: "planner" }, { userId: "sam", role: "partner" }]]) {
     const fetch = wedding(people);

@@ -63,8 +63,11 @@ export function InviteCouple({ weddingId }: { weddingId: string }) {
         Invite {names || "the couple"}
       </h2>
       <p className="text-sm text-charcoal">Their wedding is ready. This goes from your own email.</p>
-      <TextField label="Their email" type="email" value={to} onChange={setTo} />
-      <TextField label="Your name and business" value={from} onChange={setFrom} />
+      {/* Locked while the link is made: the draft is written from what was here when the button was pressed. */}
+      <fieldset disabled={busy} className="space-y-3">
+        <TextField label="Their email" type="email" value={to} onChange={setTo} />
+        <TextField label="Your name and business" value={from} onChange={setFrom} />
+      </fieldset>
       <div className="rounded border border-charcoal/10 bg-parchment p-3 text-sm text-charcoal">
         <p className="font-medium">{subject}</p>
         <p className="mt-2 whitespace-pre-line">{body("(their private link)")}</p>

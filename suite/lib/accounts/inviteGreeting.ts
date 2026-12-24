@@ -12,7 +12,9 @@ const greetingSchema = z.object({
 
 export type Greeting = z.infer<typeof greetingSchema>;
 
-export const withGreeting = (link: string, greeting: Greeting): string => `${link}#${new URLSearchParams(greeting)}`;
+/** Cut to fit, since one over-long detail would lose the whole greeting. */
+export const withGreeting = (link: string, { names, date, from }: Greeting): string =>
+  `${link}#${new URLSearchParams({ names: names.slice(0, 200), date, from: from.slice(0, 100) })}`;
 
 /** Null for a link without one, or with one that is not whole. */
 export function readGreeting(hash: string): Greeting | null {

@@ -9,3 +9,8 @@ test("an invite's greeting survives the link, and a part of one is not shown", (
   expect(readGreeting("#names=Priya")).toBeNull();
   expect(readGreeting("")).toBeNull();
 });
+
+test("over-long details are cut to fit, so the greeting still reads", () => {
+  const link = withGreeting("https://x.example/invite/t", { names: "a".repeat(300), date: "", from: "b".repeat(300) });
+  expect(readGreeting(new URL(link).hash)).toEqual({ names: "a".repeat(200), date: "", from: "b".repeat(100) });
+});

@@ -82,6 +82,8 @@ test.each([
   ["https://knotwork.example/api/accounts/invite/0123abcd", "https://knotwork.example/api/accounts/invite/redacted"],
   ["https://knotwork.example/login?next=%2Finvite%2F0123abcd", "https://knotwork.example/login?next=%2Finvite%2Fredacted"],
   ["https://knotwork.example/api/accounts/invite", "https://knotwork.example/api/accounts/invite"],
+  ["https://knotwork.example/invite/%30123abcd", "https://knotwork.example/invite/redacted"],
+  ["https://knotwork.example/rsvp/0%31234abcd", "https://knotwork.example/rsvp/redacted"],
 ])("an invite's token, which lets its holder join, leaves %s", (url, sent) => {
   expect(scrubEvent({ request: { url } }).request?.url).toBe(sent);
 });
