@@ -96,6 +96,7 @@ test("a planner adds a contract to a client, shares one with the couple, removes
     }
     return route.fulfill({ json: { uploadUrl: "/upload-here" } });
   });
+  await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
   await page.route("**/upload-here", (route) => {
     files = [{ name: "contract.pdf", size: 2048, url: "/contract.pdf" }];
     return route.fulfill({ json: {} });
@@ -120,6 +121,34 @@ test("a planner adds a contract to a client, shares one with the couple, removes
   await expect(panel).toContainText("Nothing yet.");
 });
 
+test("a planner writes an invoice and saves it", async ({ page }) => {
+  const id = "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c35";
+  const content = { kind: "invoice", number: "2026-001", date: "2026-12-24", due: "", to: "Gus and Hal", lines: [{ text: "", amount: 0 }], vat: 0, notes: "", paid: false };
+  const sent: Array<{ content: { lines: unknown[] } }> = [];
+  await page.route("**/api/planner/brand", (route) => route.fulfill({ json: { brand: null, account: "me" } }));
+  await page.route("**/api/planner/bills**", (route) => {
+    if (route.request().method() !== "PUT") return route.fulfill({ json: { account: "me", id, version: 1, content } });
+    sent.push(route.request().postDataJSON() as (typeof sent)[number]);
+    return route.fulfill({ json: { version: 2 } });
+  });
+
+  await page.goto(`/weddings/bill/${id}`);
+  await page.getByLabel("Line 1").fill("Planning");
+  await page.getByLabel("Amount (£)").fill("1200");
+  await expect(page.getByRole("article", { name: "What prints" })).toContainText("£1,200.00");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // A header link must not drop the unsaved invoice without asking.
+  const asked = page.waitForEvent("dialog");
+  void page.getByRole("link", { name: "Guests", exact: true }).first().press("Enter");
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await expect(page.getByLabel("Line 1")).toHaveValue("Planning");
+  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByRole("button", { name: "Saved" })).toBeDisabled();
+  expect(sent[0]!.content.lines).toEqual([{ text: "Planning", amount: 1200 }]);
+});
+
 /** What the route answers a save with: the record, one version on. */
 function saved(route: Route) {
   const record = route.request().postDataJSON() as { id: string; version: number };
@@ -133,7 +162,8 @@ async function answer(page: Page, save: (version: number) => number) {
     route.fulfill({ json: route.request().method() === "POST" ? { weddingId: `wedding-${++weddings}` } : { weddings: [], me: "me" } }),
   );
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
-  // Once a record is saved the panel lists its files.
+  // Once a record is saved the panel lists its files and bills.
+  await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
   await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
   await page.route("**/api/planner/clients", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { clients: [] } });

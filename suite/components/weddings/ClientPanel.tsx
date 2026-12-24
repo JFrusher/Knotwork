@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, Check, NumberField, Panel, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
+import { ClientBills } from "./ClientBills";
 import { ClientFiles } from "./ClientFiles";
 import type { Client } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
@@ -168,7 +169,14 @@ function ClientForm({
       </Panel>
 
       {/* A record must be saved before files can sit under it. */}
-      {account && client.version > 0 ? <ClientFiles clientId={client.id} account={account} wedding={client.weddingId} /> : <p className="mb-3 text-sm">Save this record to add contracts and files.</p>}
+      {account && client.version > 0 ? (
+        <>
+          <ClientBills clientId={client.id} account={account} name={client.content.name} unsaved={dirty} />
+          <ClientFiles clientId={client.id} account={account} wedding={client.weddingId} />
+        </>
+      ) : (
+        <p className="mb-3 text-sm">Save this record to add quotes, invoices and files.</p>
+      )}
 
       {problem ? <p role="alert" className="mb-3 text-sm text-danger">{problem}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-charcoal/10 pt-4">

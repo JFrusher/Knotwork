@@ -100,7 +100,7 @@ export default function WeddingsPage() {
   async function removeClient(client: Client) {
     const yes = await confirm({
       title: "Delete your record of them?",
-      body: "Your notes, fee, to-dos and files for them go. Their wedding, if there is one, stays.",
+      body: "Your notes, fee, to-dos, files, quotes and invoices for them go. Their wedding, if there is one, stays.",
       action: "Delete",
       tone: "danger",
     });
