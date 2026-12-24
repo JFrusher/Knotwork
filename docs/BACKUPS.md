@@ -94,12 +94,19 @@ Restore into a **new** Supabase project, never over the old one.
    new project.
 
 3. Delete the `restore` folder. It holds everyone's data in the clear.
-4. Set the new project up as in [`SELF-HOSTING.md`](SELF-HOSTING.md) (sign-in
+4. Before the site points here, delete the calendar links, or one a planner
+   had stopped would work again. Planners make a new one:
+
+   ```sh
+   psql "$DB_URL" -c 'delete from public.planner_calendar'
+   ```
+
+5. Set the new project up as in [`SELF-HOSTING.md`](SELF-HOSTING.md) (sign-in
    providers, passkey settings), then point Vercel at it. Keep Vercel's other
    variables: the connected Gmail and Outlook keys only open with them.
-5. Everyone signs in again. Run the retention sweep (Vercel → Cron Jobs) so
+6. Everyone signs in again. Run the retention sweep (Vercel → Cron Jobs) so
    anything that has expired since the copy goes.
-6. **Put the date of the copy on the privacy page, and email it to everyone who
+7. **Put the date of the copy on the privacy page, and email it to everyone who
    gave an address.** Anything deleted after it has come back and needs
    deleting again.
 

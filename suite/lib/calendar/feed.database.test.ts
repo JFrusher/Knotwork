@@ -49,10 +49,11 @@ test("a calendar link gives its planner's dates and nothing private, to whoever 
   await actAs(db, null);
   const feed = async (t: string) => (await db.query<{ f: unknown }>("select planner_calendar_feed($1) as f", [t])).rows[0]!.f;
   const events = feedSchema.parse(await feed(token));
-  expect(events.map((e) => [e.day, e.text])).toEqual([
+  // Sorted: two records' to-dos on one day come in their random ids' order.
+  expect(events.map((e) => [e.day, e.text]).sort()).toEqual([
     ["2027-01-03", "Deposit due: Jo & Kim"],
-    ["2027-01-04", expect.stringContaining("Ring the venue (")],
-    ["2027-01-04", expect.stringContaining("Ring the venue (")],
+    ["2027-01-04", "Ring the venue (Copy)"],
+    ["2027-01-04", "Ring the venue (Jo & Kim)"],
     ["2027-05-01", "Wedding: Alex & Sam"],
     ["2027-06-02", "Enquiry: Jo & Kim"],
   ]);
