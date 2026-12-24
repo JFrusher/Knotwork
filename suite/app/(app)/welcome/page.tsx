@@ -109,7 +109,7 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block text-sm text-slate">{words.one}</span>
-            <input autoFocus autoComplete="given-name" value={a} onChange={(e) => setA(e.target.value)} placeholder="Alex" className={BIG_FIELD} />
+            <input autoFocus required={client} autoComplete="given-name" value={a} onChange={(e) => setA(e.target.value)} placeholder="Alex" className={BIG_FIELD} />
           </label>
           <label className="block">
             <span className="mb-1 block text-sm text-slate">The other</span>

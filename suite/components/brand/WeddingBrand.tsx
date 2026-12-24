@@ -26,7 +26,7 @@ export function WeddingBrand() {
     <>
       <PlannedBy brand={brand} />
       <p className="-mt-4 mb-6 text-sm text-slate">
-        {brand.name} can see and change this plan.{" "}
+        Everyone on this wedding, planner included, can see and change the plan.{" "}
         <Link href="/settings?tab=account" className="underline">
           Who has access
         </Link>

@@ -9,7 +9,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.46.1
 
 - Starting a wedding from an enquiry keeps the couple's names and date.
-- Unsaved changes are not lost to a header link, or to a click outside "Your name and logo".
+- "Your name and logo" no longer drops what you typed on Escape or a click outside.
 - Couples are asked to confirm before approving, and told their planner can see and change the plan.
 - A used invite link offers the way into your plan.
 - Signed in already, "Start your first client" no longer asks you to sign in again.

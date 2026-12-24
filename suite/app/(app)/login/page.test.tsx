@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 function at(search: string) {
-  vi.stubGlobal("location", { ...window.location, origin: "https://app.example", search, assign: vi.fn() });
+  vi.stubGlobal("location", { ...window.location, origin: "https://app.example", search, assign: vi.fn(), replace: vi.fn() });
 }
 
 test("emails a code, then six digits sign in on their own, through the callback", async () => {
@@ -126,4 +126,17 @@ test("settings that cannot be read offer no Google, and the email code still wor
   await act(async () => render(<LoginPage />));
   expect(screen.queryByRole("button", { name: /continue with/i })).toBeNull();
   expect(screen.getByRole("button", { name: /email me a code/i })).toBeTruthy();
+});
+
+test("someone already signed in goes straight to their weddings, and nowhere else", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "u" } as never } });
+  at("?next=%2Flibrary");
+  await act(async () => render(<LoginPage />));
+  expect(window.location.replace).not.toHaveBeenCalled();
+  cleanup();
+
+  at("?next=%2Fweddings");
+  await act(async () => render(<LoginPage />));
+  expect(window.location.replace).toHaveBeenCalledWith("https://app.example/auth/callback?next=%2Fweddings");
+  getUser.mockResolvedValue({ data: { user: null } });
 });
