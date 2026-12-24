@@ -77,6 +77,17 @@ test("an RSVP token leaves breadcrumbs and the referer, not only the request URL
   expect(event.extra?.["href"]).toBe("https://knotwork.example/rsvp/redacted#redacted");
 });
 
+test.each([
+  ["https://knotwork.example/invite/0123abcd#names=Priya", "https://knotwork.example/invite/redacted#redacted"],
+  ["https://knotwork.example/api/accounts/invite/0123abcd", "https://knotwork.example/api/accounts/invite/redacted"],
+  ["https://knotwork.example/login?next=%2Finvite%2F0123abcd", "https://knotwork.example/login?next=%2Finvite%2Fredacted"],
+  ["https://knotwork.example/api/accounts/invite", "https://knotwork.example/api/accounts/invite"],
+  ["https://knotwork.example/invite/%30123abcd", "https://knotwork.example/invite/redacted"],
+  ["https://knotwork.example/rsvp/0%31234abcd", "https://knotwork.example/rsvp/redacted"],
+])("an invite's token, which lets its holder join, leaves %s", (url, sent) => {
+  expect(scrubEvent({ request: { url } }).request?.url).toBe(sent);
+});
+
 const messageOf = (type: string, value: string, tags?: Record<string, unknown>) =>
   scrubEvent({ tags, exception: { values: [{ type, value }] } }).exception.values[0]!.value;
 

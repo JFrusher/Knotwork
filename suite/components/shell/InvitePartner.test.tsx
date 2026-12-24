@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -27,7 +27,33 @@ test("alone on the wedding, one tap makes a link to send", async () => {
   expect((await axe.run(container)).violations).toEqual([]);
 });
 
-test("with both of the couple there, or only a planner asking, it says nothing", async () => {
+test("a planner with no couple yet is offered a message to send them, with one link for both buttons", async () => {
+  const fetch = wedding([{ userId: "alex", role: "planner" }]);
+  useKnotworkStore.setState((s) => ({ doc: { ...s.doc, event: { ...s.doc.event, coupleNames: "Priya & Tom", date: "2027-02-14" } } }));
+  const { container } = render(<InvitePartner />);
+  fireEvent.click(await screen.findByRole("button", { name: "Copy the link instead" }));
+  expect(await screen.findByRole("button", { name: "Copy invite" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Invite Priya & Tom" })).toBeTruthy();
+  // Typed after the link was made: it still goes with what is copied.
+  const writeText = vi.fn(async (_: string) => {});
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  fireEvent.change(screen.getByLabelText("Your name and business"), { target: { value: "Rowan Lane" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy invite" })));
+  expect(writeText.mock.calls[0]![0]).toContain("from=Rowan+Lane");
+  expect(fetch.mock.calls.filter(([url]) => url === "/api/accounts/invite")).toHaveLength(1);
+  expect((await axe.run(container)).violations).toEqual([]);
+});
+
+test("nothing can be edited while the link is being made, so the draft matches the form", async () => {
+  wedding([{ userId: "alex", role: "planner" }]);
+  render(<InvitePartner />);
+  const copy = await screen.findByRole("button", { name: "Copy the link instead" });
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+  fireEvent.click(copy);
+  expect(screen.getByLabelText("Their email").closest("fieldset")?.disabled).toBe(true);
+});
+
+test("with both of the couple there, or a planner whose couple have joined, it says nothing", async () => {
   for (const people of [[{ userId: "alex", role: "partner" }, { userId: "sam", role: "partner" }], [{ userId: "alex", role: "planner" }, { userId: "sam", role: "partner" }]]) {
     const fetch = wedding(people);
     const { container } = render(<InvitePartner />);

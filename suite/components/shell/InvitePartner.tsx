@@ -9,35 +9,38 @@ import { createInviteLink } from "@/lib/accounts/inviteLink";
 import type { PersonRecord } from "@/lib/accounts/store";
 import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { InviteCouple } from "./InviteCouple";
 
-/** Whether this wedding has one of its couple on it, and that one is the person here. */
-async function alone(weddingId: string): Promise<boolean> {
+/** Who is still to be asked in: the other half of a couple on their own, or a planner's couple. */
+async function missing(weddingId: string): Promise<"partner" | "couple" | null> {
   const client = browserClient();
-  if (!client) return false;
+  if (!client) return null;
   const { data } = await client.auth.getUser();
-  if (!data.user) return false;
+  if (!data.user) return null;
   const response = await fetch(`/api/accounts/members?wedding=${encodeURIComponent(weddingId)}`);
   if (!response.ok) throw new Error(`members: ${response.status}`);
   const { people } = (await response.json()) as { people: PersonRecord[] };
   const couple = people.filter((person) => person.role === "partner");
-  return couple.length === 1 && couple[0]!.userId === data.user.id;
+  if (couple.length === 1 && couple[0]!.userId === data.user.id) return "partner";
+  const planner = people.find((person) => person.role === "planner");
+  return couple.length === 0 && planner?.userId === data.user.id ? "couple" : null;
 }
 
-/** On the front page until the other half of the couple has joined: a link to send them, made where it is asked for. */
+/** On the front page until the couple are both there: a link to send, made where it is asked for. */
 export function InvitePartner() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState<"partner" | "couple" | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setShown(false);
+    setShown(null);
     setLink(null);
     if (!weddingId) return;
     let gone = false;
-    alone(weddingId)
-      .then((is) => !gone && setShown(is))
+    missing(weddingId)
+      .then((who) => !gone && setShown(who))
       .catch((cause: unknown) => reportError(cause, "looking for a partner"));
     return () => {
       gone = true;
@@ -45,6 +48,7 @@ export function InvitePartner() {
   }, [weddingId]);
 
   if (!shown || !weddingId) return null;
+  if (shown === "couple") return <InviteCouple key={weddingId} weddingId={weddingId} />;
 
   async function make() {
     setBusy(true);

@@ -22,9 +22,10 @@ export function stripFragment(url: string): string {
   return hash === -1 ? url : `${url.slice(0, hash)}#redacted`;
 }
 
-/** An RSVP token lets its holder send answers, so unlike the others it stays out of reports. */
-export function redactRsvpToken(url: string): string {
-  return url.replace(/(\/(?:api\/)?rsvp\/)[^/?#]+/, "$1redacted");
+/** An RSVP token lets its holder send answers and an invite's lets them join, so unlike the others they stay out of reports. */
+export function redactToken(url: string): string {
+  // The separator is `%2F` where the path travels as `?next=` on the way through signing in.
+  return url.replace(/((?:\/|%2F)(?:rsvp|invite)(?:\/|%2F))[^/?#&]+/gi, "$1redacted");
 }
 
 /**
@@ -34,7 +35,7 @@ export function redactRsvpToken(url: string): string {
  */
 function sanitise(text: string): string {
   return (
-    redactRsvpToken(text)
+    redactToken(text)
       // A phone number written in groups would otherwise pass as short numbers.
       .replace(/\+?\d(?:[ ().]?\d){8,}/g, "…")
       .replace(/[\p{L}\p{M}\p{N}]+/gu, (chunk) => {
@@ -77,7 +78,7 @@ function scrubRecord(record: Record<string, unknown>): void {
   for (const key of Object.keys(record)) {
     const value = record[key];
     if (typeof value === "string" && URL_KEYS.includes(key)) {
-      record[key] = redactRsvpToken(stripFragment(value));
+      record[key] = redactToken(stripFragment(value));
     }
   }
 }
@@ -88,7 +89,7 @@ function scrubRecord(record: Record<string, unknown>): void {
  * reporting is still worth reporting once its secrets are gone.
  */
 export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
-  if (event.request?.url) event.request.url = redactRsvpToken(stripFragment(event.request.url));
+  if (event.request?.url) event.request.url = redactToken(stripFragment(event.request.url));
 
   // Navigation breadcrumbs carry the previous and next URL, and a guest
   // arriving on a link is precisely a navigation.
@@ -119,7 +120,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   }
 
   const path = event.contexts?.["nextjs"]?.["request_path"];
-  if (typeof path === "string") event.contexts!["nextjs"]!["request_path"] = redactRsvpToken(stripFragment(path));
+  if (typeof path === "string") event.contexts!["nextjs"]!["request_path"] = redactToken(stripFragment(path));
 
   // The Referer can carry a fragment when a page links to itself, and costs
   // nothing to remove.
