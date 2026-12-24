@@ -20,7 +20,7 @@ test("a year counts fees by the day they are due, and lists what is late", () =>
   );
   expect(sum).toMatchObject({ booked: 1300.3, paid: 500, undated: 40, commission: 50 });
   expect(sum.months.slice(0, 3)).toEqual([500, 0, 800.3]);
-  expect(sum.overdue.map((o) => [o.name, o.what])).toEqual([["Gus and Hal", "balance"], ["Ada and Bo", "deposit"]]);
+  expect(sum.overdue.map((o) => [o.name, o.what])).toEqual([["Last year", "deposit"], ["Gus and Hal", "balance"], ["Ada and Bo", "deposit"]]);
 });
 
 test("the spreadsheet cannot run what is typed into it", () => {
@@ -31,4 +31,9 @@ test("the spreadsheet cannot run what is typed into it", () => {
 test("a credit keeps its minus sign as a number the accountant can add up", () => {
   const csv = invoiceCsv([{ number: "1", date: "2026-05-01", due: "2026-05-15", to: "=cmd", net: -50, tax: 0, total: -50, paid: false }]);
   expect(csv).toContain(",'=cmd,-50.00,0.00,-50.00,No");
+});
+
+test("a fee left unpaid from an earlier year is still overdue", () => {
+  const owed = client("Gus and Hal", { balance: { amount: 100, due: "2026-12-01", paid: false } });
+  expect(moneyYear([owed], "2027", "2027-01-01").overdue).toHaveLength(1);
 });

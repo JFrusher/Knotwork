@@ -27,11 +27,13 @@ export function moneyYear(clients: Client[], year: string, today: string) {
       const fee = content[what];
       const pence = Math.round(fee.amount * 100);
       if (!fee.due) undated += pence;
-      if (!fee.due.startsWith(year) || pence === 0) continue;
+      if (pence === 0) continue;
+      // Late is late whichever year is being looked at.
+      if (!fee.paid && fee.due && fee.due < today) overdue.push({ key: `${id}:${what}`, name: content.name, what, amount: fee.amount, due: fee.due });
+      if (!fee.due.startsWith(year)) continue;
       booked += pence;
       months[Number(fee.due.slice(5, 7)) - 1]! += pence;
       if (fee.paid) paid += pence;
-      else if (fee.due < today) overdue.push({ key: `${id}:${what}`, name: content.name, what, amount: fee.amount, due: fee.due });
     }
   }
   overdue.sort((a, b) => a.due.localeCompare(b.due));

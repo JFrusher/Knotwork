@@ -15,7 +15,7 @@ export function MoneyYear({ clients, account }: { clients: Client[]; account: st
   const today = todayIso();
   const [year, setYear] = useState(today.slice(0, 4));
   const [problem, setProblem] = useState("");
-  const years = [...new Set([year, today.slice(0, 4), ...clients.flatMap((c) => [c.content.deposit.due, c.content.balance.due]).filter(Boolean).map((d) => d.slice(0, 4))])].sort();
+  const years = [...new Set([year, today.slice(0, 4), ...clients.flatMap((c) => [c.content.date, c.content.deposit.due, c.content.balance.due]).filter(Boolean).map((d) => d.slice(0, 4))])].sort();
   const sum = moneyYear(clients, year, today);
   const most = Math.max(...sum.months, 1);
 
