@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # merging the release pull request
   checks: read
   statuses: read
   pull-requests: write

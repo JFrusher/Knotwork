@@ -76,7 +76,7 @@ export async function listWeddingsHandler(
       return today === null ? listing : { ...listing, state: weddingState(record?.document ?? null, today) };
     }),
   );
-  return ok({ weddings });
+  return ok({ weddings, me: userId });
 }
 
 export async function createInviteHandler(

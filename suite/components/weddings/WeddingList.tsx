@@ -29,10 +29,13 @@ export function WeddingList({
   weddings,
   open,
   onLeave,
+  onDetails,
 }: {
   weddings: WeddingListing[];
   open: string | null;
   onLeave?: (wedding: WeddingListing) => void;
+  /** Open the planner's own record of a client. */
+  onDetails?: (wedding: WeddingListing) => void;
 }) {
   const words = useWords();
   return (
@@ -66,6 +69,15 @@ export function WeddingList({
                 .join(" · ")}
             </p>
           </div>
+          {onDetails && wedding.role === "planner" ? (
+            <button
+              type="button"
+              onClick={() => onDetails(wedding)}
+              className="rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold"
+            >
+              Notes and fee
+            </button>
+          ) : null}
           {wedding.weddingId === open ? (
             <span className="text-sm text-slate">Open here</span>
           ) : (
