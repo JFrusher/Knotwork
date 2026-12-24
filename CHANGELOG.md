@@ -6,6 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.46.1
+
+- Starting a wedding from an enquiry keeps the couple's names and date.
+- Unsaved changes are not lost to a header link, or to a click outside "Your name and logo".
+- Couples are asked to confirm before approving, and told their planner can see and change the plan.
+- A used invite link offers the way into your plan.
+- Signed in already, "Start your first client" no longer asks you to sign in again.
+- The Charis button no longer covers Export on the timeline.
+
 ## 0.46.0
 
 - Planners: email a couple from your list of weddings, in your own email app.
