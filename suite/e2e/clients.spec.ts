@@ -329,9 +329,11 @@ test("opening an invoice does not drop unsaved notes on the record", async ({ pa
   const panel = page.getByRole("dialog");
   await panel.getByLabel("Your notes").fill("Keep me");
   const asked = page.waitForEvent("dialog", { timeout: 5000 });
-  void panel.getByRole("link", { name: "Invoice 2026-001" }).press("Enter");
+  const pressed = panel.getByRole("link", { name: "Invoice 2026-001" }).press("Enter");
   const dialog = await asked;
   expect(dialog.type()).toBe("beforeunload");
   await dialog.dismiss();
   await expect(panel.getByLabel("Your notes")).toHaveValue("Keep me");
+  // The press is still finishing when the dialog closes; ending the test first fails it.
+  await pressed;
 });
