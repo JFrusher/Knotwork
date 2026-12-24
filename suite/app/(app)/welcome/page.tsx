@@ -87,6 +87,8 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
   const [date, setDate] = useState(() => useKnotworkStore.getState().doc.event.date || (handed?.date ?? ""));
 
   const startFrom = useStartFrom(client);
+  // Names typed before the account's copy arrives look like a second wedding held by this device.
+  const syncing = useKnotworkStore((s) => s.cloudStatus === "syncing");
 
   async function save() {
     const { doc, setSlices } = useKnotworkStore.getState();
@@ -121,7 +123,7 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={BIG_FIELD} />
         </label>
         {client ? <StartFrom {...startFrom} /> : null}
-        <button type="submit" disabled={startFrom.busy} className={BIG.primary}>
+        <button type="submit" disabled={syncing || startFrom.busy} className={BIG.primary}>
           {words.go}
           <ArrowRight size={16} aria-hidden="true" />
         </button>
