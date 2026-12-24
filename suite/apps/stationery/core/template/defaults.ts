@@ -1,8 +1,7 @@
 import { DEFAULT_FONT_ID } from "../../assets/fonts";
-import { BUNDLED_ICONS } from "../../assets/icons";
 import { defaultNameTemplate, guessMapping } from "../csv/guessMapping";
 import { panelBounds } from "../geometry/fold";
-import type { CardElement, CardSpec, ElementId, FitConfig, IconRule, SheetSpec, Template } from "../types";
+import type { CardElement, CardSpec, ElementId, FitConfig, SheetSpec, Template } from "../types";
 
 /**
  * How a text element fits its box until someone says otherwise.
@@ -70,17 +69,6 @@ export function defaultSheet(): SheetSpec {
     // the crop marks anyway. On is one click away in Guides.
     slugLine: false,
   };
-}
-
-/**
- * A rule for every spelling each bundled icon answers to, so a guest list that
- * says "Gluten-Free", "Gluten Free" or "GF" all land on the same icon without
- * the user writing rules by hand.
- */
-export function defaultIconRules(): IconRule[] {
-  return BUNDLED_ICONS.flatMap((icon) =>
-    icon.aliases.map((match) => ({ match, iconId: icon.id })),
-  );
 }
 
 /**
@@ -159,7 +147,7 @@ export function defaultTemplate(headers: string[], card = defaultCard()): Templa
         h: 8,
         z: z++,
         sourceField: guess.dietary,
-        rules: defaultIconRules(),
+        rules: [],
         fallbackIconId: null,
         colorHex: "#46443f",
       });

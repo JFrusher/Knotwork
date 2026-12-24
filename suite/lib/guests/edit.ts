@@ -55,6 +55,7 @@ export type GuestChange =
   | { knownAs: string }
   /** In the guest's own words; the requirement is read from them, as Seating does. */
   | { dietaryRaw: string }
+  | { entree: string }
   | { addTag: string }
   | { removeTag: string }
   | { gift: string }
