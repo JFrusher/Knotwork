@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.44.0
+
+- Planners: an address book of suppliers, filled from one wedding and used on the next, in Delegation.
+
 ## 0.43.0
 
 - On the day, the Binder can move everything still to come 10 minutes later, and ticks off which suppliers have arrived.
