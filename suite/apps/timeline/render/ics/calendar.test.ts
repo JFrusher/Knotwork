@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyDoc } from "../../core/model/defaults";
 import type { Block, TimelineDoc } from "../../core/model/types";
-import { calendar, escapeText, fold } from "./calendar";
+import { escapeText, fold } from "@/lib/calendar/ics";
+import { calendar } from "./calendar";
 
 function block(id: string, label: string, anchorMin: number, durationMin: number, extra: Partial<Block> = {}): Block {
   return { id, label, durationMin, anchorMin, gapMin: 0, bufferMin: 0, lane: "Main day", tags: [], location: "", notes: "", outputs: [], ...extra };

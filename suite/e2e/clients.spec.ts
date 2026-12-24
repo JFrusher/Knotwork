@@ -189,3 +189,21 @@ test("a planner gives their name, which couples and suppliers will see", async (
   await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
   expect(saved).toMatchObject({ account: "me", brand: { name: "Rowan Lane Weddings", logo: "" } });
 });
+
+test("a planner makes and stops their calendar link by keyboard", async ({ page }) => {
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  let token: string | null = null;
+  await page.route("**/api/planner/calendar", (route) => {
+    const method = route.request().method();
+    if (method !== "GET") token = method === "POST" ? "a".repeat(64) : null;
+    return route.fulfill({ json: { token } });
+  });
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Add your dates to your calendar" }).press("Enter");
+  await page.getByRole("button", { name: "Make my calendar link" }).press("Enter");
+  await expect(page.getByText(`/api/calendar/${"a".repeat(64)}`)).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Stop this link" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Make my calendar link" })).toBeVisible();
+});
