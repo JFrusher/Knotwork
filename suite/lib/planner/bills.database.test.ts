@@ -30,3 +30,17 @@ test("a planner's bills are theirs alone, sit under their own clients and go wit
   expect(await seen()).toBe(0);
   await db.close();
 });
+
+test("a planner cannot have two quotes, or two invoices, with one number", async () => {
+  const db = await everyMigration();
+  const planner = await userExists(db, "planner@example.com");
+  const client = crypto.randomUUID();
+  const add = (kind: string, number: string) =>
+    db.query("insert into planner_bills (owner, client_id, content) values ($1, $2, $3)", [planner, client, { kind, number }]);
+  await actAs(db, planner);
+  await db.query("insert into planner_clients (id, owner, content) values ($1, $2, '{}')", [client, planner]);
+  await add("invoice", "2026-001");
+  await add("quote", "2026-001");
+  await expect(add("invoice", "2026-001")).rejects.toThrow(/duplicate key/);
+  await db.close();
+});

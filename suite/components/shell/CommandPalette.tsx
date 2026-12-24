@@ -12,8 +12,10 @@ import { pageName } from "@/components/charis/suggestions";
 import { usePathname } from "next/navigation";
 
 /** Whether the palette is open: from its header button, or Ctrl/⌘ K anywhere. */
-export const usePalette = create<{ open: boolean; show: () => void; hide: () => void }>()((set) => ({
+export const usePalette = create<{ open: boolean; fullLoad: boolean; show: () => void; hide: () => void }>()((set) => ({
   open: false,
+  /** Set by a page with unsaved work: leaving by a full load is what makes the browser ask. */
+  fullLoad: false,
   show: () => set({ open: true }),
   hide: () => set({ open: false }),
 }));
@@ -51,6 +53,7 @@ function Finder({ onGo }: { onGo: () => void }) {
     if (!entry) return;
     onGo();
     if (entry === "ask") void useCharis.getState().ask(query, doc, raw, pageName(pathname));
+    else if (usePalette.getState().fullLoad) window.location.assign(entry.href);
     else router.push(entry.href);
   };
 

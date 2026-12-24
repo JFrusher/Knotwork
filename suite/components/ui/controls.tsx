@@ -30,12 +30,14 @@ export function Panel({ title, children, right, id }: { title: string; children:
 }
 
 export function TextField({
+  id,
   label,
   value,
   onChange,
   placeholder,
   type = "text",
 }: {
+  id?: string;
   label?: string;
   value: string;
   onChange: (next: string) => void;
@@ -46,6 +48,7 @@ export function TextField({
     <label className="block">
       {label ? <span className="mb-1 block text-xs text-slate">{label}</span> : null}
       <input
+        id={id}
         type={type}
         value={value}
         placeholder={placeholder}

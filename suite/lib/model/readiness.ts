@@ -46,6 +46,8 @@ export interface Readiness {
     | "/money"
     | "/checklist"
     | "/settings?tab=wedding"
+    | "/settings?tab=wedding#date"
+    | "/settings?tab=wedding#venue"
     | "/seating"
     | "/stationery"
     | "/timeline"
@@ -142,7 +144,7 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
       id: "no-date-or-venue",
       severity: "advisory",
       message: doc.event.date === "" ? "Your wedding has no date yet." : "Your wedding has no venue yet.",
-      href: "/settings?tab=wedding",
+      href: doc.event.date === "" ? "/settings?tab=wedding#date" : "/settings?tab=wedding#venue",
       action: doc.event.date === "" ? "Set the date" : "Add the venue",
     });
   }

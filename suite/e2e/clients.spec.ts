@@ -337,3 +337,20 @@ test("opening an invoice does not drop unsaved notes on the record", async ({ pa
   // The press is still finishing when the dialog closes; ending the test first fails it.
   await pressed;
 });
+
+test("Ctrl+K does not drop an unsaved invoice without asking", async ({ page }) => {
+  const id = "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c37";
+  const content = { kind: "invoice", number: "2026-001", date: "2026-05-01", due: "", to: "", lines: [{ text: "", amount: 0 }], vat: 0, notes: "", paid: false };
+  await page.route("**/api/planner/bills?*", (route) => route.fulfill({ json: { account: "me", id, version: 1, content } }));
+  await page.goto(`/weddings/bill/${id}`);
+  await page.getByLabel("Line 1").fill("Planning");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: /Find a guest/ }).fill("Guests");
+  const asked = page.waitForEvent("dialog", { timeout: 5000 });
+  const pressed = page.keyboard.press("Enter");
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await expect(page.getByLabel("Line 1")).toHaveValue("Planning");
+  await pressed;
+});

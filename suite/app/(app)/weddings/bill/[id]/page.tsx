@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { Button, Check, NumberField, TextArea, TextField } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
+import { usePalette } from "@/components/shell/CommandPalette";
 import { readBrand, type Brand } from "@/lib/brand/brand";
 import { money, totals, type Bill } from "@/lib/planner/bills";
 import { longDate } from "@/lib/dates";
@@ -33,9 +34,10 @@ export default function BillPage() {
   useEffect(() => {
     if (saved) document.title = `${saved.content.kind === "quote" ? "Quote" : "Invoice"} ${saved.content.number}`;
   }, [saved]);
-  // The header's links change page without unloading, so nothing would ask: make them load it.
+  // The header's links and Ctrl+K change page without unloading, so nothing would ask: make them load it.
   useEffect(() => {
     if (!dirty) return;
+    usePalette.setState({ fullLoad: true });
     const reload = (event: MouseEvent) => {
       const link = (event.target as Element).closest("a[href]");
       if (!link || link.getAttribute("target") || event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -44,7 +46,10 @@ export default function BillPage() {
       window.location.assign(link.getAttribute("href")!);
     };
     document.addEventListener("click", reload, true);
-    return () => document.removeEventListener("click", reload, true);
+    return () => {
+      usePalette.setState({ fullLoad: false });
+      document.removeEventListener("click", reload, true);
+    };
   }, [dirty]);
 
   useEffect(() => {
