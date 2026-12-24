@@ -8,14 +8,16 @@ import { Button, Check, NumberField, TextArea, TextField } from "@/components/ui
 import { useConfirm } from "@/components/ui/Confirm";
 import { usePalette } from "@/components/shell/CommandPalette";
 import { readBrand, type Brand } from "@/lib/brand/brand";
-import { money, totals, type Bill } from "@/lib/planner/bills";
-import { longDate } from "@/lib/dates";
+import { chaseMailto, money, totals, type Bill } from "@/lib/planner/bills";
+import { longDate, todayIso } from "@/lib/dates";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
 interface Loaded {
   account: string;
   id: string;
   version: number;
+  /** How to reach the client, from their record. */
+  contact: string;
   content: Bill;
 }
 
@@ -92,6 +94,21 @@ export default function BillPage() {
     window.location.assign("/weddings");
   }
 
+  /** Only from a saved quote: what is copied is what the server holds. */
+  async function invoiceFromQuote() {
+    setBusy(true);
+    setProblem("");
+    const response = await fetch("/api/planner/bills", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ account: saved!.account, from: id, date: todayIso() }),
+    }).catch(() => null);
+    const body = (await response?.json().catch(() => null)) as { id?: string; error?: string } | null;
+    if (response?.ok && body?.id) return window.location.assign(`/weddings/bill/${body.id}`);
+    setProblem(body?.error ?? "The invoice could not be made.");
+    setBusy(false);
+  }
+
   const back = (
     // A full load, so unsaved work is asked about on the way out.
     // eslint-disable-next-line @next/next/no-html-link-for-pages
@@ -111,6 +128,7 @@ export default function BillPage() {
 
   const title = bill.kind === "quote" ? "Quote" : "Invoice";
   const sum = totals(bill);
+  const late = bill.kind === "invoice" && !bill.paid && bill.due !== "" && bill.due < todayIso();
   const set = <K extends keyof Bill>(key: K, value: Bill[K]) => setBill({ ...bill, [key]: value });
   const line = (at: number, next: Bill["lines"][number]) => set("lines", bill.lines.map((l, i) => (i === at ? next : l)));
 
@@ -143,6 +161,7 @@ export default function BillPage() {
         </Button>
         <NumberField label="VAT % (0 if you are not registered)" min={0} max={100} step={0.01} value={bill.vat} onChange={(v) => set("vat", v)} />
         <TextArea label="Notes (how to pay, your VAT number, terms)" value={bill.notes} onChange={(v) => set("notes", v)} />
+        {bill.kind === "invoice" ? <TextField label="Payment link (starts https://)" type="url" value={bill.payLink} onChange={(v) => set("payLink", v)} /> : null}
         {bill.kind === "invoice" ? <Check label="Paid" checked={bill.paid} onChange={(v) => set("paid", v)} /> : null}
         {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
         <div className="flex flex-wrap gap-2">
@@ -152,6 +171,16 @@ export default function BillPage() {
           <Button icon={Printer} disabled={dirty} onClick={() => window.print()}>
             Print or save as PDF
           </Button>
+          {bill.kind === "quote" ? (
+            <Button disabled={busy || dirty} onClick={() => void invoiceFromQuote()}>
+              Make an invoice from this quote
+            </Button>
+          ) : null}
+          {late && !dirty ? (
+            <a href={chaseMailto(bill, saved!.contact)} className="rounded border border-charcoal/15 bg-parchment px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
+              Chase by email
+            </a>
+          ) : null}
           <Button tone="danger" disabled={busy} onClick={() => void remove()}>
             Delete
           </Button>
@@ -213,6 +242,14 @@ export default function BillPage() {
           </tfoot>
         </table>
         <p className="mt-6 whitespace-pre-line">{bill.notes}</p>
+        {bill.kind === "invoice" && bill.payLink ? (
+          <p className="mt-3 break-all">
+            Pay online:{" "}
+            <a href={bill.payLink} target="_blank" rel="noreferrer" className="underline">
+              {bill.payLink}
+            </a>
+          </p>
+        ) : null}
       </article>
     </div>
   );

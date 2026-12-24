@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { accountsConfigured } from "@/lib/env";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
-import { billSchema, nextNumber, totals } from "@/lib/planner/bills";
+import { billSchema, nextNumber, paymentSchema, totals, type Bill } from "@/lib/planner/bills";
 import { check } from "@/lib/server/check";
 import { allow, WRITE_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
@@ -47,15 +47,24 @@ export const GET = (request: Request) =>
   signedIn(request, async (client, owner) => {
     const query = check(z.union([z.object({ id: z.uuid() }), z.object({ client: z.uuid() })]), Object.fromEntries(new URL(request.url).searchParams));
     if (!query.ok) return bad(query.error);
-    const table = client.from("planner_bills").select("id, version, content").eq("owner", owner);
     if ("id" in query.value) {
-      const { data, error } = await table.eq("id", query.value.id).maybeSingle();
+      const { data, error } = await client
+        .from("planner_bills")
+        .select("id, version, content, client:planner_clients(contact:content->>contact)")
+        .eq("owner", owner)
+        .eq("id", query.value.id)
+        .maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) return NextResponse.json({ error: "That quote or invoice is not here." }, { status: 404 });
-      const row = data as Row;
-      return NextResponse.json({ account: owner, id: row.id, version: row.version, content: billSchema.parse(row.content) });
+      const row = data as unknown as Row & { client: { contact: string | null } };
+      return NextResponse.json({ account: owner, id: row.id, version: row.version, contact: row.client.contact ?? "", content: billSchema.parse(row.content) });
     }
-    const { data, error } = await table.eq("client_id", query.value.client).order("created_at");
+    const { data, error } = await client
+      .from("planner_bills")
+      .select("id, version, content")
+      .eq("owner", owner)
+      .eq("client_id", query.value.client)
+      .order("created_at");
     if (error) throw new Error(error.message);
     const bills = (data as Row[]).map((row) => {
       const content = billSchema.parse(row.content);
@@ -64,33 +73,47 @@ export const GET = (request: Request) =>
     return NextResponse.json({ bills });
   });
 
-/** A new, empty one. Quotes and invoices are numbered apart. */
+const starting = z.union([
+  z.object({ account, client: z.uuid(), kind: billSchema.shape.kind, date: billSchema.shape.date, to: billSchema.shape.to }),
+  /** An invoice made from a quote. */
+  z.object({ account, from: z.uuid(), date: billSchema.shape.date }),
+]);
+
+/** A new one, empty or made from a quote. Quotes and invoices are numbered apart. */
 export const POST = (request: Request) =>
   signedIn(request, async (client, owner) => {
-    const input = check(
-      z.object({ account, client: z.uuid(), kind: billSchema.shape.kind, date: billSchema.shape.date, to: billSchema.shape.to }),
-      await request.json().catch(() => null),
-    );
+    const input = check(starting, await request.json().catch(() => null));
     if (!input.ok) return bad(input.error);
     if (input.value.account !== owner) return otherAccount();
-    const { kind, date, to } = input.value;
-    const { data, error } = await client.from("planner_bills").select("number:content->>number").eq("owner", owner).eq("content->>kind", kind);
+    const { date } = input.value;
+    let clientId: string;
+    let start: Pick<Bill, "kind" | "to" | "lines" | "vat" | "notes" | "payLink">;
+    const kept = await client.from("planner_payment").select("content").eq("owner", owner).maybeSingle();
+    if (kept.error) throw new Error(kept.error.message);
+    const paid = kept.data ? paymentSchema.parse((kept.data as { content: unknown }).content) : { details: "", link: "" };
+    if ("from" in input.value) {
+      const quote = await client.from("planner_bills").select("client_id, content").eq("owner", owner).eq("id", input.value.from).maybeSingle();
+      if (quote.error) throw new Error(quote.error.message);
+      if (!quote.data) return NextResponse.json({ error: "That quote is not here." }, { status: 404 });
+      const row = quote.data as { client_id: string; content: unknown };
+      const { to, lines, vat, notes } = billSchema.parse(row.content);
+      clientId = row.client_id;
+      // The quote's own notes are kept; how to pay is added below them.
+      start = { kind: "invoice", to, lines, vat, notes: [notes, paid.details].filter(Boolean).join("\n\n").slice(0, 5000), payLink: paid.link };
+    } else {
+      const { kind, to } = input.value;
+      const invoice = kind === "invoice";
+      clientId = input.value.client;
+      start = { kind, to, lines: [{ text: "", amount: 0 }], vat: 0, notes: invoice ? paid.details : "", payLink: invoice ? paid.link : "" };
+    }
+    const { data, error } = await client.from("planner_bills").select("number:content->>number").eq("owner", owner).eq("content->>kind", start.kind);
     if (error) throw new Error(error.message);
-    const content = billSchema.parse({
-      kind,
-      date,
-      to,
-      number: nextNumber(
-        (data as Array<{ number: string }>).map((row) => row.number),
-        date.slice(0, 4),
-      ),
-      due: "",
-      lines: [{ text: "", amount: 0 }],
-      vat: 0,
-      notes: "",
-      paid: false,
-    });
-    const added = await client.from("planner_bills").insert({ owner, client_id: input.value.client, content }).select("id").single();
+    const number = nextNumber(
+      (data as Array<{ number: string }>).map((row) => row.number),
+      date.slice(0, 4),
+    );
+    const content = billSchema.parse({ ...start, date, number, due: "", paid: false });
+    const added = await client.from("planner_bills").insert({ owner, client_id: clientId, content }).select("id").single();
     // Row-level security refuses a bill under a record that has gone.
     if (added.error?.code === "42501") return NextResponse.json({ error: "That client record has gone. Reload the page." }, { status: 409 });
     // Another tab took this number between the reading and the writing.

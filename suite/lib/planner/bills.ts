@@ -1,4 +1,13 @@
 import { z } from "zod";
+import { longDate } from "@/lib/dates";
+
+/** A web address to pay at. Only https: it is put in a link on the invoice. */
+const payLink = z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(500)]);
+
+/** How a planner is paid, copied onto each new invoice. */
+export const paymentSchema = z.object({ details: z.string().max(2000), link: payLink });
+
+export type Payment = z.infer<typeof paymentSchema>;
 
 export const billSchema = z.object({
   kind: z.enum(["quote", "invoice"]),
@@ -11,6 +20,8 @@ export const billSchema = z.object({
   vat: z.number().min(0).max(100),
   notes: z.string().max(5000),
   paid: z.boolean(),
+  // Invoices written before this have none.
+  payLink: payLink.default(""),
 });
 
 export type Bill = z.infer<typeof billSchema>;
@@ -22,6 +33,19 @@ export type Bill = z.infer<typeof billSchema>;
 export function nextNumber(taken: string[], year: string): string {
   const used = taken.map((n) => (n.startsWith(`${year}-`) ? Number(n.slice(year.length + 1)) : 0)).filter(Number.isInteger);
   return `${year}-${String(Math.max(0, ...used) + 1).padStart(3, "0")}`;
+}
+
+/** A message asking for a late invoice to be paid, in the planner's own email app. */
+export function chaseMailto(bill: Bill, contact: string): string {
+  // The record's "how to reach them" is free text; an address in it is used, else the planner picks one.
+  const to = contact.match(/[^\s,;<>?&#%]+@[^\s,;<>?&#%]+\.[a-z]{2,}/i)?.[0] ?? "";
+  const body = [
+    "Hello,",
+    `A friendly reminder that invoice ${bill.number} for ${money(totals(bill).total)} was due on ${longDate(bill.due)}.`,
+    ...(bill.payLink ? [`You can pay here: ${bill.payLink}`] : []),
+    "Thank you.",
+  ].join("\n\n");
+  return `mailto:${to}?subject=${encodeURIComponent(`Invoice ${bill.number} is due`)}&body=${encodeURIComponent(body)}`;
 }
 
 /** Summed in pence, so the pennies stay exact. */
