@@ -174,7 +174,7 @@ test("a planner gives their name, which couples and suppliers will see", async (
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
   await page.route("**/api/planner/brand", (route) => {
-    if (route.request().method() === "GET") return route.fulfill({ json: { brand: null } });
+    if (route.request().method() === "GET") return route.fulfill({ json: { brand: null, account: "me" } });
     saved = route.request().postDataJSON();
     return route.fulfill({ json: {} });
   });
@@ -187,5 +187,5 @@ test("a planner gives their name, which couples and suppliers will see", async (
   await page.getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
-  expect(saved).toMatchObject({ name: "Rowan Lane Weddings", logo: "" });
+  expect(saved).toMatchObject({ account: "me", brand: { name: "Rowan Lane Weddings", logo: "" } });
 });
