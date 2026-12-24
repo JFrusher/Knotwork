@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { storedDocument } from "./wedding";
 
@@ -51,4 +52,11 @@ test("a planner says so on the front page and reaches their way in from the keyb
   await page.getByRole("link", { name: "I’m a wedding planner" }).press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Every couple you look after, on one page." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start your first client" }).first()).toHaveAttribute("href", "/login?next=%2Fweddings");
+});
+
+test("an invite greets the couple by name before they sign in", async ({ page }) => {
+  await page.goto("/invite/not-a-real-token#names=Priya+%26+Tom&date=2027-02-14&from=Rowan+Lane+Weddings");
+  await expect(page.getByRole("heading", { level: 1, name: "Priya & Tom" })).toBeVisible();
+  await expect(page.getByText("Rowan Lane Weddings invited you")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

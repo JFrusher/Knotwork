@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.41.0
+
+- Planners: invite a couple with a message written for you, sent from your own email. Their link greets them by name before they sign in.
+
 ## 0.40.0
 
 - Planners: say you are one on the front page, and see what Knotwork does for you on a page of your own.

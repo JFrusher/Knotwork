@@ -27,7 +27,18 @@ test("alone on the wedding, one tap makes a link to send", async () => {
   expect((await axe.run(container)).violations).toEqual([]);
 });
 
-test("with both of the couple there, or only a planner asking, it says nothing", async () => {
+test("a planner with no couple yet is offered a message to send them, with one link for both buttons", async () => {
+  const fetch = wedding([{ userId: "alex", role: "planner" }]);
+  useKnotworkStore.setState((s) => ({ doc: { ...s.doc, event: { ...s.doc.event, coupleNames: "Priya & Tom", date: "2027-02-14" } } }));
+  const { container } = render(<InvitePartner />);
+  fireEvent.click(await screen.findByRole("button", { name: "Copy the link instead" }));
+  expect(await screen.findByRole("button", { name: "Copy invite" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Invite Priya & Tom" })).toBeTruthy();
+  expect(fetch.mock.calls.filter(([url]) => url === "/api/accounts/invite")).toHaveLength(1);
+  expect((await axe.run(container)).violations).toEqual([]);
+});
+
+test("with both of the couple there, or a planner whose couple have joined, it says nothing", async () => {
   for (const people of [[{ userId: "alex", role: "partner" }, { userId: "sam", role: "partner" }], [{ userId: "alex", role: "planner" }, { userId: "sam", role: "partner" }]]) {
     const fetch = wedding(people);
     const { container } = render(<InvitePartner />);

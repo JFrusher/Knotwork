@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Fingerprint, Mail } from "lucide-react";
+import { callbackUrl } from "@/lib/accounts/callbackUrl";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { enabledProviders, type Provider } from "@/lib/accounts/providers";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
@@ -18,13 +19,6 @@ function GoogleMark() {
       <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z" />
     </svg>
   );
-}
-
-/** `/auth/callback`, carrying where the person was going. */
-function callbackUrl(next: string | null): string {
-  const callback = new URL("/auth/callback", window.location.origin);
-  if (next) callback.searchParams.set("next", next);
-  return callback.toString();
 }
 
 /** The person closed the browser's passkey sheet, or the page did: nothing went wrong. */
