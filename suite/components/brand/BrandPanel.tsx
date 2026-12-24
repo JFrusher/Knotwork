@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
@@ -23,6 +23,8 @@ function BrandForm({ onClose, busy, setBusy }: { onClose: () => void; busy: bool
   const [brand, setBrand] = useState<Brand>();
   const [account, setAccount] = useState("");
   const [reading, setReading] = useState(false);
+  /** The picture chosen last: one chosen before it may finish after, and counts for nothing. */
+  const latest = useRef<Promise<string>>(null);
   const [problem, setProblem] = useState("");
   const say = (cause: unknown) => setProblem(cause instanceof Error ? cause.message : String(cause));
 
@@ -88,9 +90,14 @@ function BrandForm({ onClose, busy, setBusy }: { onClose: () => void; busy: bool
                 const file = e.target.files?.[0];
                 if (!file) return;
                 setReading(true);
-                void logoFrom(file)
-                  .then((logo) => set("logo", logo), say)
-                  .finally(() => setReading(false));
+                const picture = logoFrom(file);
+                latest.current = picture;
+                void picture
+                  .then(
+                    (logo) => latest.current === picture && set("logo", logo),
+                    (cause) => latest.current === picture && say(cause),
+                  )
+                  .finally(() => latest.current === picture && setReading(false));
               }}
             />
           </label>
