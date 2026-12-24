@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -45,6 +46,8 @@ export default function WeddingsPage() {
   const [starting, setStarting] = useState(false);
   const [me, setMe] = useState<string | null>(null);
   const confirm = useConfirm();
+  /** The wedding already made for a record, so a retry does not make another. */
+  const made = useRef(new Map<string, string>());
   const words = useWords();
 
   useEffect(() => {
@@ -54,9 +57,10 @@ export default function WeddingsPage() {
       if (response.status === 401) return setWeddings("signed-out");
       const body = (await response.json().catch(() => null)) as { weddings?: WeddingListingWithState[]; me?: string; error?: string } | null;
       if (!response.ok || !body?.weddings) return setProblem(body?.error ?? "Your weddings could not be loaded.");
-      setClients(await loadClients());
       setMe(body.me ?? null);
+      // The weddings first: a failure with the records must not hide them.
       setWeddings(body.weddings);
+      setClients(await loadClients());
     })().catch((cause: unknown) => setProblem(cause instanceof Error ? cause.message : "Your weddings could not be loaded."));
   }, []);
 
@@ -88,11 +92,9 @@ export default function WeddingsPage() {
       tone: "danger",
     });
     if (!yes) return;
-    await attempt(async () => {
-      await send("/api/planner/clients", "DELETE", { id: client.id }, "That could not be deleted.");
-      setClients((list) => list.filter((c) => c.id !== client.id));
-      setShown(null);
-    });
+    await send("/api/planner/clients", "DELETE", { id: client.id }, "That could not be deleted.");
+    setClients((list) => list.filter((c) => c.id !== client.id));
+    setShown(null);
   }
 
   /** Go through the welcome, which asks the couple's names and date. */
@@ -107,8 +109,11 @@ export default function WeddingsPage() {
   /** The record is saved first, so a refusal makes no wedding and loses nothing. */
   async function startFromEnquiry(client: Client) {
     await save(client);
-    const weddingId = await newWedding();
+    const weddingId = made.current.get(client.id) ?? (await newWedding());
+    made.current.set(client.id, weddingId);
     await save({ ...client, weddingId, content: { ...client.content, stage: "booked" } });
+    // Shut the panel first: still open, it would warn about leaving work that is saved.
+    flushSync(() => setShown(null));
     welcome(weddingId);
   }
 
@@ -123,15 +128,17 @@ export default function WeddingsPage() {
     await attempt(async () => {
       await send("/api/accounts/members", "DELETE", { weddingId: wedding.weddingId, userId: me }, "That could not be done.");
       await forgetAside(wedding.weddingId);
+      setWeddings((list) => (Array.isArray(list) ? list.filter((w) => w.weddingId !== wedding.weddingId) : list));
       // Leaving may have deleted the wedding, which empties the link on its record.
       setClients(await loadClients());
-      setWeddings((list) => (Array.isArray(list) ? list.filter((w) => w.weddingId !== wedding.weddingId) : list));
     });
   }
 
   function details(wedding: WeddingListingWithState) {
     const kept = clients.find((c) => c.weddingId === wedding.weddingId);
-    const client = kept ? { ...kept, content: { ...kept.content, name: wedding.names || kept.content.name } } : newClient(wedding.weddingId, wedding.names);
+    // The wedding's names and date are copied, so the record still has them once the wedding is off the list.
+    const from = kept ?? newClient(wedding.weddingId, wedding.names);
+    const client = { ...from, content: { ...from.content, name: wedding.names || from.content.name, date: wedding.date || from.content.date } };
     setShown({ client, title: wedding.names || "This client" });
   }
 
@@ -218,12 +225,13 @@ export default function WeddingsPage() {
       <ClientPanel
         client={shown?.client ?? null}
         title={shown?.title ?? ""}
+        listed={listed.some((w) => w.weddingId === shown?.client.weddingId)}
         onClose={() => setShown(null)}
         onSave={async (client) => {
           await save(client);
           setShown(null);
         }}
-        onRemove={shown && clients.some((c) => c.id === shown.client.id) ? (c) => void removeClient(c) : undefined}
+        onRemove={shown && clients.some((c) => c.id === shown.client.id) ? removeClient : undefined}
         onStart={startFromEnquiry}
       />
     </div>

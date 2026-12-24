@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /*
  * Clients live on the account, so their routes are answered here. What is worth
@@ -58,4 +58,50 @@ test("a save that is refused keeps the panel and says why; a to-do left in the b
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel).toBeHidden();
   expect(saved[0]!.content.todos.map((t) => t.text)).toEqual(["Send the brochure"]);
+});
+
+async function answer(page: Page, save: () => number) {
+  let weddings = 0;
+  // The header reads the same address; only a POST makes a wedding.
+  await page.route("**/api/accounts/weddings", (route) =>
+    route.fulfill({ json: route.request().method() === "POST" ? { weddingId: `wedding-${++weddings}` } : { weddings: [], me: "me" } }),
+  );
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { clients: [] } });
+    const status = save();
+    return route.fulfill({ status, json: status === 200 ? {} : { error: "Something went wrong. Please try again." } });
+  });
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "New enquiry" }).click();
+  await page.getByRole("dialog").getByLabel("Names").fill("Gus and Hal");
+  return () => weddings;
+}
+
+test("Escape twice keeps unsaved work, and closing hands focus back", async ({ page }) => {
+  await answer(page, () => 200);
+  // The panel is held from the moment it has something to lose, a tick after the typing.
+  await expect(page.getByRole("dialog")).toHaveAttribute("closedby", "none");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await expect(page.getByRole("button", { name: "New enquiry" })).toBeFocused();
+});
+
+test("starting a wedding from an enquiry asks nothing about leaving, and a retry makes no second wedding", async ({ page }) => {
+  let saves = 0;
+  const made = await answer(page, () => (++saves === 2 ? 500 : 200));
+  const prompts: string[] = [];
+  page.on("dialog", (dialog) => {
+    prompts.push(dialog.type());
+    void dialog.accept();
+  });
+  const start = page.getByRole("button", { name: "Start their wedding" });
+  await start.click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await start.click();
+  await page.waitForURL(/open\/wedding-1|welcome/);
+  expect(made()).toBe(1);
+  expect(prompts).toEqual([]);
 });

@@ -39,6 +39,8 @@ export function SlideOver({
       ref={panel}
       aria-labelledby={labelledBy}
       onClose={onClose}
+      // `closedby` holds in Chrome and Firefox, which let a second Escape past `cancel`; Safari has only `cancel`.
+      closedby={locked ? "none" : undefined}
       onCancel={(event) => {
         if (locked) event.preventDefault();
       }}
