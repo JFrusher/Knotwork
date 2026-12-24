@@ -21,7 +21,7 @@ export function feedFile(events: z.infer<typeof feedSchema>, now: Date): string 
     "X-WR-CALNAME:Knotwork",
     ...events.flatMap((event) => [
       "BEGIN:VEVENT",
-      `UID:${event.id}@knotwork`,
+      `UID:${escapeText(event.id)}@knotwork`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${event.day.replace(/-/g, "")}`,
       `SUMMARY:${escapeText(event.text)}`,

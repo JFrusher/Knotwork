@@ -194,7 +194,7 @@ test("a planner makes and stops their calendar link by keyboard", async ({ page 
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
   let token: string | null = null;
-  await page.route("**/api/planner/calendar", (route) => {
+  await page.route("**/api/planner/calendar?account=me", (route) => {
     const method = route.request().method();
     if (method !== "GET") token = method === "POST" ? "a".repeat(64) : null;
     return route.fulfill({ json: { token } });

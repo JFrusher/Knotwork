@@ -29,7 +29,15 @@ test("a calendar link gives its planner's dates and nothing private, to whoever 
     commission: 0,
     todos: [{ id: "t1", text: "Ring the venue", due: "2027-01-04", done: false }],
   };
+  // Written straight to the table, past the app's checks: left out, and the rest still arrive.
+  const broken = { name: "Broken", stage: "lost?", date: "", deposit: { amount: "x", due: "2027-03-01", paid: "x" }, balance: 1, todos: "x" };
   await db.query("insert into planner_clients (owner, content) values ($1, $2)", [planner, JSON.stringify(client)]);
+  await db.query("insert into planner_clients (owner, content) values ($1, $2)", [planner, JSON.stringify(broken)]);
+  // The same to-do in a second record is its own event.
+  await db.query("insert into planner_clients (owner, content) values ($1, $2)", [
+    planner,
+    JSON.stringify({ ...client, name: "Copy", date: "", deposit: { amount: 0, due: "", paid: false } }),
+  ]);
   await expect(db.query("insert into planner_calendar (owner, token) values ($1, 'guessable')", [planner])).rejects.toThrow(/permission denied/);
   await db.query("insert into planner_calendar (owner) values ($1)", [planner]);
   const token = (await db.query<{ token: string }>("select token from planner_calendar")).rows[0]!.token;
@@ -43,12 +51,14 @@ test("a calendar link gives its planner's dates and nothing private, to whoever 
   const events = feedSchema.parse(await feed(token));
   expect(events.map((e) => [e.day, e.text])).toEqual([
     ["2027-01-03", "Deposit due: Jo & Kim"],
-    ["2027-01-04", "Ring the venue (Jo & Kim)"],
+    ["2027-01-04", expect.stringContaining("Ring the venue (")],
+    ["2027-01-04", expect.stringContaining("Ring the venue (")],
     ["2027-05-01", "Wedding: Alex & Sam"],
     ["2027-06-02", "Enquiry: Jo & Kim"],
   ]);
   // A date nobody checks on the way in: it is left out, and the rest still arrive.
   expect(feedSchema.parse([{ id: "x", day: "2027-02-30", text: "No such day" }, ...events])).toEqual(events);
+  expect(new Set(events.map((e) => e.id)).size).toBe(events.length);
   expect(JSON.stringify(events)).not.toMatch(/secret|4321/);
   expect(feedFile(events, new Date("2026-12-24T12:00:00Z"))).toContain("DTSTART;VALUE=DATE:20270501\r\nSUMMARY:Wedding: Alex & Sam");
   expect(await feed("0".repeat(64))).toBeNull();

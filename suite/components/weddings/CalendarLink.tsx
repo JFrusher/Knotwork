@@ -3,15 +3,15 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/controls";
 
-async function ask(method: "GET" | "POST" | "DELETE"): Promise<string | null> {
-  const response = await fetch("/api/planner/calendar", { method });
+async function ask(account: string, method: "GET" | "POST" | "DELETE"): Promise<string | null> {
+  const response = await fetch(`/api/planner/calendar?account=${encodeURIComponent(account)}`, { method });
   const reply = (await response.json().catch(() => null)) as { token?: string | null; error?: string } | null;
   if (!response.ok) throw new Error(reply?.error ?? "Your calendar link could not be read.");
   return reply?.token ?? null;
 }
 
 /** The planner's dates in their own calendar, by a private link it subscribes to. */
-export function CalendarLink() {
+export function CalendarLink({ account }: { account: string }) {
   /** Undefined until the panel has been opened and the link read. */
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export function CalendarLink() {
 
   const change = (method: "GET" | "POST" | "DELETE") =>
     run(async () => {
-      setToken(await ask(method));
+      setToken(await ask(account, method));
       setCopied(false);
     });
 

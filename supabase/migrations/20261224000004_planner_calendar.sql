@@ -56,15 +56,18 @@ as $$
           from public.planner_clients p
          cross join (values ('deposit'), ('balance')) as fee (key)
          where p.owner = c.owner and p.content ->> 'stage' <> 'lost'
-           and not (p.content -> fee.key ->> 'paid')::boolean
-           and (p.content -> fee.key ->> 'amount')::numeric > 0
+           and p.content -> fee.key -> 'paid' = 'false'::jsonb
+           -- A CASE, because nothing else promises the type is looked at before the cast.
+           and case when jsonb_typeof(p.content -> fee.key -> 'amount') = 'number'
+                    then (p.content -> fee.key ->> 'amount')::numeric > 0 end
         union all
-        select 'todo-' || (t.value ->> 'id'),
+        select 'todo-' || p.id || '-' || (t.value ->> 'id'),
                t.value ->> 'due',
                (t.value ->> 'text') || ' (' || coalesce(nullif(p.content ->> 'name', ''), 'no names yet') || ')'
           from public.planner_clients p
-         cross join jsonb_array_elements(p.content -> 'todos') as t
-         where p.owner = c.owner and p.content ->> 'stage' <> 'lost' and not (t.value ->> 'done')::boolean
+         cross join jsonb_array_elements(case when jsonb_typeof(p.content -> 'todos') = 'array' then p.content -> 'todos' else '[]'::jsonb end) as t
+         where p.owner = c.owner and p.content ->> 'stage' <> 'lost' and t.value -> 'done' = 'false'::jsonb
+           and t.value ->> 'id' is not null and t.value ->> 'text' is not null
       ) e
      where e.day ~ '^\d{4}-\d{2}-\d{2}$'
   ), '[]'::jsonb)

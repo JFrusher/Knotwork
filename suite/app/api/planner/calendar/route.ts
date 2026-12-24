@@ -19,6 +19,10 @@ async function signedIn(request: Request, run?: (client: Client, owner: string) 
     if (run && !allow(`planner:calendar:${user.id}`, WRITE_LIMIT)) {
       return NextResponse.json({ error: "Too many tries. Wait a while and try again." }, { status: 429 });
     }
+    // The page's account, so a sign-in in another tab cannot stop or show the wrong person's link.
+    if (new URL(request.url).searchParams.get("account") !== user.id) {
+      return NextResponse.json({ error: "You are signed in to a different account now. Reload the page." }, { status: 409 });
+    }
     const client = await serverClient();
     if (!client) return unconfigured();
     await run?.(client, user.id);

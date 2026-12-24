@@ -259,7 +259,7 @@ export default function WeddingsPage() {
               Your library of designs to use again
             </Link>
           </div>
-          <CalendarLink />
+          {me ? <CalendarLink account={me} /> : null}
         </div>
       )}
 
