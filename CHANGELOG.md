@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.46.3
+
+- Planners: on a slow connection, starting a client's wedding no longer asks which of "two different weddings" to keep.
+
 ## 0.46.2
 
 - Not a wedding planner? Say so on the front page and the question goes away. A small link brings it back.
