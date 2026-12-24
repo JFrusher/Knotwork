@@ -3,11 +3,15 @@ import { daysUntil, longDate, savedStamp, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 import { pounds } from "@/lib/money/pounds";
 
-/** Soonest wedding first — the order a planner works through them — and undated last. */
-const soonestFirst = (weddings: WeddingListing[]) =>
-  [...weddings].sort(
-    (a, b) => (a.date === "" ? 1 : 0) - (b.date === "" ? 1 : 0) || a.date.localeCompare(b.date),
-  );
+/**
+ * The order a planner works through them: soonest to come first, then undated,
+ * then those already married, latest first.
+ */
+function soonestFirst(weddings: WeddingListing[]) {
+  const today = todayIso();
+  const group = (w: WeddingListing) => (w.date === "" ? 1 : w.date < today ? 2 : 0);
+  return [...weddings].sort((a, b) => group(a) - group(b) || (group(a) === 2 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+}
 
 function daysToGo(iso: string): string {
   if (!iso) return "";

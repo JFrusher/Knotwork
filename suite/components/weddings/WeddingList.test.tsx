@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { WeddingList } from "./WeddingList";
 import type { WeddingListingWithState as WeddingListing } from "@/lib/accounts/handlers";
 
@@ -13,6 +13,8 @@ const wedding = (over: Partial<WeddingListing>): WeddingListing => ({
   state: { left: 0, blocking: 0, next: null, owed: 0 },
   ...over,
 });
+
+afterEach(cleanup);
 
 describe("a planner's list of clients", () => {
   it("puts the soonest wedding first and one with no date last, each with how it stands", () => {
@@ -38,6 +40,22 @@ describe("a planner's list of clients", () => {
     expect(rows[0]!.textContent).toContain("Open here");
     expect(rows[1]!.textContent).toContain("Nothing left that spans the tools.");
     expect(within(rows[1]!).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/open/a");
+  });
+
+  it("puts weddings already past below those to come, latest first", () => {
+    render(
+      <WeddingList
+        open={null}
+        weddings={[
+          wedding({ weddingId: "old", names: "Old & Co", date: "2020-05-01" }),
+          wedding({ weddingId: "u", names: "Undated & Co" }),
+          wedding({ weddingId: "recent", names: "Recent & Co", date: "2021-05-01" }),
+          wedding({ weddingId: "next", names: "Next & Co", date: "2099-05-01" }),
+        ]}
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getAllByText(/&/)[0]!.textContent)).toEqual(["Next & Co", "Undated & Co", "Recent & Co", "Old & Co"]);
   });
 
   it("offers to leave a client's wedding, but not the one open here", () => {

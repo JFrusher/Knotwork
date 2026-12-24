@@ -22,6 +22,7 @@ export default function WelcomePage() {
   const status = useKnotworkStore((s) => s.status);
   const [step, setStep] = useState<Step>("checking");
   const [next, setNext] = useState("/");
+  const [client, setClient] = useState(false);
 
   useEffect(() => {
     if (status === "idle" || status === "loading") return;
@@ -29,13 +30,14 @@ export default function WelcomePage() {
     // Anyone can link here, so `next` is checked again: never off this site.
     const going = sameOriginPath(params.get("next"), window.location.origin);
     setNext(going);
+    setClient(params.get("client") === "1");
     const [a, b] = useKnotworkStore.getState().doc.event.partners;
     // A device whose stored wedding could not be read is never written to.
     if (status === "ready" && params.get("new") === "1" && !a && !b) setStep("names");
     else void passkeyOrOn(going, setStep);
   }, [status]);
 
-  if (step === "names") return <Names onDone={() => void passkeyOrOn(next, setStep)} />;
+  if (step === "names") return <Names client={client} onDone={() => void passkeyOrOn(next, setStep)} />;
   if (step === "passkey") return <Passkey onDone={() => window.location.replace(next)} />;
   return <div className="mx-auto mt-24 h-40 max-w-md animate-pulse rounded-2xl bg-stone" />;
 }
@@ -59,7 +61,24 @@ async function passkeyOrOn(next: string, setStep: (step: Step) => void) {
   window.location.replace(next);
 }
 
-function Names({ onDone }: { onDone: () => void }) {
+/** The couple speak for themselves; a planner starting a client's wedding speaks about them. */
+const WORDS = {
+  couple: {
+    eyebrow: "You are in",
+    lede: "Every side of the family and every group shot is named after you. Both can change later.",
+    one: "One of you",
+    go: "Into our wedding",
+  },
+  client: {
+    eyebrow: "New client",
+    lede: "Every side of the family and every group shot is named after the couple. Both can change later.",
+    one: "One of the couple",
+    go: "Open their wedding",
+  },
+};
+
+function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
+  const words = WORDS[client ? "client" : "couple"];
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const [date, setDate] = useState(() => useKnotworkStore.getState().doc.event.date);
@@ -71,7 +90,7 @@ function Names({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <AuthCard eyebrow="You are in" title="Two quick things" lede="Every side of the family and every group shot is named after you. Both can change later.">
+    <AuthCard eyebrow={words.eyebrow} title="Two quick things" lede={words.lede}>
       <form
         className="space-y-4"
         onSubmit={(event) => {
@@ -81,7 +100,7 @@ function Names({ onDone }: { onDone: () => void }) {
       >
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1 block text-sm text-slate">One of you</span>
+            <span className="mb-1 block text-sm text-slate">{words.one}</span>
             <input autoFocus autoComplete="given-name" value={a} onChange={(e) => setA(e.target.value)} placeholder="Alex" className={BIG_FIELD} />
           </label>
           <label className="block">
@@ -94,7 +113,7 @@ function Names({ onDone }: { onDone: () => void }) {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={BIG_FIELD} />
         </label>
         <button type="submit" className={BIG.primary}>
-          Into our wedding
+          {words.go}
           <ArrowRight size={16} aria-hidden="true" />
         </button>
         <button type="button" onClick={onDone} className="w-full text-sm text-slate underline hover:text-charcoal">
