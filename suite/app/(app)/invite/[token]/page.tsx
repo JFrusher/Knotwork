@@ -115,9 +115,8 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
                 Use a passkey or email
               </Link>
             </div>
-            {greeting?.from && (
-              <p className="text-sm text-slate">{greeting.from} will be able to see and change this wedding. You can remove them any time.</p>
-            )}
+            {/* Not from the greeting: anyone holding a link can write that. */}
+            <p className="text-sm text-slate">Whoever sent you this link can see and change this wedding.</p>
           </div>
         )}
 

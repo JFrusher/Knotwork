@@ -9,6 +9,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.41.0
 
 - Planners: invite a couple with a message written for you, sent from your own email. Their link greets them by name before they sign in.
+- Invite links are now left out of error reports.
 
 ## 0.40.0
 

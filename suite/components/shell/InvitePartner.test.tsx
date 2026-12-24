@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -34,6 +34,12 @@ test("a planner with no couple yet is offered a message to send them, with one l
   fireEvent.click(await screen.findByRole("button", { name: "Copy the link instead" }));
   expect(await screen.findByRole("button", { name: "Copy invite" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Invite Priya & Tom" })).toBeTruthy();
+  // Typed after the link was made: it still goes with what is copied.
+  const writeText = vi.fn(async (_: string) => {});
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  fireEvent.change(screen.getByLabelText("Your name and business"), { target: { value: "Rowan Lane" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy invite" })));
+  expect(writeText.mock.calls[0]![0]).toContain("from=Rowan+Lane");
   expect(fetch.mock.calls.filter(([url]) => url === "/api/accounts/invite")).toHaveLength(1);
   expect((await axe.run(container)).violations).toEqual([]);
 });

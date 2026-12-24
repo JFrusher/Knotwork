@@ -41,12 +41,15 @@ export function InviteCouple({ weddingId }: { weddingId: string }) {
       .filter(Boolean)
       .join("\n\n");
 
+  // Added as it is used, so what was typed after the link was made still goes with it.
+  const greeted = (link: string) => withGreeting(link, { names, date, from: from.trim() });
+
   async function withLink(then: (link: string) => void) {
     setBusy(true);
     setProblem(null);
     try {
       made.current ??= await createInviteLink(weddingId, "partner");
-      then(withGreeting(made.current, { names, date, from: from.trim() }));
+      then(made.current);
     } catch (cause) {
       setProblem(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -67,11 +70,11 @@ export function InviteCouple({ weddingId }: { weddingId: string }) {
         <p className="mt-2 whitespace-pre-line">{body("(their private link)")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button tone="primary" icon={Mail} disabled={busy} onClick={() => void withLink((link) => window.location.assign(email(to, subject, body(link)).href))}>
+        <Button tone="primary" icon={Mail} disabled={busy} onClick={() => void withLink((link) => window.location.assign(email(to, subject, body(greeted(link))).href))}>
           Open in my email app
         </Button>
         {shownLink ? (
-          <CopyButton text={shownLink} label="Copy invite" />
+          <CopyButton text={greeted(shownLink)} label="Copy invite" />
         ) : (
           <Button disabled={busy} onClick={() => void withLink(setShownLink)}>
             Copy the link instead
