@@ -88,6 +88,6 @@ describe("calendar text", () => {
   });
 });
 
-test("a bare carriage return cannot start a new line of the file", () => {
+it("a bare carriage return cannot start a new line of the file", () => {
   expect(escapeText("a\rBEGIN:VEVENT\r\nb")).toBe("a\\nBEGIN:VEVENT\\nb");
 });
