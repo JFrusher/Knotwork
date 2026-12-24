@@ -8,8 +8,8 @@ export interface ClientStore {
    * when it changed or went since it was read.
    */
   save(owner: string, client: Client): Promise<Client | null>;
-  /** False when the owner had no such record. */
-  remove(owner: string, id: string): Promise<boolean>;
+  /** False when the owner has no such record at this version. */
+  remove(owner: string, id: string, version: number): Promise<boolean>;
 }
 
 export function memoryStore(): ClientStore {
@@ -24,8 +24,9 @@ export function memoryStore(): ClientStore {
       rows.set(client.id, { ...saved, owner });
       return saved;
     },
-    async remove(owner, id) {
-      return rows.get(id)?.owner === owner && rows.delete(id);
+    async remove(owner, id, version) {
+      const row = rows.get(id);
+      return row?.owner === owner && row.version === version && rows.delete(id);
     },
   };
 }

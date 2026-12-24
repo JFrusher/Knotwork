@@ -31,8 +31,8 @@ export function clientStore(client: SupabaseClient): ClientStore {
       if (error && error.code !== "23505") throw new Error(error.message);
       return data?.length ? { ...record, version } : null;
     },
-    async remove(owner, id) {
-      const { data, error } = await client.from("planner_clients").delete().eq("owner", owner).eq("id", id).select("id");
+    async remove(owner, id, version) {
+      const { data, error } = await client.from("planner_clients").delete().eq("owner", owner).eq("id", id).eq("version", version).select("id");
       if (error) throw new Error(error.message);
       return (data ?? []).length > 0;
     },

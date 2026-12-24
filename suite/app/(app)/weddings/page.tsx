@@ -98,7 +98,7 @@ export default function WeddingsPage() {
       tone: "danger",
     });
     if (!yes) return;
-    await send("/api/planner/clients", "DELETE", { id: client.id, account: me }, "That could not be deleted.");
+    await send("/api/planner/clients", "DELETE", { id: client.id, version: client.version, account: me }, "That could not be deleted.");
     setClients((list) => list && list.filter((c) => c.id !== client.id));
     setShown(null);
   }

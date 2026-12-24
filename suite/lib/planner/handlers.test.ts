@@ -12,8 +12,8 @@ test("a record is saved, replaced by its id, listed only to its owner and remove
 
   expect((await listHandler(store, "pat")).body).toEqual({ clients: [{ id: client.id, weddingId: null, version: 2, content: noted.content }] });
   expect((await listHandler(store, "sam")).body).toEqual({ clients: [] });
-  expect((await removeHandler(store, "sam", { id: client.id, account: "sam" })).status).toBe(404);
-  expect((await removeHandler(store, "pat", { id: client.id, account: "pat" })).status).toBe(200);
+  expect((await removeHandler(store, "sam", { id: client.id, version: 2, account: "sam" })).status).toBe(409);
+  expect((await removeHandler(store, "pat", { id: client.id, version: 2, account: "pat" })).status).toBe(200);
 });
 
 test("an enquiry needs a name, and money cannot be negative", async () => {
@@ -41,7 +41,9 @@ test("an older tab cannot write over newer notes, or bring back a deleted record
   expect((await saveHandler(store, "pat", { ...older, content: { ...older.content, notes: "stale" } })).status).toBe(409);
   expect((await listHandler(store, "pat")).body).toMatchObject({ clients: [{ content: { notes: "Paid the deposit" } }] });
 
-  await removeHandler(store, "pat", { id: older.id, account: "pat" });
+  // Nor delete what it never showed.
+  expect((await removeHandler(store, "pat", { id: older.id, version: 1, account: "pat" })).status).toBe(409);
+  expect((await removeHandler(store, "pat", { id: older.id, version: 2, account: "pat" })).status).toBe(200);
   expect((await saveHandler(store, "pat", older)).status).toBe(409);
   expect((await listHandler(store, "pat")).body).toEqual({ clients: [] });
 });
