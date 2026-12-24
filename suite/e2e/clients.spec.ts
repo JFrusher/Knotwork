@@ -63,10 +63,10 @@ test("a save that is refused keeps the panel and says why; a to-do left in the b
   expect(sent[0]!.content.todos.map((t) => t.text)).toEqual(["Send the brochure"]);
 });
 
-test("a planner adds a contract to a client and removes it", async ({ page }) => {
+test("a planner adds a contract to a client, shares one with the couple, removes another", async ({ page }) => {
   const record = {
     id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c34",
-    weddingId: null,
+    weddingId: "w-1",
     version: 1,
     content: {
       name: "Gus and Hal",
@@ -86,6 +86,10 @@ test("a planner adds a contract to a client and removes it", async ({ page }) =>
   await page.route("**/api/planner/files**", (route) => {
     const method = route.request().method();
     if (method === "GET") return route.fulfill({ json: { files } });
+    if (route.request().url().endsWith("/share")) {
+      files = [];
+      return route.fulfill({ json: { shared: "contract.pdf" } });
+    }
     if (method === "DELETE") {
       files = [];
       return route.fulfill({ json: { removed: "contract.pdf" } });
@@ -105,6 +109,11 @@ test("a planner adds a contract to a client and removes it", async ({ page }) =>
   await expect(panel.getByRole("link", { name: "contract.pdf" })).toBeVisible();
   expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
 
+  await panel.getByRole("button", { name: "Share contract.pdf with the couple" }).press("Enter");
+  await page.getByRole("button", { name: "Share", exact: true }).press("Enter");
+  await expect(panel).toContainText("Nothing yet.");
+
+  await panel.getByLabel("Add a file").setInputFiles({ name: "contract.pdf", mimeType: "application/pdf", buffer: Buffer.from("made up") });
   await panel.getByRole("button", { name: "Delete contract.pdf" }).focus();
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Delete", exact: true }).last().press("Enter");

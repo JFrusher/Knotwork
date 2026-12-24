@@ -10,7 +10,7 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 /** Storage keys take only some characters: accents come off their letters, and the rest become `_`. */
 export const safeFileName = (name: string) =>
-  name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\w .()&'-]/g, "_").replace(/^\./, "_").slice(-120);
+  name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\w .()&'-]/g, "_").slice(-120).replace(/^\./, "_");
 
 const account = z.string().min(1);
 export const fileQuery = z.object({ client: z.uuid(), account });
@@ -49,13 +49,14 @@ export async function signUpload(client: SupabaseClient, into: Bucket, path: str
   throw new Error(error.message);
 }
 
-/** Moves one of the planner's files to where the couple see it. Copied first: a failure leaves it where it was. */
+/** Moves one of the planner's files to where the couple see it. Copied first, so a failure loses nothing. */
 export async function shareFile(client: SupabaseClient, from: string, to: string): Promise<{ refused: string } | null> {
   const { error } = await client.storage.from(PLANNER_BUCKET).copy(from, to, { destinationBucket: WEDDING_BUCKET });
   if (error && /already exists/i.test(error.message)) return { refused: "A shared file already has that name." };
   if (error && /row-level security/i.test(error.message)) return { refused: "That could not be shared. There is room for 100 shared files." };
   if (error) throw new Error(error.message);
-  await removeFiles(client, PLANNER_BUCKET, [from]);
+  const removed = await client.storage.from(PLANNER_BUCKET).remove([from]);
+  if (removed.error) return { refused: "It is shared now, but your own copy could not be deleted. Delete it here." };
   return null;
 }
 

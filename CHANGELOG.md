@@ -11,6 +11,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Planners: keep contracts and other files with each client. Only you see them, until you share one with the couple.
 - A wedding with a planner has shared files on its front page: you both can add and open them.
 
+## 0.46.3
+
+- Planners: on a slow connection, starting a client's wedding no longer asks which of "two different weddings" to keep.
+
+## 0.46.2
+
+- Not a wedding planner? Say so on the front page and the question goes away. A small link brings it back.
+
 ## 0.46.1
 
 - Starting a wedding from an enquiry keeps the couple's names and date.

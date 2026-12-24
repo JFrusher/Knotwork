@@ -7,6 +7,12 @@ here=$(dirname "$0")
 tags=$(jq -n --arg new "backup-$(date -u +%Y-%m-%d-%H%M)" '[{tagName:$new},{tagName:"backup-2020-01-01-0241"},{tagName:"v1.0.0"}]')
 [ "$(jq -r -f "$here/expired.jq" <<< "$tags")" = backup-2020-01-01-0241 ]
 
+# The kind of key a current age-keygen makes must encrypt and open.
+key=$(mktemp -u)
+age-keygen -pq -o "$key" 2> /dev/null
+[ "$(echo made-up | age -r "$(age-keygen -y "$key")" | age -d -i "$key")" = made-up ]
+rm "$key"
+
 export_dir=$(mktemp -d)
 (
   source "$here/stack.sh"

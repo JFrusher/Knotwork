@@ -11,7 +11,7 @@ test("a planner's files are theirs alone, and only sit under their own records",
   await db.exec("alter table storage.objects enable row level security; grant usage on schema storage to authenticated, anon; grant select, insert, delete on storage.objects to authenticated, anon;");
   const planner = await userExists(db, "planner@example.com");
   const stranger = await userExists(db, "stranger@example.com");
-  const add = (name: string) => db.query("insert into storage.objects (bucket_id, name) values ('planner-files', $1)", [name]);
+  const add = (name: string) => db.query("insert into storage.objects (bucket_id, name, owner_id) values ('planner-files', $1, auth.uid()::text)", [name]);
   const seen = async () => (await db.query("select name from storage.objects")).rows.length;
 
   await actAs(db, planner);
@@ -49,7 +49,7 @@ test("shared files are for everyone on that wedding and nobody else", async () =
   const wedding = crypto.randomUUID();
   await db.query("insert into account_weddings (id) values ($1)", [wedding]);
   await db.query("insert into wedding_members (wedding_id, user_id, role) values ($1, $2, 'partner'), ($1, $3, 'planner')", [wedding, couple, planner]);
-  const add = (name: string) => db.query("insert into storage.objects (bucket_id, name) values ('wedding-files', $1)", [name]);
+  const add = (name: string) => db.query("insert into storage.objects (bucket_id, name, owner_id) values ('wedding-files', $1, auth.uid()::text)", [name]);
   const seen = async () => (await db.query("select name from storage.objects")).rows.length;
 
   await actAs(db, planner);
@@ -72,10 +72,20 @@ test("shared files are for everyone on that wedding and nobody else", async () =
   await expect(add(`${wedding}/one-too-many.pdf`)).rejects.toThrow(/row-level security/);
   await db.query("delete from storage.objects where name like '%contract.pdf'");
   expect(await seen()).toBe(99);
+
+  // A signed link's bytes land without the policies, up to two hours later.
+  const land = (name: string) => db.query("insert into storage.objects (bucket_id, name, owner_id) values ('wedding-files', $1, $2)", [name, couple]);
+  await db.exec("reset role");
+  await land(`${wedding}/last.pdf`);
+  await expect(land(`${wedding}/past the cap.pdf`)).rejects.toThrow(/row-level security/);
+  await db.query("delete from storage.objects");
+  await db.query("delete from wedding_members where user_id = $1", [couple]);
+  await expect(land(`${wedding}/after leaving.pdf`)).rejects.toThrow(/row-level security/);
   await db.close();
 });
 
 test("a file name is made safe for storage", () => {
   expect(safeFileName("../Zoë & Kim (signed).pdf")).toBe("_._Zoe & Kim (signed).pdf");
   expect(safeFileName(`${"a".repeat(200)}.pdf`)).toHaveLength(120);
+  expect(safeFileName(`x.${"a".repeat(119)}`)).toBe(`_${"a".repeat(119)}`);
 });

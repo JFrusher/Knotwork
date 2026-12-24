@@ -6,7 +6,7 @@ const registerPasskey = vi.fn(async (): Promise<{ error: { message: string } | n
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({ auth: { passkey: { list }, registerPasskey } }) }));
 
 const setSlices = vi.fn();
-const state = { status: "ready", doc: { event: { partners: ["", ""], date: "" } }, setSlices };
+const state = { status: "ready", cloudStatus: "idle", doc: { event: { partners: ["", ""], date: "" } }, setSlices };
 vi.mock("@/lib/store/useKnotworkStore", () => {
   const useKnotworkStore = (pick: (s: typeof state) => unknown) => pick(state);
   useKnotworkStore.getState = () => state;
@@ -49,6 +49,14 @@ test("a planner starting a client's wedding is asked about the couple, not thems
   await act(async () => render(<WelcomePage />));
   expect(screen.getByLabelText("One of the couple")).toBeTruthy();
   expect(screen.getByRole("button", { name: /open their wedding/i })).toBeTruthy();
+});
+
+test("the names wait for the account's copy, or the two would look like different weddings", async () => {
+  state.cloudStatus = "syncing";
+  at("?next=%2F&new=1&client=1");
+  await act(async () => render(<WelcomePage />));
+  expect((screen.getByRole("button", { name: /open their wedding/i }) as HTMLButtonElement).disabled).toBe(true);
+  state.cloudStatus = "idle";
 });
 
 test("someone with a passkey already goes straight on to where they were going", async () => {
