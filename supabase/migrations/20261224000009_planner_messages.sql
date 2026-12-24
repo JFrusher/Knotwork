@@ -2,7 +2,7 @@
 create table if not exists public.planner_messages (
   owner   uuid primary key references auth.users (id) on delete cascade,
   content jsonb not null,
-  constraint planner_messages_size check (pg_column_size(content) < 131072)
+  constraint planner_messages_size check (pg_column_size(content) < 327680)
 );
 
 alter table public.planner_messages enable row level security;

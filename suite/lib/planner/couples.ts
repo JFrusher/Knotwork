@@ -3,8 +3,11 @@ import { daysUntil } from "@/lib/dates";
 
 /** The first telephone number in a record's free-text "how to reach them", as a `tel:` address wants it. */
 export function phoneIn(contact: string): string | null {
-  const found = contact.match(/\+?\d[\d ()-]{7,}\d/)?.[0].replace(/[^\d+]/g, "");
-  return found && found.length >= 9 ? found : null;
+  // Digits inside an email address are not a number, and "+44 (0)" drops its 0.
+  const words = contact.replace(/\S+@\S+/g, " ").replace(/(\+\d+ ?)\(0\)/g, "$1");
+  // Groups join across one space or dash only, so " - 2pm" or "(2nd number" is not swallowed.
+  const found = words.match(/\+?(?:\(\d+\)|\d+(?![\da-z]))(?:[ -]?(?:\(\d+\)|\d+(?![\da-z])))*/gi) ?? [];
+  return found.map((number) => number.replace(/[^\d+]/g, "")).find((number) => number.length >= 9) ?? null;
 }
 
 /** The first whole email address in the same text, ready for a `mailto:`, or "" for the planner to pick. */

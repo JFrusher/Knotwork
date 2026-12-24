@@ -81,8 +81,9 @@ export default function WeddingsPage() {
       setWeddings(body.weddings);
       setClients(await loadClients());
       const wording = await fetch("/api/planner/messages");
-      const read = (await wording.json().catch(() => null)) as { messages?: Message[]; error?: string } | null;
+      const read = (await wording.json().catch(() => null)) as { account?: string; messages?: Message[]; error?: string } | null;
       if (!wording.ok || !read?.messages) return setProblem(read?.error ?? "Your messages could not be loaded.");
+      if (read.account !== body.me) return setProblem("You have signed in to another account. Reload the page.");
       setMessages(read.messages);
     })().catch((cause: unknown) => setProblem(cause instanceof Error ? cause.message : "Your weddings could not be loaded."));
   }, []);
