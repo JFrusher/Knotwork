@@ -9,6 +9,7 @@ import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
 import { WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
+import { PaymentPanel } from "@/components/weddings/PaymentPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
@@ -53,6 +54,7 @@ export default function WeddingsPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [branding, setBranding] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [me, setMe] = useState<string | null>(null);
   const confirm = useConfirm();
   /** The wedding already made for a record, so a retry does not make another. */
@@ -271,6 +273,7 @@ export default function WeddingsPage() {
               New enquiry
             </Button>
             <Button onClick={() => setBranding(true)}>Your name and logo</Button>
+            <Button onClick={() => setPaying(true)}>Your payment details</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
             </Link>
@@ -280,6 +283,7 @@ export default function WeddingsPage() {
       )}
 
       <BrandPanel open={branding} onClose={() => setBranding(false)} />
+      <PaymentPanel open={paying} onClose={() => setPaying(false)} />
       <ClientPanel
         client={shown?.client ?? null}
         title={shown?.title ?? ""}

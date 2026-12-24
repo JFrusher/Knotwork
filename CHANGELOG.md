@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.49.0
+
+- Planners: save your bank details, terms and payment link once, and every new invoice carries them.
+- Planners: make an invoice from a quote in one tap, and chase a late one by email.
+
 ## 0.48.1
 
 - Planners: a couple's yes shows their name, not their email address.

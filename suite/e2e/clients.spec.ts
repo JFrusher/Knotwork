@@ -356,3 +356,32 @@ test("Ctrl+K does not drop an unsaved invoice without asking", async ({ page }) 
   await expect(page.getByLabel("Line 1")).toHaveValue("Planning");
   await pressed;
 });
+
+test("payment details are saved once, and a late invoice can be chased", async ({ page }) => {
+  const id = "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c38";
+  const content = { kind: "invoice", number: "2026-003", date: "2026-05-01", due: "2026-05-15", to: "Gus and Hal", lines: [{ text: "Planning", amount: 500 }], vat: 0, notes: "", paid: false, payLink: "https://pay.example/me" };
+  const sent: unknown[] = [];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/brand", (route) => route.fulfill({ json: { brand: null, account: "me" } }));
+  await page.route("**/api/planner/payment", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { account: "me", payment: { details: "", link: "" } } });
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: {} });
+  });
+  await page.route("**/api/planner/bills?*", (route) => route.fulfill({ json: { account: "me", id, version: 1, contact: "gus@example.com", content } }));
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Your payment details" }).press("Enter");
+  const panel = page.getByRole("dialog");
+  await panel.getByLabel("Bank details and terms").fill("Sort 00-00-00");
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+  await panel.getByRole("button", { name: "Save" }).press("Enter");
+  await expect(panel).toBeHidden();
+  expect(sent).toEqual([{ account: "me", payment: { details: "Sort 00-00-00", link: "" } }]);
+
+  await page.goto(`/weddings/bill/${id}`);
+  await expect(page.getByRole("link", { name: "Chase by email" })).toHaveAttribute("href", /^mailto:gus@example\.com\?subject=Invoice%202026-003/);
+  await expect(page.getByRole("article", { name: "What prints" })).toContainText("Pay online: https://pay.example/me");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
