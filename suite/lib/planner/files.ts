@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+/** Seen only by the planner: `{owner}/{client id}/{name}`. */
 export const PLANNER_BUCKET = "planner-files";
+/** Seen by everyone on the wedding: `{wedding id}/{name}`. */
+export const WEDDING_BUCKET = "wedding-files";
+type Bucket = typeof PLANNER_BUCKET | typeof WEDDING_BUCKET;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 /** Storage keys take only some characters: accents come off their letters, and the rest become `_`. */
@@ -10,7 +14,10 @@ export const safeFileName = (name: string) =>
 
 const account = z.string().min(1);
 export const fileQuery = z.object({ client: z.uuid(), account });
-export const fileBody = fileQuery.extend({ name: z.string().min(1).max(120).refine((n) => n === safeFileName(n)) });
+const name = z.string().min(1).max(120).refine((n) => n === safeFileName(n));
+export const fileBody = fileQuery.extend({ name });
+export const sharedQuery = z.object({ wedding: z.uuid(), account });
+export const sharedBody = sharedQuery.extend({ name });
 
 export interface ClientFile {
   name: string;
@@ -19,9 +26,8 @@ export interface ClientFile {
   url: string;
 }
 
-export async function listFiles(client: SupabaseClient, owner: string, clientId: string): Promise<ClientFile[]> {
-  const bucket = client.storage.from(PLANNER_BUCKET);
-  const folder = `${owner}/${clientId}`;
+export async function listFiles(client: SupabaseClient, from: Bucket, folder: string): Promise<ClientFile[]> {
+  const bucket = client.storage.from(from);
   const { data, error } = await bucket.list(folder, { limit: 1000 });
   if (error) throw new Error(error.message);
   if (data.length === 0) return [];
@@ -35,17 +41,27 @@ export async function listFiles(client: SupabaseClient, owner: string, clientId:
 }
 
 /** Where the browser puts one file's bytes, or why it may not. */
-export async function signUpload(client: SupabaseClient, path: string): Promise<{ uploadUrl: string } | { refused: string }> {
-  const { data, error } = await client.storage.from(PLANNER_BUCKET).createSignedUploadUrl(path);
+export async function signUpload(client: SupabaseClient, into: Bucket, path: string): Promise<{ uploadUrl: string } | { refused: string }> {
+  const { data, error } = await client.storage.from(into).createSignedUploadUrl(path);
   if (!error) return { uploadUrl: data.signedUrl };
   if (/already exists/i.test(error.message)) return { refused: "A file with that name is already here." };
-  if (/row-level security/i.test(error.message)) return { refused: "You can keep 100 files. Delete one to add another, or reload if this record has gone." };
+  if (/row-level security/i.test(error.message)) return { refused: "There is room for 100 files. Delete one to add another, or reload if this wedding or record has gone." };
   throw new Error(error.message);
 }
 
-export async function removeFiles(client: SupabaseClient, paths: string[]): Promise<void> {
+/** Moves one of the planner's files to where the couple see it. Copied first: a failure leaves it where it was. */
+export async function shareFile(client: SupabaseClient, from: string, to: string): Promise<{ refused: string } | null> {
+  const { error } = await client.storage.from(PLANNER_BUCKET).copy(from, to, { destinationBucket: WEDDING_BUCKET });
+  if (error && /already exists/i.test(error.message)) return { refused: "A shared file already has that name." };
+  if (error && /row-level security/i.test(error.message)) return { refused: "That could not be shared. There is room for 100 shared files." };
+  if (error) throw new Error(error.message);
+  await removeFiles(client, PLANNER_BUCKET, [from]);
+  return null;
+}
+
+export async function removeFiles(client: SupabaseClient, from: Bucket, paths: string[]): Promise<void> {
   if (paths.length === 0) return;
-  const { error } = await client.storage.from(PLANNER_BUCKET).remove(paths);
+  const { error } = await client.storage.from(from).remove(paths);
   if (error) throw new Error(error.message);
 }
 
@@ -57,7 +73,7 @@ export async function removeClientFiles(client: SupabaseClient, owner: string, c
     const { data, error } = await client.storage.from(PLANNER_BUCKET).list(folder, { limit: 1000 });
     if (error) throw new Error(error.message);
     if (data.length === 0) return;
-    await removeFiles(client, data.map((file) => `${folder}/${file.name}`));
+    await removeFiles(client, PLANNER_BUCKET, data.map((file) => `${folder}/${file.name}`));
   }
 }
 

@@ -17,7 +17,7 @@ query() { psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "$1"; }
 tables=$(query "select string_agg(distinct schemaname, ' ') from pg_tables where schemaname not in
   ('pg_catalog','information_schema','public','auth','storage','realtime','_realtime','vault','supabase_migrations','supabase_functions')")
 [ -z "$tables" ] || { echo "Tables in schemas this backup does not copy: $tables"; exit 1; }
-other=$(query "select count(*) from storage.objects where bucket_id not in ('wedding-assets','planner-files')")
+other=$(query "select count(*) from storage.objects where bucket_id not in ('wedding-assets','planner-files','wedding-files')")
 [ "$other" = 0 ] || { echo "$other files are in a bucket this backup does not copy"; exit 1; }
 
 query "select json_build_object('bucket', bucket_id, 'name', name, 'type', metadata->>'mimetype')

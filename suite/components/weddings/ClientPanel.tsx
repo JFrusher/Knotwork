@@ -168,7 +168,7 @@ function ClientForm({
       </Panel>
 
       {/* A record must be saved before files can sit under it. */}
-      {account && client.version > 0 ? <ClientFiles clientId={client.id} account={account} /> : <p className="mb-3 text-sm">Save this record to add contracts and files.</p>}
+      {account && client.version > 0 ? <ClientFiles clientId={client.id} account={account} wedding={client.weddingId} /> : <p className="mb-3 text-sm">Save this record to add contracts and files.</p>}
 
       {problem ? <p role="alert" className="mb-3 text-sm text-danger">{problem}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-charcoal/10 pt-4">

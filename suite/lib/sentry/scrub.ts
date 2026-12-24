@@ -26,7 +26,7 @@ export function stripFragment(url: string): string {
 export function redactToken(url: string): string {
   // The separator is `%2F` where the path travels as `?next=`, and `%252F` where that address is sent on again.
   // A planner's file name can be a couple's names.
-  const named = url.replace(/(planner-files(?:\/|%(?:25)*2F))[^?#\s]+/gi, "$1redacted");
+  const named = url.replace(/((?:planner|wedding)-files(?:\/|%(?:25)*2F))[^?#\s]+/gi, "$1redacted");
   return named.replace(/((?:\/|%(?:25)*2F)(?:rsvp|invite|calendar)(?:\/|%(?:25)*2F))[^/?#&]+/gi, "$1redacted");
 }
 

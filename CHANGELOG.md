@@ -8,7 +8,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.47.0
 
-- Planners: keep contracts and other files with each client, seen only by you.
+- Planners: keep contracts and other files with each client. Only you see them, until you share one with the couple.
+- A wedding with a planner has shared files on its front page: you both can add and open them.
 
 ## 0.46.1
 

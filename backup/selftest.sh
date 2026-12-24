@@ -23,6 +23,8 @@ SQL
     --data-binary @- "$SUPABASE_URL/storage/v1/object/wedding-assets/$wedding/a%20font"
   head -c 4000 /dev/urandom | curl -sSf -o /dev/null "${auth[@]}" -H 'content-type: application/pdf' \
     --data-binary @- "$SUPABASE_URL/storage/v1/object/planner-files/$user/$wedding/a%20contract.pdf"
+  head -c 4000 /dev/urandom | curl -sSf -o /dev/null "${auth[@]}" -H 'content-type: application/pdf' \
+    --data-binary @- "$SUPABASE_URL/storage/v1/object/wedding-files/$wedding/a%20mood%20board.pdf"
   "$here/export.sh" "$export_dir"
 )
 "$here/drill.sh" "$export_dir"
