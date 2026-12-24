@@ -1,5 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
+import type { Timeline } from "@/lib/model/timeline";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { songName } from "@/lib/ceremony/music";
 import { hiddenToolIds } from "@/lib/model/toolbox";
@@ -8,7 +9,7 @@ import { find, neededAt, whereBy } from "@/lib/boxes/view";
 /**
  * The day itself, for a phone in a pocket: what is on now and next against
  * the venue's clock, the running order, who to ring, and where a guest sits.
- * Read-only — the Binder changes nothing in the wedding.
+ * The one change made from here is running late.
  */
 
 export interface BinderBlock {
@@ -72,6 +73,36 @@ export function nowAndNext(blocks: readonly BinderBlock[], minute: number, next 
     now: blocks.filter((block) => block.startMin <= minute && minute < block.endMin),
     next: blocks.filter((block) => block.startMin > minute).slice(0, next),
   };
+}
+
+/**
+ * Everything still to start, `delta` minutes later. Only what is pinned to the
+ * clock, or follows something already started, is moved: the rest follows.
+ */
+export function runLate(doc: Knotwork, minute: number, delta: number): Timeline {
+  const timeline = readTimeline(doc);
+  const start = new Map(resolvedDay(doc).map((entry) => [entry.id, entry.startMin]));
+  const waiting = (id: string) => start.get(id)! > minute;
+  const before = new Map<string, string>();
+  return {
+    ...timeline,
+    blocks: timeline.blocks.map((block) => {
+      const previous = before.get(block.lane);
+      before.set(block.lane, block.id);
+      if (!waiting(block.id)) return block;
+      if (block.anchorMin !== null) return { ...block, anchorMin: block.anchorMin + delta };
+      return previous !== undefined && waiting(previous) ? block : { ...block, gapMin: block.gapMin + delta };
+    }),
+  };
+}
+
+/** Suppliers with a time to be there by, soonest first. */
+export function arrivals(doc: Knotwork): Array<{ tag: string; name: string; phone: string; atMin: number }> {
+  return readTimeline(doc)
+    .tagDetails.flatMap((detail) =>
+      detail.arrivalMin == null ? [] : [{ tag: detail.tag, name: detail.displayName || detail.tag, phone: detail.phone ?? "", atMin: detail.arrivalMin }],
+    )
+    .sort((a, b) => a.atMin - b.atMin);
 }
 
 interface Contact {
@@ -189,6 +220,13 @@ export function walkingOrder(doc: Knotwork): { blockId: string | null; groups: W
 
 /** Where a phone keeps which shots it has ticked off, one wedding per key. */
 export const TAKEN_PREFIX = "knotwork.binder.taken.";
+
+/** The same, for which suppliers have turned up. */
+export const ARRIVED_PREFIX = "knotwork.binder.arrived.";
+
+export function arrivedKey(weddingId: string | null): string {
+  return `${ARRIVED_PREFIX}${weddingId ?? "this-device"}`;
+}
 
 /** Shots taken, on this phone only, per wedding. */
 export function takenKey(weddingId: string | null): string {

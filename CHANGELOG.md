@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.43.0
+
+- On the day, the Binder can move everything still to come 10 minutes later, and ticks off which suppliers have arrived.
+
 ## 0.42.1
 
 - Invite and reply links stay out of error reports when you ask for a sign-in email.

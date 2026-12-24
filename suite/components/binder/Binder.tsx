@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Phone } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { contacts, dayClock, findBoxes, findGuests, nowAndNext, walkingOrder, runningOrder, takenKey, type BinderBlock } from "@/lib/binder/binder";
+import { arrivals, arrivedKey, contacts, dayClock, findBoxes, findGuests, nowAndNext, runLate, walkingOrder, runningOrder, takenKey, type BinderBlock } from "@/lib/binder/binder";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { readCast, readGuests, readSeating, readShots } from "@/lib/model/slices";
+import { useWriters } from "@/lib/model/useSuite";
 import { formatClock } from "@/lib/minutes";
 import { clockTime, longDate } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
@@ -29,9 +30,9 @@ const at = (minute: number) => formatClock(minute);
  * The wedding on the day, on a phone: what is on now and next, the running
  * order, who to ring, where a guest sits, and the shots to tick off.
  *
- * It changes nothing in the wedding. Shots ticked off are kept on this phone
- * only — two people with the list open should not be able to disagree about
- * the wedding by doing it. And it works without signal, from the copy last
+ * The one change it makes to the wedding is running late. Shots and arrivals
+ * ticked off are kept on this phone only — two people with the list open should
+ * not be able to disagree about the wedding by doing it. And it works without signal, from the copy last
  * saved to this phone: see `binder-sw.js`.
  */
 export function Binder() {
@@ -149,8 +150,101 @@ function Now({ blocks, clock }: { blocks: BinderBlock[]; clock: ReturnType<typeo
         <p className="mt-2 text-lg text-charcoal">Nothing on this minute.</p>
       )}
       <BlockList title="Next" blocks={next} />
+      {next.length > 0 ? <RunningLate minute={clock.minute} /> : null}
+      <Arrivals minute={clock.minute} />
     </section>
   );
+}
+
+/** Puts back everything still to start, for the whole wedding: every list and link reads the running order. */
+function RunningLate({ minute }: { minute: number }) {
+  const { setTimeline } = useWriters();
+  const [moved, setMoved] = useState(0);
+  const move = (delta: number) => {
+    setTimeline(runLate(useKnotworkStore.getState().doc, minute, delta), { label: "running late" });
+    setMoved((total) => total + delta);
+  };
+  return (
+    <div className="mt-6">
+      <button type="button" onClick={() => move(10)} className="min-h-12 w-full rounded-lg border border-gold bg-gold/10 px-4 text-charcoal">
+        Running late: move the rest 10 minutes
+      </button>
+      {moved > 0 ? (
+        <p className="mt-2 flex items-center justify-between gap-3 text-sm text-charcoal">
+          <span role="status">Moved {moved} minutes later.</span>
+          <button type="button" onClick={() => move(-10)} className="min-h-11 px-2 underline">
+            Take 10 back
+          </button>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Arrivals({ minute }: { minute: number }) {
+  const doc = useKnotworkStore((s) => s.doc);
+  const weddingId = useKnotworkStore((s) => s.weddingId);
+  const [here, toggle] = useTicks(arrivedKey(weddingId));
+  const due = useMemo(() => arrivals(doc), [doc]);
+  if (due.length === 0) return null;
+  return (
+    <>
+      <h2 className={`mt-6 text-slate ${EYEBROW}`}>Arrivals</h2>
+      <ul aria-label="Arrivals" className="mt-1 divide-y divide-charcoal/10">
+        {due.map((supplier) => {
+          const late = !here.has(supplier.tag) && minute >= supplier.atMin;
+          return (
+            <li key={supplier.tag} className="flex items-center gap-3 py-2">
+              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                <input type="checkbox" checked={here.has(supplier.tag)} onChange={() => toggle(supplier.tag)} className="size-5" />
+                <span>
+                  <span className="block text-charcoal">{supplier.name}</span>
+                  <span className={`block text-xs ${late ? "font-medium text-danger" : "text-slate"}`}>
+                    {at(supplier.atMin)}
+                    {late ? " · not here yet" : ""}
+                  </span>
+                </span>
+              </label>
+              {late && supplier.phone ? (
+                <a href={`tel:${supplier.phone.replace(/[^\d+]/g, "")}`} aria-label={`Ring ${supplier.name}`} className="flex min-h-11 items-center gap-2 rounded border border-charcoal/15 px-3 text-charcoal">
+                  <Phone size={16} aria-hidden />
+                  Ring
+                </a>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-1 text-xs text-slate">Ticks stay on this phone.</p>
+    </>
+  );
+}
+
+/** What has been ticked off on this phone, and how to tick or untick one. */
+function useTicks(key: string): [ReadonlySet<string>, (id: string) => void] {
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+
+  useEffect(() => {
+    try {
+      setTicked(new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]));
+    } catch {
+      setTicked(new Set());
+    }
+  }, [key]);
+
+  const toggle = (id: string) => {
+    const next = new Set(ticked);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setTicked(next);
+    try {
+      localStorage.setItem(key, JSON.stringify([...next]));
+    } catch {
+      // Private browsing, or storage full: the ticks last while the page is open.
+    }
+  };
+
+  return [ticked, toggle];
 }
 
 function BlockList({ title, blocks }: { title: string; blocks: BinderBlock[] }) {
@@ -299,15 +393,7 @@ function Find() {
 function Shots() {
   const doc = useKnotworkStore((s) => s.doc);
   const weddingId = useKnotworkStore((s) => s.weddingId);
-  const [taken, setTaken] = useState<ReadonlySet<string>>(new Set());
-
-  useEffect(() => {
-    try {
-      setTaken(new Set(JSON.parse(localStorage.getItem(takenKey(weddingId)) ?? "[]") as string[]));
-    } catch {
-      setTaken(new Set());
-    }
-  }, [weddingId]);
+  const [taken, toggle] = useTicks(takenKey(weddingId));
 
   const sections = useMemo(() => {
     const shots = readShots(doc);
@@ -327,18 +413,6 @@ function Shots() {
 
   const all = sections.flatMap((section) => section.shots);
   if (all.length === 0) return <p className="text-slate">No shot list yet. It is made in Group shots.</p>;
-
-  const toggle = (id: string) => {
-    const next = new Set(taken);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setTaken(next);
-    try {
-      localStorage.setItem(takenKey(weddingId), JSON.stringify([...next]));
-    } catch {
-      // Private browsing, or storage full: the ticks last while the page is open.
-    }
-  };
 
   return (
     <section aria-label="The shot list">
