@@ -10,9 +10,8 @@ The scripts are in `backup/`, the job is `.github/workflows/backup.yml`.
 
 ## Set it up once
 
-**First, release the privacy wording.** The privacy page must say backups exist
-before they do. It was left out of the site until this setup can happen: ask for
-it to be put back and released, then carry on in the same sitting.
+Do steps 5 and 6 only once the privacy page on the live site mentions the nightly
+backup: it must say backups exist before they do.
 
 1. **Make a key**, on your own computer (`brew install age`, or see
    <https://github.com/FiloSottile/age#installation>):
@@ -36,9 +35,9 @@ it to be put back and released, then carry on in the same sitting.
 
    | Secret | Value |
    | --- | --- |
-   | `DB_URL` | Connect → Session pooler string, with the database password |
+   | `DB_URL` | Connect → Session pooler string, with the database password in it. The same value as `DB_URL` in this repository's `live-database` environment: if you reset the password, update it there too |
    | `SUPABASE_URL` | `https://<ref>.supabase.co` |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Settings → API keys, service role |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Settings → API keys → Legacy API keys, `service_role` (starts `eyJ`) |
 
 5. Add the file `.github/workflows/nightly.yml`, with your `age1…` line:
 
