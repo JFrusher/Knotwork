@@ -16,13 +16,15 @@ export type Brand = z.infer<typeof brandSchema>;
 
 export const NEW_BRAND: Brand = { name: "", contact: "", website: "", colour: "#d4af37", logo: "" };
 
-/** The brand of this wedding's planner, or with no wedding, the signed-in person's own. */
-export async function fetchBrand(weddingId?: string): Promise<Brand | null> {
+/** The brand of this wedding's planner, or with no wedding, the signed-in person's own; and who asked. */
+export async function readBrand(weddingId?: string): Promise<{ brand: Brand | null; account: string }> {
   const response = await fetch(`/api/planner/brand${weddingId ? `?wedding=${encodeURIComponent(weddingId)}` : ""}`);
   if (!response.ok) throw new Error("The planner's details could not be read.");
-  const { brand } = (await response.json()) as { brand: unknown };
-  return brand === null ? null : brandSchema.parse(brand);
+  const { brand, account } = (await response.json()) as { brand: unknown; account: string };
+  return { brand: brand === null ? null : brandSchema.parse(brand), account };
 }
+
+export const fetchBrand = async (weddingId?: string): Promise<Brand | null> => (await readBrand(weddingId)).brand;
 
 const LOGO_EDGE = 240;
 

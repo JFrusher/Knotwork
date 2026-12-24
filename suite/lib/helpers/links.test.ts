@@ -10,7 +10,11 @@ import * as crypto from "@/lib/share/crypto";
 import { memoryStore, type HelperLink } from "./store";
 
 // No planner on these weddings; the brand has its own tests.
-vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => null }));
+const brand = vi.hoisted(() => ({ down: false }));
+vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => {
+  if (brand.down) throw new Error("brand: 500");
+  return null;
+} }));
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
@@ -38,7 +42,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { brand.down = false; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 async function holdRead() {
   const response = deferred<Response>();
@@ -141,4 +145,11 @@ test("a later load of the same wedding does not cancel a queued publish", async 
   expect(useHelperLinks.getState().links).toHaveLength(1);
   expect(useHelperLinks.getState().links).toEqual(await server.linksOf("w1"));
   expect(useHelperLinks.getState().links![0]!.token).not.toBe(link.token);
+});
+
+test("a removed helper's link comes down even when the planner's details cannot be read", async () => {
+  await server.publish("w1", { personId: "gone", token: "t", key: "k".repeat(43), sealed: { iv: "a", data: "b" }, fingerprint: "f" } as never);
+  brand.down = true;
+  await useHelperLinks.getState().keepCurrent();
+  expect(await server.linksOf("w1")).toEqual([]);
 });

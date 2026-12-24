@@ -4,28 +4,34 @@ import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
-import { fetchBrand, logoFrom, NEW_BRAND, type Brand } from "@/lib/brand/brand";
+import { logoFrom, readBrand, NEW_BRAND, type Brand } from "@/lib/brand/brand";
 import { PlannedBy } from "./PlannedBy";
 
 /** Where a planner sets the name, logo and colour their couples and suppliers see. */
 export function BrandPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // Closing while a save is out would take its failure with it.
+  const [saving, setSaving] = useState(false);
   return (
-    <SlideOver open={open} onClose={onClose} labelledBy="brand-title">
-      {open ? <BrandForm onClose={onClose} /> : null}
+    <SlideOver open={open} onClose={onClose} labelledBy="brand-title" locked={saving}>
+      {open ? <BrandForm onClose={onClose} busy={saving} setBusy={setSaving} /> : null}
     </SlideOver>
   );
 }
 
-function BrandForm({ onClose }: { onClose: () => void }) {
+function BrandForm({ onClose, busy, setBusy }: { onClose: () => void; busy: boolean; setBusy: (busy: boolean) => void }) {
   /** Undefined until read: saving before then would overwrite what is kept. */
   const [brand, setBrand] = useState<Brand>();
-  const [busy, setBusy] = useState(false);
+  const [account, setAccount] = useState("");
+  const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState("");
   const say = (cause: unknown) => setProblem(cause instanceof Error ? cause.message : String(cause));
 
   useEffect(() => {
-    fetchBrand()
-      .then((read) => setBrand(read ?? NEW_BRAND))
+    readBrand()
+      .then((read) => {
+        setAccount(read.account);
+        setBrand(read.brand ?? NEW_BRAND);
+      })
       .catch(say);
   }, []);
 
@@ -33,9 +39,11 @@ function BrandForm({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setProblem("");
     try {
-      const response = await fetch("/api/planner/brand", { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      const response = await fetch("/api/planner/brand", { method, headers: { "content-type": "application/json" }, body: JSON.stringify({ account, brand: body }) });
       if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "That was not saved.");
+      setBusy(false);
       onClose();
+      return;
     } catch (cause) {
       say(cause);
     }
@@ -55,7 +63,7 @@ function BrandForm({ onClose }: { onClose: () => void }) {
         <h2 id="brand-title" className="font-display text-2xl text-charcoal">
           Your name and logo
         </h2>
-        <Button icon={X} onClick={onClose}>
+        <Button icon={X} disabled={busy} onClick={onClose}>
           <span className="sr-only">Close</span>
         </Button>
       </div>
@@ -78,7 +86,11 @@ function BrandForm({ onClose }: { onClose: () => void }) {
               className="mt-1 block text-sm"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) void logoFrom(file).then((logo) => set("logo", logo), say);
+                if (!file) return;
+                setReading(true);
+                void logoFrom(file)
+                  .then((logo) => set("logo", logo), say)
+                  .finally(() => setReading(false));
               }}
             />
           </label>
@@ -90,7 +102,7 @@ function BrandForm({ onClose }: { onClose: () => void }) {
             </Button>
             <button
               type="submit"
-              disabled={!brand.name.trim()}
+              disabled={reading || !brand.name.trim()}
               className="rounded border border-gold bg-gold/15 px-3 py-1.5 text-sm text-charcoal transition hover:bg-gold/25 disabled:pointer-events-none disabled:opacity-40"
             >
               Save

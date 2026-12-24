@@ -153,17 +153,22 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
         // Read again first: a partner's device may already have republished this very change.
         const { links: current, ticks } = await fetchLinks(weddingId);
         assertCurrent();
-        const brand = current.length ? await fetchBrand(weddingId) : null;
-        assertCurrent();
         const { doc } = useKnotworkStore.getState();
-        const links: HelperLink[] = [];
+        // Removals first: nothing that goes wrong with the planner's details may leave one of them live.
+        const kept: HelperLink[] = [];
         for (const link of current) {
           assertCurrent();
-          const sheet = helperSheet(doc, link.personId, brand);
           // While a crew clash is unanswered this device's crew may lack someone a partner added.
-          if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
-          else if (!sheet) await takeDownNow(weddingId, link.personId);
-          else if (fingerprint(sheet) === link.fingerprint) links.push(link);
+          if (helperSheet(doc, link.personId, null) || useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) kept.push(link);
+          else await takeDownNow(weddingId, link.personId);
+        }
+        const brand = kept.length ? await fetchBrand(weddingId) : null;
+        assertCurrent();
+        const links: HelperLink[] = [];
+        for (const link of kept) {
+          assertCurrent();
+          const sheet = helperSheet(doc, link.personId, brand);
+          if (!sheet || fingerprint(sheet) === link.fingerprint) links.push(link);
           else links.push(await publishNow(weddingId, doc, link.personId, link, assertCurrent));
         }
         return { links, ticks };

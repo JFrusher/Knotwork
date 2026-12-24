@@ -166,12 +166,16 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         applyConfirmations(current);
         const { doc } = useKnotworkStore.getState();
         const links: SupplierLink[] = [];
+        // Removals first: a republish that fails must not leave one of them live.
+        const kept: SupplierLink[] = [];
         for (const link of current) {
-          const sheet = callSheet(doc, link.teamId, null);
           // While a crew clash is unanswered this device's crew may lack someone a partner added.
-          if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
-          else if (!sheet) await takeDownNow(weddingId, link.teamId);
-          else if (fingerprint(sheet) === link.fingerprint) links.push(link);
+          if (callSheet(doc, link.teamId, null) || useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) kept.push(link);
+          else await takeDownNow(weddingId, link.teamId);
+        }
+        for (const link of kept) {
+          const sheet = callSheet(doc, link.teamId, null);
+          if (!sheet || fingerprint(sheet) === link.fingerprint) links.push(link);
           else links.push(await publishNow(weddingId, doc, link.teamId, link));
         }
         return { links };

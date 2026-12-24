@@ -2,8 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, expect, test, vi } from "vitest";
 
-const planner = vi.hoisted(() => ({ brand: null as null | Record<string, string> }));
-vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => planner.brand }));
+const planner = vi.hoisted(() => ({ brand: null as null | Record<string, string>, down: false }));
+vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => {
+  if (planner.down) throw new Error("brand: 500");
+  return planner.brand;
+} }));
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 
@@ -58,6 +61,7 @@ async function whatTheySee(teamId: string) {
 beforeEach(() => {
   server = memoryStore();
   planner.brand = null;
+  planner.down = false;
   puts.mockClear();
   useSupplierLinks.setState({ weddingId: WEDDING, links: [], problem: null });
 });
@@ -145,6 +149,18 @@ test("a supplier removed from the wedding has their link taken down", async () =
   await useSupplierLinks.getState().keepCurrent();
   expect(await server.read(token)).toBeNull();
   expect(useSupplierLinks.getState().links).toEqual([]);
+});
+
+test("a removed supplier's link comes down even when the planner's details cannot be read", async () => {
+  open(example);
+  const other = (example.crew.teams as Raw[]).find((team) => team.id !== PHOTO)!.id as string;
+  await useSupplierLinks.getState().publish(PHOTO);
+  await useSupplierLinks.getState().publish(other);
+  planner.down = true;
+  // The first link needs republishing, which cannot be done; the second must still come down.
+  open({ ...relabelled("Photograph the vows"), crew: { ...relabelled("Photograph the vows").crew, teams: (example.crew.teams as Raw[]).filter((team) => team.id !== other) } });
+  await useSupplierLinks.getState().keepCurrent();
+  expect((await server.linksOf(WEDDING)).map((link) => link.teamId)).toEqual([PHOTO]);
 });
 
 test("when another device published first, this one seals with that device's key", async () => {
