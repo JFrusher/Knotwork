@@ -24,11 +24,12 @@ export async function everyMigration(): Promise<PGlite> {
     create table if not exists storage.objects (
       id uuid primary key default gen_random_uuid(),
       bucket_id text references storage.buckets (id),
-      name text not null
+      name text not null,
+      owner_id text
     );
     create or replace function storage.foldername(name text) returns text[]
       language sql immutable
-      as $$ select string_to_array(name, '/') $$;
+      as $$ select (string_to_array(name, '/'))[1:cardinality(string_to_array(name, '/')) - 1] $$;
     -- Realtime's channel authorisation, as Supabase keeps it: a message table
     -- whose row-level security decides who may join a topic, the topic being
     -- joined read from a setting, and send() writing an announcement into it.

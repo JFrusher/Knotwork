@@ -30,9 +30,13 @@ export async function saveHandler(store: ClientStore, owner: string, body: unkno
     : changed;
 }
 
-export async function removeHandler(store: ClientStore, owner: string, body: unknown): Promise<Reply> {
+/** Their files go first: a failure there keeps the record, so trying again works. */
+export async function removeHandler(store: ClientStore, owner: string, body: unknown, removeFiles: (clientId: string) => Promise<void>): Promise<Reply> {
   const input = check(z.object({ id: z.uuid(), version: z.number().int(), account }), body);
   if (!input.ok) return { status: 400, body: { error: input.error } };
   if (input.value.account !== owner) return otherAccount;
+  // Checked before the files go, so a stale tab takes nothing.
+  if (!(await store.list(owner)).some((c) => c.id === input.value.id && c.version === input.value.version)) return changed;
+  await removeFiles(input.value.id);
   return (await store.remove(owner, input.value.id, input.value.version)) ? { status: 200, body: { removed: input.value.id } } : changed;
 }

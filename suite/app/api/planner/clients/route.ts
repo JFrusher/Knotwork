@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accountsConfigured } from "@/lib/env";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
+import { removeClientFiles } from "@/lib/planner/files";
 import { listHandler, removeHandler, saveHandler } from "@/lib/planner/handlers";
 import type { ClientStore } from "@/lib/planner/store";
 import { clientStore } from "@/lib/planner/supabaseStore";
@@ -38,4 +39,8 @@ export const PUT = (request: Request) =>
   signedIn(request, async (store, owner) => saveHandler(store, owner, await request.json().catch(() => null)));
 
 export const DELETE = (request: Request) =>
-  signedIn(request, async (store, owner) => removeHandler(store, owner, await request.json().catch(() => null)));
+  signedIn(request, async (store, owner) => {
+    const client = await serverClient();
+    if (!client) throw new Error("Accounts are not set up on this deployment.");
+    return removeHandler(store, owner, await request.json().catch(() => null), (id) => removeClientFiles(client, owner, id));
+  });
