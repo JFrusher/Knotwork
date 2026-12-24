@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.35.0
+
+- Planners: keep track of enquiries as well as booked couples, with private notes, your fee, commission and to-dos for each, and finished weddings in their own list.
+
 ## 0.34.0
 
 - Planners: Charis now speaks to you as your assistant, a new client’s wedding asks about the couple, and weddings already past sit at the bottom of your list.

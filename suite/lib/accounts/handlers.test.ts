@@ -313,6 +313,7 @@ describe("listWeddingsHandler", () => {
     const reply = await listWeddingsHandler(accounts, documents, "planner-1", "2026-09-28");
 
     expect(reply.body).toEqual({
+      me: "planner-1",
       weddings: [
         {
           weddingId: client,
@@ -337,6 +338,7 @@ describe("listWeddingsHandler", () => {
 
     expect(getDocument).not.toHaveBeenCalled();
     expect(reply.body).toEqual({
+      me: "planner-1",
       weddings: [{ weddingId: client, role: "planner", names: "Robin & Kit", date: "2028-06-01", savedAt: expect.any(String) }],
     });
   });
