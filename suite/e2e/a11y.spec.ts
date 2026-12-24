@@ -120,6 +120,7 @@ test("the tour takes focus, keeps it, and gives it back", async ({ page }) => {
 test("the front page of a new wedding, with setup leading, has no accessibility violations", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Set up your wedding" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "I’m a wedding planner" })).toHaveCSS("opacity", "1");
   // Disabled, at half opacity, until the stored wedding has loaded: axe must not catch it turning on.
   for (const name of ["Try the seating plan", "Explore the example wedding"]) await expect(page.getByRole("button", { name })).toHaveCSS("opacity", "1");
   await noViolations(page);

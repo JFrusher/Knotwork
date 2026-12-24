@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.40.0
+
+- Planners: say you are one on the front page, and see what Knotwork does for you on a page of your own.
+
 ## 0.39.0
 
 - Planners: add your business name, contact details, colour and logo. Couples see “Planned by” you, and so do suppliers and helpers on their links. A supplier's link sent before this shows your details after the next change to what that supplier sees.
