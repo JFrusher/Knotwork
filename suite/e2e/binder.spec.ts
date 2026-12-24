@@ -103,6 +103,8 @@ test("running late moves the rest of the day from the keyboard", async ({ page }
   await expect(now.getByRole("listitem").nth(1)).toContainText(/14:25\s*Confetti/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
+  // A wrong tap can still be taken back after the phone reloads the page.
+  await page.reload();
   await now.getByRole("button", { name: "Take 10 back" }).press("Enter");
   await expect(now.getByRole("listitem").nth(1)).toContainText(/14:15\s*Confetti/);
 });

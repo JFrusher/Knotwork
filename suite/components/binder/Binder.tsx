@@ -159,10 +159,14 @@ function Now({ blocks, clock }: { blocks: BinderBlock[]; clock: ReturnType<typeo
 /** Puts back everything still to start, for the whole wedding: every list and link reads the running order. */
 function RunningLate({ minute }: { minute: number }) {
   const { setTimeline } = useWriters();
+  // Kept on the phone, so a wrong tap can still be taken back after a reload.
+  const key = `${arrivedKey(useKnotworkStore((s) => s.weddingId))}.moved`;
   const [moved, setMoved] = useState(0);
+  useEffect(() => setMoved(Number(localStorage.getItem(key))), [key]);
   const move = (delta: number) => {
     setTimeline(runLate(useKnotworkStore.getState().doc, minute, delta), { label: "running late" });
-    setMoved((total) => total + delta);
+    setMoved(moved + delta);
+    localStorage.setItem(key, String(moved + delta));
   };
   return (
     <div className="mt-6">
