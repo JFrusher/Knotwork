@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, expect, test, vi } from "vitest";
 
-// No planner on these weddings; the brand has its own tests.
-vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => null }));
+const planner = vi.hoisted(() => ({ brand: null as null | Record<string, string> }));
+vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => planner.brand }));
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 
@@ -57,6 +57,7 @@ async function whatTheySee(teamId: string) {
 
 beforeEach(() => {
   server = memoryStore();
+  planner.brand = null;
   puts.mockClear();
   useSupplierLinks.setState({ weddingId: WEDDING, links: [], problem: null });
 });
@@ -84,6 +85,20 @@ test("a change the supplier cannot see publishes nothing", async () => {
   open({ ...example, guests: { ...example.guests, [guestId]: { ...example.guests[guestId], dietary: "No nuts" } } });
   await useSupplierLinks.getState().keepCurrent();
   expect(puts).not.toHaveBeenCalled();
+});
+
+test("a planner's new details alone republish nothing, so no confirmation is undone; the next change carries them", async () => {
+  open(example);
+  await useSupplierLinks.getState().publish(PHOTO);
+  puts.mockClear();
+
+  planner.brand = { name: "Rowan Lane", contact: "", website: "", colour: "#d4af37", logo: "" };
+  await useSupplierLinks.getState().keepCurrent();
+  expect(puts).not.toHaveBeenCalled();
+
+  open(relabelled("Photograph the vows"));
+  await useSupplierLinks.getState().keepCurrent();
+  expect(await whatTheySee(PHOTO)).toMatchObject({ plannedBy: { name: "Rowan Lane" } });
 });
 
 test("their confirmation lands on the wedding as the day they confirmed — and is not an undo step", async () => {
