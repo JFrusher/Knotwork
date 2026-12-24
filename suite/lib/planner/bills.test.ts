@@ -39,3 +39,8 @@ test("a chase goes to a whole address, not a piece of the words around it", () =
 test("a pay link without its slashes would point back at Knotwork", () => {
   expect(paymentSchema.safeParse({ details: "", link: "https:pay.example" }).success).toBe(false);
 });
+
+test("an apostrophe in an address does not send the chase to somebody else", () => {
+  const bill = billSchema.parse({ kind: "invoice", number: "1", date: "2026-05-01", due: "2026-05-15", to: "", lines: [], vat: 0, notes: "", paid: false });
+  expect(chaseMailto(bill, "'sean.o'brien@example.com'")).toMatch(/^mailto:sean\.o'brien@example\.com\?/);
+});

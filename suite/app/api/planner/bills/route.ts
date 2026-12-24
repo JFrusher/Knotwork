@@ -96,10 +96,12 @@ export const POST = (request: Request) =>
       if (quote.error) throw new Error(quote.error.message);
       if (!quote.data) return NextResponse.json({ error: "That quote is not here." }, { status: 404 });
       const row = quote.data as { client_id: string; content: unknown };
-      const { to, lines, vat, notes } = billSchema.parse(row.content);
+      const { kind, to, lines, vat, notes } = billSchema.parse(row.content);
+      if (kind !== "quote") return NextResponse.json({ error: "That quote is not here." }, { status: 404 });
       clientId = row.client_id;
+      if ([notes, paid.details].join("\n\n").length > 5000) return bad("The quote's notes and your payment details are too long together. Shorten the quote's notes first.");
       // The quote's own notes are kept; how to pay is added below them.
-      start = { kind: "invoice", to, lines, vat, notes: [notes, paid.details].filter(Boolean).join("\n\n").slice(0, 5000), payLink: paid.link };
+      start = { kind: "invoice", to, lines, vat, notes: [notes, paid.details].filter(Boolean).join("\n\n"), payLink: paid.link };
     } else {
       const { kind, to } = input.value;
       const invoice = kind === "invoice";
