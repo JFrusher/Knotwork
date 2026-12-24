@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Panel } from "@/components/ui/controls";
 import { money, type Bill } from "@/lib/planner/bills";
@@ -48,9 +47,10 @@ export function ClientBills({ clientId, account, name, unsaved }: { clientId: st
       <ul className="space-y-1 text-sm">
         {bills?.map((bill) => (
           <li key={bill.id}>
-            <Link href={`/weddings/bill/${bill.id}`} className="text-charcoal underline">
+            {/* A full load, so unsaved changes to the record are asked about. */}
+            <a href={`/weddings/bill/${bill.id}`} className="text-charcoal underline">
               {bill.kind === "quote" ? "Quote" : "Invoice"} {bill.number}
-            </Link>{" "}
+            </a>{" "}
             {money(bill.total)}
             {bill.paid ? ", paid" : ""}
           </li>

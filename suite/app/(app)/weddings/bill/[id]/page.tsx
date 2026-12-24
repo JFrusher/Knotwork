@@ -29,6 +29,10 @@ export default function BillPage() {
   const [problem, setProblem] = useState("");
   const dirty = saved !== null && bill !== saved.content;
   useWarnBeforeLeaving(dirty);
+  // The name a saved PDF is offered under.
+  useEffect(() => {
+    if (saved) document.title = `${saved.content.kind === "quote" ? "Quote" : "Invoice"} ${saved.content.number}`;
+  }, [saved]);
   // The header's links change page without unloading, so nothing would ask: make them load it.
   useEffect(() => {
     if (!dirty) return;
@@ -132,7 +136,7 @@ export default function BillPage() {
         <Button disabled={bill.lines.length >= 50} onClick={() => set("lines", [...bill.lines, { text: "", amount: 0 }])}>
           Add a line
         </Button>
-        <NumberField label="VAT % (0 if you are not registered)" min={0} max={100} value={bill.vat} onChange={(v) => set("vat", v)} />
+        <NumberField label="VAT % (0 if you are not registered)" min={0} max={100} step={0.01} value={bill.vat} onChange={(v) => set("vat", v)} />
         <TextArea label="Notes (how to pay, your VAT number, terms)" value={bill.notes} onChange={(v) => set("notes", v)} />
         {bill.kind === "invoice" ? <Check label="Paid" checked={bill.paid} onChange={(v) => set("paid", v)} /> : null}
         {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
