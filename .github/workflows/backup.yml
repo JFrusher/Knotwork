@@ -34,7 +34,8 @@ jobs:
           persist-credentials: false
       - name: Refuse a public repository
         run: test "$(gh api "repos/$GH_REPO" --jq .private)" = true
-      - run: sudo apt-get update -qq && sudo apt-get install -qq -y age postgresql-client
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y postgresql-client
+      - run: backup/install-age.sh
       - name: Export
         env:
           DB_URL: ${{ secrets.DB_URL }}
