@@ -218,3 +218,11 @@ describe("combined cards", () => {
     expect(roomRows(doc).rows.map((row) => [row["Initial"], row["Last Initial"]])).toEqual([["P", ""]]);
   });
 });
+
+describe("food on a card", () => {
+  it("carries the guest's main course", () => {
+    const doc = wedding({ g1: { id: "g1", firstName: "Charis", entree: "Beef" } }, {});
+    expect(roomRows(doc).rows[0]!["Main course"]).toBe("Beef");
+    expect(ROOM_COLUMNS).toContain("Main course");
+  });
+});

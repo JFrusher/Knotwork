@@ -1,3 +1,4 @@
+import { BUNDLED_ICONS } from "../../assets/icons";
 import type { IconRule } from "../types";
 import type { GuestRow } from "../data/rows";
 
@@ -5,8 +6,14 @@ function key(value: string): string {
   return value.trim().toLowerCase();
 }
 
+/** Every spelling each bundled icon answers to, so "GF" or "Gluten Free" needs no rule. */
+const BUNDLED_RULES: IconRule[] = BUNDLED_ICONS.flatMap((icon) =>
+  icon.aliases.map((match) => ({ match, iconId: icon.id })),
+);
+
 /**
- * Picks the icon for a cell value. Matching is exact once trimmed and
+ * Picks the icon for a cell value: the couple's rule, else the bundled spelling.
+ * A rule with no icon means "print nothing". Matching is exact once trimmed and
  * lower-cased — deliberately not fuzzy, because "Nut-Free" and "Not Free" are
  * one typo apart and guessing wrong feeds someone the wrong meal.
  */
@@ -17,10 +24,8 @@ export function resolveIconId(
 ): string | null {
   const wanted = key(value);
   if (!wanted) return fallbackIconId;
-  for (const rule of rules) {
-    if (key(rule.match) === wanted) return rule.iconId;
-  }
-  return fallbackIconId;
+  const rule = rules.find((r) => key(r.match) === wanted) ?? BUNDLED_RULES.find((r) => key(r.match) === wanted);
+  return rule ? rule.iconId || null : fallbackIconId;
 }
 
 export function resolveIconForRow(

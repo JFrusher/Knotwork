@@ -52,6 +52,7 @@ export const ROOM_COLUMNS = [
   "Seat",
   "Place",
   "Dietary",
+  "Main course",
   "Side",
   "Group",
   "Subgroup",
@@ -120,6 +121,7 @@ function build(doc: Knotwork): RoomRows {
       Place: at ? (at.seat ? `${at.table}, seat ${at.seat}` : at.table) : "",
       // What the guest said, so the card reads "Coeliac" rather than "gluten-free".
       Dietary: dietaryText(guest),
+      "Main course": guest.entree,
       // "Alex’s side", as everywhere else — the stored "a" means nothing on a card.
       Side: sideLabel(guest.side, doc.event),
       Group: groups[guest.groupId ?? ""]?.name ?? "",
