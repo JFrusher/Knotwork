@@ -753,6 +753,19 @@ function GuestLine({
         dietaryLabel(guest.dietary as DietaryKey).toLowerCase() !== guest.dietaryRaw.trim().toLowerCase() ? (
           <span className="ml-2 text-xs text-slate">{dietaryLabel(guest.dietary as DietaryKey)}</span>
         ) : null}
+        <input
+          key={`main ${guest.entree}`}
+          aria-label={`${name}’s main course`}
+          defaultValue={guest.entree}
+          placeholder="Main course"
+          onBlur={(event) => {
+            if (event.target.value !== guest.entree) onChange({ entree: event.target.value.trim() }, "a main course");
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+          className={`${CONTROL} mt-1 block w-36`}
+        />
       </td>
       <td className="px-3 py-1.5 max-sm:!order-1">
         <CardLabel>Table</CardLabel>

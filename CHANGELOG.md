@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.36.0
+
+- Food on place cards: the ready-made designs now print the dietary icons, a main course can go on a card with {{Main course}}, and you can change it on the Guests page.
+
 ## 0.35.0
 
 - Planners: keep track of enquiries as well as booked couples, with private notes, your fee, commission and to-dos for each, and finished weddings in their own list.
