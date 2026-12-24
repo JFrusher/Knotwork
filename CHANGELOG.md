@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.46.0
+
+- Planners: email a couple from your list of weddings, in your own email app.
+
 ## 0.45.0
 
 - Planners can subscribe to their wedding dates, enquiries, fees due and to-dos in their own calendar app.

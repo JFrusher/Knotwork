@@ -12,6 +12,8 @@ import { BrandPanel } from "@/components/brand/BrandPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
+import { coupleMailto } from "@/lib/planner/coupleMailto";
+import type { PersonRecord } from "@/lib/accounts/store";
 import { fortnight } from "@/lib/planner/fortnight";
 import { longDate, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
@@ -144,6 +146,17 @@ export default function WeddingsPage() {
     });
   }
 
+  async function emailCouple(wedding: WeddingListingWithState) {
+    await attempt(async () => {
+      const response = await fetch(`/api/accounts/members?wedding=${encodeURIComponent(wedding.weddingId)}`);
+      const reply = (await response.json().catch(() => null)) as { people?: PersonRecord[]; error?: string } | null;
+      if (!response.ok || !reply?.people) throw new Error(reply?.error ?? "Their email addresses could not be read.");
+      const href = coupleMailto(reply.people, wedding.names);
+      if (!href) throw new Error(`Neither of the couple has joined ${wedding.names || "that wedding"} yet. Open it to invite them.`);
+      window.location.assign(href);
+    });
+  }
+
   function details(wedding: WeddingListingWithState) {
     const kept = clients.find((c) => c.weddingId === wedding.weddingId);
     // The wedding's names and date are copied, so the record still has them once the wedding is off the list.
@@ -185,7 +198,7 @@ export default function WeddingsPage() {
     rows.length === 0 ? null : (
       <section aria-label={heading}>
         <h2 className="mb-2 font-display text-xl text-charcoal">{heading}</h2>
-        <WeddingList weddings={rows} open={open} onLeave={(w) => void leave(w)} onDetails={kept ? details : undefined} />
+        <WeddingList weddings={rows} open={open} onLeave={(w) => void leave(w)} onDetails={kept ? details : undefined} onEmail={(w) => void emailCouple(w)} />
       </section>
     );
 
