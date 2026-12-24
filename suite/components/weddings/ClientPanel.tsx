@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, Check, NumberField, Panel, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
+import { ClientFiles } from "./ClientFiles";
 import type { Client } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
@@ -25,6 +26,8 @@ export function ClientPanel({
   /** The record being read, or null when the panel is shut. */
   client: Client | null;
   title: string;
+  /** The signed-in account, or null if the page does not know it. */
+  account: string | null;
   /** Their wedding is on the planner's list, so it holds the names, date and stage. */
   listed: boolean;
   onClose: () => void;
@@ -47,6 +50,7 @@ export function ClientPanel({
 function ClientForm({
   client,
   title,
+  account,
   listed,
   onClose,
   onSave,
@@ -162,6 +166,9 @@ function ClientForm({
           </Button>
         </div>
       </Panel>
+
+      {/* A record must be saved before files can sit under it. */}
+      {account && client.version > 0 ? <ClientFiles clientId={client.id} account={account} /> : <p className="mb-3 text-sm">Save this record to add contracts and files.</p>}
 
       {problem ? <p role="alert" className="mb-3 text-sm text-danger">{problem}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-charcoal/10 pt-4">

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.47.0
+
+- Planners: keep contracts and other files with each client, seen only by you.
+
 ## 0.46.1
 
 - Starting a wedding from an enquiry keeps the couple's names and date.

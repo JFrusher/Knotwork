@@ -63,6 +63,54 @@ test("a save that is refused keeps the panel and says why; a to-do left in the b
   expect(sent[0]!.content.todos.map((t) => t.text)).toEqual(["Send the brochure"]);
 });
 
+test("a planner adds a contract to a client and removes it", async ({ page }) => {
+  const record = {
+    id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c34",
+    weddingId: null,
+    version: 1,
+    content: {
+      name: "Gus and Hal",
+      stage: "enquiry",
+      date: "",
+      contact: "",
+      notes: "",
+      deposit: { amount: 0, due: "", paid: false },
+      balance: { amount: 0, due: "", paid: false },
+      commission: 0,
+      todos: [],
+    },
+  };
+  let files: Array<{ name: string; size: number; url: string }> = [];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [record] } }));
+  await page.route("**/api/planner/files**", (route) => {
+    const method = route.request().method();
+    if (method === "GET") return route.fulfill({ json: { files } });
+    if (method === "DELETE") {
+      files = [];
+      return route.fulfill({ json: { removed: "contract.pdf" } });
+    }
+    return route.fulfill({ json: { uploadUrl: "/upload-here" } });
+  });
+  await page.route("**/upload-here", (route) => {
+    files = [{ name: "contract.pdf", size: 2048, url: "/contract.pdf" }];
+    return route.fulfill({ json: {} });
+  });
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Open record" }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("Nothing yet.");
+  await panel.getByLabel("Add a file").setInputFiles({ name: "contract.pdf", mimeType: "application/pdf", buffer: Buffer.from("made up") });
+  await expect(panel.getByRole("link", { name: "contract.pdf" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+
+  await panel.getByRole("button", { name: "Delete contract.pdf" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Delete", exact: true }).last().press("Enter");
+  await expect(panel).toContainText("Nothing yet.");
+});
+
 /** What the route answers a save with: the record, one version on. */
 function saved(route: Route) {
   const record = route.request().postDataJSON() as { id: string; version: number };
@@ -76,6 +124,8 @@ async function answer(page: Page, save: (version: number) => number) {
     route.fulfill({ json: route.request().method() === "POST" ? { weddingId: `wedding-${++weddings}` } : { weddings: [], me: "me" } }),
   );
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  // Once a record is saved the panel lists its files.
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
   await page.route("**/api/planner/clients", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { clients: [] } });
     const status = save((route.request().postDataJSON() as { version: number }).version);

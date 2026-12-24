@@ -100,7 +100,7 @@ export default function WeddingsPage() {
   async function removeClient(client: Client) {
     const yes = await confirm({
       title: "Delete your record of them?",
-      body: "Your notes, fee and to-dos for them go. Their wedding, if there is one, stays.",
+      body: "Your notes, fee, to-dos and files for them go. Their wedding, if there is one, stays.",
       action: "Delete",
       tone: "danger",
     });
@@ -283,6 +283,7 @@ export default function WeddingsPage() {
       <ClientPanel
         client={shown?.client ?? null}
         title={shown?.title ?? ""}
+        account={me}
         listed={listed.some((w) => w.weddingId === shown?.client.weddingId)}
         onClose={() => setShown(null)}
         onSave={async (client) => {

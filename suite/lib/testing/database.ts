@@ -28,7 +28,7 @@ export async function everyMigration(): Promise<PGlite> {
     );
     create or replace function storage.foldername(name text) returns text[]
       language sql immutable
-      as $$ select string_to_array(name, '/') $$;
+      as $$ select (string_to_array(name, '/'))[1:cardinality(string_to_array(name, '/')) - 1] $$;
     -- Realtime's channel authorisation, as Supabase keeps it: a message table
     -- whose row-level security decides who may join a topic, the topic being
     -- joined read from a setting, and send() writing an announcement into it.

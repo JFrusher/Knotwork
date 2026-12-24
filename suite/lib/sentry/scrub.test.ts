@@ -182,3 +182,8 @@ test("a thrown string is held back, in the message as well", () => {
   const event = scrubEvent({ message: "Rowan Ashdown has no table", exception: { values: [{ value: "Rowan Ashdown has no table" }] } });
   expect(JSON.stringify(event)).not.toContain("Rowan");
 });
+
+test("a planner's file name stays out of reports", () => {
+  const url = "https://x.supabase.co/storage/v1/object/upload/sign/planner-files/a/b/Sam%20&%20Alex.pdf?token=t";
+  expect(scrubEvent({ request: { url } }).request?.url).toBe("https://x.supabase.co/storage/v1/object/upload/sign/planner-files/redacted?token=t");
+});

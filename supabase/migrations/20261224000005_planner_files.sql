@@ -1,0 +1,46 @@
+-- A planner's contracts and other files about a client, seen by nobody else.
+-- Object paths are "{owner}/{client id}/{file name}".
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('planner-files', 'planner-files', false, 10485760)
+on conflict (id) do nothing;
+
+-- A policy on storage.objects cannot count storage.objects itself (it recurses),
+-- so this does. 100 files an account keeps one planner from filling the storage.
+create or replace function public.planner_file_room()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(*) < 100 from storage.objects
+  where bucket_id = 'planner-files' and (storage.foldername(name))[1] = auth.uid()::text
+$$;
+
+revoke execute on function public.planner_file_room() from public, anon;
+grant execute on function public.planner_file_room() to authenticated;
+
+drop policy if exists "planners read their planner-files" on storage.objects;
+create policy "planners read their planner-files"
+  on storage.objects for select
+  using (bucket_id = 'planner-files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "planners add to their planner-files" on storage.objects;
+create policy "planners add to their planner-files"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'planner-files'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    -- Only under a record of theirs, so the panel can always reach it again.
+    and exists (
+      select 1 from public.planner_clients c
+      where c.owner = auth.uid() and c.id::text = (storage.foldername(name))[2]
+    )
+    and array_length(storage.foldername(name), 1) = 2
+    and public.planner_file_room()
+  );
+
+drop policy if exists "planners delete their planner-files" on storage.objects;
+create policy "planners delete their planner-files"
+  on storage.objects for delete
+  using (bucket_id = 'planner-files' and (storage.foldername(name))[1] = auth.uid()::text);
