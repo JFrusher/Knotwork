@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.46.2
+
+- Not a wedding planner? Say so on the front page and the question goes away. A small link brings it back.
+
 ## 0.46.1
 
 - Starting a wedding from an enquiry keeps the couple's names and date.

@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-24",
-  digest: "435f105a364bcc4c",
+  digest: "ae1a073805931fdf",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -198,7 +198,7 @@ export const PRIVACY: Policy = {
         "The hosted site also sends the page's address to Vercel Speed Insights, to measure how quickly pages load. That address is cut the same way first.",
         "It sets no cookie and stores nothing on your device. It tells one visit from another by a code worked out from the request, which changes every day, so a visit cannot be linked to one on another day or on another website. It is done on the basis of legitimate interest: knowing which parts of the site are used.",
         "Cookies are set only once you start to sign in. While a sign-in is under way, a short-lived one proves the request came from this browser; after it, one holds your session, which is what keeps you signed in between visits. Neither is used to track you and there is nothing to opt into, because without signing in no cookie is set at all.",
-        "The browser storage that is used holds what you came here to work on: IndexedDB keeps your wedding and the images and fonts you add to it, and localStorage keeps whether you have seen the introductory tour, which group photographs you have ticked off as taken, how much you let Charis do and see, and when the feedback box last opened by itself. When a planner starts a client's wedding from an enquiry, sessionStorage holds the couple's names and date until the wedding is opened, or the tab is closed. Nothing about you is stored for any other purpose.",
+        "The browser storage that is used holds what you came here to work on: IndexedDB keeps your wedding and the images and fonts you add to it, and localStorage keeps whether you have seen the introductory tour, which group photographs you have ticked off as taken, how much you let Charis do and see, when the feedback box last opened by itself, and whether you have told the front page you are not a wedding planner. When a planner starts a client's wedding from an enquiry, sessionStorage holds the couple's names and date until the wedding is opened, or the tab is closed. Nothing about you is stored for any other purpose.",
         "Your wedding also keeps a small tally of how you used Knotwork, to draw your own Wrapped pictures: minutes spent in each tool while you were active, how many edits and undos you made, which days and hours you worked, and how many times a seated guest changed table (against the guest's internal id, never a name). It is part of the wedding, so it is stored, synced and deleted exactly as the wedding is, goes nowhere else, and is left out of a template. It is not kept for the example wedding.",
       ],
     },
