@@ -125,6 +125,9 @@ change, however good the rest is.
 4. **No guest data to advertising, analytics or error-reporting services.** Account sync may send it only to the configured storage backend described in the Privacy Policy.
 5. **Privacy text matches the code.** If you change what the app collects or
    sends, change the Privacy Policy in the same PR.
+6. **Shared code does not depend on tools.** `suite/lib/` never imports from
+   `apps/` or `components/` (types are fine). Lint stops new ones. The disabled
+   lines are from before the rule: move the code into `lib/` when you touch it.
 
 ---
 
@@ -210,15 +213,17 @@ of their own wedding.
 Do not apply migrations by hand. The `Database` workflow applies them to the
 staging database on a merge to `main`, and to the live one on a release. It
 runs alongside Vercel's build, and the old app meets the new schema in between,
-so add to the schema; never rename or remove. A new file must sort after the
+so add to the schema; never rename or remove. A test fails a new migration that
+does; once the old app no longer uses what goes, say so in the file with
+`-- old-app-safe: <reason>`. A new file must sort after the
 newest one on `main`, or `db push` refuses it: rename it if another merged first.
 
 ### Changing the contract package
 
-`src/` is published to npm as `@jfrusher/knotwork` and other tools may
-depend on it. Changes must be additive: a new optional field, never a renamed
-or removed one. `npm run verify` checks that the published build still
-imports cleanly.
+`src/` is the package `@jfrusher/knotwork`. It is not on npm yet, but it is
+meant for other tools to depend on. Changes must be additive: a new optional
+field, never a renamed or removed one. `npm run verify` checks that the
+published build still imports cleanly.
 
 ---
 
@@ -226,7 +231,8 @@ imports cleanly.
 
 Be kind, be patient, and assume good faith. Many people here are planning
 their own wedding and are already stressed. Harassment or personal attacks
-of any kind will get you removed from the project.
+of any kind will get you removed from the project. The full text is in
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Licence
 

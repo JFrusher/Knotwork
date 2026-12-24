@@ -41,6 +41,13 @@ export function Welcome() {
       <Snowfall />
       <SignInFailed />
 
+      <p className="relative mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold bg-gold/10 px-4 py-3 text-charcoal">
+        Plan weddings for other people?
+        <Link href="/planners" className={PRIMARY_ACTION}>
+          I&rsquo;m a wedding planner
+        </Link>
+      </p>
+
       <section aria-labelledby="welcome-heading" className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
         <div>
           <h1 id="welcome-heading" className="font-display text-4xl leading-[1.1] text-charcoal sm:text-6xl">

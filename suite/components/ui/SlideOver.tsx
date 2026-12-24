@@ -14,12 +14,15 @@ export function SlideOver({
   open,
   onClose,
   labelledBy,
+  locked = false,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   /** The id of the heading inside that names the panel. */
   labelledBy: string;
+  /** Unsaved work inside: Escape and a click beside the panel leave it open. */
+  locked?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
@@ -36,8 +39,13 @@ export function SlideOver({
       ref={panel}
       aria-labelledby={labelledBy}
       onClose={onClose}
+      // `closedby` holds in Chrome and Firefox, which let a second Escape past `cancel`; Safari has only `cancel`.
+      closedby={locked ? "none" : undefined}
+      onCancel={(event) => {
+        if (locked) event.preventDefault();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !locked) onClose();
       }}
       className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-md border-l border-charcoal/10 bg-parchment text-slate shadow-2xl backdrop:bg-charcoal/30"
     >

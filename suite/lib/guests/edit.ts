@@ -1,5 +1,8 @@
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { applyPatch } from "@/apps/seating/store/patch";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { addConstraint, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest, actionCreators } from "@/apps/seating/store/actions";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { emptyPlan, SEATING_KEYS } from "@/apps/seating/store/plan";
 import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types";
 import { normaliseDietary } from "@/lib/model/dietary";
@@ -52,6 +55,7 @@ export type GuestChange =
   | { knownAs: string }
   /** In the guest's own words; the requirement is read from them, as Seating does. */
   | { dietaryRaw: string }
+  | { entree: string }
   | { addTag: string }
   | { removeTag: string }
   | { gift: string }

@@ -1,0 +1,38 @@
+import { z } from "zod";
+
+const day = z.union([z.literal(""), z.iso.date()]);
+const amount = z.number().min(0).max(10_000_000);
+const payment = z.object({ amount, due: day, paid: z.boolean() });
+
+/** What a planner keeps about a client, apart from the wedding itself. */
+export const clientSchema = z.object({
+  id: z.uuid(),
+  /** Null until there is a wedding: an enquiry. */
+  weddingId: z.uuid().nullable(),
+  /** The save this was read from; 0 before the first. */
+  version: z.number().int().min(0),
+  content: z.object({
+    // A wedding's own names are copied here, and they have no limit of their own.
+    name: z.string().trim().max(500),
+    stage: z.enum(["enquiry", "booked", "lost"]),
+    date: day,
+    contact: z.string().max(500),
+    notes: z.string().max(10_000),
+    deposit: payment,
+    balance: payment,
+    commission: amount,
+    todos: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), due: day, done: z.boolean() })).max(100),
+  }),
+});
+
+export type Client = z.infer<typeof clientSchema>;
+
+export function newClient(weddingId: string | null, name: string): Client {
+  const unpaid = { amount: 0, due: "", paid: false };
+  return {
+    id: crypto.randomUUID(),
+    weddingId,
+    version: 0,
+    content: { name, stage: weddingId ? "booked" : "enquiry", date: "", contact: "", notes: "", deposit: unpaid, balance: unpaid, commission: 0, todos: [] },
+  };
+}

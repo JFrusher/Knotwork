@@ -113,9 +113,8 @@ export function IconRulesPanel() {
                       const rules = element.rules.filter(
                         (r) => r.match.trim().toLowerCase() !== value.trim().toLowerCase(),
                       );
-                      updateElement(element.id, {
-                        rules: iconId ? [...rules, { match: value, iconId }] : rules,
-                      });
+                      // Kept even for "No icon", or the bundled spelling would put it back.
+                      updateElement(element.id, { rules: [...rules, { match: value, iconId }] });
                     }}
                   >
                     <option value="">No icon</option>

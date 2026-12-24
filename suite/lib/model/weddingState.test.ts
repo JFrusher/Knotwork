@@ -12,6 +12,7 @@ it("says how a wedding stands in a line: what is left, what is next, what is owe
     blocking: 0,
     next: "3 guests have no table yet.",
     owed: 12540,
+    pressing: [{ id: "unconfirmed-teams", message: "2 suppliers have not confirmed yet.", href: "/delegation" }],
   });
 });
 

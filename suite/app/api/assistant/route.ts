@@ -31,6 +31,8 @@ const askSchema = z.object({
     .min(1)
     .max(40)
     .refine((messages) => messages.at(-1)!.role === "user", "The last message must be the question."),
+  /** The planner or their assistant is asking: it changes how she speaks, and nothing she may read. */
+  planner: z.boolean().optional(),
   /** The skill the couple chose in the composer; otherwise the harness picks one. */
   skill: z.enum([...SKILL_IDS, BINDER_SKILL]).optional(),
   /** The person's own AI key, from their browser. Used for this question only, never logged or kept. */
@@ -114,6 +116,7 @@ export async function POST(request: Request) {
         page: input.value.page,
         messages: input.value.messages,
         skill: input.value.skill,
+        planner: input.value.planner,
         // What each call cost: in the logs, and added to the day's count in Postgres.
         meter: (call, usage) => {
           requestLog(request).info({ call, ...usage }, "[assistant] usage");

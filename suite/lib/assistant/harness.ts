@@ -66,6 +66,8 @@ export interface Turn {
   wedding: Sent;
   page: string;
   messages: Message[];
+  /** Asked by the wedding's planner or their assistant, not one of the couple. */
+  planner?: boolean;
   /** The skill the couple chose, if they did. */
   skill?: SkillId;
   /** Told what each call to the provider cost: `call` is the skill, or the step ("route", "money:change"). */
@@ -149,7 +151,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
   // The page and the time go with the question, after all that stays the same, so the provider can reuse the rest.
   const question = turn.messages.at(-1)!;
   const chat: Message[] = [
-    { role: "system", content: systemPrompt(skill, JSON.stringify(focus(turn.wedding as unknown as Wedding, skill))) },
+    { role: "system", content: systemPrompt(skill, JSON.stringify(focus(turn.wedding as unknown as Wedding, skill)), turn.planner) },
     ...turn.messages.slice(0, -1),
     { ...question, content: `[${turn.page} page · ${turn.wedding.now.date} ${turn.wedding.now.time}]\n${question.content}` },
   ];

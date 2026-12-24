@@ -1,0 +1,191 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+/*
+ * Clients live on the account, so their routes are answered here. What is worth
+ * holding: an enquiry can be noted and read back, and the panel passes axe.
+ */
+test("an enquiry is noted, listed and opened again", async ({ page }) => {
+  const clients: Array<{ id: string; version: number }> = [];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => {
+    if (route.request().method() === "PUT") {
+      clients.push(saved(route));
+      return route.fulfill({ json: { client: clients.at(-1) } });
+    }
+    return route.fulfill({ json: { clients } });
+  });
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "New enquiry" }).click();
+  const panel = page.getByRole("dialog", { name: "New enquiry" });
+  await panel.getByLabel("Names").fill("Gus and Hal");
+  await panel.getByLabel("Your notes").fill("Met in December");
+  await panel.getByLabel("New to-do").fill("Send the brochure");
+  await panel.getByRole("button", { name: "Add to-do" }).click();
+  // Unsaved work is not lost to a stray key.
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeVisible();
+  const report = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+  expect(report.violations).toEqual([]);
+  await panel.getByRole("button", { name: "Save" }).click();
+
+  const list = page.getByRole("region", { name: "Enquiries and others" });
+  await expect(list).toContainText("Gus and Hal");
+  await list.getByRole("button", { name: "Open record" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Your notes")).toHaveValue("Met in December");
+  await expect(page.getByRole("dialog").getByLabel("Send the brochure")).not.toBeChecked();
+});
+
+test("a save that is refused keeps the panel and says why; a to-do left in the box is saved", async ({ page }) => {
+  let refuse = true;
+  const sent: Array<{ content: { todos: Array<{ text: string }> } }> = [];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => {
+    if (route.request().method() !== "PUT") return route.fulfill({ json: { clients: [] } });
+    if (refuse) return route.fulfill({ status: 500, json: { error: "Something went wrong. Please try again." } });
+    sent.push(route.request().postDataJSON() as (typeof sent)[number]);
+    return route.fulfill({ json: { client: saved(route) } });
+  });
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "New enquiry" }).click();
+  const panel = page.getByRole("dialog", { name: "New enquiry" });
+  await panel.getByLabel("Names").fill("Gus and Hal");
+  await panel.getByLabel("New to-do").fill("Send the brochure");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Something went wrong. Please try again.");
+  await expect(panel.getByLabel("Names")).toHaveValue("Gus and Hal");
+
+  refuse = false;
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel).toBeHidden();
+  expect(sent[0]!.content.todos.map((t) => t.text)).toEqual(["Send the brochure"]);
+});
+
+/** What the route answers a save with: the record, one version on. */
+function saved(route: Route) {
+  const record = route.request().postDataJSON() as { id: string; version: number };
+  return { ...record, version: record.version + 1 };
+}
+
+async function answer(page: Page, save: (version: number) => number) {
+  let weddings = 0;
+  // The header reads the same address; only a POST makes a wedding.
+  await page.route("**/api/accounts/weddings", (route) =>
+    route.fulfill({ json: route.request().method() === "POST" ? { weddingId: `wedding-${++weddings}` } : { weddings: [], me: "me" } }),
+  );
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { clients: [] } });
+    const status = save((route.request().postDataJSON() as { version: number }).version);
+    return route.fulfill({ status, json: status === 200 ? { client: saved(route) } : { error: "Something went wrong. Please try again." } });
+  });
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "New enquiry" }).click();
+  await page.getByRole("dialog").getByLabel("Names").fill("Gus and Hal");
+  return () => weddings;
+}
+
+test("Escape twice keeps unsaved work, and closing hands focus back", async ({ page }) => {
+  await answer(page, () => 200);
+  // The panel is held from the moment it has something to lose, a tick after the typing.
+  await expect(page.getByRole("dialog")).toHaveAttribute("closedby", "none");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await expect(page.getByRole("button", { name: "New enquiry" })).toBeFocused();
+});
+
+test("starting a wedding from an enquiry asks nothing about leaving, and a retry makes no second wedding", async ({ page }) => {
+  const versions: number[] = [];
+  const made = await answer(page, (version) => (versions.push(version) === 2 ? 500 : 200));
+  const prompts: string[] = [];
+  page.on("dialog", (dialog) => {
+    prompts.push(dialog.type());
+    void dialog.accept();
+  });
+  const start = page.getByRole("button", { name: "Start their wedding" });
+  await start.click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await start.click();
+  await page.waitForURL(/open\/wedding-1|welcome/);
+  expect(made()).toBe(1);
+  // Each write follows on from the one before, the retry too.
+  expect(versions).toEqual([0, 1, 1, 2]);
+  expect(prompts).toEqual([]);
+});
+
+test("no record can be opened or made for a wedding until the records have loaded", async ({ page }) => {
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] } }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong. Please try again." } }));
+
+  await page.goto("/weddings");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Eve and Fin");
+  await expect(page.getByRole("button", { name: "Notes and fee" })).toHaveCount(0);
+  // Saving a new one would leave a part list, which reads as loaded.
+  await expect(page.getByRole("button", { name: "New enquiry" })).toBeDisabled();
+});
+
+test("what cannot wait is listed first, with a way to it", async ({ page }) => {
+  const state = { left: 1, blocking: 0, next: null, owed: 0, pressing: [{ id: "unconfirmed-teams", message: "Band has not confirmed yet.", href: "/delegation" }] };
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+
+  await page.goto("/weddings");
+  const due = page.getByRole("region", { name: "Needs you now" });
+  await expect(due).toContainText("Band has not confirmed yet.");
+  await expect(due.getByRole("link", { name: /^Sort it: Eve and Fin/ })).toHaveAttribute("href", /w1\?next=%2Fdelegation$/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("on a phone, a wedding's details are not squeezed by its buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] } }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+
+  await page.goto("/weddings");
+  await expect(page.getByRole("button", { name: "Notes and fee" })).toBeVisible();
+  const details = await page.getByRole("region", { name: "Coming up" }).locator("li > div").boundingBox();
+  expect(details!.width).toBeGreaterThanOrEqual(190);
+});
+
+test("a new client's wedding can start from the planner's library", async ({ page }) => {
+  await page.route("**/api/library", (route) => route.fulfill({ json: { items: [{ id: "k1", kind: "checklist", name: "Barn wedding jobs", createdAt: "2026-12-01T00:00:00Z" }] } }));
+  await page.route("**/api/library/k1", (route) => route.fulfill({ json: { content: { tasks: [{ label: "Book the marquee", daysBefore: 90 }] } } }));
+
+  await page.goto("/welcome?new=1&client=1&next=%2Fchecklist");
+  await page.getByLabel("One of the couple").fill("Eve");
+  await page.getByLabel("Checklist").selectOption({ label: "Barn wedding jobs" });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Open their wedding" }).click();
+
+  await page.waitForURL(/checklist/);
+  await expect(page.getByRole("main")).toContainText("Book the marquee");
+});
+
+test("a planner gives their name, which couples and suppliers will see", async ({ page }) => {
+  let saved: unknown;
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/brand", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { brand: null, account: "me" } });
+    saved = route.request().postDataJSON();
+    return route.fulfill({ json: {} });
+  });
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Your name and logo" }).click();
+  await page.getByLabel("Business name").fill("Rowan Lane Weddings");
+  await expect(page.getByRole("complementary", { name: "Planned by" })).toContainText("Rowan Lane Weddings");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
+  expect(saved).toMatchObject({ account: "me", brand: { name: "Rowan Lane Weddings", logo: "" } });
+});

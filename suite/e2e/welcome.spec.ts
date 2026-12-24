@@ -45,3 +45,10 @@ test("the front page's three ways in wrap, neither pushing the page sideways nor
   const picture = await page.getByRole("img", { name: /The seating plan of the example wedding/ }).boundingBox();
   expect(picture!.width).toBeGreaterThan(400);
 });
+
+test("a planner says so on the front page and reaches their way in from the keyboard", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "I’m a wedding planner" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Every couple you look after, on one page." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start your first client" }).first()).toHaveAttribute("href", "/login?next=%2Fweddings");
+});

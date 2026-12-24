@@ -15,12 +15,12 @@ describe("resolveIconId", () => {
   });
 
   it("does not match loosely — a near miss must not pick an icon", () => {
-    expect(resolveIconId("Gluten Free", rules, null)).toBeNull();
-    expect(resolveIconId("Vegan", rules, null)).toBeNull();
+    expect(resolveIconId("Gluten Fre", rules, null)).toBeNull();
+    expect(resolveIconId("Vegann", rules, null)).toBeNull();
   });
 
   it("uses the fallback when nothing matches", () => {
-    expect(resolveIconId("Vegan", rules, "dot")).toBe("dot");
+    expect(resolveIconId("Paleo", rules, "dot")).toBe("dot");
   });
 
   it("uses the fallback for an empty cell", () => {
@@ -34,6 +34,18 @@ describe("resolveIconId", () => {
       { match: "vegan", iconId: "second" },
     ];
     expect(resolveIconId("Vegan", dupes, null)).toBe("first");
+  });
+});
+
+describe("the bundled spellings", () => {
+  it("need no rules, as on a ready-made design", () => {
+    expect(resolveIconId("Vegetarian", [], null)).toBe("vegetarian");
+    expect(resolveIconId("nut allergy", [], null)).toBe("nut-free");
+  });
+
+  it("give way to the couple's own rule, including no icon at all", () => {
+    expect(resolveIconId("Vegan", [{ match: "Vegan", iconId: "leaf" }], null)).toBe("leaf");
+    expect(resolveIconId("Vegan", [{ match: "Vegan", iconId: "" }], "dot")).toBeNull();
   });
 });
 
@@ -51,17 +63,17 @@ describe("column summaries", () => {
   const rows = [
     { Dietary: "Vegetarian" },
     { Dietary: "vegetarian" },
-    { Dietary: "Vegan" },
+    { Dietary: "Paleo" },
     { Dietary: "" },
     { Dietary: "Gluten-Free" },
   ];
 
   it("lists distinct values once, sorted, keeping first-seen casing", () => {
-    expect(distinctValues(rows, "Dietary")).toEqual(["Gluten-Free", "Vegan", "Vegetarian"]);
+    expect(distinctValues(rows, "Dietary")).toEqual(["Gluten-Free", "Paleo", "Vegetarian"]);
   });
 
   it("names the values that would print no icon", () => {
-    expect(unmappedValues(rows, "Dietary", rules, null)).toEqual(["Vegan"]);
+    expect(unmappedValues(rows, "Dietary", rules, null)).toEqual(["Paleo"]);
   });
 
   it("reports nothing unmapped once a fallback exists", () => {

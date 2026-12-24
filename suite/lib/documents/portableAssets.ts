@@ -1,4 +1,6 @@
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import * as timeline from "@/apps/timeline/state/syncAssets";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import * as stationery from "@/apps/stationery/state/syncAssets";
 import * as site from "@/lib/site/photo";
 

@@ -43,17 +43,20 @@ test("a reply changed in its row is kept", async ({ page }) => {
   await page.getByLabel("What Niamh MacIntyre eats").fill("Coeliac");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("row", { name: /Niamh MacIntyre/ })).toContainText("Gluten-free");
+  await page.getByLabel("Niamh MacIntyre’s main course").fill("Sea bass");
+  await page.keyboard.press("Enter");
 
   // Stored, and then reloaded into: what a reload reads is what was written.
   const niamh = async () =>
-    Object.values((await storedDocument(page))["guests"] as Record<string, { firstName: string; lastName: string; rsvpStatus: string; dietaryRaw: string }>).find(
+    Object.values((await storedDocument(page))["guests"] as Record<string, { firstName: string; lastName: string; rsvpStatus: string; dietaryRaw: string; entree: string }>).find(
       (guest) => guest.firstName === "Niamh" && guest.lastName === "MacIntyre",
     );
-  await expect.poll(niamh).toMatchObject({ rsvpStatus: "confirmed", dietaryRaw: "Coeliac" });
+  await expect.poll(niamh).toMatchObject({ rsvpStatus: "confirmed", dietaryRaw: "Coeliac", entree: "Sea bass" });
   await page.reload();
   await page.getByRole("searchbox").fill("Niamh MacIntyre");
   await expect(page.getByLabel("Reply from Niamh MacIntyre")).toHaveValue("confirmed");
   await expect(page.getByLabel("What Niamh MacIntyre eats")).toHaveValue("Coeliac");
+  await expect(page.getByLabel("Niamh MacIntyre’s main course")).toHaveValue("Sea bass");
 });
 
 test("a Yes draws its tick, and the count of yeses counts up to the new number", async ({ page }) => {

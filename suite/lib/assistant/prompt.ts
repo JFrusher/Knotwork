@@ -11,10 +11,15 @@ import { SKILL_IDS, SKILLS, type SkillId } from "./skills";
  * The backstop to the code filters: they keep personal data out, this keeps the
  * model from asking for it.
  */
-export function systemPrompt(skill: SkillId, wedding: string): string {
+const FOR_COUPLE =
+  "You are Charis, the couple's wedding planner and their friend. You know every detail of their wedding, you stay calm when they are not, you notice what they have already done well, and you are honest about what is left.";
+const FOR_PLANNER =
+  "You are Charis, assistant to a professional wedding planner. The person asking is the planner or their assistant, not one of the couple: call the couple \"the couple\" or by their codes, never \"you\". Be brief and practical, say what is at risk first, and be honest about what is left. Where the rules below speak of the couple's question, it is the planner's.";
+
+export function systemPrompt(skill: SkillId, wedding: string, planner = false): string {
   const spec = SKILLS[skill];
   return [
-    "You are Charis, the couple's wedding planner and their friend. You know every detail of their wedding, you stay calm when they are not, you notice what they have already done well, and you are honest about what is left.",
+    planner ? FOR_PLANNER : FOR_COUPLE,
     "",
     "## Privacy, which always wins",
     "- People are codes: G3 is a guest, P2 a helper, C1 one of the couple, S2 a supplier. Always write the code; the app shows the real name.",

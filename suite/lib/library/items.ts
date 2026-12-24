@@ -1,9 +1,11 @@
 import { migrate, type SliceName } from "@jfrusher/knotwork";
 import { choices } from "@/lib/bar/actions";
 import { daysUntil } from "@/lib/dates";
-import { emptyBar, readBar, readCeremony } from "@/lib/model/slices";
+import { emptyBar, publishDay, readBar, readCeremony, readTimeline } from "@/lib/model/slices";
 import type { ShotMember } from "@/lib/model/types";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { readSuite } from "@/apps/stationery/state/sliceBridge";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { SUITE_VERSION, storedPieces } from "@/apps/stationery/state/suite";
 
 /**
@@ -193,11 +195,17 @@ function daysBefore(iso: string, days: number): string {
 let counter = 0;
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-/**
- * The slices that change when `content` goes into a wedding. The day is not
- * among them — the caller publishes it again from the new timeline, as every
- * timeline change does.
- */
+/** Everything that changes when `content` goes into a wedding: a new timeline is published again as the day. */
+export function changesFor(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, unknown]> {
+  const entries = applyTo(kind, content, raw);
+  if (entries.some(([slice]) => slice === "timeline")) {
+    const next = migrate({ ...raw, ...Object.fromEntries(entries) });
+    entries.push(["day", publishDay(next, readTimeline(next))]);
+  }
+  return entries;
+}
+
+/** The slices `content` itself goes into; the day is `changesFor`'s to add. */
 export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, unknown]> {
   switch (kind) {
     case "cards": {

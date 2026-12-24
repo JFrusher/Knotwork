@@ -3,11 +3,15 @@ import { daysUntil, longDate, savedStamp, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 import { pounds } from "@/lib/money/pounds";
 
-/** Soonest wedding first — the order a planner works through them — and undated last. */
-const soonestFirst = (weddings: WeddingListing[]) =>
-  [...weddings].sort(
-    (a, b) => (a.date === "" ? 1 : 0) - (b.date === "" ? 1 : 0) || a.date.localeCompare(b.date),
-  );
+/**
+ * The order a planner works through them: soonest to come first, then undated,
+ * then those already married, latest first.
+ */
+function soonestFirst(weddings: WeddingListing[]) {
+  const today = todayIso();
+  const group = (w: WeddingListing) => (w.date === "" ? 1 : w.date < today ? 2 : 0);
+  return [...weddings].sort((a, b) => group(a) - group(b) || (group(a) === 2 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+}
 
 function daysToGo(iso: string): string {
   if (!iso) return "";
@@ -25,17 +29,20 @@ export function WeddingList({
   weddings,
   open,
   onLeave,
+  onDetails,
 }: {
   weddings: WeddingListing[];
   open: string | null;
   onLeave?: (wedding: WeddingListing) => void;
+  /** Open the planner's own record of a client. */
+  onDetails?: (wedding: WeddingListing) => void;
 }) {
   const words = useWords();
   return (
     <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10">
       {soonestFirst(weddings).map((wedding) => (
         <li key={wedding.weddingId} className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-48 flex-1">
             <p className="text-charcoal">{wedding.names || "A wedding with no names yet"}</p>
             <p className="text-sm text-slate">
               {[
@@ -62,6 +69,15 @@ export function WeddingList({
                 .join(" · ")}
             </p>
           </div>
+          {onDetails && wedding.role === "planner" ? (
+            <button
+              type="button"
+              onClick={() => onDetails(wedding)}
+              className="rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold"
+            >
+              Notes and fee
+            </button>
+          ) : null}
           {wedding.weddingId === open ? (
             <span className="text-sm text-slate">Open here</span>
           ) : (

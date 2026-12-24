@@ -86,3 +86,16 @@ test("a link without the chair layout shows the table but invents no seats", asy
   await expect(page.getByRole("img", { name: "The room. Table 1 is highlighted." })).toBeVisible();
   await expect(page.getByRole("img", { name: /The room/ }).locator("circle")).toHaveCount(0);
 });
+
+test("a link opened once still finds the seat with no signal", async ({ page, context }) => {
+  await page.goto(await serve(page, SNAPSHOT));
+  await expect(page.getByRole("heading", { name: "Alex & Sam" })).toBeVisible();
+  // The worker has been handed the page's files once it controls the page.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open("binder-v1")).keys()).some((r) => new URL(r.url).pathname.startsWith("/seat/")))).toBe(true);
+  await page.unrouteAll();
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("textbox", { name: "Your name" }).fill("ann");
+  await expect(page.getByText("Table 4")).toBeVisible();
+});

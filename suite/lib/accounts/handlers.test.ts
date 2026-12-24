@@ -313,6 +313,7 @@ describe("listWeddingsHandler", () => {
     const reply = await listWeddingsHandler(accounts, documents, "planner-1", "2026-09-28");
 
     expect(reply.body).toEqual({
+      me: "planner-1",
       weddings: [
         {
           weddingId: client,
@@ -320,7 +321,7 @@ describe("listWeddingsHandler", () => {
           names: "Robin & Kit",
           date: "2028-06-01",
           savedAt: expect.any(String),
-          state: { left: 1, blocking: 0, next: "Robin has no table yet.", owed: 1700 },
+          state: { left: 1, blocking: 0, next: "Robin has no table yet.", owed: 1700, pressing: expect.any(Array) },
         },
       ],
     });
@@ -337,6 +338,7 @@ describe("listWeddingsHandler", () => {
 
     expect(getDocument).not.toHaveBeenCalled();
     expect(reply.body).toEqual({
+      me: "planner-1",
       weddings: [{ weddingId: client, role: "planner", names: "Robin & Kit", date: "2028-06-01", savedAt: expect.any(String) }],
     });
   });

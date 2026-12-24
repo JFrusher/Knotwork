@@ -49,6 +49,15 @@ test("the front page leads with the one thing to do next", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Also left" })).toContainText("2 suppliers have not confirmed yet.");
 });
 
+// One press, not two: the name used to open a menu whose one entry was Overview.
+test("pressing the wedding's name opens Overview", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/seating");
+  await page.getByRole("banner").getByRole("link", { name: "Alex & Sam, Overview" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("region", { name: "Where things stand" })).toBeVisible();
+});
+
 /*
  * On a phone the tabs once showed two and a half of themselves with nothing to
  * say there were more; a list behind one button names them all. And the front page's one loud next step opened a tool that only

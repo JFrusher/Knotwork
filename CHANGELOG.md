@@ -6,6 +6,59 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.40.0
+
+- Planners: say you are one on the front page, and see what Knotwork does for you on a page of your own.
+
+## 0.39.0
+
+- The privacy policy now describes a nightly encrypted backup, kept for 30 days.
+- Planners: add your business name, contact details, colour and logo. Couples see “Planned by” you, and so do suppliers and helpers on their links. A supplier's link sent before this shows your details after the next change to what that supplier sees.
+
+## 0.38.0
+
+- Planners: start a new client’s wedding from the running order, checklist, room and other things kept in your library.
+
+## 0.37.0
+
+- Planners: “Needs you now” at the top of your weddings lists suppliers who haven’t confirmed, money and tasks coming due, and your own to-dos across every client.
+- Planners: on a phone, wedding names and dates are no longer squeezed by the buttons beside them.
+
+## 0.36.0
+
+- Food on place cards: the ready-made designs now print the dietary icons, a main course can go on a card with {{Main course}}, and you can change it on the Guests page.
+
+## 0.35.0
+
+- Planners: keep track of enquiries as well as booked couples, with private notes, your fee, commission and to-dos for each, and finished weddings in their own list.
+
+## 0.34.0
+
+- Planners: Charis now speaks to you as your assistant, a new client’s wedding asks about the couple, and weddings already past sit at the bottom of your list.
+
+## 0.33.3
+
+- If a couple removes their planner, the planner’s device no longer offers to copy that wedding over another client’s.
+
+## 0.33.2
+
+- Pressing your names at the top of the page opens Overview straight away.
+
+## 0.33.1
+
+- Joining your partner when you had already given a date now offers to delete your empty wedding, as it was meant to.
+
+## 0.33.0
+
+- Inviting your partner is one tap from the front page, and they can join even if they already started an empty wedding of their own.
+- Find your seat and the wedding website open with no signal, once a guest has opened them before.
+- On a phone, links and reminders now have a Send button that opens your share sheet.
+- When your partner has changed something since you last looked, the front page says what.
+- "Waiting for you" now says which printed pieces have changed since you printed them.
+- "Waiting for you" now names a supplier whose sheet has changed since they confirmed it.
+
+## 0.32.0
+
 - Ask Charis "What's next?" for one thing to do. Her tips now live with her, not on the front page, she mentions group photos when the day is close, and finishing a list gets a little burst.
 - Charis can show your next tasks (tick them off there), who has not replied, a whole household, one job on the day and your group photos, and can walk you round a page. Reminders now go one to a household, with their own reply link.
 

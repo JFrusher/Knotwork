@@ -358,7 +358,7 @@ executed in full on 2026-09-07 (branch `licensing-selfhosting`).
 
 **Licence decision refined during implementation.** The spec said to relicense
 every `package.json` including the root. The root package *is*
-`@jfrusher/knotwork`, published to npm, and the founding design expects a
+`@jfrusher/knotwork`, meant for npm, and the founding design expects a
 fifth app to depend on it. AGPL there would make it unadoptable while adding
 nothing, since the stated aim (stopping a paid fork of the hosted service) is
 served by AGPL on the application alone. **So: the application in `suite/` is

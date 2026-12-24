@@ -7,6 +7,7 @@ import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { PartnerNudge } from "@/components/shell/PartnerNudge";
 import { GuestLinkNudge } from "@/components/shell/GuestLinkNudge";
 import { FrontPage } from "@/components/shell/FrontPage";
+import { WeddingBrand } from "@/components/brand/WeddingBrand";
 import { WrappedCard } from "@/components/shell/WrappedCard";
 import { FortnightCard } from "@/components/shell/FortnightCard";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -54,6 +55,7 @@ export default function Home() {
     <FrontPage
       dashboard={
         <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
+          <WeddingBrand />
           <ExampleBanner />
           <KeepItSafe />
           <PartnerNudge />

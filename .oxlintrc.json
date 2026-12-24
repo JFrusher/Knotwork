@@ -14,6 +14,26 @@
     "suite/.next",
     "coverage"
   ],
+  "overrides": [
+    {
+      "files": ["suite/lib/**"],
+      "excludeFiles": ["**/*.test.*", "**/*.eval.*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/apps/**", "@/components/**", "../**/apps/**", "../**/components/**"],
+                "allowTypeImports": true,
+                "message": "Shared code (suite/lib) must not depend on a tool or a component. Move what you need into suite/lib."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "rules": {
     "react/set-state-in-effect": "off",
     "react/refs": "off",

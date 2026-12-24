@@ -5,11 +5,11 @@ different things.
   ------------------------------------------
   MIT. See LICENSE-MIT.
 
-  This is the published npm package: the schemas and the file format that
-  describe a wedding. It is deliberately permissive so that a tool nobody has
+  This is the npm package (not yet published): the schemas and the
+  file format that describe a wedding. It is deliberately permissive so that a tool nobody has
   written yet can depend on it, which is the entire point of the format
-  existing. If you installed @jfrusher/knotwork from npm, this is the licence
-  that applies to you, and you can stop reading here.
+  existing. If you only use @jfrusher/knotwork, this is the licence that applies
+  to you, and you can stop reading here.
 
   The application — everything in suite/
   --------------------------------------

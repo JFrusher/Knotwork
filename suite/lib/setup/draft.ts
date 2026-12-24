@@ -3,8 +3,11 @@ import type { CsvTable } from "@/lib/data/csv";
 import type { Guest } from "@/lib/model/types";
 // Seating's own table-making, so a starting room is made of exactly the
 // tables Seating would have made by hand.
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { addTable } from "@/apps/seating/store/actions";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { applyPatch } from "@/apps/seating/store/patch";
+// oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { normalizePlan } from "@/apps/seating/store/plan";
 import type { Plan } from "@/apps/seating/store/types";
 

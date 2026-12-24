@@ -1,6 +1,6 @@
 # Knotwork
 
-Wedding-planning suite. Next.js app in `suite/` (AGPL), zod data contract in `src/` (MIT, published to npm).
+Wedding-planning suite. Next.js app in `suite/` (AGPL), zod data contract in `src/` (MIT, not yet published to npm).
 Hosting: Vercel. Data/auth/realtime: Supabase. Errors: Sentry. Full human guide: `CONTRIBUTING.md`.
 
 ## Commands (run from repo root)
@@ -22,7 +22,8 @@ A fresh clone fails with `Can't resolve '@jfrusher/knotwork'` until `npm run bui
 
 - `src/` contract: zod schemas, file format. Changes are additive only (optional fields; never rename/remove). `npm run verify` checks the published build.
 - `suite/app/` routes and `api/`; `suite/apps/{seating,stationery,timeline,delegation}` tools; `suite/lib/` shared document, sync, accounts, newer tools; `suite/components/` shell and panels; `suite/e2e/` Playwright.
-- `supabase/migrations/` timestamped SQL, applied in filename order. Never edit an applied one. Every table gets RLS.
+- `suite/lib/` never imports from `apps/` or `components/` (types are fine). Lint enforces it; don't add new disables.
+- `supabase/migrations/` timestamped SQL, applied in filename order. Never edit an applied one. Every table gets RLS. Add only: the old app meets the new schema during a release and after a rollback, so never remove or rename (`suite/lib/migrations.additive.test.ts`).
 - `docs/` specs and plans (`docs/design/specs/`), `docs/BUG-BACKLOG.md` (`/work-backlog`).
 
 ## Hard invariants (a PR breaking one is rejected)
