@@ -142,3 +142,15 @@ test("what cannot wait is listed first, with a way to it", async ({ page }) => {
   await expect(due.getByRole("link", { name: /^Sort it: Eve and Fin/ })).toHaveAttribute("href", /w1\?next=%2Fdelegation$/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("on a phone, a wedding's details are not squeezed by its buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] } }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+
+  await page.goto("/weddings");
+  await expect(page.getByRole("button", { name: "Notes and fee" })).toBeVisible();
+  const details = await page.getByRole("region", { name: "Coming up" }).locator("li > div").boundingBox();
+  expect(details!.width).toBeGreaterThanOrEqual(190);
+});

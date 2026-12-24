@@ -42,7 +42,7 @@ export function WeddingList({
     <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10">
       {soonestFirst(weddings).map((wedding) => (
         <li key={wedding.weddingId} className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-48 flex-1">
             <p className="text-charcoal">{wedding.names || "A wedding with no names yet"}</p>
             <p className="text-sm text-slate">
               {[
