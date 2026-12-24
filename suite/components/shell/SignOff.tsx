@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/controls";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { reportError } from "@/lib/sentry/report";
@@ -24,6 +25,7 @@ export function SignOff() {
   const [read, setRead] = useState<{ wedding: string; signoffs: Signoffs } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
 
   const load = useCallback(async (wedding: string) => {
     const client = browserClient();
@@ -47,6 +49,15 @@ export function SignOff() {
   if (rows.length === 0) return null;
 
   async function send(item: Item) {
+    // One tap on a phone would otherwise be their yes, with no way to take it back.
+    const yes =
+      !couple ||
+      (await confirm({
+        title: `Approve the ${ITEMS[item].title.toLowerCase()}?`,
+        body: "Your planner sees your yes, and it cannot be taken back. If it changes later, it shows as changed.",
+        action: "Approve",
+      }));
+    if (!yes) return;
     setBusy(true);
     setProblem(null);
     try {

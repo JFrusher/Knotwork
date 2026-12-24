@@ -31,7 +31,7 @@ test("a planner with no couple yet is offered a message to send them, with one l
   const fetch = wedding([{ userId: "alex", role: "planner" }]);
   useKnotworkStore.setState((s) => ({ doc: { ...s.doc, event: { ...s.doc.event, coupleNames: "Priya & Tom", date: "2027-02-14" } } }));
   const { container } = render(<InvitePartner />);
-  fireEvent.click(await screen.findByRole("button", { name: "Copy the link instead" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Make a link to copy" }));
   expect(await screen.findByRole("button", { name: "Copy invite" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Invite Priya & Tom" })).toBeTruthy();
   // Typed after the link was made: it still goes with what is copied.
@@ -47,7 +47,7 @@ test("a planner with no couple yet is offered a message to send them, with one l
 test("nothing can be edited while the link is being made, so the draft matches the form", async () => {
   wedding([{ userId: "alex", role: "planner" }]);
   render(<InvitePartner />);
-  const copy = await screen.findByRole("button", { name: "Copy the link instead" });
+  const copy = await screen.findByRole("button", { name: "Make a link to copy" });
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
   fireEvent.click(copy);
   expect(screen.getByLabelText("Their email").closest("fieldset")?.disabled).toBe(true);
