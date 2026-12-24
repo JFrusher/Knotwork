@@ -60,7 +60,7 @@ describe("a job's links", () => {
     const { raw, job, guestId } = linked();
     const doc = migrate(raw);
     const person = job.personIds[0] as string;
-    const sheet = helperSheetSchema.parse(helperSheet(doc, person));
+    const sheet = helperSheetSchema.parse(helperSheet(doc, person, null));
     const mine = sheet.jobs.find((entry) => entry.id === job.id)!.links!;
     expect(mine.things.map((thing) => thing.label)).toContain("the porch");
     expect(mine.things.find((thing) => thing.slot === "nextTo")!.label).toMatch(/’s chair$/);
@@ -95,15 +95,15 @@ describe("a job's links", () => {
     const { raw, job } = linked();
     const tables = Object.keys(raw.seating.tables);
     job.links = { with: [], at: tables.slice(0, 2).map((ref) => ({ kind: "table", ref })), nextTo: [], also: [] };
-    const sheet = helperSheet(migrate(raw), job.personIds[0])!;
+    const sheet = helperSheet(migrate(raw), job.personIds[0], null)!;
     expect(sheet.jobs.find((entry) => entry.id === job.id)!.links!.spots).toHaveLength(2);
     job.links = { with: [], at: [{ kind: "table", ref: "gone" }], nextTo: [], also: [] };
-    expect(helperSheet(migrate(raw), job.personIds[0])!.room).toBeUndefined();
+    expect(helperSheet(migrate(raw), job.personIds[0], null)!.room).toBeUndefined();
   });
 
   it("put no floor plan on a sheet with nothing linked to the room", () => {
     const doc = migrate(fixture());
-    for (const person of readCrew(doc).people) expect(helperSheet(doc, person.id)!.room).toBeUndefined();
+    for (const person of readCrew(doc).people) expect(helperSheet(doc, person.id, null)!.room).toBeUndefined();
   });
 
   it("drop a guest's chair from a shared template", () => {

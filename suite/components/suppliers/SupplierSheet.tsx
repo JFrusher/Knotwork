@@ -1,5 +1,6 @@
 "use client";
 
+import { PlannedBy } from "@/components/brand/PlannedBy";
 import { useEffect, useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
 import { calendarFile, slug } from "@/apps/timeline/render/ics/calendar";
@@ -104,6 +105,7 @@ export function SupplierSheet({ token }: { token: string }) {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+      {sheet.plannedBy ? <PlannedBy brand={sheet.plannedBy} /> : null}
       <header className="mb-8">
         <p className="text-sm text-slate">For {sheet.supplier}</p>
         <h1 className="font-display text-3xl text-charcoal sm:text-4xl">{sheet.wedding.names || "The wedding"}</h1>

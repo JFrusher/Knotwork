@@ -33,7 +33,7 @@ describe("a helper's sheet", () => {
     expect(needs.size).toBeGreaterThan(5);
 
     for (const { id, name } of planted.crew.people as Raw[]) {
-      const text = JSON.stringify(helperSheet(plantedDoc, id)).toLowerCase();
+      const text = JSON.stringify(helperSheet(plantedDoc, id, null)).toLowerCase();
       expect(text, name).toContain(name.toLowerCase());
       expect(text, name).not.toContain("@guests.example");
       expect(text, name).not.toContain("planted");
@@ -42,7 +42,7 @@ describe("a helper's sheet", () => {
   });
 
   it("has the day, their own jobs and their team's, the boxes, the shots with names, and the crew's numbers", () => {
-    const maya = helperSheet(doc, person("Maya Ivers"))!;
+    const maya = helperSheet(doc, person("Maya Ivers"), null)!;
     expect(maya.wedding).toEqual({ names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary" });
     expect(maya.helper).toEqual({ name: "Maya Ivers", team: "Eleanor Vane Photography" });
     expect(maya.day).toHaveLength(27);
@@ -52,19 +52,19 @@ describe("a helper's sheet", () => {
     expect(maya.shots.flatMap((section) => section.shots)[0]).toEqual({ id: expect.any(String), label: "The couple, alone", names: ["Alex Morgan", "Sam Reyes"] });
     expect(maya.crew).toContainEqual({ name: "Eleanor Vane Photography", role: "photographer", phone: "07700 900141" });
 
-    const rafferty = helperSheet(doc, person("Rafferty Sørensen"))!;
+    const rafferty = helperSheet(doc, person("Rafferty Sørensen"), null)!;
     expect(rafferty.jobs.map((job) => job.label)).toEqual(expect.arrayContaining(["Bring the rings", "Round up each group for the photos"]));
     expect(rafferty.jobs.map((job) => job.label)).not.toContain("Photograph the ceremony");
   });
 
   it("is nothing for someone no longer in the crew", () => {
-    expect(helperSheet(doc, "per-gone")).toBeNull();
+    expect(helperSheet(doc, "per-gone", null)).toBeNull();
   });
 
   it("leaves out the boxes and the shots of a wedding that has those tools hidden", () => {
     const hidden = fixture();
     hidden.tools.shown = (hidden.tools.shown as string[]).filter((id) => id !== "boxes" && id !== "group-shots");
-    const sheet = helperSheet(migrate(hidden), person("Maya Ivers"))!;
+    const sheet = helperSheet(migrate(hidden), person("Maya Ivers"), null)!;
     expect(sheet.boxes).toEqual([]);
     expect(sheet.shots).toEqual([]);
   });

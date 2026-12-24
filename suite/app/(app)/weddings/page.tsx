@@ -8,6 +8,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
 import { WeddingList } from "@/components/weddings/WeddingList";
+import { BrandPanel } from "@/components/brand/BrandPanel";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
 import { fortnight } from "@/lib/planner/fortnight";
@@ -47,6 +48,7 @@ export default function WeddingsPage() {
   const [shown, setShown] = useState<{ client: Client; title: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [branding, setBranding] = useState(false);
   const [me, setMe] = useState<string | null>(null);
   const confirm = useConfirm();
   /** The wedding already made for a record, so a retry does not make another. */
@@ -251,6 +253,7 @@ export default function WeddingsPage() {
             <Button icon={Plus} disabled={!kept} onClick={() => setShown({ client: newClient(null, ""), title: "New enquiry" })}>
               New enquiry
             </Button>
+            <Button onClick={() => setBranding(true)}>Your name and logo</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
             </Link>
@@ -258,6 +261,7 @@ export default function WeddingsPage() {
         </div>
       )}
 
+      <BrandPanel open={branding} onClose={() => setBranding(false)} />
       <ClientPanel
         client={shown?.client ?? null}
         title={shown?.title ?? ""}

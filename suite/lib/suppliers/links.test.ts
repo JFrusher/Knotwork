@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, expect, test, vi } from "vitest";
 
+const planner = vi.hoisted(() => ({ brand: null as null | Record<string, string>, down: false }));
+vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => {
+  if (planner.down) throw new Error("brand: 500");
+  return planner.brand;
+} }));
+
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
@@ -54,6 +60,8 @@ async function whatTheySee(teamId: string) {
 
 beforeEach(() => {
   server = memoryStore();
+  planner.brand = null;
+  planner.down = false;
   puts.mockClear();
   useSupplierLinks.setState({ weddingId: WEDDING, links: [], problem: null });
 });
@@ -81,6 +89,20 @@ test("a change the supplier cannot see publishes nothing", async () => {
   open({ ...example, guests: { ...example.guests, [guestId]: { ...example.guests[guestId], dietary: "No nuts" } } });
   await useSupplierLinks.getState().keepCurrent();
   expect(puts).not.toHaveBeenCalled();
+});
+
+test("a planner's new details alone republish nothing, so no confirmation is undone; the next change carries them", async () => {
+  open(example);
+  await useSupplierLinks.getState().publish(PHOTO);
+  puts.mockClear();
+
+  planner.brand = { name: "Rowan Lane", contact: "", website: "", colour: "#d4af37", logo: "" };
+  await useSupplierLinks.getState().keepCurrent();
+  expect(puts).not.toHaveBeenCalled();
+
+  open(relabelled("Photograph the vows"));
+  await useSupplierLinks.getState().keepCurrent();
+  expect(await whatTheySee(PHOTO)).toMatchObject({ plannedBy: { name: "Rowan Lane" } });
 });
 
 test("their confirmation lands on the wedding as the day they confirmed — and is not an undo step", async () => {
@@ -127,6 +149,18 @@ test("a supplier removed from the wedding has their link taken down", async () =
   await useSupplierLinks.getState().keepCurrent();
   expect(await server.read(token)).toBeNull();
   expect(useSupplierLinks.getState().links).toEqual([]);
+});
+
+test("a removed supplier's link comes down even when the planner's details cannot be read", async () => {
+  open(example);
+  const other = (example.crew.teams as Raw[]).find((team) => team.id !== PHOTO)!.id as string;
+  await useSupplierLinks.getState().publish(PHOTO);
+  await useSupplierLinks.getState().publish(other);
+  planner.down = true;
+  // The first link needs republishing, which cannot be done; the second must still come down.
+  open({ ...relabelled("Photograph the vows"), crew: { ...relabelled("Photograph the vows").crew, teams: (example.crew.teams as Raw[]).filter((team) => team.id !== other) } });
+  await useSupplierLinks.getState().keepCurrent();
+  expect((await server.linksOf(WEDDING)).map((link) => link.teamId)).toEqual([PHOTO]);
 });
 
 test("when another device published first, this one seals with that device's key", async () => {

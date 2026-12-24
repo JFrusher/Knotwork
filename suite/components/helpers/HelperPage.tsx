@@ -1,5 +1,6 @@
 "use client";
 
+import { PlannedBy } from "@/components/brand/PlannedBy";
 import { useEffect, useState } from "react";
 import { localDay, longDate } from "@/lib/dates";
 import { GuestRoom } from "@/components/share/GuestRoom";
@@ -171,6 +172,7 @@ export function HelperPage({ token }: { token: string }) {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+      {sheet.plannedBy ? <PlannedBy brand={sheet.plannedBy} /> : null}
       <header className="mb-8">
         <p className="text-sm text-slate">For {[sheet.helper.name, sheet.helper.team].filter(Boolean).join(", ")}</p>
         <h1 className="font-display text-3xl text-charcoal sm:text-4xl">{sheet.wedding.names || "The wedding"}</h1>

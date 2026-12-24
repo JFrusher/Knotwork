@@ -1,4 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import type { Brand } from "@/lib/brand/brand";
 import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
 import { readCrew, readTimeline, resolvedDay } from "@/lib/model/slices";
@@ -26,9 +27,11 @@ export interface CallSheet {
   before: Array<{ label: string; by: string }>;
   /** The parts of the day with their tag: the file the Timeline downloads for them. */
   calendar: CalendarDay;
+  /** The planner, where the wedding has one who has given their name. */
+  plannedBy?: Brand;
 }
 
-export function callSheet(doc: Knotwork, teamId: string): CallSheet | null {
+export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): CallSheet | null {
   const crew = readCrew(doc);
   const team = crew.teams.find((entry) => entry.id === teamId);
   if (!team) return null;
@@ -40,6 +43,7 @@ export function callSheet(doc: Knotwork, teamId: string): CallSheet | null {
   const arrival = timeline.tagDetails.find((detail) => detail.tag === team.tag)?.arrivalMin;
 
   return {
+    ...(brand ? { plannedBy: brand } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
     supplier: team.name,
     arrival: typeof arrival === "number" ? formatClock(arrival) : "",

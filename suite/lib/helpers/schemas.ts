@@ -1,3 +1,4 @@
+import { brandSchema } from "@/lib/brand/brand";
 import { z } from "zod";
 import type { SharedRoom, SharedTable } from "@/lib/share/snapshot";
 
@@ -43,6 +44,7 @@ const jobLinks = z.object({
 
 /** The decrypted sheet, shared by its producer and online/offline readers. */
 export const helperSheetSchema = z.object({
+  plannedBy: brandSchema.optional(),
   wedding: z.object({ names: z.string(), date: z.union([z.literal(""), z.iso.date()]), venue: z.string() }),
   helper: z.object({ name: z.string(), team: z.string() }),
   day: z.array(z.object({ label: z.string(), when: z.string(), where: z.string() })),

@@ -1,3 +1,4 @@
+import { fetchBrand } from "@/lib/brand/brand";
 import { create } from "zustand";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { localDay } from "@/lib/dates";
@@ -52,10 +53,11 @@ async function fetchLinks(weddingId: string): Promise<SupplierLink[]> {
 
 /** Seal this supplier's sheet as it is now and publish it — under their link's own key, once it has one. */
 async function publishNow(weddingId: string, doc: Knotwork, teamId: string, held: SupplierLink | null): Promise<SupplierLink> {
-  const sheet = callSheet(doc, teamId);
+  const sheet = callSheet(doc, teamId, await fetchBrand(weddingId));
   if (!sheet) throw new Error("That supplier is no longer on the wedding.");
   const key = held?.key ?? (await newShareKey()).encoded;
-  const seen = fingerprint(sheet);
+  // Without the planner's details: a new logo alone must not undo a supplier's confirmation.
+  const seen = fingerprint(callSheet(doc, teamId, null));
   const sealed = await seal(await importShareKey(key), sheet);
   const response = await fetch("/api/suppliers", {
     method: "PUT",
@@ -164,12 +166,16 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         applyConfirmations(current);
         const { doc } = useKnotworkStore.getState();
         const links: SupplierLink[] = [];
+        // Removals first: a republish that fails must not leave one of them live.
+        const kept: SupplierLink[] = [];
         for (const link of current) {
-          const sheet = callSheet(doc, link.teamId);
           // While a crew clash is unanswered this device's crew may lack someone a partner added.
-          if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
-          else if (!sheet) await takeDownNow(weddingId, link.teamId);
-          else if (fingerprint(sheet) === link.fingerprint) links.push(link);
+          if (callSheet(doc, link.teamId, null) || useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) kept.push(link);
+          else await takeDownNow(weddingId, link.teamId);
+        }
+        for (const link of kept) {
+          const sheet = callSheet(doc, link.teamId, null);
+          if (!sheet || fingerprint(sheet) === link.fingerprint) links.push(link);
           else links.push(await publishNow(weddingId, doc, link.teamId, link));
         }
         return { links };
