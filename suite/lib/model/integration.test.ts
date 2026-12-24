@@ -99,7 +99,6 @@ const NOT_OPENED: Record<string, string> = {
   "/oauth/consent": "Needs an account, which the test build has not.",
   "/open/[wedding]": "Opens a wedding on an account and sends you on.",
   "/usage": "The owner's alone; everyone else gets the 404 page.",
-  "/welcome": "The stop after signing in; needs an account.",
 };
 
 test("every page is opened by a browser test that runs axe, or says why not", () => {

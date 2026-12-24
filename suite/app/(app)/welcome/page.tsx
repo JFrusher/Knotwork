@@ -7,6 +7,7 @@ import { sameOriginPath } from "@/lib/accounts/sameOriginPath";
 import { eventChange } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
+import { StartFrom, useStartFrom } from "@/components/library/StartFrom";
 
 /** "Not now" on this device: asked once, not at every sign-in. */
 const PASSKEY_LATER = "knotwork.passkey.later";
@@ -83,10 +84,13 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
   const [b, setB] = useState("");
   const [date, setDate] = useState(() => useKnotworkStore.getState().doc.event.date);
 
-  function save() {
+  const startFrom = useStartFrom(client);
+
+  async function save() {
     const { doc, setSlices } = useKnotworkStore.getState();
     setSlices(eventChange(doc, { partners: [a.trim(), b.trim()], date }), { label: "naming the wedding" });
-    onDone();
+    // After the date, which a kept checklist counts back from.
+    if (await startFrom.apply()) onDone();
   }
 
   return (
@@ -95,7 +99,7 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          save();
+          void save();
         }}
       >
         <div className="grid grid-cols-2 gap-3">
@@ -112,7 +116,8 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
           <span className="mb-1 block text-sm text-slate">The date, if you have one</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={BIG_FIELD} />
         </label>
-        <button type="submit" className={BIG.primary}>
+        {client ? <StartFrom {...startFrom} /> : null}
+        <button type="submit" disabled={startFrom.busy} className={BIG.primary}>
           {words.go}
           <ArrowRight size={16} aria-hidden="true" />
         </button>

@@ -154,3 +154,17 @@ test("on a phone, a wedding's details are not squeezed by its buttons", async ({
   const details = await page.getByRole("region", { name: "Coming up" }).locator("li > div").boundingBox();
   expect(details!.width).toBeGreaterThanOrEqual(190);
 });
+
+test("a new client's wedding can start from the planner's library", async ({ page }) => {
+  await page.route("**/api/library", (route) => route.fulfill({ json: { items: [{ id: "k1", kind: "checklist", name: "Barn wedding jobs", createdAt: "2026-12-01T00:00:00Z" }] } }));
+  await page.route("**/api/library/k1", (route) => route.fulfill({ json: { content: { tasks: [{ label: "Book the marquee", daysBefore: 90 }] } } }));
+
+  await page.goto("/welcome?new=1&client=1&next=%2Fchecklist");
+  await page.getByLabel("One of the couple").fill("Eve");
+  await page.getByLabel("Checklist").selectOption({ label: "Barn wedding jobs" });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Open their wedding" }).click();
+
+  await page.waitForURL(/checklist/);
+  await expect(page.getByRole("main")).toContainText("Book the marquee");
+});
