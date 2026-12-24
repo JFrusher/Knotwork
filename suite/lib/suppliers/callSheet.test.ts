@@ -15,7 +15,7 @@ const team = (tag: string) => (raw.crew.teams as Array<{ id: string; tag: string
 
 describe("a supplier's call sheet", () => {
   it("has their arrival, their people and their jobs, and nothing of anyone else's", () => {
-    const sheet = callSheet(doc, team("photographer"))!;
+    const sheet = callSheet(doc, team("photographer"), null)!;
     expect(sheet).toEqual({
       wedding: { names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary" },
       supplier: "Eleanor Vane Photography",
@@ -46,7 +46,7 @@ describe("a supplier's call sheet", () => {
   });
 
   it("changes when their jobs do, and not when a guest's details do", () => {
-    const seen = (changed: Raw) => fingerprint(callSheet(migrate(changed), team("photographer")));
+    const seen = (changed: Raw) => fingerprint(callSheet(migrate(changed), team("photographer"), null));
     const theirs = (raw.crew.jobs as Array<{ id: string; teamId: string | null }>).find(
       (job) => job.teamId === team("photographer"),
     )!;
@@ -66,7 +66,7 @@ describe("a supplier's call sheet", () => {
 
   it("makes the same calendar file the Timeline downloads for that supplier", () => {
     const now = new Date("2028-05-01T09:00:00Z");
-    const sheet = callSheet(doc, team("registrar"))!;
+    const sheet = callSheet(doc, team("registrar"), null)!;
     const fromTimeline = calendar(readTimeline(doc), { date: "2028-06-01", tag: "registrar", now });
     expect(calendarFile(sheet.calendar, sheet.wedding.date, now)).toBe(fromTimeline);
     expect(fromTimeline).toContain("SUMMARY:Ceremony");
@@ -75,6 +75,12 @@ describe("a supplier's call sheet", () => {
   });
 
   it("is nothing for a supplier the wedding does not have", () => {
-    expect(callSheet(doc, "no-such-team")).toBeNull();
+    expect(callSheet(doc, "no-such-team", null)).toBeNull();
   });
+});
+
+it("carries the planner's name only when they have given one", () => {
+  const brand = { name: "Rowan Lane", contact: "", website: "", colour: "#d4af37", logo: "" };
+  expect(callSheet(doc, team("photographer"), brand)?.plannedBy).toEqual(brand);
+  expect(callSheet(doc, team("photographer"), null)).not.toHaveProperty("plannedBy");
 });

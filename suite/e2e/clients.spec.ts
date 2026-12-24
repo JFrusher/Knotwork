@@ -168,3 +168,24 @@ test("a new client's wedding can start from the planner's library", async ({ pag
   await page.waitForURL(/checklist/);
   await expect(page.getByRole("main")).toContainText("Book the marquee");
 });
+
+test("a planner gives their name, which couples and suppliers will see", async ({ page }) => {
+  let saved: unknown;
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/brand", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { brand: null } });
+    saved = route.request().postDataJSON();
+    return route.fulfill({ json: {} });
+  });
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Your name and logo" }).click();
+  await page.getByLabel("Business name").fill("Rowan Lane Weddings");
+  await expect(page.getByRole("complementary", { name: "Planned by" })).toContainText("Rowan Lane Weddings");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
+  expect(saved).toMatchObject({ name: "Rowan Lane Weddings", logo: "" });
+});

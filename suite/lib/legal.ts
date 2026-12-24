@@ -38,7 +38,7 @@ export const RETENTION_MONTHS = 24;
 
 export const PRIVACY: Policy = {
   title: "Privacy",
-  updated: "2026-12-23",
+  updated: "2026-12-24",
   digest: "f91cb9652721bfdb",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
@@ -93,6 +93,7 @@ export const PRIVACY: Policy = {
         "While more than one of you has the wedding open, each change reaches the others as it is saved. What travels to announce it is a version number, not the wedding; each device then fetches the change the way it fetches everything else. The others with it open see your email address and which page you are on — nobody outside the wedding does.",
         "A planner can also keep a library of their own — card designs, rooms, running orders and checklists — to use again for other weddings. It is theirs alone: no other account can see it, and nothing personal goes into it, so no guests, no dates and no suppliers' names or numbers. It stays until they remove it or delete their account.",
         "A planner can also keep their own record of each client, including couples who have only enquired: names, a date, how to reach them, private notes, the planner's fee and supplier commission, and a to-do list. Only the planner's account can read it; the couple and the planner's assistants cannot. It is kept in the same database as weddings until the planner deletes the record or their account, even if the wedding is deleted. Charis is never sent it.",
+        "A planner can also give their business name, a phone number or email, a website, a colour and a logo. These are shown to everyone on the weddings they plan, and go with each supplier's and helper's link for those weddings. They stay until the planner removes them or deletes their account; a link already published keeps the old ones until that wedding is next opened or changed by someone who can publish it.",
       ],
     },
     {
@@ -137,7 +138,7 @@ export const PRIVACY: Policy = {
     {
       heading: "What a supplier's link contains",
       paragraphs: [
-        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue. It carries no guests at all, and nothing of any other supplier's.",
+        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It carries no guests at all, and nothing of any other supplier's.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as their jobs and times change.",
         "It has one button, Confirm. Pressing it records when, against that link and nothing else, and that date shows on your wedding as the day they confirmed. Taking the link down deletes it outright, and it goes by itself if that supplier is removed from your wedding.",
       ],
@@ -148,6 +149,7 @@ export const PRIVACY: Policy = {
         "Each person in your crew can be given a link to their own sheet for the day: the running order with its times and places, their jobs and their team's, including any Checklist tasks you have given to them or their team and anything you have linked a job to, the boxes and what is in each, the group photos with the names of the people in each, and the phone numbers you have entered for your crew — with the couple's names, the date and the venue.",
         "It never contains anyone's dietary needs, which can be medical, nor any guest's email address, nor the guest list, money, notes or any other checklist task. Whatever you attach to one of their jobs goes with it: its name and one line about it, such as a box's contents, a supplier's phone number, or a guest's name and table. If you attach a table, a guest's chair or an area of the room, it also carries the floor plan: the tables, their labels and the labelled areas, and never who sits where beyond the guests you attached. The only other guests' names in it are those in the group photos.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as the day changes. If your wedding has a date, the link stops working at the end of the day after it, everywhere in the world; without a date it works until it is taken down. Taking it down deletes it outright, and it goes by itself if that person is removed from your crew.",
+        "Where the wedding has a planner who has added their business name, contact details, colour and logo, the sheet carries those too.",
         "Once opened, a copy is kept on the helper's phone so it works without signal at the venue. Taking the link down, or its running out, stops it opening again from the link, but cannot remove a copy already on their phone.",
         "A helper can tick their jobs and the group photos done from the link. A tick is kept on the server, not sealed, but it holds only a random id for the job or photo and which helper's link ticked it: never its name or anything else. Every helper's link and everyone on the wedding see the ticks. They are deleted when the links run out, or with the wedding.",
       ],

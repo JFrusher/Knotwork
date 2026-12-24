@@ -9,6 +9,9 @@ import { fingerprint } from "@/lib/documents/fingerprint";
 import * as crypto from "@/lib/share/crypto";
 import { memoryStore, type HelperLink } from "./store";
 
+// No planner on these weddings; the brand has its own tests.
+vi.mock("@/lib/brand/brand", async (original) => ({ ...(await original<object>()), fetchBrand: async () => null }));
+
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { useHelperLinks } = await import("./links");
@@ -83,7 +86,7 @@ test("a wedding switch during encryption prevents publishing to the prior weddin
 
 test.each(["publish", "takeDown", "load"] as const)("keepCurrent serializes with a later %s", async (operation) => {
   await server.publish("w1", { ...link, ciphertext: "sealed", iv: "iv" });
-  const current = { ...(await server.linksOf("w1"))[0]!, fingerprint: fingerprint(helperSheet(doc, personId)) };
+  const current = { ...(await server.linksOf("w1"))[0]!, fingerprint: fingerprint(helperSheet(doc, personId, null)) };
   const { response, started } = await holdRead();
   const keeping = useHelperLinks.getState().keepCurrent();
   await started.promise;

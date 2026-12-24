@@ -1,3 +1,4 @@
+import { fetchBrand } from "@/lib/brand/brand";
 import { create } from "zustand";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { localDay } from "@/lib/dates";
@@ -52,7 +53,7 @@ async function fetchLinks(weddingId: string): Promise<SupplierLink[]> {
 
 /** Seal this supplier's sheet as it is now and publish it — under their link's own key, once it has one. */
 async function publishNow(weddingId: string, doc: Knotwork, teamId: string, held: SupplierLink | null): Promise<SupplierLink> {
-  const sheet = callSheet(doc, teamId);
+  const sheet = callSheet(doc, teamId, await fetchBrand(weddingId));
   if (!sheet) throw new Error("That supplier is no longer on the wedding.");
   const key = held?.key ?? (await newShareKey()).encoded;
   const seen = fingerprint(sheet);
@@ -162,10 +163,11 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         // Finding none says nothing about one published while this was looking.
         if (!held && current.length === 0) return {};
         applyConfirmations(current);
+        const brand = current.length ? await fetchBrand(weddingId) : null;
         const { doc } = useKnotworkStore.getState();
         const links: SupplierLink[] = [];
         for (const link of current) {
-          const sheet = callSheet(doc, link.teamId);
+          const sheet = callSheet(doc, link.teamId, brand);
           // While a crew clash is unanswered this device's crew may lack someone a partner added.
           if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
           else if (!sheet) await takeDownNow(weddingId, link.teamId);

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Brand } from "@/lib/brand/brand";
 import type { helperSheetSchema } from "./schemas";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { formatClock } from "@/lib/minutes";
@@ -26,7 +27,7 @@ export type HelperSheet = z.infer<typeof helperSheetSchema>;
 
 const span = (startMin: number, endMin: number) => `${formatClock(startMin)}–${formatClock(endMin)}`;
 
-export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null {
+export function helperSheet(doc: Knotwork, personId: string, brand: Brand | null): HelperSheet | null {
   const crew = readCrew(doc);
   const person = crew.people.find((entry) => entry.id === personId);
   if (!person) return null;
@@ -109,6 +110,7 @@ export function helperSheet(doc: Knotwork, personId: string): HelperSheet | null
   const inRoom = mine.some((job) => viewLinks(doc, job.links).some(({ found }) => found && (found.spot || found.kind === "zone")));
 
   return {
+    ...(brand ? { plannedBy: brand } : {}),
     // The chair is always marked here: the couple linked it for this helper, whatever the guest link shows.
     ...(inRoom ? { room: { tables: sharedTables(seating), room: { ...sharedRoom(seating), markSeat: true } } } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },

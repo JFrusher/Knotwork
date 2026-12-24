@@ -1,3 +1,4 @@
+import { fetchBrand } from "@/lib/brand/brand";
 import { create } from "zustand";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { fingerprint } from "@/lib/documents/fingerprint";
@@ -29,7 +30,7 @@ async function fetchLinks(weddingId: string): Promise<Fetched> {
 
 /** Seal this helper's sheet as it is now and publish it — under their link's own key, once it has one. */
 async function publishNow(weddingId: string, doc: Knotwork, personId: string, held: HelperLink | null, assertCurrent: () => void, retry = false): Promise<HelperLink> {
-  const sheet = helperSheet(doc, personId);
+  const sheet = helperSheet(doc, personId, await fetchBrand(weddingId));
   if (!sheet) throw new Error("That person is no longer in the crew.");
   const key = held?.key ?? (await newShareKey()).encoded;
   const seen = fingerprint(sheet);
@@ -152,11 +153,13 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
         // Read again first: a partner's device may already have republished this very change.
         const { links: current, ticks } = await fetchLinks(weddingId);
         assertCurrent();
+        const brand = current.length ? await fetchBrand(weddingId) : null;
+        assertCurrent();
         const { doc } = useKnotworkStore.getState();
         const links: HelperLink[] = [];
         for (const link of current) {
           assertCurrent();
-          const sheet = helperSheet(doc, link.personId);
+          const sheet = helperSheet(doc, link.personId, brand);
           // While a crew clash is unanswered this device's crew may lack someone a partner added.
           if (!sheet && useKnotworkStore.getState().cloudConflicts.some((c) => c.key === "crew")) links.push(link);
           else if (!sheet) await takeDownNow(weddingId, link.personId);
