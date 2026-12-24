@@ -45,3 +45,28 @@ test("only the planner asks, only the couple say yes, and nobody writes the tabl
   await ask(wedding);
   expect(await rows()).toEqual([{ approved_by: partner }]);
 });
+
+test("a yes is shown by the name on the account, and not once they have left", async () => {
+  const planner = await userExists(db, "planner@example.com");
+  const partner = await userExists(db, "partner@example.com");
+  const stranger = await userExists(db, "stranger@example.com");
+  await db.query("update auth.users set raw_user_meta_data = $1 where id = $2", [{ full_name: "Ada Example" }, partner]);
+  await actAs(db, planner);
+  const wedding = (await db.query<{ create_wedding: string }>("select create_wedding('planner')")).rows[0]!.create_wedding;
+  await db.exec("reset role;");
+  await db.query("insert into wedding_members (user_id, wedding_id, role) values ($1, $2, 'partner')", [partner, wedding]);
+  await actAs(db, planner);
+  await ask(wedding);
+  await actAs(db, partner);
+  await approve(wedding);
+  const names = async () => (await db.query("select * from signoff_names($1)", [wedding])).rows;
+
+  await actAs(db, planner);
+  expect(await names()).toEqual([{ item: "timeline", name: "Ada Example" }]);
+  await actAs(db, stranger);
+  expect(await names()).toEqual([]);
+  await db.exec("reset role;");
+  await db.query("delete from wedding_members where user_id = $1", [partner]);
+  await actAs(db, planner);
+  expect(await names()).toEqual([]);
+});

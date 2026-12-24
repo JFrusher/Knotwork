@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Panel, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -10,6 +11,11 @@ export function WeddingTab() {
   const event = useKnotworkStore((s) => s.doc.event);
   const { setEvent } = useWriters();
   const ready = useKnotworkStore((s) => s.status === "ready");
+  // "Set the date" and "Add the venue" arrive naming the box they mean.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (ready && id) document.getElementById(`wedding-${id}`)?.focus();
+  }, [ready]);
   if (!ready) return <div className="h-40 animate-pulse rounded-lg bg-stone" />;
   return (
       <Panel title="The wedding">
@@ -28,12 +34,14 @@ export function WeddingTab() {
             onChange={(name) => setEvent({ partners: [event.partners[0], name] })}
           />
           <TextField
+            id="wedding-date"
             label="Date"
             type="date"
             value={event.date}
             onChange={(date) => setEvent({ date })}
           />
           <TextField
+            id="wedding-venue"
             label="Venue"
             value={event.venueName}
             placeholder="The barn"

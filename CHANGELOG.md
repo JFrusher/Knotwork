@@ -6,6 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.48.1
+
+- Planners: a couple's yes shows their name, not their email address.
+- "Set the date" and "Add the venue" put you in the right box.
+- Planners: Ctrl+K asks before leaving an unsaved quote or invoice.
+- Planners: two quotes, or two invoices, can no longer share a number.
+
 ## 0.48.0
 
 - Planners: write a quote or invoice for a client, with your name and logo, and print it or save it as a PDF.

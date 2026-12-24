@@ -93,6 +93,8 @@ export const POST = (request: Request) =>
     const added = await client.from("planner_bills").insert({ owner, client_id: input.value.client, content }).select("id").single();
     // Row-level security refuses a bill under a record that has gone.
     if (added.error?.code === "42501") return NextResponse.json({ error: "That client record has gone. Reload the page." }, { status: 409 });
+    // Another tab took this number between the reading and the writing.
+    if (added.error?.code === "23505") return NextResponse.json({ error: "Another tab made one just now. Try again." }, { status: 409 });
     if (added.error) throw new Error(added.error.message);
     return NextResponse.json({ id: (added.data as { id: string }).id });
   });
@@ -110,6 +112,7 @@ export const PUT = (request: Request) =>
       .eq("id", id)
       .eq("version", version)
       .select("id");
+    if (error?.code === "23505") return NextResponse.json({ error: `You already have a ${content.kind} with that number.` }, { status: 409 });
     if (error) throw new Error(error.message);
     return data.length ? NextResponse.json({ version: version + 1 }) : changed();
   });
