@@ -102,3 +102,10 @@ test("running late moves what has not started, and leaves what has", () => {
   // 14:10, during the ceremony.
   expect(Object.fromEntries(resolvedDay(moved).map((entry) => [entry.id, entry.startMin]))).toEqual({ ceremony: 840, drinks: 880, photos: 910, dinner: 1030, band: 910 });
 });
+
+test("running late still moves what follows a moment inside something already running", () => {
+  const block = (id: string, anchorMin: number | null, durationMin: number) => ({ id, label: id, durationMin, anchorMin, gapMin: 0, bufferMin: 0, lane: "main", tags: [], location: "", notes: "", outputs: [] });
+  const day = { ...emptyKnotwork(), timeline: { blocks: [block("reception", 840, 60), block("confetti", 860, 0), block("speeches", null, 30)] } as Record<string, unknown> };
+  const moved = { ...day, timeline: runLate(day, 850, 10) as unknown as Record<string, unknown> };
+  expect(Object.fromEntries(resolvedDay(moved).map((entry) => [entry.id, entry.startMin]))).toEqual({ reception: 840, confetti: 870, speeches: 910 });
+});

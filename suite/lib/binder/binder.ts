@@ -76,24 +76,25 @@ export function nowAndNext(blocks: readonly BinderBlock[], minute: number, next 
 }
 
 /**
- * Everything still to start, `delta` minutes later. Only what is pinned to the
- * clock, or follows something already started, is moved: the rest follows.
+ * Everything still to start, `delta` minutes later. What is pinned to the clock
+ * is moved first; a floating block then gets only the gap it is still short by.
  */
 export function runLate(doc: Knotwork, minute: number, delta: number): Timeline {
   const timeline = readTimeline(doc);
-  const start = new Map(resolvedDay(doc).map((entry) => [entry.id, entry.startMin]));
-  const waiting = (id: string) => start.get(id)! > minute;
-  const before = new Map<string, string>();
-  return {
+  const starts = (of: Timeline) => new Map(resolvedDay({ ...doc, timeline: of as unknown as Record<string, unknown> }).map((entry) => [entry.id, entry.startMin]));
+  const was = starts(timeline);
+  const waiting = (id: string) => was.get(id)! > minute;
+  let moved: Timeline = {
     ...timeline,
-    blocks: timeline.blocks.map((block) => {
-      const previous = before.get(block.lane);
-      before.set(block.lane, block.id);
-      if (!waiting(block.id)) return block;
-      if (block.anchorMin !== null) return { ...block, anchorMin: block.anchorMin + delta };
-      return previous !== undefined && waiting(previous) ? block : { ...block, gapMin: block.gapMin + delta };
-    }),
+    blocks: timeline.blocks.map((block) => (block.anchorMin !== null && waiting(block.id) ? { ...block, anchorMin: block.anchorMin + delta } : block)),
   };
+  // In document order, so what a block follows has settled before it.
+  for (const { id, anchorMin } of timeline.blocks) {
+    if (anchorMin !== null || !waiting(id)) continue;
+    const short = was.get(id)! + delta - starts(moved).get(id)!;
+    if (short !== 0) moved = { ...moved, blocks: moved.blocks.map((block) => (block.id === id ? { ...block, gapMin: Math.max(0, block.gapMin + short) } : block)) };
+  }
+  return moved;
 }
 
 /** Suppliers with a time to be there by, soonest first. */
