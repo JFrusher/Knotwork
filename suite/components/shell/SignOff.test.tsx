@@ -38,9 +38,9 @@ test("the couple see only what they were asked, and their yes is to what is on s
 });
 
 test("the planner sees a yes that the plan has since moved on from, and asks again", async () => {
-  server("planner", [{ ...asked, approvedAt: "2026-05-03T10:00:00Z", approvedBy: "ada@example.com", approvedOf: "something older" }]);
+  server("planner", [{ ...asked, approvedAt: "2026-05-03T10:00:00Z", approvedBy: "Ada Example", approvedOf: "something older" }]);
   render(<SignOff />);
-  expect(await screen.findByText("Changed since ada@example.com approved it")).toBeTruthy();
+  expect(await screen.findByText("Changed since Ada Example approved it")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Ask again" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Ask for a yes" })).toBeTruthy();
 });

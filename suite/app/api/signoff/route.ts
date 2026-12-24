@@ -41,16 +41,19 @@ export const GET = (request: Request) =>
     if (!wedding.success) return NextResponse.json({ error: "That is not a wedding." }, { status: 400 });
     // Throws for anyone not on the wedding, so the caller is in the list.
     const people = await accountsStore(client).peopleOf(wedding.data, user);
-    const { data, error } = await client.from("wedding_signoffs").select("item, asked_at, approved_at, approved_name, approved_of").eq("wedding_id", wedding.data);
+    const { data, error } = await client.from("wedding_signoffs").select("item, asked_at, approved_at, approved_of").eq("wedding_id", wedding.data);
     if (error) throw new Error(error.message);
+    const named = await client.rpc("signoff_names", { p_wedding_id: wedding.data });
+    if (named.error) throw new Error(named.error.message);
+    const names = named.data as Array<{ item: Item; name: string | null }>;
     const reply: Signoffs = {
       role: people.find((person) => person.userId === user)!.role,
       planned: people.some((person) => person.role === "planner"),
-      signoffs: (data as Array<{ item: Item; asked_at: string; approved_at: string | null; approved_name: string | null; approved_of: string | null }>).map((row) => ({
+      signoffs: (data as Array<{ item: Item; asked_at: string; approved_at: string | null; approved_of: string | null }>).map((row) => ({
         item: row.item,
         askedAt: row.asked_at,
         approvedAt: row.approved_at,
-        approvedBy: row.approved_name,
+        approvedBy: names.find((one) => one.item === row.item)?.name ?? null,
         approvedOf: row.approved_of,
       })),
     };

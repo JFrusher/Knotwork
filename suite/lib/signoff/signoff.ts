@@ -27,7 +27,7 @@ export const ITEMS: Record<Item, { title: string; href: string }> = {
   seating: { title: "Seating plan", href: "/seating" },
 };
 
-/** A yes as the server holds it. `approvedBy` is an address, null once that account is gone. */
+/** A yes as the server holds it. `approvedBy` is their account's name, null without one or once they have left. */
 export interface Signoff {
   item: Item;
   askedAt: string;
