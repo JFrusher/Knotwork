@@ -15,7 +15,7 @@ function soonestFirst(weddings: WeddingListing[]) {
   return [...weddings].sort((a, b) => group(a) - group(b) || (group(a) === 2 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
 }
 
-function daysToGo(iso: string): string {
+export function daysToGo(iso: string): string {
   if (!iso) return "";
   const days = daysUntil(iso, todayIso());
   if (days < 0) return "Been and gone";

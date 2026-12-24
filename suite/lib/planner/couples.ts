@@ -4,10 +4,19 @@ import { daysUntil } from "@/lib/dates";
 /** The first telephone number in a record's free-text "how to reach them", as a `tel:` address wants it. */
 export function phoneIn(contact: string): string | null {
   // Digits inside an email address are not a number, and "+44 (0)" drops its 0.
-  const words = contact.replace(/\S+@\S+/g, " ").replace(/(\+\d+ ?)\(0\)/g, "$1");
-  // Groups join across one space or dash only, so " - 2pm" or "(2nd number" is not swallowed.
-  const found = words.match(/\+?(?:\(\d+\)|\d+(?![\da-z]))(?:[ -]?(?:\(\d+\)|\d+(?![\da-z])))*/gi) ?? [];
-  return found.map((number) => number.replace(/[^\d+]/g, "")).find((number) => number.length >= 9) ?? null;
+  const words = contact.replace(/[^\s,;/()<>]+@[^\s,;/()<>]+/g, " ").replace(/(\+\d+ ?)\(0\)/g, "$1");
+  // A number starts with + or 0. "12/06", "24/7" and "14:00" are not part of one.
+  for (const [run] of words.matchAll(/(?<![\d/:.-])(?:\+\d+|\(?0\d*\)?)(?:[ .-]?\(?(?!\d{1,2}[/:])\d+(?![\da-z])\)?)*/gi)) {
+    // Stop at a full number's length, so a second one is not stuck on the end.
+    let number = "";
+    for (const [group] of run.matchAll(/\+?\d+/g)) {
+      if ((number + group).length > (run.startsWith("+") ? 15 : 11)) break;
+      number += group;
+    }
+    if (number.length >= 9) return number;
+  }
+  // Numbers written without a leading 0, as in North America.
+  return words.match(/(?<![\d-])\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}(?![\d-])/)?.[0].replace(/\D/g, "") ?? null;
 }
 
 /** The first whole email address in the same text, ready for a `mailto:`, or "" for the planner to pick. */

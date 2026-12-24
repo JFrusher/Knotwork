@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
-import { WeddingList } from "@/components/weddings/WeddingList";
+import { daysToGo, WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
 import { MessagesPanel } from "@/components/weddings/MessagesPanel";
 import { Reach } from "@/components/weddings/Reach";
@@ -22,7 +22,7 @@ import { coupleMailto } from "@/lib/planner/coupleMailto";
 import { clearHandover, handOver } from "@/lib/accounts/enquiryHandover";
 import type { PersonRecord } from "@/lib/accounts/store";
 import { fortnight } from "@/lib/planner/fortnight";
-import { daysUntil, longDate, todayIso } from "@/lib/dates";
+import { longDate, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 import { useConfirm } from "@/components/ui/Confirm";
 import { forgetAside } from "@/lib/store/openWedding";
@@ -217,13 +217,13 @@ export default function WeddingsPage() {
                   {[
                     STAGES.find((s) => s.value === client.content.stage)!.label,
                     client.content.date ? longDate(client.content.date, words) : "No date yet",
-                    client.content.date >= today ? `${daysUntil(client.content.date, today)} days to go` : "",
+                    client.content.date >= today ? daysToGo(client.content.date) : "",
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
               </div>
-              <Reach contact={client.content.contact} name={client.content.name} />
+              <Reach contact={client.content.contact} name={client.content.name || "this couple"} />
               <Button onClick={() => setShown({ client, title: client.content.name })}>Open record</Button>
             </li>
           ))}
@@ -304,7 +304,7 @@ export default function WeddingsPage() {
               ))}
             </ul>
           )}
-          {listed.length + loose.length > 1 ? <TextField label="Find a couple" type="search" value={find} onChange={setFind} /> : null}
+          {listed.length + loose.length > 1 || find ? <TextField label="Find a couple" type="search" value={find} onChange={setFind} /> : null}
           {records("Enquiries and others", loose.filter((c) => c.content.stage !== "lost"))}
           {list("Coming up", coming)}
           {list("Done", done)}
