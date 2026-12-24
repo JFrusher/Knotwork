@@ -30,12 +30,15 @@ export function WeddingList({
   open,
   onLeave,
   onDetails,
+  onEmail,
 }: {
   weddings: WeddingListing[];
   open: string | null;
   onLeave?: (wedding: WeddingListing) => void;
   /** Open the planner's own record of a client. */
   onDetails?: (wedding: WeddingListing) => void;
+  /** Start an email to the couple of a wedding the account plans. */
+  onEmail?: (wedding: WeddingListing) => void;
 }) {
   const words = useWords();
   return (
@@ -76,6 +79,15 @@ export function WeddingList({
               className="rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold"
             >
               Notes and fee
+            </button>
+          ) : null}
+          {onEmail && wedding.role !== "partner" ? (
+            <button
+              type="button"
+              onClick={() => onEmail(wedding)}
+              className="rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold"
+            >
+              Email the couple
             </button>
           ) : null}
           {wedding.weddingId === open ? (

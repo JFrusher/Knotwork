@@ -190,6 +190,17 @@ test("a planner gives their name, which couples and suppliers will see", async (
   expect(saved).toMatchObject({ account: "me", brand: { name: "Rowan Lane Weddings", logo: "" } });
 });
 
+test("emailing a couple who have not joined says so, by keyboard", async ({ page }) => {
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] } }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/accounts/members?*", (route) => route.fulfill({ json: { people: [] } }));
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Email the couple" }).press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "Neither of the couple has joined Eve and Fin yet." })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("a planner makes and stops their calendar link by keyboard", async ({ page }) => {
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
