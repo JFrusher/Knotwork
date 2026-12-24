@@ -39,7 +39,9 @@ async function loadClients(): Promise<Client[]> {
 export default function WeddingsPage() {
   const open = useKnotworkStore((s) => s.weddingId);
   const [weddings, setWeddings] = useState<WeddingListingWithState[] | "signed-out" | null>(null);
-  const [clients, setClients] = useState<Client[]>([]);
+  /** Null until loaded: a record made before then would clash with the one already kept. */
+  const [kept, setClients] = useState<Client[] | null>(null);
+  const clients = kept ?? [];
   /** The record in the panel, and what to call it. */
   const [shown, setShown] = useState<{ client: Client; title: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export default function WeddingsPage() {
 
   async function save(client: Client) {
     await send("/api/planner/clients", "PUT", client, "That could not be saved.");
-    setClients((list) => (list.some((c) => c.id === client.id) ? list.map((c) => (c.id === client.id ? client : c)) : [...list, client]));
+    setClients((list) => (list?.some((c) => c.id === client.id) ? list.map((c) => (c.id === client.id ? client : c)) : [...(list ?? []), client]));
   }
 
   async function removeClient(client: Client) {
@@ -93,7 +95,7 @@ export default function WeddingsPage() {
     });
     if (!yes) return;
     await send("/api/planner/clients", "DELETE", { id: client.id }, "That could not be deleted.");
-    setClients((list) => list.filter((c) => c.id !== client.id));
+    setClients((list) => list && list.filter((c) => c.id !== client.id));
     setShown(null);
   }
 
@@ -173,7 +175,7 @@ export default function WeddingsPage() {
     rows.length === 0 ? null : (
       <section aria-label={heading}>
         <h2 className="mb-2 font-display text-xl text-charcoal">{heading}</h2>
-        <WeddingList weddings={rows} open={open} onLeave={(w) => void leave(w)} onDetails={details} />
+        <WeddingList weddings={rows} open={open} onLeave={(w) => void leave(w)} onDetails={kept ? details : undefined} />
       </section>
     );
 

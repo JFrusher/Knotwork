@@ -10,7 +10,8 @@ export const clientSchema = z.object({
   /** Null until there is a wedding: an enquiry. */
   weddingId: z.uuid().nullable(),
   content: z.object({
-    name: z.string().trim().max(120),
+    // A wedding's own names are copied here, and they have no limit of their own.
+    name: z.string().trim().max(500),
     stage: z.enum(["enquiry", "booked", "lost"]),
     date: day,
     contact: z.string().max(500),

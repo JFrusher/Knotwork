@@ -95,6 +95,8 @@ function ClientForm({
 
   return (
     <form onSubmit={submit} className="p-6">
+      {/* Nothing changes while a write is on its way: what closes is what was sent. */}
+      <fieldset disabled={busy}>
       <div className="flex items-start justify-between gap-3">
         <h2 id="client-title" className="font-display text-2xl text-charcoal">
           {title}
@@ -183,6 +185,7 @@ function ClientForm({
           Save
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

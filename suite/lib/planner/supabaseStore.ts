@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Client } from "./clients";
+import { clientSchema, type Client } from "./clients";
 import type { ClientStore } from "./store";
 
 /**
@@ -16,7 +16,8 @@ export function clientStore(client: SupabaseClient): ClientStore {
         .eq("owner", owner)
         .order("created_at", { ascending: true });
       if (error) throw new Error(error.message);
-      return (data ?? []).map((row) => ({ id: row.id as string, weddingId: row.wedding_id as string | null, content: row.content as Client["content"] }));
+      // An account can write its own rows without the route, so what comes back is checked too.
+      return (data ?? []).map((row): Client => clientSchema.parse({ id: row.id, weddingId: row.wedding_id, content: row.content }));
     },
     async save(owner, record) {
       const { error } = await client

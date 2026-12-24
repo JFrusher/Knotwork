@@ -105,3 +105,14 @@ test("starting a wedding from an enquiry asks nothing about leaving, and a retry
   expect(made()).toBe(1);
   expect(prompts).toEqual([]);
 });
+
+test("no record can be opened or made for a wedding until the records have loaded", async ({ page }) => {
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0 } }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong. Please try again." } }));
+
+  await page.goto("/weddings");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Eve and Fin");
+  await expect(page.getByRole("button", { name: "Notes and fee" })).toHaveCount(0);
+});
