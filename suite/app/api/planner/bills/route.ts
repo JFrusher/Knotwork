@@ -66,7 +66,7 @@ export const GET = (request: Request) =>
         const { number, date, due, to, paid, ...rest } = billSchema.parse(row.content);
         return { number, date, due, to, paid, ...totals(rest) };
       });
-      return NextResponse.json({ invoices });
+      return NextResponse.json({ account: owner, invoices });
     }
     const { data, error } = await client
       .from("planner_bills")

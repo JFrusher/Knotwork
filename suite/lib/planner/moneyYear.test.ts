@@ -27,3 +27,8 @@ test("the spreadsheet cannot run what is typed into it", () => {
   const csv = invoiceCsv([{ number: "1", date: "2027-01-01", due: "", to: "=HYPERLINK(1)", net: 1, tax: 0.2, total: 1.2, paid: false }]);
   expect(csv).toContain("'=HYPERLINK(1),1.00,0.20,1.20,No");
 });
+
+test("a credit keeps its minus sign as a number the accountant can add up", () => {
+  const csv = invoiceCsv([{ number: "1", date: "2026-05-01", due: "2026-05-15", to: "=cmd", net: -50, tax: 0, total: -50, paid: false }]);
+  expect(csv).toContain(",'=cmd,-50.00,0.00,-50.00,No");
+});

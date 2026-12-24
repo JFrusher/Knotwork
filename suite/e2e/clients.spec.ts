@@ -399,7 +399,7 @@ test("a planner sees the year's money and downloads their invoices", async ({ pa
   await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
   await page.route("**/api/planner/bills**", (route) =>
     route.fulfill({
-      json: route.request().url().includes("all=") ? { invoices: [{ number: "2026-001", date: "2026-01-01", due: "", to: "Gus and Hal", net: 500, tax: 0, total: 500, paid: true }] } : { bills: [] },
+      json: route.request().url().includes("all=") ? { account: "me", invoices: [{ number: "2026-001", date: "2026-01-01", due: "", to: "Gus and Hal", net: 500, tax: 0, total: 500, paid: true }] } : { bills: [] },
     }),
   );
 

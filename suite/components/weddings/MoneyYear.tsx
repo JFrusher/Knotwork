@@ -11,7 +11,7 @@ import { invoiceCsv, moneyYear, type InvoiceRow } from "@/lib/planner/moneyYear"
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** A planner's fees for a year, and their invoices as a spreadsheet. Only they see it. */
-export function MoneyYear({ clients }: { clients: Client[] }) {
+export function MoneyYear({ clients, account }: { clients: Client[]; account: string | null }) {
   const today = todayIso();
   const [year, setYear] = useState(today.slice(0, 4));
   const [problem, setProblem] = useState("");
@@ -22,8 +22,9 @@ export function MoneyYear({ clients }: { clients: Client[] }) {
   async function spreadsheet() {
     setProblem("");
     const response = await fetch("/api/planner/bills?all=invoices").catch(() => null);
-    const body = (await response?.json().catch(() => null)) as { invoices?: InvoiceRow[]; error?: string } | null;
+    const body = (await response?.json().catch(() => null)) as { account?: string; invoices?: InvoiceRow[]; error?: string } | null;
     if (!response?.ok || !body?.invoices) return setProblem(body?.error ?? "Your invoices could not be loaded.");
+    if (body.account !== account) return setProblem("You have signed in to another account. Reload the page.");
     download("invoices.csv", invoiceCsv(body.invoices), "text/csv");
   }
 

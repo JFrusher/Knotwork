@@ -158,7 +158,8 @@ const FORMULA_LEAD = /^[=+\-@\t\r]/;
 export function toCsv(headers: string[], rows: string[][]): string {
   const esc = (v: unknown): string => {
     let s = v == null ? "" : String(v);
-    if (FORMULA_LEAD.test(s)) s = `'${s}`;
+    // A plain negative number is not a formula, and quoting it would stop it adding up.
+    if (FORMULA_LEAD.test(s) && !/^-\d+(\.\d+)?$/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const head = headers.map(esc).join(",");
