@@ -2,6 +2,8 @@ import type { WeddingListingWithState as WeddingListing } from "@/lib/accounts/h
 import { daysUntil, longDate, savedStamp, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 import { pounds } from "@/lib/money/pounds";
+import { NEARNESS, nearness } from "@/lib/planner/couples";
+import { Reach } from "./Reach";
 
 /**
  * The order a planner works through them: soonest to come first, then undated,
@@ -31,6 +33,7 @@ export function WeddingList({
   onLeave,
   onDetails,
   onEmail,
+  contacts,
 }: {
   weddings: WeddingListing[];
   open: string | null;
@@ -39,6 +42,8 @@ export function WeddingList({
   onDetails?: (wedding: WeddingListing) => void;
   /** Start an email to the couple of a wedding the account plans. */
   onEmail?: (wedding: WeddingListing) => void;
+  /** How to reach each client, from the planner's records. */
+  contacts?: Map<string, string>;
 }) {
   const words = useWords();
   return (
@@ -46,7 +51,10 @@ export function WeddingList({
       {soonestFirst(weddings).map((wedding) => (
         <li key={wedding.weddingId} className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="min-w-48 flex-1">
-            <p className="text-charcoal">{wedding.names || "A wedding with no names yet"}</p>
+            <p className="text-charcoal">
+              {nearness(wedding.date, todayIso()) ? <span aria-hidden className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${NEARNESS[nearness(wedding.date, todayIso())!]}`} /> : null}
+              {wedding.names || "A wedding with no names yet"}
+            </p>
             <p className="text-sm text-slate">
               {[
                 longDate(wedding.date, words),
@@ -72,6 +80,7 @@ export function WeddingList({
                 .join(" · ")}
             </p>
           </div>
+          <Reach contact={contacts?.get(wedding.weddingId) ?? ""} name={wedding.names || "this couple"} />
           {onDetails && wedding.role === "planner" ? (
             <button
               type="button"

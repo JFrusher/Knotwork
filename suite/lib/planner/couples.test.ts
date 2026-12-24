@@ -1,0 +1,19 @@
+import { expect, test } from "vitest";
+import { nearness, phoneIn, sameDay } from "./couples";
+
+test("a number is found among the words, and a date or a price is not one", () => {
+  expect(phoneIn("Gus 07700 900123, gus@example.com")).toBe("07700900123");
+  expect(phoneIn("+44 (0)7700-900456")).toBe("+4407700900456");
+  expect(phoneIn("met 12/06, budget 15000")).toBeNull();
+});
+
+test("two weddings on one day are named together, and past days are let be", () => {
+  const on = (name: string, date: string) => ({ name, date });
+  expect(sameDay([on("A", "2027-06-12"), on("B", "2027-06-12"), on("C", "2027-06-13"), on("D", "2020-01-01"), on("E", "2020-01-01"), on("F", "")], "2026-12-24")).toEqual([
+    { date: "2027-06-12", names: ["A", "B"] },
+  ]);
+});
+
+test("nearness colours by how long is left", () => {
+  expect([nearness("2027-01-10", "2026-12-24"), nearness("2027-03-01", "2026-12-24"), nearness("2027-06-01", "2026-12-24"), nearness("2026-01-01", "2026-12-24")]).toEqual(["near", "soon", "far", null]);
+});

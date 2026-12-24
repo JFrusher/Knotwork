@@ -6,6 +6,8 @@ import { Button, Check, NumberField, Panel, SelectField, TextArea, TextField } f
 import { SlideOver } from "@/components/ui/SlideOver";
 import { ClientBills } from "./ClientBills";
 import { ClientFiles } from "./ClientFiles";
+import { Reach, WriteLinks } from "./Reach";
+import type { Message } from "@/lib/planner/couples";
 import { money } from "@/lib/planner/bills";
 import type { Client } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
@@ -32,6 +34,8 @@ export function ClientPanel({
   account: string | null;
   /** Their wedding is on the planner's list, so it holds the names, date and stage. */
   listed: boolean;
+  /** The planner's saved wording. */
+  messages: Message[];
   onClose: () => void;
   /** Rejects with what went wrong; the panel stays open and says it. */
   onSave: (next: Client) => Promise<void>;
@@ -54,6 +58,7 @@ function ClientForm({
   title,
   account,
   listed,
+  messages,
   onClose,
   onSave,
   onRemove,
@@ -65,6 +70,8 @@ function ClientForm({
   const [due, setDue] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const [picked, setPicked] = useState("");
+  const wording = messages.find((m) => m.id === picked);
   const set = <K extends keyof Client["content"]>(key: K, value: Client["content"][K]) => setContent((was) => ({ ...was, [key]: value }));
   const dirty = content !== client.content || todo.trim() !== "";
   useWarnBeforeLeaving(dirty);
@@ -126,7 +133,21 @@ function ClientForm({
       <Panel title="Notes">
         <div className="space-y-3">
           <TextField label="How to reach them" value={content.contact} onChange={(v) => set("contact", v)} />
+          <Reach contact={content.contact} name={content.name || "this couple"} />
+          {messages.length > 0 ? (
+            <>
+              <SelectField label="Write with a saved message" value={picked} onChange={setPicked} options={[{ value: "", label: "Pick one" }, ...messages.map((m) => ({ value: m.id, label: m.title }))]} />
+              {wording ? <WriteLinks contact={content.contact} message={wording} /> : null}
+            </>
+          ) : null}
           <TextArea label="Your notes" value={content.notes} onChange={(v) => set("notes", v)} rows={5} />
+        </div>
+      </Panel>
+
+      <Panel title="Travel to the venue, one way">
+        <div className="grid grid-cols-2 gap-3">
+          <NumberField label="Miles" min={0} step={0.1} value={content.miles} onChange={(v) => set("miles", v)} />
+          <NumberField label="Minutes" min={0} value={content.travelMinutes} onChange={(v) => set("travelMinutes", v)} />
         </div>
       </Panel>
 
