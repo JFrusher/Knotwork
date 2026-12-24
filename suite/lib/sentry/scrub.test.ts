@@ -84,6 +84,11 @@ test.each([
   ["https://knotwork.example/api/accounts/invite", "https://knotwork.example/api/accounts/invite"],
   ["https://knotwork.example/invite/%30123abcd", "https://knotwork.example/invite/redacted"],
   ["https://knotwork.example/rsvp/0%31234abcd", "https://knotwork.example/rsvp/redacted"],
+  // As asking for a sign-in email sends it: the callback, encoded again as `redirect_to`.
+  [
+    `https://db.example/auth/v1/otp?${new URLSearchParams({ redirect_to: "https://knotwork.example/auth/callback?next=%2Finvite%2F0123abcd" })}`,
+    `https://db.example/auth/v1/otp?${new URLSearchParams({ redirect_to: "https://knotwork.example/auth/callback?next=%2Finvite%2Fredacted" })}`,
+  ],
 ])("an invite's token, which lets its holder join, leaves %s", (url, sent) => {
   expect(scrubEvent({ request: { url } }).request?.url).toBe(sent);
 });

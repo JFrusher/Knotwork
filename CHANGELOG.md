@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.42.1
+
+- Invite and reply links stay out of error reports when you ask for a sign-in email.
+
 ## 0.42.0
 
 - Planners can ask the couple for a yes to the running order or seating plan, see who agreed, and see when it has changed since.
