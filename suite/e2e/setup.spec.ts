@@ -85,7 +85,10 @@ test("Seating opens on the room setup laid out", async ({ page }) => {
 test("a draft not yet saved is not lost to a closed tab without asking", async ({ page }) => {
   await page.goto("/setup");
   await expect(page.getByRole("heading", { name: "The two of you" })).toBeVisible();
-  await page.getByRole("textbox", { name: "One of you", exact: true }).fill("Priya");
+  const name = page.getByRole("textbox", { name: "One of you", exact: true });
+  await name.fill("Priya");
+  // A round trip first: a close sent straight after the typing can beat the page to listening.
+  await expect(name).toHaveValue("Priya");
 
   const asked = page.waitForEvent("dialog");
   await page.close({ runBeforeUnload: true });
