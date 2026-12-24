@@ -1,6 +1,6 @@
 import { emptyKnotwork } from "@jfrusher/knotwork";
 import { expect, test } from "vitest";
-import { SIGNED_OFF } from "./signoff";
+import { SIGNED_OFF, statusOf } from "./signoff";
 
 const wedding = (table: object, block: object) => ({
   ...emptyKnotwork(),
@@ -20,4 +20,15 @@ test("moving a guest, or a time, asks for their yes again", () => {
   const changed = wedding({ assignedGuestIds: ["a"] }, { anchorMin: 870 });
   expect(SIGNED_OFF.seating(changed)).not.toBe(SIGNED_OFF.seating(agreed));
   expect(SIGNED_OFF.timeline(changed)).not.toBe(SIGNED_OFF.timeline(agreed));
+});
+
+test("swapping seats at a table with numbered seats asks again", () => {
+  const seats = (assignedGuestIds: string[]) => SIGNED_OFF.seating(wedding({ seatMode: "seat", assignedGuestIds }, {}));
+  expect(seats(["b", "a"])).not.toBe(seats(["a", "b"]));
+});
+
+test("asking again after a change waits for the new answer", () => {
+  const signoff = { item: "seating" as const, askedAt: "2026-05-04T10:00:00Z", approvedAt: "2026-05-03T10:00:00Z", approvedBy: null, approvedOf: "older" };
+  expect(statusOf(signoff, wedding({}, {}))).toBe("waiting");
+  expect(statusOf({ ...signoff, askedAt: "2026-05-02T10:00:00Z" }, wedding({}, {}))).toBe("changed");
 });

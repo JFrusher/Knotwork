@@ -14,7 +14,8 @@ export const SIGNED_OFF = {
     return fingerprint(day.map((line) => JSON.stringify(line)).sort());
   },
   seating(doc: Knotwork): string {
-    const tables = Object.values(readSeating(doc).tables).map((table) => [table.label, [...table.assignedGuestIds].sort()]);
+    // Where seats are numbered the order is who sits where; elsewhere it means nothing.
+    const tables = Object.values(readSeating(doc).tables).map((table) => [table.label, table.seatMode === "seat" ? table.assignedGuestIds : [...table.assignedGuestIds].sort()]);
     return fingerprint(tables.map((table) => JSON.stringify(table)).sort());
   },
 };
@@ -45,8 +46,9 @@ export type Status = "not asked" | "waiting" | "approved" | "changed";
 
 export function statusOf(signoff: Signoff | undefined, doc: Knotwork): Status {
   if (!signoff) return "not asked";
-  if (!signoff.approvedOf) return "waiting";
-  return signoff.approvedOf === SIGNED_OFF[signoff.item](doc) ? "approved" : "changed";
+  if (signoff.approvedOf === SIGNED_OFF[signoff.item](doc)) return "approved";
+  // Never answered, or asked again since the last yes.
+  return !signoff.approvedAt || Date.parse(signoff.askedAt) > Date.parse(signoff.approvedAt) ? "waiting" : "changed";
 }
 
 export async function readSignoffs(weddingId: string): Promise<Signoffs> {
