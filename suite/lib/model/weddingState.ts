@@ -17,7 +17,11 @@ export interface WeddingState {
   next: string | null;
   /** Still to pay the suppliers. */
   owed: number;
+  /** What cannot wait for the planner to open the wedding, suppliers who have not confirmed first. */
+  pressing: Array<{ id: string; message: string; href: string }>;
 }
+
+const PRESSING = ["unconfirmed-teams", "payments-overdue", "payments-due", "tasks-overdue"];
 
 export function weddingState(document: unknown, today: string): WeddingState {
   const raw = (document ?? {}) as Record<string, unknown>;
@@ -29,5 +33,6 @@ export function weddingState(document: unknown, today: string): WeddingState {
     blocking: items.filter((item) => item.severity === "blocking").length,
     next: first?.message ?? null,
     owed: money(readCrew(doc)).owed,
+    pressing: PRESSING.flatMap((id) => items.filter((item) => item.id === id)).map(({ id, message, href }) => ({ id, message, href })),
   };
 }

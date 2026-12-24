@@ -118,7 +118,7 @@ test("starting a wedding from an enquiry asks nothing about leaving, and a retry
 });
 
 test("no record can be opened or made for a wedding until the records have loaded", async ({ page }) => {
-  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0 } }];
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] } }];
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong. Please try again." } }));
 
@@ -128,4 +128,17 @@ test("no record can be opened or made for a wedding until the records have loade
   await expect(page.getByRole("button", { name: "Notes and fee" })).toHaveCount(0);
   // Saving a new one would leave a part list, which reads as loaded.
   await expect(page.getByRole("button", { name: "New enquiry" })).toBeDisabled();
+});
+
+test("what cannot wait is listed first, with a way to it", async ({ page }) => {
+  const state = { left: 1, blocking: 0, next: null, owed: 0, pressing: [{ id: "unconfirmed-teams", message: "Band has not confirmed yet.", href: "/delegation" }] };
+  const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+
+  await page.goto("/weddings");
+  const due = page.getByRole("region", { name: "Needs you now" });
+  await expect(due).toContainText("Band has not confirmed yet.");
+  await expect(due.getByRole("link", { name: /^Sort it: Eve and Fin/ })).toHaveAttribute("href", /w1\?next=%2Fdelegation$/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

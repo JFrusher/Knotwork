@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.36.0
+
+- Planners: “Needs you now” at the top of your weddings lists suppliers who haven’t confirmed, money and tasks coming due, and your own to-dos across every client.
+
 ## 0.35.0
 
 - Planners: keep track of enquiries as well as booked couples, with private notes, your fee, commission and to-dos for each, and finished weddings in their own list.

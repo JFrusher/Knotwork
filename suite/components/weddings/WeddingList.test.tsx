@@ -10,7 +10,7 @@ const wedding = (over: Partial<WeddingListing>): WeddingListing => ({
   names: "",
   date: "",
   savedAt: "2026-09-28T09:00:00Z",
-  state: { left: 0, blocking: 0, next: null, owed: 0 },
+  state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] },
   ...over,
 });
 
@@ -28,7 +28,7 @@ describe("a planner's list of clients", () => {
             weddingId: "b",
             names: "Robin & Kit",
             date: "2028-06-01",
-            state: { left: 3, blocking: 1, next: "Two group shots point at someone who no longer exists.", owed: 1700 },
+            state: { left: 3, blocking: 1, next: "Two group shots point at someone who no longer exists.", owed: 1700, pressing: [] },
           }),
         ]}
       />,
