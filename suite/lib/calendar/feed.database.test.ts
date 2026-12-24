@@ -47,6 +47,8 @@ test("a calendar link gives its planner's dates and nothing private, to whoever 
     ["2027-05-01", "Wedding: Alex & Sam"],
     ["2027-06-02", "Enquiry: Jo & Kim"],
   ]);
+  // A date nobody checks on the way in: it is left out, and the rest still arrive.
+  expect(feedSchema.parse([{ id: "x", day: "2027-02-30", text: "No such day" }, ...events])).toEqual(events);
   expect(JSON.stringify(events)).not.toMatch(/secret|4321/);
   expect(feedFile(events, new Date("2026-12-24T12:00:00Z"))).toContain("DTSTART;VALUE=DATE:20270501\r\nSUMMARY:Wedding: Alex & Sam");
   expect(await feed("0".repeat(64))).toBeNull();

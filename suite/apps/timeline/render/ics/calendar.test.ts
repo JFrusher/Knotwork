@@ -87,3 +87,7 @@ describe("calendar text", () => {
     expect(fold("SUMMARY:Ceremony")).toBe("SUMMARY:Ceremony");
   });
 });
+
+test("a bare carriage return cannot start a new line of the file", () => {
+  expect(escapeText("a\rBEGIN:VEVENT\r\nb")).toBe("a\\nBEGIN:VEVENT\\nb");
+});

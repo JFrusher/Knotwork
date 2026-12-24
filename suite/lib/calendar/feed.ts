@@ -4,7 +4,10 @@ import { CRLF, escapeText, fold } from "./ics";
 export const feedTokenSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
 /** What `planner_calendar_feed` returns. */
-export const feedSchema = z.array(z.object({ id: z.string(), day: z.iso.date(), text: z.string() }));
+// A wedding's date is not checked on the way in, and the database only checks its shape: one that is no day is left out.
+export const feedSchema = z
+  .array(z.object({ id: z.string(), day: z.string(), text: z.string() }))
+  .transform((events) => events.filter((event) => z.iso.date().safeParse(event.day).success));
 
 /** A planner's dates as a calendar to subscribe to: each a whole day. */
 export function feedFile(events: z.infer<typeof feedSchema>, now: Date): string {

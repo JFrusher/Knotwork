@@ -4,7 +4,7 @@ export const CRLF = "\r\n";
 
 /** Text as a calendar reads it: backslashes, semicolons, commas and line breaks escaped. */
 export function escapeText(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n?|\n/g, "\\n");
 }
 
 /** A line folded at 75 octets, as the RFC asks, and never through a character. */
