@@ -6,9 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.38.0
+
+- Planners: start a new client’s wedding from the running order, checklist, room and other things kept in your library.
+
 ## 0.37.0
 
 - Planners: “Needs you now” at the top of your weddings lists suppliers who haven’t confirmed, money and tasks coming due, and your own to-dos across every client.
+- Planners: on a phone, wedding names and dates are no longer squeezed by the buttons beside them.
 
 ## 0.36.0
 

@@ -3,10 +3,8 @@
 import { useSay } from "@/lib/words/useWords";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { migrate } from "@jfrusher/knotwork";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { publishDay, readTimeline } from "@/lib/model/slices";
-import { adds, applyTo, extract, KIND_NAMES, KINDS, type Adding, type Kind } from "@/lib/library/items";
+import { adds, changesFor, extract, KIND_NAMES, KINDS, type Adding, type Kind } from "@/lib/library/items";
 import type { LibraryListing } from "@/lib/library/store";
 import { longDate } from "@/lib/dates";
 import { Button, Empty } from "@/components/ui/controls";
@@ -84,13 +82,7 @@ export function LibraryPage() {
     const body = (await response.json().catch(() => null)) as { content?: Record<string, unknown>; error?: string } | null;
     if (!response.ok || !body?.content) return setNotice(body?.error ?? "It could not be loaded.");
     const state = useKnotworkStore.getState();
-    const entries = applyTo(item.kind, body.content, state.raw);
-    // A new timeline is published again as the day, as every change to it is.
-    if (entries.some(([slice]) => slice === "timeline")) {
-      const next = migrate({ ...state.raw, ...Object.fromEntries(entries) });
-      entries.push(["day", publishDay(next, readTimeline(next))]);
-    }
-    state.setSlices(entries, { label: `using “${item.name}”` });
+    state.setSlices(changesFor(item.kind, body.content, state.raw), { label: `using “${item.name}”` });
     setNotice(`“${item.name}” is in this wedding now.`);
   };
 
