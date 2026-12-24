@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.37.0
+
+- Planners: “Needs you now” at the top of your weddings lists suppliers who haven’t confirmed, money and tasks coming due, and your own to-dos across every client.
+
 ## 0.36.0
 
 - Food on place cards: the ready-made designs now print the dietary icons, a main course can go on a card with {{Main course}}, and you can change it on the Guests page.

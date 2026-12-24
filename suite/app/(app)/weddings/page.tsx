@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/controls";
 import { WeddingList } from "@/components/weddings/WeddingList";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
+import { fortnight } from "@/lib/planner/fortnight";
 import { longDate, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
 import { useConfirm } from "@/components/ui/Confirm";
@@ -175,6 +176,8 @@ export default function WeddingsPage() {
       </section>
     );
 
+  const due = fortnight(listed, clients, today, words);
+
   const list = (heading: string, rows: WeddingListingWithState[]) =>
     rows.length === 0 ? null : (
       <section aria-label={heading}>
@@ -210,6 +213,33 @@ export default function WeddingsPage() {
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
+          {due.length === 0 ? null : (
+            <section aria-label="Needs you now" className="rounded-lg border border-gold bg-gold/10 p-4">
+              <h2 className="font-display text-xl text-charcoal">Needs you now</h2>
+              <ul className="mt-2 divide-y divide-charcoal/10">
+                {due.map((item) => (
+                  <li key={item.key} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                    <p className="min-w-0 flex-1 text-sm text-charcoal">
+                      <span className="block text-slate">{item.who}</span>
+                      {item.text}
+                    </p>
+                    {"client" in item.at ? (
+                      <Button onClick={() => setShown({ client: (item.at as { client: Client }).client, title: item.who })}>Open record</Button>
+                    ) : (
+                      // A full load, never a client-side one — see `/open`.
+                      <a
+                        href={`/open/${item.at.weddingId}?next=${encodeURIComponent(item.at.href)}`}
+                        aria-label={`Sort it: ${item.who}, ${item.text}`}
+                        className="rounded border border-charcoal/15 bg-parchment px-3 py-1.5 text-sm text-charcoal transition hover:border-gold"
+                      >
+                        Sort it
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {records("Enquiries and others", loose.filter((c) => c.content.stage !== "lost"))}
           {list("Coming up", coming)}
           {list("Done", done)}
