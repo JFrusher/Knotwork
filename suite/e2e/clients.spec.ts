@@ -1,15 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 /*
  * Clients live on the account, so their routes are answered here. What is worth
  * holding: an enquiry can be noted and read back, and the panel passes axe.
  */
 test("an enquiry is noted, listed and opened again", async ({ page }) => {
-  const clients: Array<{ id: string }> = [];
+  const clients: Array<{ id: string; version: number }> = [];
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
   await page.route("**/api/planner/clients", (route) => {
-    if (route.request().method() === "PUT") clients.push(route.request().postDataJSON() as { id: string });
+    if (route.request().method() === "PUT") {
+      clients.push(saved(route));
+      return route.fulfill({ json: { client: clients.at(-1) } });
+    }
     return route.fulfill({ json: { clients } });
   });
 
@@ -36,13 +39,13 @@ test("an enquiry is noted, listed and opened again", async ({ page }) => {
 
 test("a save that is refused keeps the panel and says why; a to-do left in the box is saved", async ({ page }) => {
   let refuse = true;
-  const saved: Array<{ content: { todos: Array<{ text: string }> } }> = [];
+  const sent: Array<{ content: { todos: Array<{ text: string }> } }> = [];
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
   await page.route("**/api/planner/clients", (route) => {
     if (route.request().method() !== "PUT") return route.fulfill({ json: { clients: [] } });
     if (refuse) return route.fulfill({ status: 500, json: { error: "Something went wrong. Please try again." } });
-    saved.push(route.request().postDataJSON() as (typeof saved)[number]);
-    return route.fulfill({ json: {} });
+    sent.push(route.request().postDataJSON() as (typeof sent)[number]);
+    return route.fulfill({ json: { client: saved(route) } });
   });
 
   await page.goto("/weddings");
@@ -57,10 +60,16 @@ test("a save that is refused keeps the panel and says why; a to-do left in the b
   refuse = false;
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel).toBeHidden();
-  expect(saved[0]!.content.todos.map((t) => t.text)).toEqual(["Send the brochure"]);
+  expect(sent[0]!.content.todos.map((t) => t.text)).toEqual(["Send the brochure"]);
 });
 
-async function answer(page: Page, save: () => number) {
+/** What the route answers a save with: the record, one version on. */
+function saved(route: Route) {
+  const record = route.request().postDataJSON() as { id: string; version: number };
+  return { ...record, version: record.version + 1 };
+}
+
+async function answer(page: Page, save: (version: number) => number) {
   let weddings = 0;
   // The header reads the same address; only a POST makes a wedding.
   await page.route("**/api/accounts/weddings", (route) =>
@@ -69,8 +78,8 @@ async function answer(page: Page, save: () => number) {
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
   await page.route("**/api/planner/clients", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { clients: [] } });
-    const status = save();
-    return route.fulfill({ status, json: status === 200 ? {} : { error: "Something went wrong. Please try again." } });
+    const status = save((route.request().postDataJSON() as { version: number }).version);
+    return route.fulfill({ status, json: status === 200 ? { client: saved(route) } : { error: "Something went wrong. Please try again." } });
   });
   await page.goto("/weddings");
   await page.getByRole("button", { name: "New enquiry" }).click();
@@ -90,8 +99,8 @@ test("Escape twice keeps unsaved work, and closing hands focus back", async ({ p
 });
 
 test("starting a wedding from an enquiry asks nothing about leaving, and a retry makes no second wedding", async ({ page }) => {
-  let saves = 0;
-  const made = await answer(page, () => (++saves === 2 ? 500 : 200));
+  const versions: number[] = [];
+  const made = await answer(page, (version) => (versions.push(version) === 2 ? 500 : 200));
   const prompts: string[] = [];
   page.on("dialog", (dialog) => {
     prompts.push(dialog.type());
@@ -103,6 +112,8 @@ test("starting a wedding from an enquiry asks nothing about leaving, and a retry
   await start.click();
   await page.waitForURL(/open\/wedding-1|welcome/);
   expect(made()).toBe(1);
+  // Each write follows on from the one before, the retry too.
+  expect(versions).toEqual([0, 1, 1, 2]);
   expect(prompts).toEqual([]);
 });
 

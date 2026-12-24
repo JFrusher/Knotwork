@@ -3,8 +3,11 @@ import type { Client } from "./clients";
 /** A planner's client records, behind an interface as the other stores are. */
 export interface ClientStore {
   list(owner: string): Promise<Client[]>;
-  /** Adds the record, or replaces the one with its id. */
-  save(owner: string, client: Client): Promise<void>;
+  /**
+   * Adds a version 0 record, or replaces the one still at this version. Null
+   * when it changed or went since it was read.
+   */
+  save(owner: string, client: Client): Promise<Client | null>;
   /** False when the owner had no such record. */
   remove(owner: string, id: string): Promise<boolean>;
 }
@@ -13,10 +16,13 @@ export function memoryStore(): ClientStore {
   const rows = new Map<string, Client & { owner: string }>();
   return {
     async list(owner) {
-      return [...rows.values()].filter((row) => row.owner === owner).map(({ id, weddingId, content }) => ({ id, weddingId, content }));
+      return [...rows.values()].filter((row) => row.owner === owner).map(({ id, weddingId, version, content }) => ({ id, weddingId, version, content }));
     },
     async save(owner, client) {
-      rows.set(client.id, { ...client, owner });
+      if ((rows.get(client.id)?.version ?? 0) !== client.version) return null;
+      const saved = { ...client, version: client.version + 1 };
+      rows.set(client.id, { ...saved, owner });
+      return saved;
     },
     async remove(owner, id) {
       return rows.get(id)?.owner === owner && rows.delete(id);

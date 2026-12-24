@@ -9,6 +9,8 @@ export const clientSchema = z.object({
   id: z.uuid(),
   /** Null until there is a wedding: an enquiry. */
   weddingId: z.uuid().nullable(),
+  /** The save this was read from; 0 before the first. */
+  version: z.number().int().min(0),
   content: z.object({
     // A wedding's own names are copied here, and they have no limit of their own.
     name: z.string().trim().max(500),
@@ -30,6 +32,7 @@ export function newClient(weddingId: string | null, name: string): Client {
   return {
     id: crypto.randomUUID(),
     weddingId,
+    version: 0,
     content: { name, stage: weddingId ? "booked" : "enquiry", date: "", contact: "", notes: "", deposit: unpaid, balance: unpaid, commission: 0, todos: [] },
   };
 }

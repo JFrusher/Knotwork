@@ -12,17 +12,26 @@ export async function listHandler(store: ClientStore, owner: string): Promise<Re
   return { status: 200, body: { clients: await store.list(owner) } };
 }
 
+/** A page names the account it was opened under: another tab may have changed it since. */
+const account = z.string().min(1);
+const otherAccount: Reply = { status: 409, body: { error: "You are signed in to a different account now. Reload the page." } };
+
 export async function saveHandler(store: ClientStore, owner: string, body: unknown): Promise<Reply> {
-  const input = check(clientSchema, body);
+  const input = check(clientSchema.extend({ account }), body);
   if (!input.ok) return { status: 400, body: { error: input.error } };
   if (!input.value.weddingId && !input.value.content.name) return { status: 400, body: { error: "Give them a name." } };
-  await store.save(owner, input.value);
-  return { status: 200, body: { client: input.value } };
+  const { account: from, ...record } = input.value;
+  if (from !== owner) return otherAccount;
+  const saved = await store.save(owner, record);
+  return saved
+    ? { status: 200, body: { client: saved } }
+    : { status: 409, body: { error: "This record changed in another tab. Reload the page to see it." } };
 }
 
 export async function removeHandler(store: ClientStore, owner: string, body: unknown): Promise<Reply> {
-  const input = check(z.object({ id: z.uuid() }), body);
+  const input = check(z.object({ id: z.uuid(), account }), body);
   if (!input.ok) return { status: 400, body: { error: input.error } };
+  if (input.value.account !== owner) return otherAccount;
   return (await store.remove(owner, input.value.id))
     ? { status: 200, body: { removed: input.value.id } }
     : { status: 404, body: { error: "That client is not on your list." } };

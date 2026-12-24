@@ -9,6 +9,8 @@ create table if not exists public.planner_clients (
   owner      uuid not null references auth.users (id) on delete cascade,
   wedding_id uuid references public.account_weddings (id) on delete set null,
   content    jsonb not null,
+  -- Goes up with each save, so an older tab cannot write over a newer one.
+  version    integer not null default 1,
   created_at timestamptz not null default now(),
   constraint planner_clients_size check (pg_column_size(content) < 65536),
   constraint planner_clients_one_per_wedding unique (owner, wedding_id)

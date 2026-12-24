@@ -82,8 +82,12 @@ export default function WeddingsPage() {
   }
 
   async function save(client: Client) {
-    await send("/api/planner/clients", "PUT", client, "That could not be saved.");
-    setClients((list) => list && (list.some((c) => c.id === client.id) ? list.map((c) => (c.id === client.id ? client : c)) : [...list, client]));
+    const reply = (await send("/api/planner/clients", "PUT", { ...client, account: me }, "That could not be saved.")) as { client: Client };
+    const saved = reply.client;
+    setClients((list) => list && (list.some((c) => c.id === saved.id) ? list.map((c) => (c.id === saved.id ? saved : c)) : [...list, saved]));
+    // The open panel's next write must follow on from this one.
+    setShown((was) => was && (was.client.id === saved.id ? { ...was, client: { ...was.client, version: saved.version } } : was));
+    return saved;
   }
 
   async function removeClient(client: Client) {
@@ -94,7 +98,7 @@ export default function WeddingsPage() {
       tone: "danger",
     });
     if (!yes) return;
-    await send("/api/planner/clients", "DELETE", { id: client.id }, "That could not be deleted.");
+    await send("/api/planner/clients", "DELETE", { id: client.id, account: me }, "That could not be deleted.");
     setClients((list) => list && list.filter((c) => c.id !== client.id));
     setShown(null);
   }
@@ -110,10 +114,10 @@ export default function WeddingsPage() {
 
   /** The record is saved first, so a refusal makes no wedding and loses nothing. */
   async function startFromEnquiry(client: Client) {
-    await save(client);
+    const kept = await save(client);
     const weddingId = made.current.get(client.id) ?? (await newWedding());
     made.current.set(client.id, weddingId);
-    await save({ ...client, weddingId, content: { ...client.content, stage: "booked" } });
+    await save({ ...kept, weddingId, content: { ...kept.content, stage: "booked" } });
     // Shut the panel first: still open, it would warn about leaving work that is saved.
     flushSync(() => setShown(null));
     welcome(weddingId);

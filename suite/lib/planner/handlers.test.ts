@@ -1,24 +1,47 @@
 import { expect, test } from "vitest";
-import { newClient } from "./clients";
+import { newClient, type Client } from "./clients";
 import { listHandler, removeHandler, saveHandler } from "./handlers";
 import { memoryStore } from "./store";
 
 test("a record is saved, replaced by its id, listed only to its owner and removed", async () => {
   const store = memoryStore();
-  const client = newClient(null, "Gus & Hal");
+  const client = { ...newClient(null, "Gus & Hal"), account: "pat" };
   expect((await saveHandler(store, "pat", client)).status).toBe(200);
-  await saveHandler(store, "pat", { ...client, content: { ...client.content, notes: "Met in December" } });
+  const noted = { ...client, version: 1, content: { ...client.content, notes: "Met in December" } };
+  await saveHandler(store, "pat", noted);
 
-  expect((await listHandler(store, "pat")).body).toEqual({ clients: [{ ...client, content: { ...client.content, notes: "Met in December" } }] });
+  expect((await listHandler(store, "pat")).body).toEqual({ clients: [{ id: client.id, weddingId: null, version: 2, content: noted.content }] });
   expect((await listHandler(store, "sam")).body).toEqual({ clients: [] });
-  expect((await removeHandler(store, "sam", { id: client.id })).status).toBe(404);
-  expect((await removeHandler(store, "pat", { id: client.id })).status).toBe(200);
+  expect((await removeHandler(store, "sam", { id: client.id, account: "sam" })).status).toBe(404);
+  expect((await removeHandler(store, "pat", { id: client.id, account: "pat" })).status).toBe(200);
 });
 
 test("an enquiry needs a name, and money cannot be negative", async () => {
   const store = memoryStore();
-  expect((await saveHandler(store, "pat", newClient(null, " "))).status).toBe(400);
-  const client = newClient(null, "Gus & Hal");
+  expect((await saveHandler(store, "pat", { ...newClient(null, " "), account: "pat" })).status).toBe(400);
+  const client = { ...newClient(null, "Gus & Hal"), account: "pat" };
   client.content.commission = -1;
   expect((await saveHandler(store, "pat", client)).status).toBe(400);
+});
+
+test("a save from a page opened under another account is refused, not filed under this one", async () => {
+  const store = memoryStore();
+  // Pat's page, still open after another tab signed in as Sam.
+  const reply = await saveHandler(store, "sam", { ...newClient(null, "Gus & Hal"), account: "pat" });
+  expect(reply.status).toBe(409);
+  expect((await listHandler(store, "sam")).body).toEqual({ clients: [] });
+});
+
+test("an older tab cannot write over newer notes, or bring back a deleted record", async () => {
+  const store = memoryStore();
+  const first = (await saveHandler(store, "pat", { ...newClient(null, "Gus & Hal"), account: "pat" })).body as { client: Client };
+  const older = { ...first.client, account: "pat" };
+  await saveHandler(store, "pat", { ...older, content: { ...older.content, notes: "Paid the deposit" } });
+
+  expect((await saveHandler(store, "pat", { ...older, content: { ...older.content, notes: "stale" } })).status).toBe(409);
+  expect((await listHandler(store, "pat")).body).toMatchObject({ clients: [{ content: { notes: "Paid the deposit" } }] });
+
+  await removeHandler(store, "pat", { id: older.id, account: "pat" });
+  expect((await saveHandler(store, "pat", older)).status).toBe(409);
+  expect((await listHandler(store, "pat")).body).toEqual({ clients: [] });
 });
