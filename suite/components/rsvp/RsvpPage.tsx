@@ -594,7 +594,7 @@ function PersonFields({ form, who, draft, onChange }: { form: RsvpFormView; who:
         <fieldset className="space-y-3">
           <legend className="text-charcoal">{form.adultsOnly ? "Bringing an adult guest?" : "Bringing someone?"}</legend>
           {plusOnes.map((p, i) => (
-            <div key={i} className="space-y-2 rounded border border-charcoal/10 p-3">
+            <div key={i} className="space-y-2 rounded border border-charcoal/55 p-3">
               <label className="block text-sm text-slate">
                 Their name
                 <input value={p.name} onChange={(e) => set({ plusOnes: plusOnes.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)) })} className={`${FIELD} mt-1`} />
