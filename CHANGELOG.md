@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.0
+
+- The wedding pack has a new page for the kitchen: how many guests have each dietary need, and who they are, table by table.
+
 ## 0.62.4
 
 - Planners can no longer ask a couple to approve a running order or seating plan that is still blank.
