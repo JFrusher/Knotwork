@@ -6,10 +6,17 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.63.5
+## 0.64.1
 
 - "Sign out and remove it" now says when changes haven't reached your account, and offers a backup first.
 - "Restore from file" now asks before replacing your wedding, and keeps a copy of the one it replaced.
+
+## 0.64.0
+
+- Removing someone from a wedding now offers to make new private links, so the ones they saw stop working.
+- Opening an invite link while signed in now asks before you join.
+- Once one of you has joined, your planner no longer invites the other: you do.
+- Before you let an app use your account, you now see the web address it will send you to.
 
 ## 0.63.4
 

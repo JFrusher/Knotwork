@@ -14,14 +14,14 @@ import { JoinInstead } from "./JoinInstead";
 
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
-  const [status, setStatus] = useState<"checking" | "signed-out" | "accepting" | "done" | "error">(
+  const [status, setStatus] = useState<"checking" | "signed-out" | "ready" | "accepting" | "done" | "error">(
     "checking",
   );
   const [message, setMessage] = useState<string | null>(null);
   const client = browserClient();
+  const [me, setMe] = useState<string | null>(null);
   // Set when their own wedding is what stands in the way.
-  const [blocked, setBlocked] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const [blocked, setBlocked] = useState(false);
   // Most often their own link, opened again from the same message.
   const [used, setUsed] = useState(false);
   const [greeting, setGreeting] = useState<Greeting | null>(null);
@@ -45,6 +45,12 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     }
   }
 
+  const failed = (cause: unknown) => {
+    reportError(cause, "accepting an invite");
+    setStatus("error");
+    setMessage("Something went wrong. Please try again.");
+  };
+
   useEffect(() => {
     if (!client) {
       setStatus("error");
@@ -53,36 +59,38 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     }
     client
       .auth.getUser()
-      .then(async ({ data }) => {
-        if (!data.user) {
-          setStatus("signed-out");
-          return;
-        }
-        setStatus("accepting");
-        const response = await fetch(`/api/accounts/invite/${token}`, { method: "POST" });
-        // An unhandled server error comes back as HTML, and parsing that would
-        // reject inside this callback — leaving the page stuck on "One moment…"
-        // with nothing on screen to explain why.
-        const body = (await response.json().catch(() => null)) as { error?: string; weddingId?: string; reason?: string } | null;
-        if (response.ok && body?.weddingId) {
-          setStatus("done");
-          // Through `/open`, a full load: this device opens the wedding just
-          // joined, sync starts with it, and a wedding already on this device
-          // is asked about rather than replaced.
-          window.location.assign(`/open/${body.weddingId}`);
-        } else {
-          if (body?.reason === "already-in-a-wedding") setBlocked(data.user.id);
-          if (body?.reason === "already-accepted") setUsed(true);
-          setStatus("error");
-          setMessage(body?.error ?? "That invite could not be accepted.");
-        }
+      .then(({ data }) => {
+        setMe(data.user?.id ?? null);
+        setStatus(data.user ? "ready" : "signed-out");
       })
-      .catch((cause: unknown) => {
-        reportError(cause, "accepting an invite");
-        setStatus("error");
-        setMessage("Something went wrong. Please try again.");
-      });
-  }, [client, token, attempt]);
+      .catch(failed);
+  }, [client]);
+
+  /** Only ever on a press: opening a link must not put anyone on someone's wedding. */
+  async function accept() {
+    setStatus("accepting");
+    try {
+      const response = await fetch(`/api/accounts/invite/${token}`, { method: "POST" });
+      // An unhandled server error comes back as HTML, and parsing that would
+      // reject here — leaving the page stuck on "One moment…" with nothing on
+      // screen to explain why.
+      const body = (await response.json().catch(() => null)) as { error?: string; weddingId?: string; reason?: string } | null;
+      if (response.ok && body?.weddingId) {
+        setStatus("done");
+        // Through `/open`, a full load: this device opens the wedding just
+        // joined, sync starts with it, and a wedding already on this device
+        // is asked about rather than replaced.
+        window.location.assign(`/open/${body.weddingId}`);
+        return;
+      }
+      if (body?.reason === "already-in-a-wedding") setBlocked(true);
+      if (body?.reason === "already-accepted") setUsed(true);
+      setStatus("error");
+      setMessage(body?.error ?? "That invite could not be accepted.");
+    } catch (cause) {
+      failed(cause);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-md px-6 py-12 text-center sm:py-16">
@@ -107,7 +115,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         {status === "signed-out" && (
           <div className="space-y-4">
             <SignInFailed />
-            <p className="text-slate">Sign in, or make an account in one step, and you join the wedding.</p>
+            <p className="text-slate">Sign in, or make an account in one step, then join the wedding.</p>
             <div className="flex flex-col gap-3">
               {google && (
                 <button type="button" className={PRIMARY_ACTION} onClick={() => void withGoogle()}>
@@ -118,8 +126,16 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
                 Use a passkey or email
               </Link>
             </div>
-            {/* Not from the greeting: anyone holding a link can write that. */}
-            <p className="text-sm text-slate">Whoever sent you this link can see and change this wedding.</p>
+            <WhoCanSee />
+          </div>
+        )}
+
+        {status === "ready" && (
+          <div className="space-y-4">
+            <button type="button" className={PRIMARY_ACTION} onClick={() => void accept()}>
+              Join this wedding
+            </button>
+            <WhoCanSee />
           </div>
         )}
 
@@ -144,18 +160,23 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
           </p>
         )}
 
-        {status === "error" && blocked && (
+        {status === "error" && blocked && me && (
           <JoinInstead
-            me={blocked}
+            me={me}
             onLeft={() => {
-              setBlocked(null);
-              setAttempt((n) => n + 1);
+              setBlocked(false);
+              void accept();
             }}
           />
         )}
       </div>
     </div>
   );
+}
+
+/** Not from the greeting: anyone holding a link can write that. */
+function WhoCanSee() {
+  return <p className="text-sm text-slate">Whoever sent you this link can see and change this wedding.</p>;
 }
 
 function Day({ date }: { date: string }) {

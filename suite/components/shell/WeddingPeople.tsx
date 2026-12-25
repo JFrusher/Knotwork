@@ -7,6 +7,11 @@ import { mayInvite, mayRemove, ROLE_CAP } from "@/lib/accounts/store";
 import { createInviteLink } from "@/lib/accounts/inviteLink";
 import { CopyButton } from "@/components/guests/CopyButton";
 import { closeWedding } from "@/lib/store/openWedding";
+import { useGuestLink } from "@/lib/share/guestLink";
+import { useSiteLink } from "@/lib/site/link";
+import { useRsvpLinks } from "@/lib/rsvp/links";
+import { useHelperLinks } from "@/lib/helpers/links";
+import { useSupplierLinks } from "@/lib/suppliers/links";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { EYEBROW } from "@/components/ui/eyebrow";
@@ -58,7 +63,8 @@ export function WeddingPeople({
 
   const mine = people.find((p) => p.userId === me);
   const full = (r: Role) => people.filter((p) => p.role === r).length >= ROLE_CAP[r];
-  const offered = ROLES.filter((r) => mine && mayInvite(mine.role, r));
+  const partners = people.filter((p) => p.role === "partner").length;
+  const offered = ROLES.filter((r) => mine && mayInvite(mine.role, r, partners));
   const open = offered.filter((r) => !full(r));
   const listed = [...people].sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
   const inviteRole = open.includes(role) ? role : open[0];
@@ -75,16 +81,18 @@ export function WeddingPeople({
           }
         : {
             title: `Remove ${person.email}?`,
-            body: "They lose access at once, on every device.",
-            action: "Remove",
+            body: "They lose access at once, on every device. They may still have your private links. New links stop the old ones, and any printed QR codes, from working.",
+            action: "Remove and make new links",
+            alternative: "Remove, keep links",
             tone: "danger",
           },
     );
     if (!yes) return;
+    const renewLinks = !leaving && yes === true;
     const response = await fetch("/api/accounts/members", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ weddingId, userId: person.userId }),
+      body: JSON.stringify({ weddingId, userId: person.userId, renewLinks }),
     });
     const body = await readJson<{ error?: string }>(response);
     if (!response.ok) {
@@ -96,7 +104,9 @@ export function WeddingPeople({
       window.location.assign("/");
       return;
     }
-    onNotice(`${person.email} no longer has access.`, "ok");
+    // Any link already read on this device still has its old address.
+    if (renewLinks) for (const links of [useGuestLink, useSiteLink, useRsvpLinks, useHelperLinks, useSupplierLinks]) void links.getState().load(weddingId);
+    onNotice(`${person.email} no longer has access.${renewLinks ? " Your private links are new: send or print them again." : ""}`, "ok");
     await load();
   }
 

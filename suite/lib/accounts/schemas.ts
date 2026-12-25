@@ -12,6 +12,7 @@ export const newWeddingSchema = z.object({ role: z.enum(["partner", "planner"], 
 export const removeMemberSchema = z.object({
   weddingId: z.uuid("That is not a wedding."),
   userId: z.uuid("That is not a person."),
+  renewLinks: z.boolean().default(false),
 });
 
 /** Token from `create_invite`: two concatenated UUIDs with hyphens stripped. 64 hex characters. */

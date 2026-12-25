@@ -63,6 +63,10 @@ export default function ConsentPage() {
   const name = details.client.name || "An app";
   return (
     <AuthCard eyebrow="Connect an app" title={`${name} wants to use your Knotwork`} lede={<>Signed in as <span className="font-medium text-charcoal">{details.user.email}</span>.</>}>
+      {/* The app picked its own name; the address is what Knotwork can vouch for. */}
+      <p className="mb-4 text-sm text-charcoal">
+        If you allow it, you are sent to <span className="break-all font-medium">{details.redirect_uri}</span>. Only allow it if you recognise that address.
+      </p>
       <ul className="space-y-2 text-sm text-slate">
         <li>It can read and change your wedding, as you can.</li>
         <li>It can write messages into To send. It cannot send them: only you can, by pressing Send.</li>

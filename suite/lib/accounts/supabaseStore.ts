@@ -91,8 +91,8 @@ export function accountsStore(client: SupabaseClient): AccountsStore {
       };
     },
 
-    async removeMember(weddingId, _byUserId, userId) {
-      const { error } = await client.rpc("remove_member", { p_wedding_id: weddingId, p_user_id: userId });
+    async removeMember(weddingId, _byUserId, userId, renewLinks) {
+      const { error } = await client.rpc(renewLinks ? "remove_member_and_renew_links" : "remove_member", { p_wedding_id: weddingId, p_user_id: userId });
       if (error) throw new Error(error.message);
     },
 
