@@ -1,0 +1,47 @@
+name: Dependency updates
+
+# Merges Dependabot's grouped minor and patch npm update once every check is
+# green. Major versions and action updates wait for a person.
+on:
+  schedule:
+    - cron: "0 1 * * *"
+      timezone: "Europe/London"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-updates
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      statuses: read
+    steps:
+      - name: Merge the green update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pr="$(gh pr list --base main --author app/dependabot \
+            --json number,headRefName,headRefOid,mergeStateStatus \
+            --jq 'map(select((.headRefName | startswith("dependabot/npm_and_yarn/minor-and-patch-"))
+                    and .mergeStateStatus == "CLEAN"))[0] // empty | "\(.number) \(.headRefOid)"')"
+          if [ -z "$pr" ]; then
+            echo "No green minor or patch update is waiting"
+            exit 0
+          fi
+          read -r number sha <<< "$pr"
+          gh api -X PUT "repos/$GH_REPO/pulls/$number/merge" -f merge_method=squash -f sha="$sha"
+          # A merge made with this token starts no push workflows, and the
+          # nightly release needs their checks on main.
+          gh workflow run ci.yml --ref main
+          gh workflow run database.yml --ref main

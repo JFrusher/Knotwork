@@ -26,6 +26,7 @@ jobs:
       statuses: read
       pull-requests: write
       actions: write
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,3 +79,12 @@ jobs:
             [ "$run" != "$before" ] || { echo "$workflow did not start"; exit 1; }
             gh run watch "$run" --exit-status
           done
+      # An assigned issue reaches the maintainer's phone through the GitHub app.
+      - name: Say that the release failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh issue create --title "Nightly release failed" --assignee JFrusher \
+            --body "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
