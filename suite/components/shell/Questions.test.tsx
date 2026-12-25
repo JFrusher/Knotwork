@@ -56,7 +56,8 @@ test("the couple tap a choice, and the planner puts it in the budget", async () 
   server("planner", [{ id, question: "Florist?", answer: "Meadow Co", options }]);
   useKnotworkStore.setState({ status: "ready", raw: {} });
   render(<Questions />);
-  await act(async () => fireEvent.click(await screen.findByText("Add to the budget")));
+  const add = await screen.findByRole("button", { name: "Add to the budget" });
+  await act(async () => fireEvent.click(add));
   expect(useKnotworkStore.getState().raw["crew"]).toMatchObject({ teams: [{ name: "Meadow Co", cost: 820 }] });
   expect(screen.getByText("In the budget.")).toBeTruthy();
 });
