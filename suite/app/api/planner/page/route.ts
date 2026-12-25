@@ -48,6 +48,12 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const input = check(z.object({ account, slug: slugSchema, published: z.boolean(), page: pageSchema }), await request.json().catch(() => null));
   return asAccount(request, input, async (client, { account: owner, slug, published, page }) => {
+    if (published) {
+      // The public page is read joined to the brand: without one it saves as shown and nobody can see it.
+      const brand = await client.from("planner_brands").select("owner").eq("owner", owner).maybeSingle();
+      if (brand.error) throw new Error(brand.error.message);
+      if (!brand.data) return fail("Add your business name under “Your name and logo” first, then show your page.", 409);
+    }
     const { error } = await client.from("planner_pages").upsert({ owner, slug, published, content: page });
     if (error?.code === "23505") return fail("Another planner has that address. Try another.", 409);
     if (error) throw new Error(error.message);
