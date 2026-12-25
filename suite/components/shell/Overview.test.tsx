@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePat
 
 vi.mock("./TourButtons", () => ({ TakeTheTour: () => null }));
 vi.mock("./SignOff", () => ({ SignOff: () => null }));
+vi.mock("./Questions", () => ({ Questions: () => null }));
 vi.mock("./SharedFiles", () => ({ SharedFiles: () => null }));
 
 afterEach(cleanup);
