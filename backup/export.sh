@@ -4,6 +4,7 @@
 set -euo pipefail
 out=${1:?usage: export.sh FOLDER}
 : "${DB_URL:?}" "${SUPABASE_URL:?}" "${SUPABASE_SERVICE_ROLE_KEY:?}"
+source "$(dirname "$0")/db-url.sh"
 mkdir -p "$out/files"
 
 # Left out: sign-in sessions, one-time codes and IP logs. Nobody needs them back.
