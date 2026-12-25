@@ -84,8 +84,9 @@ export function LandscapeGate({ tool: href, children }: { tool?: string; childre
     return (
       <>
         {/* Every page gets a first-level heading. The tool's name is already on
-            screen as the current tab, so this one is for screen readers. */}
-        <h1 className="sr-only">{tool.name}</h1>
+            screen as the current tab, so this one is for screen readers. A page
+            that names the tool has a heading of its own. */}
+        {href ? null : <h1 className="sr-only">{tool.name}</h1>}
         {children}
       </>
     );

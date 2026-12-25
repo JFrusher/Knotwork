@@ -3,6 +3,7 @@ import { Binder } from "@/components/binder/Binder";
 
 export const metadata: Metadata = {
   title: "Binder",
+  robots: { index: false },
   description: "The wedding on the day, on a phone: what is on now, who to ring, where a guest sits, the shots to take.",
 };
 
