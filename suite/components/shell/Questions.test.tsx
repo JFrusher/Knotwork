@@ -35,6 +35,9 @@ test("the planner asks, and sees what is still waiting", async () => {
   const fetch = server("planner", [{ id, question: "Stairs?", answer: null }]);
   const { container } = render(<Questions />);
   await screen.findByText("Waiting for their answer.");
+  // Folded until wanted: seven empty boxes pushed the rest of the front page off the screen.
+  expect(screen.queryByRole("textbox", { name: "New question" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "New question" }));
   fireEvent.change(screen.getByRole("textbox", { name: "New question" }), { target: { value: "Speeches?" } });
   expect((await axe.run(container)).violations).toEqual([]);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Ask" })));

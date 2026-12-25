@@ -22,6 +22,12 @@ export const SIGNED_OFF = {
 
 export type Item = keyof typeof SIGNED_OFF;
 
+/** Whether there is anything to say yes to: a yes to a blank page cannot be taken back. */
+export const HAS_PLAN: Record<Item, (doc: Knotwork) => boolean> = {
+  timeline: (doc) => resolvedDay(doc).length > 0,
+  seating: (doc) => Object.values(readSeating(doc).tables).some((table) => table.assignedGuestIds.some(Boolean)),
+};
+
 export const ITEMS: Record<Item, { title: string; href: string }> = {
   timeline: { title: "Running order", href: "/timeline" },
   seating: { title: "Seating plan", href: "/seating" },

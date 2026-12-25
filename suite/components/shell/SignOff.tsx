@@ -6,7 +6,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/controls";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { reportError } from "@/lib/sentry/report";
-import { ITEMS, readSignoffs, sendSignoff, SIGNED_OFF, statusOf, type Item, type Signoff, type Signoffs, type Status } from "@/lib/signoff/signoff";
+import { HAS_PLAN, ITEMS, readSignoffs, sendSignoff, SIGNED_OFF, statusOf, type Item, type Signoff, type Signoffs, type Status } from "@/lib/signoff/signoff";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 const day = (at: string) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
@@ -84,7 +84,9 @@ export function SignOff() {
               </Link>
               <p className="text-xs text-slate">{says(status, signoff)}</p>
             </div>
-            {status !== "approved" && (couple || status !== "waiting") ? (
+            {status !== "approved" && !HAS_PLAN[item](doc) ? (
+              <p className="text-xs text-slate">Nothing in it yet</p>
+            ) : status !== "approved" && (couple || status !== "waiting") ? (
               <Button disabled={busy} onClick={() => void send(item)}>
                 {couple ? `Approve the ${ITEMS[item].title.toLowerCase()}` : status === "changed" ? "Ask again" : "Ask for a yes"}
               </Button>
