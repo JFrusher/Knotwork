@@ -15,6 +15,7 @@ import { NEARNESS, nearness, sameDay, type Message } from "@/lib/planner/couples
 import { TextField } from "@/components/ui/controls";
 import { MoneyYear } from "@/components/weddings/MoneyYear";
 import { PaymentPanel } from "@/components/weddings/PaymentPanel";
+import { SuppliersPanel } from "@/components/weddings/SuppliersPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
@@ -60,6 +61,7 @@ export default function WeddingsPage() {
   const [starting, setStarting] = useState(false);
   const [branding, setBranding] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [rolodex, setRolodex] = useState(false);
   const [wording, setWording] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [find, setFind] = useState("");
@@ -319,6 +321,7 @@ export default function WeddingsPage() {
             <Button onClick={() => setBranding(true)}>Your name and logo</Button>
             <Button onClick={() => setPaying(true)}>Your payment details</Button>
             <Button onClick={() => setWording(true)}>Your messages</Button>
+            <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
             </Link>
@@ -330,6 +333,7 @@ export default function WeddingsPage() {
 
       <BrandPanel open={branding} onClose={() => setBranding(false)} />
       <PaymentPanel open={paying} onClose={() => setPaying(false)} />
+      <SuppliersPanel open={rolodex} onClose={() => setRolodex(false)} />
       <MessagesPanel open={wording} onClose={() => setWording(false)} onSaved={setMessages} />
       <ClientPanel
         client={shown?.client ?? null}

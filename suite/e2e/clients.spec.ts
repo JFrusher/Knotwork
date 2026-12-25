@@ -444,3 +444,28 @@ test("a planner finds a couple, sees a shared date and writes with a saved messa
   await expect(page.getByRole("dialog").getByLabel("Message 2 name")).toBeVisible();
   expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
 });
+
+test("a planner rates a supplier and keeps notes and files on them", async ({ page }) => {
+  const supplier = { id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c50", name: "Petal & Stem", tag: "Florist", phone: "01632 960123", email: "", rating: 0, notes: "" };
+  const saved: unknown[] = [];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/suppliers", async (route) => {
+    if (route.request().method() === "PUT") saved.push(route.request().postDataJSON());
+    await route.fulfill({ json: { account: "me", suppliers: [{ ...supplier, ...(saved.length ? { rating: 4, notes: "Always early" } : {}) }] } });
+  });
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Your suppliers" }).press("Enter");
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("combobox", { name: "Supplier" }).selectOption({ label: "Petal & Stem" });
+  await panel.getByLabel("Your rating").selectOption("4");
+  await panel.getByLabel("Your notes").fill("Always early");
+  await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(panel.getByRole("button", { name: "Close" })).toBeVisible();
+  expect(saved).toEqual([{ account: "me", name: "Petal & Stem", rating: 4, notes: "Always early" }]);
+  await expect(panel.getByLabel("Add a file (up to 10 MB)")).toBeEnabled();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+});
