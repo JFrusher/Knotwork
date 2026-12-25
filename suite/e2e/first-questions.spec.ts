@@ -15,7 +15,8 @@ test("a shared surname is asked about, and yes makes a household, by keyboard", 
   }
   const asked = page.getByRole("region", { name: "A question about your guests" });
   await expect(asked).toContainText("Should these get one invitation?");
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // The question only: a11y.spec checks the whole page, and doing that here took most of the 30 seconds.
+  expect((await new AxeBuilder({ page }).include('[aria-label="A question about your guests"]').analyze()).violations).toEqual([]);
   // The example wedding may have surnames of its own to ask about first.
   for (let i = 0; i < 30 && !(await asked.innerText()).includes("Testington"); i++) await asked.getByRole("button", { name: "No, separately" }).click();
   await asked.getByRole("button", { name: "Yes, together" }).press("Enter");
