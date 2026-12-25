@@ -4,7 +4,9 @@ import { Suspense, act } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/Confirm";
 
-vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "sam" } } }) } }) }));
+// One object, as the real `browserClient` hands out.
+const client = { auth: { getUser: async () => ({ data: { user: { id: "sam" } } }) } };
+vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => client }));
 const InvitePage = (await import("./page")).default;
 
 // jsdom has no dialogs of its own.
@@ -47,9 +49,30 @@ async function open(document: Record<string, unknown>) {
       </ConfirmProvider>,
     ),
   );
+  fireEvent.click(await screen.findByRole("button", { name: "Join this wedding" }));
   await screen.findByRole("alert");
   return fetch;
 }
+
+test("opening the link while signed in joins nothing until Join is pressed", async () => {
+  const fetch = vi.fn(async () => Response.json({ weddingId: "theirs" }));
+  vi.stubGlobal("fetch", fetch);
+  vi.spyOn(window, "location", "get").mockReturnValue({ ...window.location, assign: vi.fn() });
+  await act(async () =>
+    void render(
+      <ConfirmProvider>
+        <Suspense>
+          <InvitePage params={Promise.resolve({ token: "abc" })} />
+        </Suspense>
+      </ConfirmProvider>,
+    ),
+  );
+  const join = await screen.findByRole("button", { name: "Join this wedding" });
+  expect(screen.getByText("Whoever sent you this link can see and change this wedding.")).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+  await act(async () => void fireEvent.click(join));
+  expect(fetch).toHaveBeenCalledWith("/api/accounts/invite/abc", { method: "POST" });
+});
 
 test("an empty wedding of your own can be deleted on the spot, once confirmed, and you join", async () => {
   const assign = vi.fn();

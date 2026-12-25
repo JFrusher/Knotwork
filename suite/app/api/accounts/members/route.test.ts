@@ -39,7 +39,9 @@ test("removing someone needs a wedding and a person, and acts as the caller", as
   expect((await remove("{}")).status).toBe(400);
   expect((await remove("{")).status).toBe(400);
   expect((await remove(JSON.stringify({ weddingId: WEDDING, userId: BOB }))).status).toBe(200);
-  expect(asked[0]).toEqual([expect.anything(), WEDDING, "alice", BOB]);
+  expect(asked[0]).toEqual([expect.anything(), WEDDING, "alice", BOB, false]);
+  await remove(JSON.stringify({ weddingId: WEDDING, userId: BOB, renewLinks: true }));
+  expect(asked[1]).toEqual([expect.anything(), WEDDING, "alice", BOB, true]);
 });
 
 test("the last one to leave clears the wedding's files first; leaving with others still on it does not", async () => {

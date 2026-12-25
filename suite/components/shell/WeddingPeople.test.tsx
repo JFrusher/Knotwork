@@ -8,6 +8,14 @@ vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => unde
 
 const { ConfirmProvider } = await import("@/components/ui/Confirm");
 const { WeddingPeople } = await import("./WeddingPeople");
+const { useGuestLink } = await import("@/lib/share/guestLink");
+
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.open = false;
+};
 
 afterEach(() => {
   cleanup();
@@ -67,6 +75,29 @@ test("the planner can invite an assistant and remove one, but not the couple", a
   await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/accounts/invite", expect.objectContaining({ method: "POST" })));
   const sent = fetch.mock.calls.find(([url]) => url === "/api/accounts/invite")![1]!;
   expect(JSON.parse(sent.body as string)).toEqual({ weddingId: "w1", role: "assistant" });
+});
+
+test.each([
+  ["Remove and make new links", true],
+  ["Remove, keep links", false],
+])("removing someone asks about the private links: %s", async (choice, renewLinks) => {
+  const reload = vi.fn(async () => {});
+  useGuestLink.setState({ load: reload });
+  const { fetch } = as("alice");
+  await screen.findByText("ash@planners.example");
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+  fireEvent.click(screen.getByRole("button", { name: choice, hidden: true }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/accounts/members", expect.objectContaining({ method: "DELETE" })));
+  const sent = fetch.mock.calls.find(([, init]) => init?.method === "DELETE")![1]!;
+  expect(JSON.parse(sent.body as string)).toEqual({ weddingId: "w1", userId: "pat", renewLinks });
+  // A link already on screen would otherwise show the old, dead address.
+  await waitFor(() => expect(reload).toHaveBeenCalledTimes(renewLinks ? 1 : 0));
+});
+
+test("once one of the couple has joined, the planner is not offered to invite the other", async () => {
+  as("pat");
+  await screen.findByText("ash@planners.example");
+  expect(screen.queryByRole("radio", { name: /One of the couple/ })).toBeNull();
 });
 
 test("an assistant sees who is on the wedding, and can only leave", async () => {

@@ -37,6 +37,18 @@ describe("createWeddingHandler", () => {
 });
 
 describe("createInviteHandler", () => {
+  it("lets a planner invite the first of the couple, not the second", async () => {
+    const store = seededStore();
+    const created = await createWeddingHandler(store, "pat", "planner");
+    const weddingId = (created.body as { weddingId: string }).weddingId;
+    const first = await createInviteHandler(store, weddingId, "pat", null, "partner");
+    await acceptInviteHandler(store, (first.body as { token: string }).token, "alice");
+
+    const reply = await createInviteHandler(store, weddingId, "pat", null, "partner");
+    expect(reply).toMatchObject({ status: 403, body: { error: "Once one of the couple has joined, they invite their partner." } });
+    expect((await createInviteHandler(store, weddingId, "alice", null, "partner")).status).toBe(200);
+  });
+
   it("creates an invite for a member of the wedding", async () => {
     const store = seededStore();
     const created = await createWeddingHandler(store, "alice", "partner");

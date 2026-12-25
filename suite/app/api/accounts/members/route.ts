@@ -52,7 +52,7 @@ export async function DELETE(request: Request) {
     if (!client) return unconfigured();
 
     const accounts = accountsStore(client);
-    const { weddingId, userId } = input.value;
+    const { weddingId, userId, renewLinks } = input.value;
     // The last one out takes the wedding with them, and its uploaded files,
     // which no cascade reaches, go first (as in `../delete`).
     if (userId === user.id && retiresWhenLeft(await accounts.membersOf(weddingId), userId)) {
@@ -62,7 +62,7 @@ export async function DELETE(request: Request) {
       }
       await removeWeddingFiles(createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY), weddingId);
     }
-    const reply = await removeMemberHandler(accounts, weddingId, user.id, userId);
+    const reply = await removeMemberHandler(accounts, weddingId, user.id, userId, renewLinks);
     return NextResponse.json(reply.body, { status: reply.status });
   } catch (error) {
     return failed(request, "DELETE /api/accounts/members", error);

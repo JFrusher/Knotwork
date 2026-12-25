@@ -70,6 +70,9 @@ browse weddings.
 - **npm 10 or newer.**
 - Nothing else for local development: no database, no account, no Docker.
 
+Or install nothing: on GitHub choose **Code → Codespaces → Create codespace**,
+which sets all of this up and starts the app in your browser.
+
 ### Install and run
 
 ```sh
