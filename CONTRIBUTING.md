@@ -198,7 +198,7 @@ Major versions and action updates are merged by hand.
 - **Sooner than 3am:** run `Nightly release` from the Actions tab.
 - **One urgent fix, without the rest of `main`:** merge it into `main` as
   usual, then run `Hotfix release` from the Actions tab (a phone browser works)
-  with its PR number. It copies that one commit onto `production`, runs CI
+  with its PR number (the fix must be squash-merged). It copies that one commit onto `production`, runs CI
   there, merges, applies migrations and checks the live site. It keeps the live
   version number and changelog, so no tag is made. It stops if the fix clashes
   with what is live, or if its migration would jump one still waiting on `main`:

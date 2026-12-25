@@ -29,11 +29,14 @@ test("a hotfix takes one fix from main and refuses one that would jump a waiting
   const read = (path: string) => readFileSync(join(dir, path), "utf8")
 
   git("init", "-q", "-b", "main")
-  const version = (v: string) => `{\n  "version": "${v}"\n}\n`
-  const live = commit({ "CHANGELOG.md": "1\n", "suite/package.json": version("1"), "package-lock.json": version("1") })
+  const json = (value: object) => `${JSON.stringify(value, null, 2)}\n`
+  const version = (v: string, deps = {}) => json({ version: v, dependencies: deps })
+  const lock = (v: string, deps = {}) => json({ packages: { suite: { version: v, dependencies: deps } } })
+  const live = commit({ "CHANGELOG.md": "1\n", "suite/package.json": version("1"), "package-lock.json": lock("1") })
   commit({ "waiting.txt": "not this\n", "supabase/migrations/2_waiting.sql": "" })
   const fix = commit({ "fix.txt": "fixed\n", "CHANGELOG.md": "2\n1\n", "suite/package.json": version("2") })
   const later = commit({ "supabase/migrations/3_later.sql": "" })
+  const bump = commit({ "suite/package.json": version("3", { a: "2" }), "package-lock.json": lock("3", { a: "2" }) })
   git("update-ref", "refs/remotes/origin/main", "main")
   git("checkout", "-q", "--detach", live)
 
@@ -49,4 +52,13 @@ test("a hotfix takes one fix from main and refuses one that would jump a waiting
   expect(git("ls-files")).not.toContain("waiting")
 
   expect(hotfix(fix).stdout).toContain("Already in the live code")
+
+  // A dependency fix travels with live's version number, not main's.
+  git("checkout", "-q", "--detach", live)
+  git("cherry-pick", fix)
+  git("checkout", "-q", "HEAD~1", "--", "suite/package.json", "CHANGELOG.md")
+  git("commit", "-qm", "live versions")
+  expect(hotfix(bump).status).toBe(0)
+  expect(read("suite/package.json")).toBe(version("1", { a: "2" }))
+  expect(read("package-lock.json")).toBe(lock("1", { a: "2" }))
 })

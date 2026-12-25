@@ -44,6 +44,8 @@ jobs:
           sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
             --jq 'select(.merged and .base.ref == "main") | .merge_commit_sha')"
           [ -n "$sha" ] || { echo "#$PR has not been merged into main"; exit 1; }
+          # One commit holds the whole fix only when it was squash-merged.
+          [[ "$(git log -1 --format=%s "$sha")" == *"(#$PR)" ]] || { echo "#$PR was not squash-merged"; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=migrate" \
             --jq '.check_runs | any(.conclusion == "success")' | grep -qx true \
             || { echo "The staging database step has not passed on $sha"; exit 1; }
@@ -75,9 +77,15 @@ jobs:
             [ "$run" != "$before" ] || { echo "CI did not start"; exit 1; }
             gh run watch "$run" --exit-status
 
-            url="$(gh pr create --base production --head "$branch" --title "Hotfix: #$PR" \
-              --body "Puts #$PR live ahead of the rest of main.")"
-            merged="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/${url##*/}/merge" \
+            # An earlier run that stopped here left its pull request open.
+            number="$(gh pr list --base production --head "$branch" --json number,isCrossRepository \
+              --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
+            if [ -z "$number" ]; then
+              url="$(gh pr create --base production --head "$branch" --title "Hotfix: #$PR" \
+                --body "Puts #$PR live ahead of the rest of main.")"
+              number="${url##*/}"
+            fi
+            merged="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
               -f merge_method=merge -f sha="$head" --jq .sha)"
             git push origin --delete "$branch"
           fi
