@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.52.0
+
+- Planners: rate suppliers, keep notes on them, and file their price lists and insurance.
+
 ## 0.51.0
 
 - Planners: search your couples, see how near each wedding is, and be warned when two share a date.
