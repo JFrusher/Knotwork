@@ -9,6 +9,8 @@ import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
 import { daysToGo, WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
+import { Enquiries } from "@/components/weddings/Enquiries";
+import { PlannerPagePanel } from "@/components/weddings/PlannerPagePanel";
 import { MessagesPanel } from "@/components/weddings/MessagesPanel";
 import { Reach } from "@/components/weddings/Reach";
 import { NEARNESS, nearness, sameDay, type Message } from "@/lib/planner/couples";
@@ -64,6 +66,7 @@ export default function WeddingsPage() {
   const [branding, setBranding] = useState(false);
   const [paying, setPaying] = useState(false);
   const [rolodex, setRolodex] = useState(false);
+  const [building, setBuilding] = useState(false);
   const [recipe, setRecipe] = useState(false);
   const [wording, setWording] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -282,6 +285,15 @@ export default function WeddingsPage() {
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
+          {kept ? (
+            <Enquiries
+              taken={(date) => [
+                ...current.filter((w) => w.date === date).map((w) => w.names || "a wedding"),
+                ...clients.filter((c) => !c.weddingId && c.content.stage === "booked" && c.content.date === date).map((c) => c.content.name),
+              ]}
+              onAdd={save}
+            />
+          ) : null}
           {me && current.some((w) => w.role === "planner") ? <SinceLast account={me} weddings={current.filter((w) => w.role === "planner")} /> : null}
           {due.length === 0 ? null : (
             <section aria-label="Needs you now" className="rounded-lg border border-gold bg-gold/10 p-4">
@@ -341,6 +353,7 @@ export default function WeddingsPage() {
             <Button onClick={() => setPaying(true)}>Your payment details</Button>
             <Button onClick={() => setWording(true)}>Your messages</Button>
             <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
+            <Button onClick={() => setBuilding(true)}>Your page</Button>
             <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
@@ -354,6 +367,7 @@ export default function WeddingsPage() {
       <BrandPanel open={branding} onClose={() => setBranding(false)} />
       <PaymentPanel open={paying} onClose={() => setPaying(false)} />
       <SuppliersPanel open={rolodex} onClose={() => setRolodex(false)} />
+      <PlannerPagePanel open={building} onClose={() => setBuilding(false)} />
       <RecipePanel open={recipe} onClose={() => setRecipe(false)} />
       <MessagesPanel open={wording} onClose={() => setWording(false)} onSaved={setMessages} />
       <ClientPanel
