@@ -1,17 +1,14 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
-import { charisAvailable, env } from "@/lib/env";
-import { currentUser } from "@/lib/accounts/serverClient";
 import { check } from "@/lib/server/check";
-import { allow, ASSISTANT_LIMIT, OWN_KEY_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { contactDetails } from "@/lib/assistant/guard";
 import { answer, weddingSchema } from "@/lib/assistant/harness";
 import { BINDER_SKILL, SKILL_IDS } from "@/lib/assistant/skills";
-import { MODELS, type Key } from "@/lib/assistant/provider";
-import { ownKey, ownKeySchema } from "@/lib/assistant/ownKey";
-import { recordUsage, roomToday } from "@/lib/assistant/usage";
-import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
+import { MODELS } from "@/lib/assistant/provider";
+import { ownKeySchema } from "@/lib/assistant/ownKey";
+import { allowanceFor } from "@/lib/assistant/allowance";
+import { recordUsage } from "@/lib/assistant/usage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -67,43 +64,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
-    const user = await currentUser();
-    const caller = user ? user.id : `visitor:${visitor(request)}`;
-    let key: Key;
-    // Only counted against the shared allowance when it is the shared key.
-    let admin: ReturnType<typeof adminDocumentsClient> = null;
-    if (input.value.ownKey) {
-      // Else the server is a free relay to any public https address, for anyone.
-      if (!user) return NextResponse.json({ error: "Sign in to use your own AI key.", signIn: true }, { status: 401 });
-      if (!allow(`assistant:own:${caller}`, OWN_KEY_LIMIT)) {
-        return NextResponse.json({ error: "That is a lot of questions in a minute. Wait a moment and ask again." }, { status: 429 });
-      }
-      const own = await ownKey(input.value.ownKey);
-      if (!own.ok) return NextResponse.json({ error: own.error }, { status: 400 });
-      key = own.key;
-    } else {
-      if (!charisAvailable()) {
-        return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
-      }
-      if (!allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
-        return NextResponse.json(
-          user
-            ? { error: "That is today's questions used up. Try again tomorrow, or add your own AI key in Settings, under Charis." }
-            : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
-          { status: 429 },
-        );
-      }
-      if (!user && !allow("assistant:visitors", VISITORS_LIMIT)) {
-        return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
-      }
-      // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
-      admin = adminDocumentsClient();
-      if (admin && !(await roomToday(admin, MODELS.big))) {
-        return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
-      }
-      key = { kind: "groq", key: env().GROQ_API_KEY! };
-    }
+    const allowance = await allowanceFor(request, input.value.ownKey, MODELS.big);
+    if (allowance instanceof NextResponse) return allowance;
+    const { key, admin } = allowance;
 
     // The server can be frozen as soon as the answer is sent, so `after` holds it until every count is written.
     const counts: Promise<void>[] = [];
@@ -132,10 +95,4 @@ export async function POST(request: Request) {
     requestLog(request).error({ err: error }, "[assistant] POST /api/assistant");
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
-}
-
-/** Who a signed-out caller is, as near as can be told. */
-function visitor(request: Request): string {
-  // shortcut: trusts x-forwarded-for, which Vercel sets itself; behind another proxy, read that proxy's header instead.
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
