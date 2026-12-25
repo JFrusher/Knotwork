@@ -8,9 +8,10 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DIETARY_KEYS, dietaryLabel, type DietaryKey } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
+import { householdAddress, householdId } from "@/lib/guests/households";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
-import type { RsvpStatus, Side } from "@/lib/model/types";
+import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 import { addOneGuest, NO_GROUP, NO_HOUSEHOLD, changeGuests, dropGuests, editPlace, joinPlaces, makePlace, movePlace, placeGuests, removePlace, seatGuests, type GuestChange, type GuestSlices, type NewPlace } from "@/lib/guests/edit";
 import { namedBy, placeOf, placesIn, type Place, type PlaceKind } from "@/lib/guests/places";
 import { download } from "@/lib/data/file";
@@ -101,11 +102,14 @@ export function GuestsPage() {
   const chosen = chosenRows.map((row) => row.guest.id);
   const chosenTags = [...new Set(chosenRows.flatMap((row) => row.guest.tags))].sort();
 
-  const change = (ids: readonly string[], what: GuestChange, label: string) => {
+  const change = (ids: readonly string[], what: GuestChange, label: string, also?: [readonly string[], GuestChange]) => {
     const before = stored();
-    const next = changeGuests(before, ids, what);
+    const first = changeGuests(before, ids, what);
+    const next = also ? changeGuests(first, ...also) : first;
     useKnotworkStore.getState().setSlices([["guests", next.guests], ...(next.seating === before.seating ? [] : [["seating", next.seating] as ["seating", unknown]])], { label });
   };
+  const everyone = readGuests(doc);
+  const household = (guest: Guest) => Object.values(everyone).filter((other) => householdId(other, everyone) === householdId(guest, everyone)).map((other) => other.id);
   /** How many of the ticked guests would need a chair they do not have yet. */
   const joining = (tableId: string) => chosenRows.filter((row) => row.guest.assignedTableId !== tableId).length;
   const seat = (ids: readonly string[], tableId: string | null) => {
@@ -528,12 +532,15 @@ export function GuestsPage() {
                   event.preventDefault();
                   const typed = new FormData(event.currentTarget);
                   const [firstName, lastName, email] = ["firstName", "lastName", "email"].map((key) => String(typed.get(key)).trim()) as [string, string, string];
-                  change([renaming.id], { firstName, lastName, email }, "a name");
+                  // Against what the box opened with, so saving a name never rewrites the household's address.
+                  const box = event.currentTarget.elements.namedItem("postalAddress") as HTMLTextAreaElement;
+                  const moved: [string[], GuestChange] | undefined = box.value === box.defaultValue ? undefined : [household(renaming), { postalAddress: box.value.trim() }];
+                  change([renaming.id], { firstName, lastName, email }, "a name", moved);
                   setRenaming(null);
                 }}
               >
                 <h2 id="rename-guest-title" className="font-display text-2xl text-charcoal">
-                  Name and email
+                  Name, email and address
                 </h2>
                 {(
                   [
@@ -547,6 +554,11 @@ export function GuestsPage() {
                     <input name={key} type={type} required={key === "firstName"} defaultValue={renaming[key]} className={`${CONTROL} mt-1 w-full`} />
                   </label>
                 ))}
+                <label className="mt-3 block text-xs">
+                  Postal address
+                  <textarea name="postalAddress" rows={4} defaultValue={householdAddress(renaming, everyone)} className={`${CONTROL} mt-1 w-full`} />
+                </label>
+                {household(renaming).length > 1 ? <p className="mt-1 text-xs text-slate">One address for their household of {household(renaming).length}.</p> : null}
                 <div className="mt-4 flex justify-end gap-2">
                   <span className="mr-auto">
                     <Button
@@ -673,7 +685,7 @@ function GuestLine({
       <th scope="row" className="px-3 py-1.5 font-normal text-charcoal max-sm:order-1 max-sm:w-[calc(100%-3.5rem)]">
         <span className="flex items-center justify-between gap-2">
           {name}
-          <IconButton icon={Pencil} label={`Edit ${name}’s name and email`} onClick={onRename} />
+          <IconButton icon={Pencil} label={`Edit ${name}’s name, email and address`} onClick={onRename} />
         </span>
         {row.plusOne ? <span className="block text-xs text-slate">{row.plusOne}</span> : null}
       </th>

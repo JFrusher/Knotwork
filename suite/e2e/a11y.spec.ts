@@ -142,7 +142,7 @@ test("every setup step has no accessibility violations", async ({ page }) => {
 test("the name and email box and setup over the example have no accessibility violations", async ({ page }) => {
   await seedExampleWedding(page, undefined, { exampleWedding: true });
   await page.goto("/guests");
-  await page.getByRole("button", { name: /name and email$/ }).first().click();
+  await page.getByRole("button", { name: /name, email and address$/ }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await noViolations(page);
 

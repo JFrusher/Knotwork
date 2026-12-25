@@ -49,6 +49,8 @@ function run(slices: GuestSlices, actions: Action[]): GuestSlices {
 /** What can be set on many guests at once, and on one. */
 export type GuestChange =
   | { firstName: string; lastName: string; email: string }
+  /** Given to everyone in the household, so one edit corrects it for all. */
+  | { postalAddress: string }
   | { rsvpStatus: RsvpStatus }
   | { side: Side }
   /** What the stationery calls them; empty for whatever the design's format makes of their name. */
