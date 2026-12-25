@@ -48,15 +48,16 @@ function Suppliers({ onClose, onLock }: { onClose: () => void; onLock: (locked: 
       {book?.suppliers.length === 0 ? (
         <p className="text-sm">Your address book is empty. Save suppliers to it from the helpers page of a wedding you plan.</p>
       ) : null}
+      {dirty ? <p className="text-sm">Save or discard your changes to pick another supplier.</p> : null}
       {book && book.suppliers.length > 0 ? (
-        <SelectField
-          label="Supplier"
-          value={picked}
-          onChange={(id) => {
-            if (!dirty) setPicked(id);
-          }}
-          options={[{ value: "", label: "Pick one" }, ...book.suppliers.map((s) => ({ value: s.id, label: s.rating ? `${s.name} ${stars(s.rating)}` : s.name }))]}
-        />
+        <fieldset disabled={dirty}>
+          <SelectField
+            label="Supplier"
+            value={picked}
+            onChange={setPicked}
+            options={[{ value: "", label: "Pick one" }, ...book.suppliers.map((s) => ({ value: s.id, label: s.rating ? `${s.name} ${stars(s.rating)}` : s.name }))]}
+          />
+        </fieldset>
       ) : null}
       {supplier ? <Record key={supplier.id} account={book!.account} supplier={supplier} dirty={dirty} onDirty={setDirty} onSaved={load} /> : null}
       {!book && !problem ? <p className="text-sm text-slate">Loading…</p> : null}
@@ -101,33 +102,36 @@ function Record({ account, supplier, dirty, onDirty, onSaved }: RecordProps) {
   return (
     <>
       <p className="text-sm">{[supplier.tag, supplier.phone, supplier.email].filter(Boolean).join(" · ")}</p>
-      <form onSubmit={(event) => void save(event)} className="space-y-3">
-        <SelectField
-          label="Your rating"
-          value={String(rating)}
-          onChange={(value) => {
-            setRating(Number(value));
-            onDirty(true);
-          }}
-          options={[0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n ? stars(n) : "Not rated" }))}
-        />
-        <TextArea
-          label="Your notes"
-          value={notes}
-          rows={4}
-          onChange={(value) => {
-            setNotes(value);
-            onDirty(true);
-          }}
-        />
-        <button
-          type="submit"
-          disabled={!dirty || busy}
-          className="rounded border border-gold bg-gold/15 px-3 py-1.5 text-sm text-charcoal transition hover:bg-gold/25 disabled:pointer-events-none disabled:opacity-40"
-        >
-          Save
-        </button>
-        {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
+      <form onSubmit={(event) => void save(event)}>
+        {/* Locked while saving: words typed then would look saved and not be. */}
+        <fieldset disabled={busy} className="space-y-3">
+          <SelectField
+            label="Your rating"
+            value={String(rating)}
+            onChange={(value) => {
+              setRating(Number(value));
+              onDirty(true);
+            }}
+            options={[0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n ? stars(n) : "Not rated" }))}
+          />
+          <TextArea
+            label="Your notes"
+            value={notes}
+            rows={4}
+            onChange={(value) => {
+              setNotes(value);
+              onDirty(true);
+            }}
+          />
+          <button
+            type="submit"
+            disabled={!dirty}
+            className="rounded border border-gold bg-gold/15 px-3 py-1.5 text-sm text-charcoal transition hover:bg-gold/25 disabled:pointer-events-none disabled:opacity-40"
+          >
+            Save
+          </button>
+          {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
+        </fieldset>
       </form>
       <h3 className="font-medium text-charcoal">Price list, insurance and other files</h3>
       <FileList url="/api/planner/files" of={{ folder: supplier.id, account }} files={files} onReload={load} />
