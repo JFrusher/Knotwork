@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.3
+
+- "Sign out and remove it" now says when changes haven't reached your account, and offers a backup first.
+- "Restore from file" now asks before replacing your wedding, and keeps a copy of the one it replaced.
+
 ## 0.63.2
 
 - When someone leaves or is removed from a wedding, the invite links they made stop working.
