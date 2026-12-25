@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.61.0
+
+- Planners: publish your own page with photos, offers and reviews; enquiries from it arrive in your list.
+
 ## 0.60.0
 
 - Planners: send a client a link to accept a quote by typing their name, with a deposit shown.

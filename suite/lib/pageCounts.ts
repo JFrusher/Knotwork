@@ -26,7 +26,7 @@ const PRIVATE_SEGMENTS: ReadonlyArray<[prefix: string, name: string]> = [
  * as it is: which post was read. Named here so the test can tell a page
  * meant to be counted whole from one that was forgotten.
  */
-export const PUBLIC_ROUTES: readonly string[] = ["blog/[slug]"];
+export const PUBLIC_ROUTES: readonly string[] = ["blog/[slug]", "p/[slug]"];
 
 export function countedUrl(url: string): string {
   const parsed = new URL(url);

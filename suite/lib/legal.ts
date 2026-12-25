@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-25",
-  digest: "b10b63008df60cf0",
+  digest: "1434e907220335b1",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -148,6 +148,13 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "A planner can send a client a link to one quote. It shows the quote as written, including who it is addressed to, with the planner's name, contact details and logo. It is not sealed: anyone holding the link can read it.",
         "To accept, the client types their name. We keep that name, the time and the quote as it then stood, for the planner, until they remove the quote or their account. It is a simple record of a yes, not a specialist e-signature service. A link nobody has accepted can be withdrawn.",
+      ],
+    },
+    {
+      heading: "A planner's public page",
+      paragraphs: [
+        "A planner can publish a page at an address they choose, showing their name, logo, contact details, what they wrote about themselves and what they offer, reviews they typed in, and photos they added. Anyone can see it while it is switched on.",
+        "What a couple types into its enquiry form (names, date, venue, how to reach them and a message) is sent to that planner and stored on our servers until the planner removes it. A planner who adds it to their list keeps it in their own record of that client.",
       ],
     },
     {
