@@ -141,6 +141,11 @@ export interface KnotworkState {
    */
   cloudStatus: "disabled" | "idle" | "syncing" | "queued" | "conflict" | "choosing" | "error";
   cloudError: string | null;
+  /**
+   * The start never reached the account, so the two have not been compared.
+   * Until they are, a push would be this device's side overwriting unseen work.
+   */
+  cloudUnstarted: boolean;
   /** The version this device last confirmed the cloud holds, or null before the first sync. */
   cloudVersion: number | null;
   /** Fingerprint of each part as last agreed with the server — the merge baseline. See `lib/documents/parts`. */
@@ -342,6 +347,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   cloudStatus: "disabled",
   cloudError: null,
+  cloudUnstarted: false,
   cloudVersion: null,
   cloudAgreed: {},
   cloudConflicts: [],
@@ -355,6 +361,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     set({ cloudStatus: "syncing" });
     const [listed, link, chosen] = await Promise.all([fetchWeddings(), readLink(), readOpenChoice()]);
     if (!listed.ok) {
+      set({ cloudUnstarted: listed.reason === "unreachable" });
       if (listed.reason === "unreachable" && link) {
         // Out of reach, but a wedding this device knows. Keep measuring
         // against what the two last agreed, so the push on reconnect merges
@@ -380,7 +387,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // No wedding yet, or a planner with several and none of them open here:
     // the switcher offers them, and opening one starts this again.
     if (target === null) {
-      set({ cloudStatus: "disabled" });
+      set({ cloudStatus: "disabled", cloudUnstarted: false });
       return;
     }
     // This device holds a wedding the account is no longer on (the couple removed
@@ -392,6 +399,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     }
 
     const result = await fetchCloudDocument(target);
+    set({ cloudUnstarted: !result.ok && result.reason === "unreachable" });
     if (!result.ok) {
       set({ cloudStatus: result.reason === "unreachable" ? "error" : "disabled" });
       return;
@@ -435,7 +443,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
         cloudConflicts: merged.conflicts,
         cloudError: null,
       });
-      if (merged.conflicts.length === 0 && !sameParts(merged.raw, account)) void get().syncToCloud();
+      if (merged.conflicts.length === 0 && !sameParts(merged.raw, account)) await get().syncToCloud();
     } else {
       set({
         cloudStatus: "choosing",
@@ -486,6 +494,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   syncToCloud: async () => {
     const state = get();
+    if (state.cloudUnstarted) return startAgain();
     // "conflict" refuses as firmly as "disabled" does. Both conflict paths
     // below call `replaceDocument`, which schedules a persist, whose timer
     // ends here 250ms later — pushing the merged document (still holding
@@ -534,6 +543,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   pullFromCloud: async () => {
     const before = get();
+    if (before.cloudUnstarted) return startAgain();
     if (before.cloudStatus === "syncing") pullAfterPush = true;
     if (before.cloudStatus === "disabled" || before.cloudStatus === "syncing" || before.cloudStatus === "choosing") {
       return;
@@ -549,7 +559,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const result = await fetchCloudDocument(before.weddingId, before.cloudVersion);
     if (!result.ok) {
       if (result.reason === "unreachable") {
-        set({ cloudStatus: "error", cloudError: "The cloud could not be reached." });
+        // A waiting choice or a waiting change stays waiting: "error" would let the next push through,
+        // or stop the next look from sending.
+        const waiting = get().cloudStatus;
+        if (waiting !== "conflict" && waiting !== "queued") set({ cloudStatus: "error", cloudError: "The cloud could not be reached." });
       } else {
         // Refused: most likely this account was taken off the wedding while
         // the tab was open. Which wedding this device holds is a start's
@@ -738,6 +751,13 @@ tabs?.addEventListener("message", () => {
     useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
   });
 });
+
+/** One retried start at a time: every edit and look asks while one is out. */
+let starting: Promise<void> | null = null;
+function startAgain(): Promise<void> {
+  starting ??= useKnotworkStore.getState().startCloudSync().finally(() => (starting = null));
+  return starting;
+}
 
 let cloudPushTimer: ReturnType<typeof setTimeout> | undefined;
 /** A pull was refused because a push was in flight; asked again once it answers. */

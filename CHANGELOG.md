@@ -6,6 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.1
+
+- Losing signal while there is a change to choose between no longer picks your side for you and overwrites your partner's.
+- A server hiccup no longer turns syncing off while the app says "Saved".
+- A helper's page keeps its copy when the server is having trouble, and no longer says the link is dead.
+- Putting back a saved version, the supplier page and the account page now say when something did not work.
+
 ## 0.63.0
 
 - The wedding pack has a new page for the kitchen: how many guests have each dietary need, and who they are, table by table.
