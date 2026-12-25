@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.2
+
+- When someone leaves or is removed from a wedding, the invite links they made stop working.
+- A wedding's uploaded files are only cleared by someone who is on it.
+
 ## 0.63.1
 
 - Losing signal while there is a change to choose between no longer picks your side for you and overwrites your partner's.
