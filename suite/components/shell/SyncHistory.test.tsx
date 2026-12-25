@@ -77,3 +77,26 @@ test("nothing is replaced when the copy cannot be kept", async () => {
   expect(useKnotworkStore.getState().cloudConflicts).toHaveLength(2);
   expect(guests()["g1"]?.notes).toBe("mine");
 });
+
+test("a saved version that will not load says so, and can be tried again", async () => {
+  let asked = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.includes("/history?")) {
+      return Response.json({ entries: ["v2", "v1"].map((id) => ({ id, savedAt: "2026-12-01T10:00:00Z", savedBy: null, yours: true })) });
+    }
+    asked += 1;
+    return asked === 1 ? new Response("{}", { status: 500 }) : Response.json({ document: emptyKnotwork() });
+  }));
+  useKnotworkStore.setState({ weddingId: "w1", cloudStatus: "idle", cloudConflicts: [] });
+  const putBack = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Put this version back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Put it back" }));
+  };
+
+  await putBack();
+  expect((await screen.findByRole("alert")).textContent).toContain("could not be loaded");
+  expect(screen.getAllByRole("button", { name: "What changed" })).toHaveLength(2);
+  await putBack();
+  await waitFor(() => expect(Object.keys(guests())).toEqual([]));
+  vi.unstubAllGlobals();
+});
