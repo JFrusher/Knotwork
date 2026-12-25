@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.55.0
+
+- Planners: paste meeting notes to add one to-do a line, and mark which are for the couple; the weekly update asks them for those.
+
 ## 0.54.0
 
 - Planners: email a couple their week in one tap, with what is done, what is coming and what is owed.

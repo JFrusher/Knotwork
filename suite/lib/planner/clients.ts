@@ -26,7 +26,7 @@ export const clientSchema = z.object({
     /** One way, to the venue. */
     miles: z.number().min(0).max(10_000).default(0),
     travelMinutes: z.number().min(0).max(10_000).default(0),
-    todos: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), due: day, done: z.boolean(), doneOn: day.default("") })).max(100),
+    todos: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), due: day, done: z.boolean(), doneOn: day.default(""), theirs: z.boolean().default(false) })).max(100),
   }),
 });
 
@@ -40,4 +40,13 @@ export function newClient(weddingId: string | null, name: string): Client {
     version: 0,
     content: { name, stage: weddingId ? "booked" : "enquiry", date: "", contact: "", notes: "", deposit: unpaid, balance: unpaid, commission: 0, hours: 0, miles: 0, travelMinutes: 0, todos: [] },
   };
+}
+
+/** To-dos from typed or pasted meeting notes: one a line, any bullet taken off. */
+export function todosFrom(notes: string, due: string, theirs: boolean): Client["content"]["todos"] {
+  return notes
+    .split("\n")
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)]\s)\s*/, "").trim())
+    .filter(Boolean)
+    .map((text) => ({ id: crypto.randomUUID(), text: text.slice(0, 300), due, done: false, doneOn: "", theirs }));
 }
