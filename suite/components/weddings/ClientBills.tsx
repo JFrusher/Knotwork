@@ -10,6 +10,7 @@ interface Row {
   kind: Bill["kind"];
   number: string;
   paid: boolean;
+  accepted: boolean;
   total: number;
 }
 
@@ -53,6 +54,7 @@ export function ClientBills({ clientId, account, name, unsaved }: { clientId: st
             </a>{" "}
             {money(bill.total)}
             {bill.paid ? ", paid" : ""}
+            {bill.accepted ? ", accepted" : ""}
           </li>
         ))}
       </ul>

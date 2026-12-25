@@ -2,7 +2,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const quoteId = "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c01";
-const quote = { kind: "quote", number: "2026-001", date: "2026-05-01", due: "", to: "Gus and Hal", lines: [{ text: "Planning", amount: 500 }], vat: 20, notes: "Valid for a month", paid: false };
+const quote = { kind: "quote", number: "2026-001", date: "2026-05-01", due: "", to: "Gus and Hal", lines: [{ text: "Planning", amount: 500 }], vat: 20, notes: "Valid for a month", paid: false, deposit: 100 };
 const added: unknown[] = [];
 
 /** Just enough of the Supabase client: each table answers with what it holds. */
@@ -49,6 +49,7 @@ test("an invoice made from a quote keeps its lines and notes, and gains how to p
         vat: 20,
         notes: "Valid for a month\n\nSort 00-00-00",
         payLink: "https://pay.example/me",
+        deposit: 100,
         paid: false,
       },
     },

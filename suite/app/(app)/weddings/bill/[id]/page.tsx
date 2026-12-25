@@ -4,12 +4,14 @@ import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Printer, X } from "lucide-react";
+import { BillSheet } from "@/components/weddings/BillSheet";
+import { QuoteLink } from "@/components/weddings/QuoteLink";
 import { Button, Check, NumberField, TextArea, TextField } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { usePalette } from "@/components/shell/CommandPalette";
 import { readBrand, type Brand } from "@/lib/brand/brand";
-import { chaseMailto, money, totals, type Bill } from "@/lib/planner/bills";
-import { longDate, todayIso } from "@/lib/dates";
+import { chaseMailto, type Bill } from "@/lib/planner/bills";
+import { todayIso } from "@/lib/dates";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
 interface Loaded {
@@ -127,7 +129,6 @@ export default function BillPage() {
   }
 
   const title = bill.kind === "quote" ? "Quote" : "Invoice";
-  const sum = totals(bill);
   const late = bill.kind === "invoice" && !bill.paid && bill.due !== "" && bill.due < todayIso();
   const set = <K extends keyof Bill>(key: K, value: Bill[K]) => setBill({ ...bill, [key]: value });
   const line = (at: number, next: Bill["lines"][number]) => set("lines", bill.lines.map((l, i) => (i === at ? next : l)));
@@ -160,6 +161,7 @@ export default function BillPage() {
           Add a line
         </Button>
         <NumberField label="VAT % (0 if you are not registered)" min={0} max={100} step={0.01} value={bill.vat} onChange={(v) => set("vat", v)} />
+        <NumberField label="Deposit (£, 0 for none)" min={0} step={0.01} value={bill.deposit} onChange={(v) => set("deposit", v)} />
         <TextArea label="Notes (how to pay, your VAT number, terms)" value={bill.notes} onChange={(v) => set("notes", v)} />
         {bill.kind === "invoice" ? <TextField label="Payment link (starts https://)" type="url" value={bill.payLink} onChange={(v) => set("payLink", v)} /> : null}
         {bill.kind === "invoice" ? <Check label="Paid" checked={bill.paid} onChange={(v) => set("paid", v)} /> : null}
@@ -187,70 +189,8 @@ export default function BillPage() {
         </div>
       </form>
 
-      <article aria-label="What prints" className="mt-8 rounded border border-charcoal/15 bg-white p-6 text-sm text-charcoal print:mt-0 print:border-0 print:p-0">
-        {/* Not a <header>: print hides those. */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            {/* A data: address, which next/image cannot shrink. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {brand?.logo ? <img src={brand.logo} alt="" className="mb-2 h-16" /> : null}
-            <p className="font-display text-xl">{brand?.name}</p>
-            <p>{brand?.contact}</p>
-            <p>{brand?.website}</p>
-          </div>
-          <div className="text-right">
-            <h2 className="font-display text-2xl">{title}</h2>
-            <p>{bill.number}</p>
-            <p>{bill.date ? longDate(bill.date) : ""}</p>
-            {bill.due ? <p>{bill.kind === "quote" ? "Good until" : "Pay by"} {longDate(bill.due)}</p> : null}
-            {bill.paid ? <p>Paid</p> : null}
-          </div>
-        </div>
-        <p className="mt-6 whitespace-pre-line">{bill.to}</p>
-        <table className="mt-6 w-full">
-          <thead>
-            <tr className="border-b border-charcoal/30 text-left">
-              <th className="py-1 font-medium">For</th>
-              <th className="py-1 text-right font-medium">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bill.lines.map((item, at) => (
-              <tr key={at} className="border-b border-charcoal/10">
-                <td className="py-1">{item.text}</td>
-                <td className="py-1 text-right">{money(item.amount)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            {bill.vat > 0 ? (
-              <>
-                <tr>
-                  <td className="py-1 text-right">Before VAT</td>
-                  <td className="py-1 text-right">{money(sum.net)}</td>
-                </tr>
-                <tr>
-                  <td className="py-1 text-right">VAT {bill.vat}%</td>
-                  <td className="py-1 text-right">{money(sum.tax)}</td>
-                </tr>
-              </>
-            ) : null}
-            <tr>
-              <td className="py-1 text-right font-medium">Total</td>
-              <td className="py-1 text-right font-medium">{money(sum.total)}</td>
-            </tr>
-          </tfoot>
-        </table>
-        <p className="mt-6 whitespace-pre-line">{bill.notes}</p>
-        {bill.kind === "invoice" && bill.payLink ? (
-          <p className="mt-3 break-all">
-            Pay online:{" "}
-            <a href={bill.payLink} target="_blank" rel="noreferrer" className="underline">
-              {bill.payLink}
-            </a>
-          </p>
-        ) : null}
-      </article>
+      {saved!.content.kind === "quote" ? <QuoteLink account={saved!.account} id={id} version={saved!.version} unsaved={dirty} /> : null}
+      <BillSheet bill={bill} brand={brand} />
     </div>
   );
 }

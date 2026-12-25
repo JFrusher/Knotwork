@@ -10,7 +10,7 @@ import { siteUrl } from "@/lib/env";
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/seat/", "/supplier/", "/helper/", "/rsvp/", "/site/", "/api/"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/seat/", "/supplier/", "/helper/", "/rsvp/", "/site/", "/quote/", "/api/"] }],
     sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }
