@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.64.1
+
+- "Sign out and remove it" now says when changes haven't reached your account, and offers a backup first.
+- "Restore from file" now asks before replacing your wedding, and keeps a copy of the one it replaced.
+
 ## 0.64.0
 
 - Removing someone from a wedding now offers to make new private links, so the ones they saw stop working.
