@@ -39,8 +39,8 @@ export function tight(): Plan {
 }
 
 /** 112 guests in 40 families of one to five, seven groups, a dozen "together" and "apart" pairs: nothing tiles neatly. */
-export function unevenWedding(): Plan {
-  const r = rng(42);
+export function unevenWedding(seed = 42): Plan {
+  const r = rng(seed);
   const guests: Guest[] = [];
   for (let f = 0, n = 0; f < 40; f++) {
     const size = 1 + Math.floor(r() * 5);
