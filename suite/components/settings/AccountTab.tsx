@@ -17,7 +17,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListing } from "@/lib/accounts/handlers";
 import { EYEBROW } from "@/components/ui/eyebrow";
 
-type AccountState = { signedIn: false } | { signedIn: true; me: string; anonymous: boolean; weddings: WeddingListing[] };
+type AccountState = { signedIn: false } | { signedIn: true; me: string; anonymous: boolean; weddings: WeddingListing[] | null };
 
 interface Notice {
   text: string;
@@ -58,7 +58,7 @@ export function AccountTab() {
         }
         const response = await fetch("/api/accounts/weddings");
         const body = await readJson<{ weddings?: WeddingListing[] }>(response);
-        setState({ signedIn: true, me: data.user.id, anonymous: data.user.is_anonymous === true, weddings: (response.ok && body?.weddings) || [] });
+        setState({ signedIn: true, me: data.user.id, anonymous: data.user.is_anonymous === true, weddings: (response.ok && body?.weddings) || null });
       })
       .catch(() => {
         // Never leave the page on "Loading…" because a request threw.
@@ -140,7 +140,11 @@ export function AccountTab() {
 
           {state.anonymous && client ? <KeepWithEmail auth={client.auth} onNotice={say} /> : null}
 
-          {state.weddings.length === 0 ? (
+          {state.weddings === null ? (
+            <p role="alert" className="text-sm text-danger">
+              Could not load your account. Reload the page to try again.
+            </p>
+          ) : state.weddings.length === 0 ? (
             <section className="space-y-3">
               <p className="text-sm text-slate">
                 You&rsquo;re not on a wedding yet. If your partner sent you an invite link, open

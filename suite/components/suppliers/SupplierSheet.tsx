@@ -45,7 +45,11 @@ export function SupplierSheet({ token }: { token: string }) {
         const response = await fetch(`/api/suppliers/${token}`);
         if (!response.ok) {
           reportProblem(`supplier link not live: ${response.status}`);
-          setProblem("This link is not live. Ask whoever sent it for a new one.");
+          setProblem(
+            response.status === 404
+              ? "This link is not live. Ask whoever sent it for a new one."
+              : "This link could not be opened just now. Try again in a moment.",
+          );
           return;
         }
         const sealed = (await response.json()) as SealedSheet;
@@ -76,6 +80,9 @@ export function SupplierSheet({ token }: { token: string }) {
       }
       setNotConfirmed(null);
       setConfirmedAt(body.confirmedAt);
+    } catch (cause) {
+      reportError(cause, "confirming a supplier sheet");
+      setNotConfirmed("That did not go through. Try again in a moment.");
     } finally {
       setConfirming(false);
     }

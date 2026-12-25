@@ -6,10 +6,17 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.63.1
+## 0.63.2
 
 - When someone leaves or is removed from a wedding, the invite links they made stop working.
 - A wedding's uploaded files are only cleared by someone who is on it.
+
+## 0.63.1
+
+- Losing signal while there is a change to choose between no longer picks your side for you and overwrites your partner's.
+- A server hiccup no longer turns syncing off while the app says "Saved".
+- A helper's page keeps its copy when the server is having trouble, and no longer says the link is dead.
+- Putting back a saved version, the supplier page and the account page now say when something did not work.
 
 ## 0.63.0
 

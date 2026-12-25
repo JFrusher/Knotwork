@@ -167,6 +167,8 @@ function Versions({ onRestored }: { onRestored: () => void }) {
   const [entries, setEntries] = useState<HistoryListing[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [changes, setChanges] = useState<Record<string, Changes>>({});
+  // Apart from `changes`: a failed put back must not take the list of what changed with it.
+  const [notPutBack, setNotPutBack] = useState<Record<string, string>>({});
   // Each version is fetched once, however often it is looked at.
   const documents = useRef(new Map<string, Promise<Record<string, unknown>>>());
 
@@ -200,6 +202,8 @@ function Versions({ onRestored }: { onRestored: () => void }) {
     if (known) return known;
     const loading = fetchHistoryDocument(weddingId, id);
     documents.current.set(id, loading);
+    // A failure is not the version: the next press asks again.
+    loading.catch(() => documents.current.delete(id));
     return loading;
   };
 
@@ -230,9 +234,18 @@ function Versions({ onRestored }: { onRestored: () => void }) {
       action: "Put it back",
     });
     if (!ok) return;
-    const document = await version(entry.id);
-    const { raw, replaceDocument } = useKnotworkStore.getState();
-    await useCopies.getState().keep(raw, `Before putting back the version from ${when(entry.savedAt)}`);
+    let document: Record<string, unknown>;
+    let raw: Record<string, unknown>;
+    let replaceDocument: ReturnType<typeof useKnotworkStore.getState>["replaceDocument"];
+    try {
+      document = await version(entry.id);
+      ({ raw, replaceDocument } = useKnotworkStore.getState());
+      await useCopies.getState().keep(raw, `Before putting back the version from ${when(entry.savedAt)}`);
+    } catch (error) {
+      reportError(error, "putting back a saved version");
+      setNotPutBack((was) => ({ ...was, [entry.id]: error instanceof Error ? error.message : "It could not be put back." }));
+      return;
+    }
     // Saved versions do not hold the plan's snapshots: they stay as they are now.
     const seating = { ...(document["seating"] as object), snapshots: (raw["seating"] as { snapshots?: unknown } | undefined)?.snapshots ?? [] };
     replaceDocument({ ...document, seating }, { label: "putting back a saved version" });
@@ -272,6 +285,7 @@ function Versions({ onRestored }: { onRestored: () => void }) {
                 ) : seen?.status === "failed" ? (
                   <p className="mt-2 text-xs text-danger">{seen.message}</p>
                 ) : null}
+                {notPutBack[entry.id] ? <p role="alert" className="mt-2 text-xs text-danger">{notPutBack[entry.id]}</p> : null}
                 <div className="mt-2 flex gap-2">
                   {seen ? null : <Button onClick={() => void look(index)}>What changed</Button>}
                   {index === 0 ? null : <Button onClick={() => void putBack(entry)}>Put this version back</Button>}
