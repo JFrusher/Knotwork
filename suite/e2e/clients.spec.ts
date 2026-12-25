@@ -385,3 +385,31 @@ test("payment details are saved once, and a late invoice can be chased", async (
   await expect(page.getByRole("article", { name: "What prints" })).toContainText("Pay online: https://pay.example/me");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("a planner sees the year's money and downloads their invoices", async ({ page }) => {
+  const year = new Date().getFullYear();
+  const record = {
+    id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c39",
+    weddingId: null,
+    version: 1,
+    content: { name: "Gus and Hal", stage: "booked", date: "", contact: "", notes: "", deposit: { amount: 500, due: `${year}-01-01`, paid: true }, balance: { amount: 700, due: `${year}-03-01`, paid: false }, commission: 0, hours: 10, todos: [] },
+  };
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [record] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/bills**", (route) =>
+    route.fulfill({
+      json: route.request().url().includes("all=") ? { account: "me", invoices: [{ number: "2026-001", date: "2026-01-01", due: "", to: "Gus and Hal", net: 500, tax: 0, total: 500, paid: true }] } : { bills: [] },
+    }),
+  );
+
+  await page.goto("/weddings");
+  await page.getByText("Your money").press("Enter");
+  await expect(page.getByRole("definition").first()).toHaveText("£1,200.00");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download invoices (spreadsheet)" }).press("Enter");
+  expect((await file).suggestedFilename()).toBe("invoices.csv");
+  await page.getByRole("button", { name: "Open record" }).first().click();
+  await expect(page.getByRole("dialog")).toContainText("£120.00 an hour");
+});

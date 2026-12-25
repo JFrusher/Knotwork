@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.50.0
+
+- Planners: see your year's fees, what is paid and what is late, month by month, and download your invoices as a spreadsheet.
+- Planners: note the hours spent on a client, and see what the fee works out to an hour.
+
 ## 0.49.0
 
 - Planners: save your bank details, terms and payment link once, and every new invoice carries them.

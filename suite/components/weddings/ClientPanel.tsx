@@ -6,6 +6,7 @@ import { Button, Check, NumberField, Panel, SelectField, TextArea, TextField } f
 import { SlideOver } from "@/components/ui/SlideOver";
 import { ClientBills } from "./ClientBills";
 import { ClientFiles } from "./ClientFiles";
+import { money } from "@/lib/planner/bills";
 import type { Client } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
@@ -142,6 +143,10 @@ function ClientForm({
           );
         })}
         <NumberField label="Commission from suppliers (£)" min={0} step={0.01} value={content.commission} onChange={(v) => set("commission", v)} />
+        <NumberField label="Hours spent" min={0} step={0.25} value={content.hours} onChange={(v) => set("hours", v)} />
+        {content.hours > 0 ? (
+          <p className="text-sm text-slate">{money((content.deposit.amount + content.balance.amount + content.commission) / content.hours)} an hour, fee and commission together.</p>
+        ) : null}
       </Panel>
 
       <Panel title="Your to-do list">

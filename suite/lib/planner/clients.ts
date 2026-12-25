@@ -21,6 +21,8 @@ export const clientSchema = z.object({
     deposit: payment,
     balance: payment,
     commission: amount,
+    /** Spent on them so far, to set the fee against. Records from before have none. */
+    hours: z.number().min(0).max(100_000).default(0),
     todos: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), due: day, done: z.boolean() })).max(100),
   }),
 });
@@ -33,6 +35,6 @@ export function newClient(weddingId: string | null, name: string): Client {
     id: crypto.randomUUID(),
     weddingId,
     version: 0,
-    content: { name, stage: weddingId ? "booked" : "enquiry", date: "", contact: "", notes: "", deposit: unpaid, balance: unpaid, commission: 0, todos: [] },
+    content: { name, stage: weddingId ? "booked" : "enquiry", date: "", contact: "", notes: "", deposit: unpaid, balance: unpaid, commission: 0, hours: 0, todos: [] },
   };
 }

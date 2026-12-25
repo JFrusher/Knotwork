@@ -9,6 +9,7 @@ import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
 import { WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
+import { MoneyYear } from "@/components/weddings/MoneyYear";
 import { PaymentPanel } from "@/components/weddings/PaymentPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
@@ -278,6 +279,7 @@ export default function WeddingsPage() {
               Your library of designs to use again
             </Link>
           </div>
+          {clients.length > 0 ? <MoneyYear clients={clients} account={me} /> : null}
           {me ? <CalendarLink account={me} /> : null}
         </div>
       )}

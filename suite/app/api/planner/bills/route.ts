@@ -42,10 +42,10 @@ interface Row {
   content: unknown;
 }
 
-/** With `?id=`, one bill; with `?client=`, the list for that client. */
+/** With `?id=`, one bill; with `?client=`, the list for that client; with `?all=invoices`, every invoice. */
 export const GET = (request: Request) =>
   signedIn(request, async (client, owner) => {
-    const query = check(z.union([z.object({ id: z.uuid() }), z.object({ client: z.uuid() })]), Object.fromEntries(new URL(request.url).searchParams));
+    const query = check(z.union([z.object({ id: z.uuid() }), z.object({ client: z.uuid() }), z.object({ all: z.literal("invoices") })]), Object.fromEntries(new URL(request.url).searchParams));
     if (!query.ok) return bad(query.error);
     if ("id" in query.value) {
       const { data, error } = await client
@@ -58,6 +58,15 @@ export const GET = (request: Request) =>
       if (!data) return NextResponse.json({ error: "That quote or invoice is not here." }, { status: 404 });
       const row = data as unknown as Row & { client: { contact: string | null } };
       return NextResponse.json({ account: owner, id: row.id, version: row.version, contact: row.client.contact ?? "", content: billSchema.parse(row.content) });
+    }
+    if ("all" in query.value) {
+      const { data, error } = await client.from("planner_bills").select("id, version, content").eq("owner", owner).eq("content->>kind", "invoice").order("created_at");
+      if (error) throw new Error(error.message);
+      const invoices = (data as Row[]).map((row) => {
+        const { number, date, due, to, paid, ...rest } = billSchema.parse(row.content);
+        return { number, date, due, to, paid, ...totals(rest) };
+      });
+      return NextResponse.json({ account: owner, invoices });
     }
     const { data, error } = await client
       .from("planner_bills")
