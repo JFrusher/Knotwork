@@ -74,7 +74,7 @@ export default async function BlogPost({ params }: Props) {
         {post.sources.length > 0 && (
           <section className="mt-10 text-sm">
             <h2 className="text-base">Sources</h2>
-            <ul className="mt-2 list-disc pl-5 text-slate">
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-slate">
               {post.sources.map((source) => (
                 <li key={source.url}>
                   <a href={source.url} rel="noopener" className="underline underline-offset-2 hover:text-charcoal">

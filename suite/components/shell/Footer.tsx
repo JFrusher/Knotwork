@@ -23,7 +23,7 @@ export function Footer({ guest = false }: { guest?: boolean }) {
   // A guest or supplier came for one thing: whose this is, and what it does with their details.
   if (guest) {
     return (
-      <footer className="mt-16 border-t border-stone px-4 pt-4 pb-6 text-center text-xs text-slate print:hidden">
+      <footer className="guest mt-16 border-t border-stone px-4 pt-4 pb-6 text-center text-xs text-slate print:hidden">
         <nav aria-label="Footer" className="flex justify-center gap-5">
           <Link href="/" className={LINK}>Made with Knotwork</Link>
           <Link href="/privacy" className={LINK}>Privacy</Link>
