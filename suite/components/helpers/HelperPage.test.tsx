@@ -46,6 +46,42 @@ test("a missing offline copy retains the no-signal message", async () => {
   expect(await screen.findByText(/this link has not been opened on this phone before/)).toBeTruthy();
 });
 
+test.each([429, 500])("a server answering %i keeps the offline copy and shows it", async (status) => {
+  localStorage.setItem(key, JSON.stringify({ sheet, publishedAt }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status })));
+  render(<HelperPage token="token" />);
+  expect(await screen.findByRole("heading", { name: "Alex & Sam" })).toBeTruthy();
+  expect(localStorage.getItem(key)).not.toBeNull();
+});
+
+test("a server in trouble is not called no signal, and ticking stays on", async () => {
+  const withJob = { ...sheet, jobs: [{ id: "job-1", label: "Bring the rings", when: "13:00–13:30", where: "", who: [] }] };
+  localStorage.setItem(key, JSON.stringify({ sheet: withJob, publishedAt }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 500 })));
+  render(<HelperPage token="token" />);
+  expect((await screen.findByRole("status")).textContent).toContain("could not be refreshed");
+  expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(false);
+});
+
+test("a first visit that hit trouble opens at the next refresh", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("{}", { status: 500 })).mockResolvedValue(Response.json({ publishedAt, ticks: [] })));
+  vi.mocked(unseal).mockResolvedValue(sheet);
+  render(<HelperPage token="token" />);
+  expect(await screen.findByText(/could not be opened just now/)).toBeTruthy();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await screen.findByRole("heading", { name: "Alex & Sam" })).toBeTruthy();
+  vi.useRealTimers();
+});
+
+test("a link taken down drops the copy", async () => {
+  localStorage.setItem(key, JSON.stringify({ sheet, publishedAt }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 404 })));
+  render(<HelperPage token="token" />);
+  expect(await screen.findByText(/This link is not live/)).toBeTruthy();
+  expect(localStorage.getItem(key)).toBeNull();
+});
+
 test("a tick is sent, shows at once, and is taken back when it does not save", async () => {
   const withJob = { ...sheet, jobs: [{ id: "job-1", label: "Bring the rings", when: "13:00–13:30", where: "", who: [] }] };
   const fetch = vi
