@@ -7,10 +7,25 @@ import { Plus } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
-import { WeddingList } from "@/components/weddings/WeddingList";
+import { daysToGo, WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
+import { Enquiries } from "@/components/weddings/Enquiries";
+import { PlannerPagePanel } from "@/components/weddings/PlannerPagePanel";
+import { MessagesPanel } from "@/components/weddings/MessagesPanel";
+import { Reach } from "@/components/weddings/Reach";
+import { NEARNESS, nearness, sameDay, type Message } from "@/lib/planner/couples";
+import { TextField } from "@/components/ui/controls";
+import { MoneyYear } from "@/components/weddings/MoneyYear";
+import { PaymentPanel } from "@/components/weddings/PaymentPanel";
+import { RecipePanel } from "@/components/weddings/RecipePanel";
+import { SinceLast } from "@/components/weddings/SinceLast";
+import { SuppliersPanel } from "@/components/weddings/SuppliersPanel";
+import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
+import { coupleMailto } from "@/lib/planner/coupleMailto";
+import { clearHandover, handOver } from "@/lib/accounts/enquiryHandover";
+import type { PersonRecord } from "@/lib/accounts/store";
 import { fortnight } from "@/lib/planner/fortnight";
 import { longDate, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
@@ -49,6 +64,13 @@ export default function WeddingsPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [branding, setBranding] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [rolodex, setRolodex] = useState(false);
+  const [building, setBuilding] = useState(false);
+  const [recipe, setRecipe] = useState(false);
+  const [wording, setWording] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [find, setFind] = useState("");
   const [me, setMe] = useState<string | null>(null);
   const confirm = useConfirm();
   /** The wedding already made for a record, so a retry does not make another. */
@@ -66,6 +88,11 @@ export default function WeddingsPage() {
       // The weddings first: a failure with the records must not hide them.
       setWeddings(body.weddings);
       setClients(await loadClients());
+      const wording = await fetch("/api/planner/messages");
+      const read = (await wording.json().catch(() => null)) as { account?: string; messages?: Message[]; error?: string } | null;
+      if (!wording.ok || !read?.messages) return setProblem(read?.error ?? "Your messages could not be loaded.");
+      if (read.account !== body.me) return setProblem("You have signed in to another account. Reload the page.");
+      setMessages(read.messages);
     })().catch((cause: unknown) => setProblem(cause instanceof Error ? cause.message : "Your weddings could not be loaded."));
   }, []);
 
@@ -96,7 +123,7 @@ export default function WeddingsPage() {
   async function removeClient(client: Client) {
     const yes = await confirm({
       title: "Delete your record of them?",
-      body: "Your notes, fee and to-dos for them go. Their wedding, if there is one, stays.",
+      body: "Your notes, fee, to-dos, files, quotes and invoices for them go. Their wedding, if there is one, stays.",
       action: "Delete",
       tone: "danger",
     });
@@ -111,6 +138,7 @@ export default function WeddingsPage() {
 
   async function startClientWedding() {
     setStarting(true);
+    clearHandover();
     await attempt(async () => welcome(await newWedding()));
     setStarting(false);
   }
@@ -123,6 +151,7 @@ export default function WeddingsPage() {
     await save({ ...kept, weddingId, content: { ...kept.content, stage: "booked" } });
     // Shut the panel first: still open, it would warn about leaving work that is saved.
     flushSync(() => setShown(null));
+    handOver(client.content.name, client.content.date);
     welcome(weddingId);
   }
 
@@ -143,6 +172,17 @@ export default function WeddingsPage() {
     });
   }
 
+  async function emailCouple(wedding: WeddingListingWithState) {
+    await attempt(async () => {
+      const response = await fetch(`/api/accounts/members?wedding=${encodeURIComponent(wedding.weddingId)}`);
+      const reply = (await response.json().catch(() => null)) as { people?: PersonRecord[]; error?: string } | null;
+      if (!response.ok || !reply?.people) throw new Error(reply?.error ?? "Their email addresses could not be read.");
+      const href = coupleMailto(reply.people, wedding.names);
+      if (!href) throw new Error(`Neither of the couple has joined ${wedding.names || "that wedding"} yet. Invite them from their wedding's home page.`);
+      window.location.assign(href);
+    });
+  }
+
   function details(wedding: WeddingListingWithState) {
     const kept = clients.find((c) => c.weddingId === wedding.weddingId);
     // The wedding's names and date are copied, so the record still has them once the wedding is off the list.
@@ -152,25 +192,55 @@ export default function WeddingsPage() {
   }
 
   const listed = Array.isArray(weddings) ? weddings : [];
+
+  /** A listed couple's record takes the date on their wedding, however it is opened. */
+  function openRecord(client: Client, title: string) {
+    const wedding = listed.find((w) => w.weddingId === client.weddingId);
+    if (wedding) return details(wedding);
+    setShown({ client, title });
+  }
   const today = todayIso();
-  const done = listed.filter((w) => w.date !== "" && w.date < today);
-  const coming = listed.filter((w) => !done.includes(w));
+  const tidied = clients.filter((c) => c.content.archived);
+  const current = listed.filter((w) => !tidied.some((c) => c.weddingId === w.weddingId));
+  const done = current.filter((w) => w.date !== "" && w.date < today);
+  const coming = current.filter((w) => !done.includes(w));
   // Records with no wedding on the list: enquiries, and clients whose wedding is gone.
-  const loose = clients.filter((c) => !listed.some((w) => w.weddingId === c.weddingId));
+  const loose = clients.filter((c) => !c.content.archived && !listed.some((w) => w.weddingId === c.weddingId));
+
+  const found = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
+  const contacts = new Map(clients.flatMap((c) => (c.weddingId ? [[c.weddingId, c.content.contact] as const] : [])));
+  // Each wedding once: the ones on the list, then the records that have no wedding there.
+  const clashes = sameDay(
+    [
+      ...current.filter((w) => w.role !== "partner").map((w) => ({ name: w.names, date: w.date })),
+      ...loose.filter((c) => c.content.stage !== "lost").map((c) => ({ name: c.content.name, date: c.content.date })),
+    ],
+    today,
+  );
 
   const records = (heading: string, rows: Client[]) =>
     rows.length === 0 ? null : (
       <section aria-label={heading}>
         <h2 className="font-display text-xl text-charcoal">{heading}</h2>
         <ul className="mt-2 divide-y divide-charcoal/10 rounded-lg border border-charcoal/10">
-          {rows.map((client) => (
+          {rows.filter((client) => found(client.content.name)).map((client) => (
             <li key={client.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <p className="text-charcoal">{client.content.name || "A wedding with no names yet"}</p>
+                <p className="text-charcoal">
+                  {nearness(client.content.date, today) ? <span aria-hidden className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${NEARNESS[nearness(client.content.date, today)!]}`} /> : null}
+                  {client.content.name || "A wedding with no names yet"}
+                </p>
                 <p className="text-sm text-slate">
-                  {[STAGES.find((s) => s.value === client.content.stage)!.label, client.content.date ? longDate(client.content.date, words) : "No date yet"].join(" · ")}
+                  {[
+                    STAGES.find((s) => s.value === client.content.stage)!.label,
+                    client.content.date ? longDate(client.content.date, words) : "No date yet",
+                    client.content.date >= today ? daysToGo(client.content.date) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               </div>
+              <Reach contact={client.content.contact} name={client.content.name || "this couple"} />
               <Button onClick={() => setShown({ client, title: client.content.name })}>Open record</Button>
             </li>
           ))}
@@ -178,13 +248,13 @@ export default function WeddingsPage() {
       </section>
     );
 
-  const due = fortnight(listed, clients, today, words);
+  const due = fortnight(current, clients, today, words);
 
   const list = (heading: string, rows: WeddingListingWithState[]) =>
     rows.length === 0 ? null : (
       <section aria-label={heading}>
         <h2 className="mb-2 font-display text-xl text-charcoal">{heading}</h2>
-        <WeddingList weddings={rows} open={open} onLeave={(w) => void leave(w)} onDetails={kept ? details : undefined} />
+        <WeddingList weddings={rows.filter((w) => found(w.names))} contacts={contacts} open={open} onLeave={(w) => void leave(w)} onDetails={kept ? details : undefined} onEmail={(w) => void emailCouple(w)} />
       </section>
     );
 
@@ -215,6 +285,16 @@ export default function WeddingsPage() {
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
+          {kept ? (
+            <Enquiries
+              taken={(date) => [
+                ...current.filter((w) => w.date === date).map((w) => w.names || "a wedding"),
+                ...clients.filter((c) => !c.weddingId && c.content.stage === "booked" && c.content.date === date).map((c) => c.content.name),
+              ]}
+              onAdd={save}
+            />
+          ) : null}
+          {me && current.some((w) => w.role === "planner") ? <SinceLast account={me} weddings={current.filter((w) => w.role === "planner")} /> : null}
           {due.length === 0 ? null : (
             <section aria-label="Needs you now" className="rounded-lg border border-gold bg-gold/10 p-4">
               <h2 className="font-display text-xl text-charcoal">Needs you now</h2>
@@ -226,7 +306,7 @@ export default function WeddingsPage() {
                       {item.text}
                     </p>
                     {"client" in item.at ? (
-                      <Button onClick={() => setShown({ client: (item.at as { client: Client }).client, title: item.who })}>Open record</Button>
+                      <Button onClick={() => openRecord((item.at as { client: Client }).client, item.who)}>Open record</Button>
                     ) : (
                       // A full load, never a client-side one — see `/open`.
                       <a
@@ -242,10 +322,26 @@ export default function WeddingsPage() {
               </ul>
             </section>
           )}
+          {clashes.length === 0 ? null : (
+            <ul aria-label="Same date" className="rounded-lg border border-danger/40 bg-danger-soft p-4 text-sm text-charcoal">
+              {clashes.map((clash) => (
+                <li key={clash.date}>
+                  {clash.names.join(" and ")} are both on {longDate(clash.date, words)}.
+                </li>
+              ))}
+            </ul>
+          )}
+          {listed.length + loose.length > 1 || find ? <TextField label="Find a couple" type="search" value={find} onChange={setFind} /> : null}
           {records("Enquiries and others", loose.filter((c) => c.content.stage !== "lost"))}
           {list("Coming up", coming)}
           {list("Done", done)}
           {records("Not going ahead", loose.filter((c) => c.content.stage === "lost"))}
+          {tidied.length > 0 ? (
+            <details>
+              <summary className="cursor-pointer text-sm text-slate">Tidied away ({tidied.length})</summary>
+              <div className="mt-3">{records("Tidied away", tidied)}</div>
+            </details>
+          ) : null}
           <div className="flex flex-wrap items-center gap-4">
             <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void startClientWedding()}>
               Start a client’s wedding
@@ -254,19 +350,33 @@ export default function WeddingsPage() {
               New enquiry
             </Button>
             <Button onClick={() => setBranding(true)}>Your name and logo</Button>
+            <Button onClick={() => setPaying(true)}>Your payment details</Button>
+            <Button onClick={() => setWording(true)}>Your messages</Button>
+            <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
+            <Button onClick={() => setBuilding(true)}>Your page</Button>
+            <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
             </Link>
           </div>
+          {clients.length > 0 ? <MoneyYear clients={clients} account={me} /> : null}
+          {me ? <CalendarLink account={me} /> : null}
         </div>
       )}
 
       <BrandPanel open={branding} onClose={() => setBranding(false)} />
+      <PaymentPanel open={paying} onClose={() => setPaying(false)} />
+      <SuppliersPanel open={rolodex} onClose={() => setRolodex(false)} />
+      <PlannerPagePanel open={building} onClose={() => setBuilding(false)} />
+      <RecipePanel open={recipe} onClose={() => setRecipe(false)} />
+      <MessagesPanel open={wording} onClose={() => setWording(false)} onSaved={setMessages} />
       <ClientPanel
         client={shown?.client ?? null}
         title={shown?.title ?? ""}
+        account={me}
         listed={listed.some((w) => w.weddingId === shown?.client.weddingId)}
         onClose={() => setShown(null)}
+        messages={messages}
         onSave={async (client) => {
           await save(client);
           setShown(null);

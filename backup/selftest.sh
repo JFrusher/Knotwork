@@ -7,6 +7,12 @@ here=$(dirname "$0")
 tags=$(jq -n --arg new "backup-$(date -u +%Y-%m-%d-%H%M)" '[{tagName:$new},{tagName:"backup-2020-01-01-0241"},{tagName:"v1.0.0"}]')
 [ "$(jq -r -f "$here/expired.jq" <<< "$tags")" = backup-2020-01-01-0241 ]
 
+# The kind of key a current age-keygen makes must encrypt and open.
+key=$(mktemp -u)
+age-keygen -pq -o "$key" 2> /dev/null
+[ "$(echo made-up | age -r "$(age-keygen -y "$key")" | age -d -i "$key")" = made-up ]
+rm "$key"
+
 export_dir=$(mktemp -d)
 (
   source "$here/stack.sh"
@@ -21,6 +27,10 @@ insert into wedding_documents (wedding_id, document) values ('$wedding', '{"note
 SQL
   head -c 4000 /dev/urandom | curl -sSf -o /dev/null "${auth[@]}" -H 'content-type: font/woff2' \
     --data-binary @- "$SUPABASE_URL/storage/v1/object/wedding-assets/$wedding/a%20font"
+  head -c 4000 /dev/urandom | curl -sSf -o /dev/null "${auth[@]}" -H 'content-type: application/pdf' \
+    --data-binary @- "$SUPABASE_URL/storage/v1/object/planner-files/$user/$wedding/a%20contract.pdf"
+  head -c 4000 /dev/urandom | curl -sSf -o /dev/null "${auth[@]}" -H 'content-type: application/pdf' \
+    --data-binary @- "$SUPABASE_URL/storage/v1/object/wedding-files/$wedding/a%20mood%20board.pdf"
   "$here/export.sh" "$export_dir"
 )
 "$here/drill.sh" "$export_dir"

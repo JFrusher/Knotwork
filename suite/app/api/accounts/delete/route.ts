@@ -4,6 +4,7 @@ import { env, accountsConfigured } from "@/lib/env";
 import { deleteAccountHandler } from "@/lib/accounts/handlers";
 import { retiresWhenLeft } from "@/lib/accounts/store";
 import { accountsStore } from "@/lib/accounts/supabaseStore";
+import { removeAllFiles } from "@/lib/planner/files";
 import { removeWeddingFiles } from "@/lib/documents/weddingFiles";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
 import { allow, CREATE_LIMIT } from "@/lib/server/rateLimit";
@@ -54,6 +55,8 @@ async function deleteAccount() {
   for (const { weddingId } of await accounts.membershipsOf(user.id)) {
     if (retiresWhenLeft(await accounts.membersOf(weddingId), user.id)) await removeWeddingFiles(admin, weddingId);
   }
+
+  await removeAllFiles(admin, user.id);
 
   // Membership/wedding cleanup, as the user's own session — then the actual
   // auth.users row. If this second step fails, the account keeps existing with

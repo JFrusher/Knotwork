@@ -16,6 +16,9 @@ import { EYEBROW } from "@/components/ui/eyebrow";
 import { ACCENTS, setOverviewPrefs, useOverviewPrefs, type AccentId } from "@/lib/overview/prefs";
 import { ProgressRing } from "./ProgressRing";
 import { Waiting } from "./Waiting";
+import { SharedFiles } from "./SharedFiles";
+import { Questions } from "@/components/shell/Questions";
+import { SignOff } from "./SignOff";
 import { InvitePartner } from "./InvitePartner";
 import { SinceLast } from "@/components/charis/SinceLast";
 import { nextSteps } from "@/lib/model/nextSteps";
@@ -77,6 +80,9 @@ export function Overview() {
       <OurStyleLink saved={readStyle(doc.style) !== null} />
 
       <InvitePartner />
+      <SignOff />
+      <Questions />
+      <SharedFiles />
 
       <SinceLast seenKey="frontSeen" partnerOnly />
 

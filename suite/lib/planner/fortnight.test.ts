@@ -17,8 +17,8 @@ test("unconfirmed suppliers come first, past weddings are left out, and the plan
   client.content.balance = { amount: 500, due: "2026-12-01", paid: false };
   client.content.deposit = { amount: 200, due: "2027-03-01", paid: false };
   client.content.todos = [
-    { id: "a", text: "Send the brochure", due: "2027-01-05", done: false },
-    { id: "b", text: "Done already", due: "2027-01-01", done: true },
+    { id: "a", text: "Send the brochure", due: "2027-01-05", done: false, doneOn: "", theirs: false },
+    { id: "b", text: "Done already", due: "2027-01-01", done: true, doneOn: "", theirs: false },
   ];
 
   const due = fortnight(
@@ -38,4 +38,11 @@ test("unconfirmed suppliers come first, past weddings are left out, and the plan
     "Your balance of £500, was due 1 December 2026",
     "Send the brochure, due 5 January 2027",
   ]);
+});
+
+test("a tidied-away record asks for nothing", () => {
+  const client = newClient(null, "Gus & Hal");
+  client.content.archived = true;
+  client.content.todos = [{ id: crypto.randomUUID(), text: "Old job", due: "2027-03-01", done: false, doneOn: "", theirs: false }];
+  expect(fortnight([], [client], "2027-03-01", "uk")).toEqual([]);
 });

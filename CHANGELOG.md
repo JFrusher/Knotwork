@@ -6,6 +6,123 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.61.0
+
+- Planners: publish your own page with photos, offers and reviews; enquiries from it arrive in your list.
+
+## 0.60.0
+
+- Planners: send a client a link to accept a quote by typing their name, with a deposit shown.
+
+## 0.59.0
+
+- Planners: offer the couple two or three priced choices; add their pick to the budget with one tap.
+
+## 0.58.0
+
+- Planners: ask the couple short questions; add an answer to the running order with one tap.
+
+## 0.57.0
+
+- Planners: see guest replies, supplier confirmations and other people's changes across all couples since you last looked.
+
+## 0.56.0
+
+- Planners: after the wedding, send a thank-you asking for a review, and tidy the couple off their lists.
+
+## 0.55.0
+
+- Planners: paste meeting notes to add one to-do a line, and mark which are for the couple; the weekly update asks them for those.
+
+## 0.54.0
+
+- Planners: email a couple their week in one tap, with what is done, what is coming and what is owed.
+
+## 0.53.0
+
+- Planners: write your usual jobs once and add them to any couple, each dated from their wedding day.
+
+## 0.52.0
+
+- Planners: rate suppliers, keep notes on them, and file their price lists and insurance.
+
+## 0.51.0
+
+- Planners: search your couples, see how near each wedding is, and be warned when two share a date.
+- Planners: call or text a couple from your list, save messages to reuse, and note the travel to each venue.
+
+## 0.50.0
+
+- Planners: see your year's fees, what is paid and what is late, month by month, and download your invoices as a spreadsheet.
+- Planners: note the hours spent on a client, and see what the fee works out to an hour.
+
+## 0.49.0
+
+- Planners: save your bank details, terms and payment link once, and every new invoice carries them.
+- Planners: make an invoice from a quote in one tap, and chase a late one by email.
+
+## 0.48.1
+
+- Planners: a couple's yes shows their name, not their email address.
+- "Set the date" and "Add the venue" put you in the right box.
+- Planners: Ctrl+K asks before leaving an unsaved quote or invoice.
+- Planners: two quotes, or two invoices, can no longer share a number.
+
+## 0.48.0
+
+- Planners: write a quote or invoice for a client, with your name and logo, and print it or save it as a PDF.
+
+## 0.47.0
+
+- Planners: keep contracts and other files with each client. Only you see them, until you share one with the couple.
+- A wedding with a planner has shared files on its front page: you both can add and open them.
+
+## 0.46.3
+
+- Planners: on a slow connection, starting a client's wedding no longer asks which of "two different weddings" to keep.
+
+## 0.46.2
+
+- Not a wedding planner? Say so on the front page and the question goes away. A small link brings it back.
+
+## 0.46.1
+
+- Starting a wedding from an enquiry keeps the couple's names and date.
+- "Your name and logo" no longer drops what you typed on Escape or a click outside.
+- Couples are asked to confirm before approving, and told their planner can see and change the plan.
+- A used invite link offers the way into your plan.
+- Signed in already, "Start your first client" no longer asks you to sign in again.
+- The Charis button no longer covers Export on the timeline.
+
+## 0.46.0
+
+- Planners: email a couple from your list of weddings, in your own email app.
+
+## 0.45.0
+
+- Planners can subscribe to their wedding dates, enquiries, fees due and to-dos in their own calendar app.
+
+## 0.44.0
+
+- Planners: an address book of suppliers, filled from one wedding and used on the next, in Delegation.
+
+## 0.43.0
+
+- On the day, the Binder can move everything still to come 10 minutes later, and ticks off which suppliers have arrived.
+
+## 0.42.1
+
+- Invite and reply links stay out of error reports when you ask for a sign-in email.
+
+## 0.42.0
+
+- Planners can ask the couple for a yes to the running order or seating plan, see who agreed, and see when it has changed since.
+
+## 0.41.0
+
+- Planners: invite a couple with a message written for you, sent from your own email. Their link greets them by name before they sign in.
+- Invite links are now left out of error reports.
+
 ## 0.40.0
 
 - Planners: say you are one on the front page, and see what Knotwork does for you on a page of your own.

@@ -17,6 +17,8 @@ vi.mock("@/lib/env", () => ({
   env: () => ({ SUPABASE_URL: serviceKey ? "https://x.supabase.co" : undefined, SUPABASE_SERVICE_ROLE_KEY: serviceKey }),
 }));
 vi.mock("@/lib/documents/weddingFiles", () => ({ removeWeddingFiles: async (_admin: unknown, id: string) => void removed.push(id) }));
+const filesGone: string[] = [];
+vi.mock("@/lib/planner/files", () => ({ removeAllFiles: async (_admin: unknown, owner: string) => void filesGone.push(owner) }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { admin: { deleteUser: async (id: string) => (deletedUsers.push(id), { error: null }) } } }),
 }));
@@ -62,6 +64,7 @@ test("a wedding going with its last member has its files removed; one a partner 
 
   expect(response.status).toBe(200);
   expect(removed).toEqual([alone.id]);
+  expect(filesGone).toContain(me);
   expect(deletedUsers).toEqual([me]);
 });
 

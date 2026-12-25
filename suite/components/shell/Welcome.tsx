@@ -1,7 +1,7 @@
 "use client";
 
 import { useSay } from "@/lib/words/useWords";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,17 +36,25 @@ import { reportError } from "@/lib/sentry/report";
  */
 export function Welcome() {
   const say = useSay();
+  const [notPlanner, sayNotPlanner] = useNotPlanner();
   return (
     <div className="relative mx-auto max-w-5xl px-4 py-10 sm:py-16">
       <Snowfall />
       <SignInFailed />
 
-      <p className="relative mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold bg-gold/10 px-4 py-3 text-charcoal">
-        Plan weddings for other people?
-        <Link href="/planners" className={PRIMARY_ACTION}>
-          I&rsquo;m a wedding planner
-        </Link>
-      </p>
+      {notPlanner ? null : (
+        <div className="relative mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold bg-gold/10 px-4 py-3 text-charcoal">
+          <p>Plan weddings for other people?</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/planners" className={PRIMARY_ACTION}>
+              I&rsquo;m a wedding planner
+            </Link>
+            <button type="button" className={QUIET_ACTION} onClick={() => sayNotPlanner(true)}>
+              I&rsquo;m not
+            </button>
+          </div>
+        </div>
+      )}
 
       <section aria-labelledby="welcome-heading" className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
         <div>
@@ -76,6 +84,14 @@ export function Welcome() {
             .
           </p>
           <ReturningVisitor />
+          {notPlanner ? (
+            <p className="mt-2 text-sm text-slate">
+              Planning for other people after all?{" "}
+              <Link href="/planners" className={TEXT_LINK} onClick={() => sayNotPlanner(false)}>
+                I&rsquo;m a wedding planner
+              </Link>
+            </p>
+          ) : null}
         </div>
         <Preview />
       </section>
@@ -111,6 +127,30 @@ export function Welcome() {
       <Testimonials quotes={TESTIMONIALS} />
     </div>
   );
+}
+
+const NOT_PLANNER = "knotwork.planner.no";
+
+/** Said once, the planner question stays away on this device. Read after the page is up: the server cannot know. */
+function useNotPlanner() {
+  const [no, setNo] = useState(false);
+  useEffect(() => {
+    try {
+      setNo(localStorage.getItem(NOT_PLANNER) !== null);
+    } catch {
+      // Blocked storage keeps no answer, so the question is asked.
+    }
+  }, []);
+  function say(not: boolean) {
+    setNo(not);
+    try {
+      if (not) localStorage.setItem(NOT_PLANNER, "1");
+      else localStorage.removeItem(NOT_PLANNER);
+    } catch {
+      // Blocked storage: the answer holds until the page is reloaded.
+    }
+  }
+  return [no, say] as const;
 }
 
 const TEXT_LINK = "text-charcoal underline decoration-gold underline-offset-4 hover:decoration-charcoal";

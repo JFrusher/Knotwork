@@ -7,6 +7,9 @@ import { Overview } from "./Overview";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
 vi.mock("./TourButtons", () => ({ TakeTheTour: () => null }));
+vi.mock("./SignOff", () => ({ SignOff: () => null }));
+vi.mock("./Questions", () => ({ Questions: () => null }));
+vi.mock("./SharedFiles", () => ({ SharedFiles: () => null }));
 
 afterEach(cleanup);
 

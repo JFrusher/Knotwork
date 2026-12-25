@@ -62,3 +62,8 @@ test("sides and group shots are named after the partners", async ({ page }) => {
   await expect(page.getByText("Samira with their parents")).toBeVisible();
   await expect(page.getByText(/bride|groom/i)).toHaveCount(0);
 });
+
+test("\"Add the venue\" lands in the venue box", async ({ page }) => {
+  await page.goto("/settings?tab=wedding#venue");
+  await expect(page.getByLabel("Venue")).toBeFocused();
+});

@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { migrate } from "@jfrusher/knotwork";
+import { describe, expect, it, test } from "vitest";
+import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
+import { resolvedDay } from "@/lib/model/slices";
 import { formatClock } from "@/lib/minutes";
 import { withTool } from "@/lib/model/toolbox";
-import { contacts, dayClock, findBoxes, findGuests, nowAndNext, runningOrder, walkingOrder } from "./binder";
+import { contacts, dayClock, findBoxes, findGuests, nowAndNext, runLate, runningOrder, walkingOrder } from "./binder";
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8"));
 const doc = migrate(raw);
@@ -92,4 +93,19 @@ describe("the walking order with the ceremony on no part of the day", () => {
       expect(walk.groups.length).toBeGreaterThan(0);
     }
   });
+});
+
+test("running late moves what has not started, and leaves what has", () => {
+  const block = (id: string, anchorMin: number | null, lane = "main") => ({ id, label: id, durationMin: 30, anchorMin, gapMin: 0, bufferMin: 0, lane, tags: [], location: "", notes: "", outputs: [] });
+  const day = { ...emptyKnotwork(), timeline: { blocks: [block("ceremony", 840), block("drinks", null), block("photos", null), block("dinner", 1020), block("band", 900, "music")] } as Record<string, unknown> };
+  const moved = { ...day, timeline: runLate(day, 850, 10) as unknown as Record<string, unknown> };
+  // 14:10, during the ceremony.
+  expect(Object.fromEntries(resolvedDay(moved).map((entry) => [entry.id, entry.startMin]))).toEqual({ ceremony: 840, drinks: 880, photos: 910, dinner: 1030, band: 910 });
+});
+
+test("running late still moves what follows a moment inside something already running", () => {
+  const block = (id: string, anchorMin: number | null, durationMin: number) => ({ id, label: id, durationMin, anchorMin, gapMin: 0, bufferMin: 0, lane: "main", tags: [], location: "", notes: "", outputs: [] });
+  const day = { ...emptyKnotwork(), timeline: { blocks: [block("reception", 840, 60), block("confetti", 860, 0), block("speeches", null, 30)] } as Record<string, unknown> };
+  const moved = { ...day, timeline: runLate(day, 850, 10) as unknown as Record<string, unknown> };
+  expect(Object.fromEntries(resolvedDay(moved).map((entry) => [entry.id, entry.startMin]))).toEqual({ reception: 840, confetti: 870, speeches: 910 });
 });

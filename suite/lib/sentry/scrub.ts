@@ -22,9 +22,12 @@ export function stripFragment(url: string): string {
   return hash === -1 ? url : `${url.slice(0, hash)}#redacted`;
 }
 
-/** An RSVP token lets its holder send answers, so unlike the others it stays out of reports. */
-export function redactRsvpToken(url: string): string {
-  return url.replace(/(\/(?:api\/)?rsvp\/)[^/?#]+/, "$1redacted");
+/** An RSVP token lets its holder send answers, an invite's lets them join, a quote's lets them accept it and a calendar's lets them read it, so unlike the others they stay out of reports. */
+export function redactToken(url: string): string {
+  // The separator is `%2F` where the path travels as `?next=`, and `%252F` where that address is sent on again.
+  // A planner's file name can be a couple's names.
+  const named = url.replace(/((?:planner|wedding)-files(?:\/|%(?:25)*2F))[^?#\s]+/gi, "$1redacted");
+  return named.replace(/((?:\/|%(?:25)*2F)(?:rsvp|invite|calendar|quote)(?:\/|%(?:25)*2F))[^/?#&]+/gi, "$1redacted");
 }
 
 /**
@@ -34,7 +37,7 @@ export function redactRsvpToken(url: string): string {
  */
 function sanitise(text: string): string {
   return (
-    redactRsvpToken(text)
+    redactToken(text)
       // A phone number written in groups would otherwise pass as short numbers.
       .replace(/\+?\d(?:[ ().]?\d){8,}/g, "…")
       .replace(/[\p{L}\p{M}\p{N}]+/gu, (chunk) => {
@@ -77,7 +80,7 @@ function scrubRecord(record: Record<string, unknown>): void {
   for (const key of Object.keys(record)) {
     const value = record[key];
     if (typeof value === "string" && URL_KEYS.includes(key)) {
-      record[key] = redactRsvpToken(stripFragment(value));
+      record[key] = redactToken(stripFragment(value));
     }
   }
 }
@@ -88,7 +91,7 @@ function scrubRecord(record: Record<string, unknown>): void {
  * reporting is still worth reporting once its secrets are gone.
  */
 export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
-  if (event.request?.url) event.request.url = redactRsvpToken(stripFragment(event.request.url));
+  if (event.request?.url) event.request.url = redactToken(stripFragment(event.request.url));
 
   // Navigation breadcrumbs carry the previous and next URL, and a guest
   // arriving on a link is precisely a navigation.
@@ -119,7 +122,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   }
 
   const path = event.contexts?.["nextjs"]?.["request_path"];
-  if (typeof path === "string") event.contexts!["nextjs"]!["request_path"] = redactRsvpToken(stripFragment(path));
+  if (typeof path === "string") event.contexts!["nextjs"]!["request_path"] = redactToken(stripFragment(path));
 
   // The Referer can carry a fragment when a page links to itself, and costs
   // nothing to remove.

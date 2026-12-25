@@ -8,6 +8,13 @@
   max-width: 420px;
 }
 
+/* Clear of the Charis button, which sits in this corner of every page. */
+@media (min-width: 640px) {
+  .bar {
+    padding-right: 6rem;
+  }
+}
+
 /* The printed pieces on one line, the calendar on the next. */
 .group {
   display: flex;

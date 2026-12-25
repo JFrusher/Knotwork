@@ -25,7 +25,8 @@ n=0
 while IFS= read -r file; do
   n=$((n + 1))
   path=$(jq -r '.name | split("/") | map(@uri) | join("/")' <<< "$file")
-  url="$SUPABASE_URL/storage/v1/object/wedding-assets/$path"
+  # Copies made before there was a second bucket name none.
+  url="$SUPABASE_URL/storage/v1/object/$(jq -r '.bucket // "wedding-assets"' <<< "$file")/$path"
   curl -sSf -o /dev/null "${auth[@]}" -H "content-type: $(jq -r .type <<< "$file")" --data-binary "@$in/files/$n" "$url"
   curl -sSf -o "$back" "${auth[@]}" "$url"
   cmp "$back" "$in/files/$n"

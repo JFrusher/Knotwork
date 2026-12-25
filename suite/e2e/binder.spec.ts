@@ -90,3 +90,21 @@ test("a page that fails with signal does not replace the copy kept for no signal
   await page.reload();
   await expect(page.getByRole("heading", { name: "Alex & Sam" })).toBeVisible();
 });
+
+test("running late moves the rest of the day from the keyboard", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2028-06-01T12:45:00Z"));
+  await seedExampleWedding(page);
+  await page.goto("/binder");
+
+  const now = page.getByRole("region", { name: "Now" });
+  await now.getByRole("button", { name: "Running late: move the rest 10 minutes" }).press("Enter");
+  await expect(now.getByRole("status")).toHaveText("Moved 10 minutes later.");
+  await expect(now).toContainText("until 14:15");
+  await expect(now.getByRole("listitem").nth(1)).toContainText(/14:25\s*Confetti/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // A wrong tap can still be taken back after the phone reloads the page.
+  await page.reload();
+  await now.getByRole("button", { name: "Take 10 back" }).press("Enter");
+  await expect(now.getByRole("listitem").nth(1)).toContainText(/14:15\s*Confetti/);
+});

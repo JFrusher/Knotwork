@@ -1,3 +1,5 @@
+import { SupplierLinkKeeper } from "@/components/shell/SupplierLinkKeeper";
+import { SiteLinkKeeper } from "@/components/shell/SiteLinkKeeper";
 import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
 import { LiveWedding } from "@/components/shell/LiveWedding";
 import { StoreHydrator } from "@/lib/store/StoreHydrator";
@@ -18,6 +20,9 @@ export default function BinderLayout({ children }: { children: React.ReactNode }
       <LiveWedding />
       {/* What helpers have ticked, so she knows which group photos are taken. */}
       <HelperLinkKeeper />
+      {/* Running late changes what suppliers and guests are sent. */}
+      <SupplierLinkKeeper />
+      <SiteLinkKeeper />
       {children}
       {charisAvailable() ? <BinderCharis /> : null}
     </>

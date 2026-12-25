@@ -77,6 +77,23 @@ test("an RSVP token leaves breadcrumbs and the referer, not only the request URL
   expect(event.extra?.["href"]).toBe("https://knotwork.example/rsvp/redacted#redacted");
 });
 
+test.each([
+  ["https://knotwork.example/invite/0123abcd#names=Priya", "https://knotwork.example/invite/redacted#redacted"],
+  ["https://knotwork.example/api/accounts/invite/0123abcd", "https://knotwork.example/api/accounts/invite/redacted"],
+  ["https://knotwork.example/login?next=%2Finvite%2F0123abcd", "https://knotwork.example/login?next=%2Finvite%2Fredacted"],
+  ["https://knotwork.example/api/accounts/invite", "https://knotwork.example/api/accounts/invite"],
+  ["https://knotwork.example/invite/%30123abcd", "https://knotwork.example/invite/redacted"],
+  ["https://knotwork.example/rsvp/0%31234abcd", "https://knotwork.example/rsvp/redacted"],
+  ["https://knotwork.example/api/calendar/0123abcd", "https://knotwork.example/api/calendar/redacted"],
+  // As asking for a sign-in email sends it: the callback, encoded again as `redirect_to`.
+  [
+    `https://db.example/auth/v1/otp?${new URLSearchParams({ redirect_to: "https://knotwork.example/auth/callback?next=%2Finvite%2F0123abcd" })}`,
+    `https://db.example/auth/v1/otp?${new URLSearchParams({ redirect_to: "https://knotwork.example/auth/callback?next=%2Finvite%2Fredacted" })}`,
+  ],
+])("an invite's token, which lets its holder join, leaves %s", (url, sent) => {
+  expect(scrubEvent({ request: { url } }).request?.url).toBe(sent);
+});
+
 const messageOf = (type: string, value: string, tags?: Record<string, unknown>) =>
   scrubEvent({ tags, exception: { values: [{ type, value }] } }).exception.values[0]!.value;
 
@@ -164,4 +181,10 @@ test("a problem reported in this app's own fixed words keeps them", () => {
 test("a thrown string is held back, in the message as well", () => {
   const event = scrubEvent({ message: "Rowan Ashdown has no table", exception: { values: [{ value: "Rowan Ashdown has no table" }] } });
   expect(JSON.stringify(event)).not.toContain("Rowan");
+});
+
+test("a planner's file name stays out of reports", () => {
+  expect(scrubEvent({ request: { url: "https://x.supabase.co/storage/v1/object/wedding-files/w/Sam%20and%20Alex.pdf" } }).request?.url).toBe("https://x.supabase.co/storage/v1/object/wedding-files/redacted");
+  const url = "https://x.supabase.co/storage/v1/object/upload/sign/planner-files/a/b/Sam%20&%20Alex.pdf?token=t";
+  expect(scrubEvent({ request: { url } }).request?.url).toBe("https://x.supabase.co/storage/v1/object/upload/sign/planner-files/redacted?token=t");
 });
