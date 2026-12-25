@@ -28,3 +28,9 @@ export function weeklyUpdate({ contact, todos, deposit, balance }: Client["conte
   ].join("\r\n\r\n");
   return `mailto:${emailIn(contact)}?subject=${encodeURIComponent("Your wedding this week")}&body=${encodeURIComponent(body)}`;
 }
+
+/** After the day: thanks, and the ask for a review. */
+export const thankYou = ({ contact }: Client["content"]) =>
+  `mailto:${emailIn(contact)}?subject=${encodeURIComponent("Thank you")}&body=${encodeURIComponent(
+    ["Hello,", "Thank you for letting me be part of your wedding. I hope the day was everything you wanted.", "If you were happy with how it went, would you leave me a short review? It helps other couples find me."].join("\r\n\r\n"),
+  )}`;

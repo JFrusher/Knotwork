@@ -10,7 +10,7 @@ import { Reach, WriteLinks } from "./Reach";
 import type { Message } from "@/lib/planner/couples";
 import { dated, type Job } from "@/lib/planner/recipe";
 import { todayIso } from "@/lib/dates";
-import { weeklyUpdate } from "@/lib/planner/update";
+import { thankYou, weeklyUpdate } from "@/lib/planner/update";
 import { money } from "@/lib/planner/bills";
 import { type Client, todosFrom } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
@@ -159,6 +159,12 @@ function ClientForm({
           <a href={weeklyUpdate(content, todayIso())} className="inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
             Email this week’s update
           </a>
+          {content.date && content.date < todayIso() ? (
+            <a href={thankYou(content)} className="ml-2 inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
+              Email a thank-you
+            </a>
+          ) : null}
+          <Check label="Tidied away: off my lists" checked={content.archived} onChange={(archived) => set("archived", archived)} />
           {messages.length > 0 ? (
             <>
               <SelectField label="Write with a saved message" value={picked} onChange={setPicked} options={[{ value: "", label: "Pick one" }, ...messages.map((m) => ({ value: m.id, label: m.title }))]} />
