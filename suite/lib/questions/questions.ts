@@ -36,7 +36,7 @@ export function addToNotes(timeline: Raw, blockId: string, line: string): Raw {
 
 const teamsOf = (crew: Raw) => (Array.isArray(crew["teams"]) ? (crew["teams"] as Raw[]) : []);
 
-export const inBudget = (crew: Raw, name: string) => teamsOf(crew).some((team) => team["name"] === name);
+export const supplierNamed = (crew: Raw, name: string) => teamsOf(crew).find((team) => team["name"] === name);
 
 /** The crew slice with the chosen option as a supplier and its price as the agreed cost; everything else is copied. */
 export function addToBudget(crew: Raw, id: string, { label, price }: Option): Raw {

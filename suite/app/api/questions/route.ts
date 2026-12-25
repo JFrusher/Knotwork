@@ -16,7 +16,12 @@ type Client = NonNullable<Awaited<ReturnType<typeof serverClient>>>;
 const unconfigured = () => NextResponse.json({ error: "Accounts are not set up on this deployment." }, { status: 501 });
 
 const option = z.object({ label: z.string().trim().min(1).max(100), price: z.number().min(0).max(10_000_000).nullable() });
-const asked = z.object({ wedding: z.uuid(), question: z.string().trim().min(1).max(300), options: z.array(option).min(2).max(3).nullable() });
+const asked = z.object({ wedding: z.uuid(), question: z.string().trim().min(1).max(300), options: z
+  .array(option)
+  .min(2)
+  .max(3)
+  .refine((all) => new Set(all.map((o) => o.label)).size === all.length, "Give each choice its own name.")
+  .nullable() });
 const answered = z.object({ id: z.uuid(), answer: z.string().trim().min(1).max(2000) });
 const gone = z.object({ id: z.uuid() });
 
