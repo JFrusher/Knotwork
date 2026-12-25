@@ -1,0 +1,9 @@
+// GitHub Codespaces: the app runs with no database and no account.
+{
+  "name": "Knotwork",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci && npm run build",
+  "postAttachCommand": "npm run dev -w suite",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "Knotwork", "onAutoForward": "openPreview" } }
+}
