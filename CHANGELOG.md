@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.62.0
+
+- Planners: ask Charis about all your weddings at once, or take a supplier's email straight to the wedding it is about.
+
 ## 0.61.0
 
 - Planners: publish your own page with photos, offers and reviews; enquiries from it arrive in your list.
