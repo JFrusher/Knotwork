@@ -6,9 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.63.2
+## 0.63.3
 
 - A shared link to any Knotwork page now shows that page's own name and description, and the planner's own screens and invitations are kept out of search results.
+
+## 0.63.2
+
+- When someone leaves or is removed from a wedding, the invite links they made stop working.
+- A wedding's uploaded files are only cleared by someone who is on it.
 
 ## 0.63.1
 
