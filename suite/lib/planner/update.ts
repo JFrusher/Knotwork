@@ -14,7 +14,7 @@ function shift(iso: string, days: number): string {
 export function weeklyUpdate({ contact, todos, deposit, balance }: Client["content"], today: string): string {
   const done = todos.filter((t) => t.done && t.doneOn > shift(today, -7));
   const soon = shift(today, 14);
-  const next = todos.filter((t) => !t.done && t.due && t.due <= soon).sort((a, b) => a.due.localeCompare(b.due));
+  const next = todos.filter((t) => !t.theirs && !t.done && t.due && t.due <= soon).sort((a, b) => a.due.localeCompare(b.due));
   const owed = ([["Deposit", deposit], ["Balance", balance]] as const).filter(([, fee]) => !fee.paid && fee.amount > 0 && fee.due && fee.due <= soon);
   const list = (title: string, lines: string[]) => (lines.length > 0 ? [`${title}\r\n${lines.map((line) => `- ${line}`).join("\r\n")}`] : []);
   const body = [
@@ -23,7 +23,8 @@ export function weeklyUpdate({ contact, todos, deposit, balance }: Client["conte
     ...list("Done", done.map((t) => t.text)),
     ...list("Coming up", next.map((t) => `${t.text} (by ${longDate(t.due)})`)),
     ...list("To pay", owed.map(([what, fee]) => `${what} of ${money(fee.amount)}, due ${longDate(fee.due)}`)),
-    "What I need from you:",
+    // Theirs are all asked for, dated or not; the planner adds anything else below.
+    ["What I need from you:", ...todos.filter((t) => t.theirs && !t.done).map((t) => `- ${t.text}${t.due ? ` (by ${longDate(t.due)})` : ""}`)].join("\r\n"),
   ].join("\r\n\r\n");
   return `mailto:${emailIn(contact)}?subject=${encodeURIComponent("Your wedding this week")}&body=${encodeURIComponent(body)}`;
 }

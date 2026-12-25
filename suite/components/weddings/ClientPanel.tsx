@@ -12,7 +12,7 @@ import { dated, type Job } from "@/lib/planner/recipe";
 import { todayIso } from "@/lib/dates";
 import { weeklyUpdate } from "@/lib/planner/update";
 import { money } from "@/lib/planner/bills";
-import type { Client } from "@/lib/planner/clients";
+import { type Client, todosFrom } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
 export const STAGES: Array<{ value: Client["content"]["stage"]; label: string }> = [
@@ -71,6 +71,7 @@ function ClientForm({
   const [content, setContent] = useState(client.content);
   const [todo, setTodo] = useState("");
   const [due, setDue] = useState("");
+  const [theirs, setTheirs] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [picked, setPicked] = useState("");
@@ -85,7 +86,7 @@ function ClientForm({
   }, [dirty, onDirty]);
   const enquiry = client.weddingId === null;
   /** A to-do still in the box counts: Enter and Save must not lose it. */
-  const pending = todo.trim() ? [{ id: crypto.randomUUID(), text: todo.trim(), due, done: false, doneOn: "" }] : [];
+  const pending = todosFrom(todo, due, theirs);
   const next = () => ({ ...client, content: { ...content, todos: [...content.todos, ...pending] } });
 
   async function run(work: (record: Client) => Promise<void>) {
@@ -119,6 +120,7 @@ function ClientForm({
     set("todos", next().content.todos);
     setTodo("");
     setDue("");
+    setTheirs(false);
   }
 
   function submit(event: FormEvent) {
@@ -198,7 +200,7 @@ function ClientForm({
           {content.todos.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-2">
               <Check
-                label={item.due ? `${item.text} (by ${item.due})` : item.text}
+                label={`${item.theirs ? "Them: " : ""}${item.text}${item.due ? ` (by ${item.due})` : ""}`}
                 checked={item.done}
                 onChange={(done) => set("todos", content.todos.map((t) => (t.id === item.id ? { ...t, done, doneOn: done ? todayIso() : "" } : t)))}
               />
@@ -209,8 +211,9 @@ function ClientForm({
           ))}
         </ul>
         <div className="mt-3 space-y-2">
-          <TextField label="New to-do" value={todo} onChange={setTodo} />
+          <TextArea label="New to-do. Paste meeting notes to add one a line." value={todo} onChange={setTodo} rows={2} />
           <TextField label="By (optional)" type="date" value={due} onChange={setDue} />
+          <Check label="For the couple to do" checked={theirs} onChange={setTheirs} />
           <Button disabled={!todo.trim()} onClick={addTodo}>
             Add to-do
           </Button>

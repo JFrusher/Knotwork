@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { newClient } from "./clients";
+import { newClient, todosFrom } from "./clients";
 import { weeklyUpdate } from "./update";
 
 test("the update says what was done this week, what is due soon and what is owed", () => {
-  const todo = (text: string, due: string, done: boolean, doneOn: string) => ({ id: crypto.randomUUID(), text, due, done, doneOn });
+  const todo = (text: string, due: string, done: boolean, doneOn: string) => ({ id: crypto.randomUUID(), text, due, done, doneOn, theirs: false });
   const content = {
     ...newClient(null, "Gus and Hal").content,
     contact: "gus@example.com",
@@ -17,4 +17,11 @@ test("the update says what was done this week, what is due soon and what is owed
   expect(body).toContain("Coming up\r\n- Chase menus (by");
   expect(body).toContain("Deposit of £500.00");
   expect(body).not.toMatch(/Old job|Far off/);
+});
+
+test("what is theirs to do is asked for, not listed as the planner's", () => {
+  const content = { ...newClient(null, "Gus and Hal").content, todos: todosFrom("Choose the menu", "", true) };
+  const body = decodeURIComponent(weeklyUpdate(content, "2027-03-10").split("&body=")[1]!);
+  expect(body).toContain("What I need from you:\r\n- Choose the menu");
+  expect(body).not.toContain("Coming up");
 });
