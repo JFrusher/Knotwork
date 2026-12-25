@@ -21,9 +21,11 @@ export interface ConfirmRequest {
   /** The button that goes ahead, named for what it does: "Delete my account". */
   action: string;
   tone?: "primary" | "danger";
+  /** A second way ahead, where there are two: resolves to "alternative". */
+  alternative?: string;
 }
 
-export type Confirm = (request: ConfirmRequest) => Promise<boolean>;
+export type Confirm = (request: ConfirmRequest) => Promise<boolean | "alternative">;
 
 const ConfirmContext = createContext<Confirm | null>(null);
 
@@ -31,11 +33,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
   // A ref, so the answer is given exactly once however the dialog is closed:
   // the button, Escape, the backdrop, and the close event that follows each.
-  const answer = useRef<((yes: boolean) => void) | null>(null);
+  const answer = useRef<((yes: boolean | "alternative") => void) | null>(null);
 
   const confirm = useCallback<Confirm>(
     (next) =>
-      new Promise<boolean>((resolve) => {
+      new Promise<boolean | "alternative">((resolve) => {
         answer.current?.(false);
         answer.current = resolve;
         setRequest(next);
@@ -43,7 +45,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const settle = (yes: boolean) => {
+  const settle = (yes: boolean | "alternative") => {
     answer.current?.(yes);
     answer.current = null;
     setRequest(null);
@@ -61,6 +63,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             <div className="mt-2 space-y-2 text-sm text-slate">{request.body}</div>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button onClick={() => settle(false)}>Cancel</Button>
+              {request.alternative ? <Button onClick={() => settle("alternative")}>{request.alternative}</Button> : null}
               <Button tone={request.tone ?? "primary"} onClick={() => settle(true)}>
                 {request.action}
               </Button>
