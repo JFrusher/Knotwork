@@ -17,3 +17,7 @@ Knotwork has one maintainer, so a reply may take a few days.
 ## What is covered
 
 The live site and the `main` branch. Older releases are not patched.
+
+## Design
+
+What is defended, how, and what is not: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
