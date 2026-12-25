@@ -34,8 +34,8 @@ const PAGE = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
 
 /**
  * The link preview for what a couple send their guests. It names nobody: the
- * page is sealed under a key the server never sees, so it could not. Everything
- * sits in the middle square, which is all some chat apps show.
+ * page is sealed under a key the server never sees, so it could not. The words
+ * and rings sit in the middle square, which is all some chat apps show.
  */
 export async function invitationCard(headline: string, line: string) {
   const [script, serif] = await Promise.all([
@@ -47,7 +47,12 @@ export async function invitationCard(headline: string, line: string) {
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", color: INK }}>
         <img alt="" width={size.width} height={size.height} src={`data:image/svg+xml,${encodeURIComponent(PAGE)}`} />
         <div style={{ position: "absolute", top: 150, left: 0, width: "100%", height: 430, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ fontFamily: "Script", fontSize: headline.length > 12 ? 100 : 140, lineHeight: 1.3 }}>{headline}</div>
+          {/* Word by word: the script's own space is so narrow the words run together. */}
+          <div style={{ display: "flex", gap: 34, fontFamily: "Script", fontSize: headline.length > 11 ? 110 : 140, lineHeight: 1.3 }}>
+            {headline.split(" ").map((word) => (
+              <div key={word}>{word}</div>
+            ))}
+          </div>
           <div style={{ width: 120, height: 2, margin: "26px 0", backgroundColor: GOLD }} />
           <div style={{ fontFamily: "Serif", fontSize: 34, letterSpacing: 6, textTransform: "uppercase", color: "#625d55" }}>{line}</div>
         </div>
