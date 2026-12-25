@@ -772,3 +772,15 @@ test("a change waiting offline is still sent after a look that found no signal",
   await settle();
   expect(pushDocumentMock).toHaveBeenCalledOnce();
 });
+
+test("a look that gets through after one that did not takes the warning down", async () => {
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 4 });
+  fetchCloudDocumentMock.mockResolvedValueOnce({ ok: false, reason: "unreachable" });
+  await useKnotworkStore.getState().pullFromCloud();
+  expect(useKnotworkStore.getState().cloudStatus).toBe("error");
+
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", version: 4 });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 5 });
+  await useKnotworkStore.getState().pullFromCloud();
+  await vi.waitFor(() => expect(useKnotworkStore.getState().cloudStatus).toBe("idle"));
+});

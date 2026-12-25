@@ -584,8 +584,9 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // read every part as deleted there.
     if (result.document === undefined || result.version === state.cloudVersion) {
       // Reachable again, and a push that queued has not been retried: the
-      // `online` event can fire before the network is really back.
-      if (state.cloudStatus === "queued") void get().syncToCloud();
+      // `online` event can fire before the network is really back. An error is
+      // retried too: only a push that lands proves nothing is left unsent.
+      if (state.cloudStatus === "queued" || state.cloudStatus === "error") void get().syncToCloud();
       return;
     }
 
