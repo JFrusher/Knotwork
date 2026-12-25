@@ -212,6 +212,7 @@ test("no record can be opened or made for a wedding until the records have loade
   const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] } }];
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong. Please try again." } }));
+  await page.route("**/api/planner/news?*", (route) => route.fulfill({ json: { replies: {}, confirmations: {}, changed: [] } }));
 
   await page.goto("/weddings");
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
@@ -514,4 +515,21 @@ test("after the day a planner thanks a couple and tidies them away", async ({ pa
   await expect(page.getByRole("region", { name: "Enquiries and others" })).toHaveCount(0);
   await page.getByText("Tidied away (1)").press("Enter");
   await expect(page.getByRole("region", { name: "Tidied away" }).getByRole("listitem")).toContainText("Gus and Hal");
+});
+
+test("a planner sees what arrived across couples since they last looked", async ({ page }) => {
+  const state = { left: 0, blocking: 0, next: null, owed: 0, pressing: [] };
+  const wedding = { weddingId: "w1", role: "planner", names: "Gus and Hal", date: "2099-06-12", savedAt: "2000-01-01T00:00:00.000Z", state };
+  await page.addInitScript(() => localStorage.setItem("knotwork:planner-seen:me", "2026-01-02T00:00:00.000Z"));
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [wedding], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/news?*", (route) => route.fulfill({ json: route.request().url().includes("since=2026-01-02") ? { replies: { w1: 3 }, confirmations: {}, changed: ["w1"] } : { replies: {}, confirmations: {}, changed: [] } }));
+
+  await page.goto("/weddings");
+  const since = page.getByRole("region", { name: "Since you last looked" });
+  await expect(since).toContainText("Gus and Hal: 3 guest replies, someone else changed the plan.");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await since.getByRole("button", { name: "Mark as seen" }).press("Enter");
+  await expect(since).toHaveCount(0);
 });

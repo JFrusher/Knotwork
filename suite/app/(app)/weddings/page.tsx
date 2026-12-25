@@ -16,6 +16,7 @@ import { TextField } from "@/components/ui/controls";
 import { MoneyYear } from "@/components/weddings/MoneyYear";
 import { PaymentPanel } from "@/components/weddings/PaymentPanel";
 import { RecipePanel } from "@/components/weddings/RecipePanel";
+import { SinceLast } from "@/components/weddings/SinceLast";
 import { SuppliersPanel } from "@/components/weddings/SuppliersPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
@@ -281,6 +282,7 @@ export default function WeddingsPage() {
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
+          {me && current.some((w) => w.role === "planner") ? <SinceLast account={me} weddings={current.filter((w) => w.role === "planner")} /> : null}
           {due.length === 0 ? null : (
             <section aria-label="Needs you now" className="rounded-lg border border-gold bg-gold/10 p-4">
               <h2 className="font-display text-xl text-charcoal">Needs you now</h2>

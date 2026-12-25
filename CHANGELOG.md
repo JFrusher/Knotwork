@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.57.0
+
+- Planners: see guest replies, supplier confirmations and other people's changes across all couples since you last looked.
+
 ## 0.56.0
 
 - Planners: after the wedding, send a thank-you asking for a review, and tidy the couple off their lists.
