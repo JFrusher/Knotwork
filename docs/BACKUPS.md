@@ -35,7 +35,7 @@ backup: it must say backups exist before they do.
 
    | Secret | Value |
    | --- | --- |
-   | `DB_URL` | Connect → Session pooler string, with the database password in it. The same value as `DB_URL` in this repository's `live-database` environment: if you reset the password, update it there too. It is a web address, so write an `@` in the password as `%40` (likewise `%23` for `#`, `%2F` for `/`), or use a password of letters and numbers only |
+   | `DB_URL` | Connect → Session pooler string, with the database password in it. The same value as `DB_URL` in this repository's `live-database` environment: if you reset the password, update it there too. It is a web address: an `@` in the password is fine, but write `#` as `%23`, `/` as `%2F` and `?` as `%3F` |
    | `SUPABASE_URL` | `https://<ref>.supabase.co` |
    | `SUPABASE_SERVICE_ROLE_KEY` | Settings → API keys → Legacy API keys, `service_role` (starts `eyJ`) |
 
