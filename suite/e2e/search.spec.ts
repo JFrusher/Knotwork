@@ -37,3 +37,17 @@ test("a calculator page has one first-level heading", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 }), path).toHaveCount(1);
   }
 });
+
+test("the seating chart maker and each calculator's guide are linked, not only listed in the sitemap", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Seating chart maker" })).toHaveAttribute("href", "/seating-chart-maker");
+  for (const [calculator, guide] of [
+    ["tables", "how-many-tables-for-a-wedding"],
+    ["timeline", "a-wedding-day-timeline-you-can-move"],
+    ["family-photos", "the-family-photo-list"],
+    ["drinks", "how-much-drink-for-a-uk-wedding"],
+  ]) {
+    await page.goto(`/calculators/${calculator}`);
+    await expect(page.locator(`main a[href="/blog/${guide}"]`), calculator).toBeVisible();
+  }
+});

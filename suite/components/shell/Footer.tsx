@@ -50,6 +50,7 @@ export function Footer({ guest = false }: { guest?: boolean }) {
             <p className="font-bold text-charcoal">Tools</p>
             <ul>
               <li><Link href="/calculators" className={LINK}>Calculators</Link></li>
+              <li><Link href="/seating-chart-maker" className={LINK}>Seating chart maker</Link></li>
               <li><Link href="/planners" className={LINK}>Planners</Link></li>
               <li><Link href="/charis" className={LINK}>Charis</Link></li>
               <li><Link href="/connect" className={LINK}>Use with your AI</Link></li>
