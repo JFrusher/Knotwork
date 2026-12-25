@@ -57,3 +57,11 @@ test("the last partner or planner out takes the wedding's files too, though assi
   await remove(JSON.stringify({ weddingId: WEDDING, userId: BOB }));
   expect(removedFiles).toEqual([WEDDING]);
 });
+
+test("someone not on the wedding clears none of its files", async () => {
+  user = { id: BOB, email: "bob@example.com" };
+  // What row-level security shows a non-member: nobody.
+  members = [];
+  await remove(JSON.stringify({ weddingId: WEDDING, userId: BOB }));
+  expect(removedFiles).toEqual([]);
+});

@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.1
+
+- When someone leaves or is removed from a wedding, the invite links they made stop working.
+- A wedding's uploaded files are only cleared by someone who is on it.
+
 ## 0.63.0
 
 - The wedding pack has a new page for the kitchen: how many guests have each dietary need, and who they are, table by table.
