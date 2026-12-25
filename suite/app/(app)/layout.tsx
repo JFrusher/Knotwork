@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { StoreHydrator } from "@/lib/store/StoreHydrator";
@@ -14,6 +15,9 @@ import { Charis } from "@/components/charis/Charis";
 import { charisAvailable } from "@/lib/env";
 import { TallyKeeper } from "@/components/shell/TallyKeeper";
 import { FeedbackPrompt } from "@/components/shell/FeedbackPrompt";
+
+// An empty editor is nothing to find in a search, and an invitation must never be. The front page opts back in.
+export const metadata: Metadata = { robots: { index: false } };
 
 /**
  * The planning application: the header, the tools, and the local document.

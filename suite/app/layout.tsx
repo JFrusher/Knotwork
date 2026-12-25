@@ -41,12 +41,11 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Knotwork",
-    title: "Knotwork",
-    description,
     locale: "en_US",
     alternateLocale: ["en_GB"],
   },
-  twitter: { card: "summary_large_image", title: "Knotwork", description },
+  // No title or description here or above: Next then takes each page's own, so a shared link names the page it opens.
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

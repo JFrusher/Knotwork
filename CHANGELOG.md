@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.1
+
+- A shared link to any Knotwork page now shows that page's own name and description, and the planner's own screens and invitations are kept out of search results.
+
 ## 0.63.0
 
 - The wedding pack has a new page for the kitchen: how many guests have each dietary need, and who they are, table by table.

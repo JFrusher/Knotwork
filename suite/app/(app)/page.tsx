@@ -19,6 +19,8 @@ export const metadata: Metadata = {
   title: { absolute: "Knotwork: a free, open-source wedding planner" },
   // Here, not in the root layout: a root canonical is inherited by every page that sets none, which told search engines each app page was a copy of this one.
   alternates: { canonical: "/" },
+  // The rest of the app is kept out of search; see the layout.
+  robots: { index: true },
   description:
     "Plan the whole wedding in one place: guest list, seating chart, place cards and the day's timeline, all agreeing with each other. Free, no sign-up.",
 };
@@ -52,6 +54,8 @@ export default function Home() {
   return (
     <>
     <JsonLd data={app} />
+    {/* The name a search result shows above the address, instead of "vercel.app". */}
+    <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "Knotwork", url: siteUrl() }} />
     <FrontPage
       dashboard={
         <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
