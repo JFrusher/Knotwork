@@ -469,3 +469,24 @@ test("a planner rates a supplier and keeps notes and files on them", async ({ pa
   await expect(panel.getByLabel("Add a file (up to 10 MB)")).toBeEnabled();
   expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
 });
+
+test("a planner adds their usual jobs to a couple, dated from the wedding", async ({ page }) => {
+  const content = { stage: "enquiry", name: "Gus and Hal", date: "2099-06-12", contact: "", notes: "", deposit: { amount: 0, due: "", paid: false }, balance: { amount: 0, due: "", paid: false }, commission: 0, todos: [] };
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [{ id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c60", weddingId: null, version: 1, content }] } }));
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/recipe", (route) => route.fulfill({ json: { account: "me", jobs: [{ id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c61", text: "Chase menu choices", weeks: 8 }] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Your usual jobs" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Add a job" }).press("Enter");
+  await expect(page.getByRole("dialog").getByLabel("Job 2", { exact: true })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+  await page.getByRole("dialog").getByRole("button", { name: "Discard changes" }).press("Enter");
+
+  await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Open record" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Add your usual jobs" }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("checkbox", { name: "Chase menu choices (by 2099-04-17)" })).toBeVisible();
+});
