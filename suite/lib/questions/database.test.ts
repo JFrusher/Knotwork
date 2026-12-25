@@ -28,4 +28,12 @@ test("the planner asks, one of the couple answers, and nobody swaps places", asy
   await actAs(db, partner);
   await db.query("select public.answer_question($1, 'At Last')", [id]);
   expect((await db.query("select answer from public.wedding_questions")).rows).toEqual([{ answer: "At Last" }]);
+
+  await actAs(db, planner);
+  const offer = `insert into public.wedding_questions (wedding_id, question, options)
+    values ('44444444-4444-4444-8444-444444444444', 'Florist?', '[{"label":"Meadow Co","price":820}]') returning id`;
+  const florist = (await db.query<{ id: string }>(offer)).rows[0]!.id;
+  await actAs(db, partner);
+  await expect(db.query("select public.answer_question($1, 'Other')", [florist])).rejects.toThrow("only with what is offered");
+  await db.query("select public.answer_question($1, 'Meadow Co')", [florist]);
 });

@@ -15,7 +15,13 @@ type Client = NonNullable<Awaited<ReturnType<typeof serverClient>>>;
 
 const unconfigured = () => NextResponse.json({ error: "Accounts are not set up on this deployment." }, { status: 501 });
 
-const asked = z.object({ wedding: z.uuid(), question: z.string().trim().min(1).max(300) });
+const option = z.object({ label: z.string().trim().min(1).max(100), price: z.number().min(0).max(10_000_000).nullable() });
+const asked = z.object({ wedding: z.uuid(), question: z.string().trim().min(1).max(300), options: z
+  .array(option)
+  .min(2)
+  .max(3)
+  .refine((all) => new Set(all.map((o) => o.label)).size === all.length, "Give each choice its own name.")
+  .nullable() });
 const answered = z.object({ id: z.uuid(), answer: z.string().trim().min(1).max(2000) });
 const gone = z.object({ id: z.uuid() });
 
@@ -52,7 +58,7 @@ export const GET = (request: Request) =>
     if (!wedding.success) return NextResponse.json({ error: "That is not a wedding." }, { status: 400 });
     // Throws for anyone not on the wedding, so the caller is in the list.
     const people = await accountsStore(client).peopleOf(wedding.data, user);
-    const { data, error } = await client.from("wedding_questions").select("id, question, answer").eq("wedding_id", wedding.data).order("asked_at");
+    const { data, error } = await client.from("wedding_questions").select("id, question, answer, options").eq("wedding_id", wedding.data).order("asked_at");
     if (error) throw new Error(error.message);
     const reply: Questions = {
       role: people.find((person) => person.userId === user)!.role,
@@ -62,6 +68,6 @@ export const GET = (request: Request) =>
     return NextResponse.json(reply, { headers: { "cache-control": "no-store" } });
   });
 
-export const POST = write(asked, (client, { wedding, question }) => client.from("wedding_questions").insert({ wedding_id: wedding, question }));
+export const POST = write(asked, (client, { wedding, ...row }) => client.from("wedding_questions").insert({ wedding_id: wedding, ...row }));
 export const PATCH = write(answered, (client, { id, answer }) => client.rpc("answer_question", { p_id: id, p_answer: answer }));
 export const DELETE = write(gone, (client, { id }) => client.from("wedding_questions").delete().eq("id", id));

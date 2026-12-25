@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.59.0
+
+- Planners: offer the couple two or three priced choices; add their pick to the budget with one tap.
+
 ## 0.58.0
 
 - Planners: ask the couple short questions; add an answer to the running order with one tap.

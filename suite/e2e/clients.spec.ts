@@ -287,6 +287,8 @@ test("emailing a couple who have not joined says so, by keyboard", async ({ page
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
   await page.route("**/api/accounts/members?*", (route) => route.fulfill({ json: { people: [] } }));
+  // Unanswered here it fails, and arriving late would take the place of the message under test.
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { messages: [], account: "me" } }));
   await page.goto("/weddings");
   await page.getByRole("button", { name: "Email the couple" }).press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "Neither of the couple has joined Eve and Fin yet." })).toBeVisible();
