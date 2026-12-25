@@ -23,6 +23,8 @@ export const billSchema = z.object({
   paid: z.boolean(),
   // Invoices written before this have none.
   payLink: payLink.default(""),
+  /** Asked for when a quote is accepted; part of the total, not on top of it. */
+  deposit: z.number().min(0).max(10_000_000).default(0),
 });
 
 export type Bill = z.infer<typeof billSchema>;

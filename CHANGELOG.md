@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.60.0
+
+- Planners: send a client a link to accept a quote by typing their name, with a deposit shown.
+
 ## 0.59.0
 
 - Planners: offer the couple two or three priced choices; add their pick to the budget with one tap.

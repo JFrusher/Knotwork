@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-25",
-  digest: "9744d8a9f408b3de",
+  digest: "b10b63008df60cf0",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -141,6 +141,13 @@ export const PRIVACY: Policy = {
         "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It carries no guests at all, and nothing of any other supplier's.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as their jobs and times change.",
         "It has one button, Confirm. Pressing it records when, against that link and nothing else, and that date shows on your wedding as the day they confirmed. Taking the link down deletes it outright, and it goes by itself if that supplier is removed from your wedding.",
+      ],
+    },
+    {
+      heading: "What a quote's link contains",
+      paragraphs: [
+        "A planner can send a client a link to one quote. It shows the quote as written, including who it is addressed to, with the planner's name, contact details and logo. It is not sealed: anyone holding the link can read it.",
+        "To accept, the client types their name. We keep that name, the time and the quote as it then stood, for the planner, until they remove the quote or their account. It is a simple record of a yes, not a specialist e-signature service. A link nobody has accepted can be withdrawn.",
       ],
     },
     {
