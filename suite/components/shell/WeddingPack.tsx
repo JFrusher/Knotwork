@@ -52,6 +52,7 @@ export function WeddingPack() {
       ["The boxes", packingList],
       ["The drinks", drinksList],
       ["The shots", shotSheet],
+      ["The kitchen", kitchenSheet],
     ] as const) {
       try {
         const bytes = await make();
@@ -93,8 +94,8 @@ export function WeddingPack() {
       <h2 className="mb-1 text-lg text-charcoal">The wedding pack</h2>
       <p className="mb-4 max-w-prose text-sm text-slate">
         The floor plan, the run sheet, the job list and the group shot list — and the processional,
-        the packing list and the drinks to buy, from the tools you use — as one document, printed
-        from the wedding as it stands right now. Place cards and the {say("order of service")} are printed
+        the packing list, the drinks to buy and the dietary needs for the kitchen, from the tools you
+        use — as one document, printed from the wedding as it stands right now. Place cards and the {say("order of service")} are printed
         from Stationery — they go on card stock, not in a binder.
       </p>
 
@@ -137,6 +138,16 @@ export function WeddingPack() {
 async function floorPlan(): Promise<Uint8Array | null> {
   const { packFloorPlanPdf } = await import("@/apps/stationery/export/packFloorPlan");
   return packFloorPlanPdf(useKnotworkStore.getState());
+}
+
+async function kitchenSheet(): Promise<Uint8Array | null> {
+  const [{ renderDietarySheet }, { browserFontSource }] = await Promise.all([import("@/lib/kitchen/dietarySheet"), import("@/lib/pdf/fontSource")]);
+  const { doc } = useKnotworkStore.getState();
+  return renderDietarySheet(readGuests(doc), readSeating(doc), {
+    fontSource: browserFontSource(),
+    coupleNames: doc.event.coupleNames,
+    generatedOn: madeWith(),
+  });
 }
 
 async function runSheet(): Promise<Uint8Array | null> {
