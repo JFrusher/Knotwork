@@ -81,7 +81,8 @@ jobs:
           done
       # An assigned issue reaches the maintainer's phone through the GitHub app.
       - name: Say that the release failed
-        if: failure()
+        # A job that runs out of time counts as cancelled, not failed.
+        if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -31,10 +31,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          pr="$(gh pr list --base main --author app/dependabot \
-            --json number,headRefName,headRefOid,mergeStateStatus \
-            --jq 'map(select((.headRefName | startswith("dependabot/npm_and_yarn/minor-and-patch-"))
-                    and .mergeStateStatus == "CLEAN"))[0] // empty | "\(.number) \(.headRefOid)"')"
+          # GitHub works out mergeability only when asked, so the first answer can be UNKNOWN.
+          for _ in $(seq 6); do
+            updates="$(gh pr list --base main --author app/dependabot \
+              --json number,headRefName,headRefOid,mergeStateStatus \
+              --jq 'map(select(.headRefName | startswith("dependabot/npm_and_yarn/minor-and-patch-")))')"
+            jq -e 'all(.mergeStateStatus != "UNKNOWN")' <<< "$updates" > /dev/null && break
+            sleep 10
+          done
+          jq -e 'all(.mergeStateStatus != "UNKNOWN")' <<< "$updates" > /dev/null \
+            || { echo "GitHub has not said whether the update can merge"; exit 1; }
+          pr="$(jq -r 'map(select(.mergeStateStatus == "CLEAN"))[0] // empty | "\(.number) \(.headRefOid)"' <<< "$updates")"
           if [ -z "$pr" ]; then
             echo "No green minor or patch update is waiting"
             exit 0
