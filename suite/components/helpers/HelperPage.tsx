@@ -48,6 +48,8 @@ function keep(token: string, kept: Kept | null): void {
 export function HelperPage({ token }: { token: string }) {
   const [kept, setKept] = useState<Kept | null>(null);
   const [offline, setOffline] = useState(false);
+  /** The server answered, badly: the copy shows, but this phone is not offline. */
+  const [stale, setStale] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [ticks, setTicks] = useState<ReadonlySet<string>>(new Set());
   const [tickProblem, setTickProblem] = useState<string | null>(null);
@@ -63,22 +65,33 @@ export function HelperPage({ token }: { token: string }) {
       return;
     }
 
+    // No answer: the copy from the last time it opened, if there is one.
+    const showKept = (none: string, signal: boolean) => {
+      if (!live) return;
+      try {
+        const held = readKept(token);
+        if (held) {
+          setKept(held);
+          setOffline(!signal);
+          setStale(signal);
+        } else setProblem(none);
+      } catch {
+        setProblem(couldNotOpen);
+      }
+    };
+
     const open = async () => {
       let response: Response;
       try {
         response = await fetch(`/api/helpers/${token}`);
       } catch {
-        // No signal: the copy from the last time it opened, if there is one.
-        if (!live) return;
-        try {
-          const held = readKept(token);
-          if (held) {
-            setKept(held);
-            setOffline(true);
-          } else setProblem("There is no signal, and this link has not been opened on this phone before.");
-        } catch {
-          setProblem(couldNotOpen);
-        }
+        showKept("There is no signal, and this link has not been opened on this phone before.", false);
+        return;
+      }
+      // Busy or broken is not taken down: only "not found" drops the copy.
+      if (response.status === 429 || response.status >= 500) {
+        reportProblem(`helper link could not be read: ${response.status}`);
+        showKept("This link could not be opened just now. Try again in a moment.", true);
         return;
       }
       try {
@@ -93,7 +106,9 @@ export function HelperPage({ token }: { token: string }) {
         keep(token, opened);
         if (!live) return;
         setKept(opened);
+        setProblem(null);
         setOffline(false);
+        setStale(false);
         setTicks(new Set(sealed.ticks));
         if (first) void keepForOffline("/helper/");
         first = false;
@@ -171,7 +186,7 @@ export function HelperPage({ token }: { token: string }) {
   const shots = sheet.shots.filter((section) => section.shots.length > 0);
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+    <main className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
       {sheet.plannedBy ? <PlannedBy brand={sheet.plannedBy} /> : null}
       <header className="mb-8">
         <p className="text-sm text-slate">For {[sheet.helper.name, sheet.helper.team].filter(Boolean).join(", ")}</p>
@@ -179,9 +194,9 @@ export function HelperPage({ token }: { token: string }) {
         <p className="mt-1 text-slate">
           {[sheet.wedding.venue, sheet.wedding.date ? longDate(sheet.wedding.date) : ""].filter(Boolean).join(" · ")}
         </p>
-        {offline ? (
+        {offline || stale ? (
           <p role="status" className="mt-3 rounded border border-charcoal/10 bg-stone/60 px-3 py-2 text-sm text-charcoal">
-            No signal. This is the copy on your phone from {longDate(localDay(new Date(publishedAt)))}.
+            {offline ? "No signal." : "This could not be refreshed just now."} This is the copy on your phone from {longDate(localDay(new Date(publishedAt)))}.
           </p>
         ) : null}
         {tickProblem ? (

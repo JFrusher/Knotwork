@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { calendar, mapLink } from "@/lib/assistant/reach";
 import { localDay, longDate } from "@/lib/dates";
 import { answerSchema, formSchema, overall, type RsvpAnswer, type RsvpFormView } from "@/lib/rsvp/answer";
@@ -118,7 +118,7 @@ export function RsvpPage({ token }: { token: string }) {
   const { form } = opened;
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+    <main className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
       <header className="mb-8">
         <p className="text-sm text-slate">You are invited to</p>
         <h1 className="font-display text-3xl text-charcoal sm:text-4xl">{form.names || "the wedding"}</h1>
@@ -272,9 +272,9 @@ function Reply({ token, opened, linkKey, household, person, practice = false }: 
   );
 }
 
-const FIELD = "w-full rounded border border-charcoal/20 bg-white px-3 py-2 text-charcoal focus:border-gold";
-const CHOICE = "flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10";
-const PLAIN = "rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal";
+const FIELD = "w-full rounded border border-charcoal/55 bg-white px-3 py-2 text-charcoal focus:border-gold";
+const CHOICE = "flex items-center gap-3 rounded border border-charcoal/55 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10";
+const PLAIN = "rounded border border-charcoal/55 px-3 py-2 text-sm text-charcoal";
 const LINK = "text-sm text-slate underline underline-offset-2";
 
 function AnswerForm({ token, form, linkKey, household, person, practice }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; person: string | null; practice: boolean }) {
@@ -306,6 +306,15 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
     opened.current = Date.now();
   }, [group]);
 
+  // Each step replaces the last, taking the control just pressed with it: focus moves to what took its place,
+  // and only after a press, so opening the page never jumps.
+  const moved = useRef(false);
+  const arrive = useCallback((el: HTMLElement | null) => {
+    if (!el || !moved.current) return;
+    moved.current = false;
+    el.focus();
+  }, []);
+
   const listed = form.mode !== "open";
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -331,6 +340,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
 
   // Whoever answers next starts clean: nothing typed for one person is sent as another's.
   const clear = () => {
+    moved.current = true;
     setPicked(null);
     setHome(null);
     setDrafts({});
@@ -370,6 +380,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
         setSent(kept);
         if (!practice) keepSent(token, kept);
       }
+      moved.current = true;
       setDone(toSend.map(({ who }) => who.name));
     } catch (cause) {
       reportError(cause, "sending a reply");
@@ -384,12 +395,13 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
   if (done) {
     const waiting = group.filter((w) => !held(w)).map((w) => w.name);
     return (
-      <section aria-live="polite" className="rounded border border-charcoal/10 bg-stone/60 p-4">
-        <h2 className="text-lg text-charcoal">Thank you, {listOf(done)}</h2>
+      <section className="rounded border border-charcoal/10 bg-stone/60 p-4">
+        <h2 ref={arrive} tabIndex={-1} className="text-lg text-charcoal">Thank you, {listOf(done)}</h2>
         <p className="mt-1 text-sm text-slate">{practice ? "This was a practice, so nothing was sent." : "Your answer is sent. Open this link again to see or change it."}</p>
         {waiting.length ? <p className="mt-1 text-sm text-slate">Still to answer: {listOf(waiting)}.</p> : null}
         {coming ? <NextSteps form={form} /> : null}
         <button type="button" className={`mt-3 ${PLAIN}`} onClick={() => {
+            moved.current = true;
             setDone(null);
             setDrafts({});
             setMessage(null);
@@ -400,23 +412,30 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
     );
   }
 
-  const pickOpen = () => setPicked({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
+  const pick = (who: Who) => {
+    moved.current = true;
+    setPicked(who);
+  };
+  const pickOpen = () => pick({ name: typed.trim(), key: myKey(token), asked: form.mode === "named-or-ask" });
 
   if (!group.length) {
     return (
       <section aria-labelledby={`${id}-who`} className="space-y-3">
-        <h2 id={`${id}-who`} className="text-lg text-charcoal">{listed ? "Who is answering?" : "Your name"}</h2>
+        <h2 ref={arrive} tabIndex={-1} id={`${id}-who`} className="text-lg text-charcoal">{listed ? "Who is answering?" : "Your name"}</h2>
         {listed ? (
           <>
             <label className="block text-sm text-slate">
               Start typing your name
               <input type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={`${FIELD} mt-1`} />
             </label>
+            <p role="status" className="sr-only">
+              {matches.length > 0 ? `${matches.length} ${matches.length === 1 ? "name" : "names"} found` : ""}
+            </p>
             {matches.length > 0 ? (
               <ul className="divide-y divide-charcoal/10 rounded border border-charcoal/10">
                 {matches.map((p) => (
                   <li key={p.key}>
-                    <button type="button" onClick={() => setPicked(whoOf(p))} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
+                    <button type="button" onClick={() => pick(whoOf(p))} className="w-full px-3 py-2 text-left text-charcoal hover:bg-stone/60">
                       {p.name}
                       {p.hint ? <span className="ml-2 text-sm text-slate">{p.hint}</span> : null}
                     </button>
@@ -433,7 +452,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
             {form.mode === "named-or-ask" ? <p className="text-sm text-slate">Not on the list? Type your name and the couple will check it.</p> : null}
             <label className="block text-sm text-slate">
               {form.mode === "open" ? "Your full name" : "Your name, if not listed"}
-              <input value={typed} onChange={(e) => setTyped(e.target.value)} className={`${FIELD} mt-1`} />
+              <input autoComplete="name" value={typed} onChange={(e) => setTyped(e.target.value)} className={`${FIELD} mt-1`} />
             </label>
             <button type="button" disabled={typed.trim().length < 2} onClick={pickOpen} className="rounded border border-charcoal bg-charcoal px-4 py-2 text-parchment disabled:opacity-40">
               Continue
@@ -459,7 +478,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
     >
       {group.length === 1 ? (
         <>
-          <p className="text-charcoal">
+          <p ref={arrive} tabIndex={-1} className="text-charcoal">
             Answering as <strong>{group[0]!.name}</strong>{" "}
             <button type="button" className={LINK} onClick={clear}>Not you?</button>
           </p>
@@ -468,13 +487,13 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
         </>
       ) : (
         <>
-          <p className="text-charcoal">
+          <p ref={arrive} tabIndex={-1} className="text-charcoal">
             Answer for everyone here, or leave someone blank to do later.{" "}
             {listed ? <button type="button" className={LINK} onClick={clear}>Not your household?</button> : null}
           </p>
           {before ? <p className="text-sm text-slate">This is what you sent. Change anything and send again.</p> : null}
           {group.map((who) => (
-            <fieldset key={who.key} className="space-y-4 rounded border border-charcoal/15 p-3">
+            <fieldset key={who.key} className="space-y-4 rounded border border-charcoal/55 p-3">
               <legend className="px-1 font-medium text-charcoal">{who.name}</legend>
               {fields(who)}
             </fieldset>
@@ -575,7 +594,7 @@ function PersonFields({ form, who, draft, onChange }: { form: RsvpFormView; who:
         <fieldset className="space-y-3">
           <legend className="text-charcoal">{form.adultsOnly ? "Bringing an adult guest?" : "Bringing someone?"}</legend>
           {plusOnes.map((p, i) => (
-            <div key={i} className="space-y-2 rounded border border-charcoal/10 p-3">
+            <div key={i} className="space-y-2 rounded border border-charcoal/55 p-3">
               <label className="block text-sm text-slate">
                 Their name
                 <input value={p.name} onChange={(e) => set({ plusOnes: plusOnes.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)) })} className={`${FIELD} mt-1`} />
@@ -627,7 +646,7 @@ function Question({ q, value, onChange }: { q: RsvpFormView["questions"][number]
         {help}
       </legend>
       {options.map((option) => (
-        <label key={option} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-2 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+        <label key={option} className="flex items-center gap-3 rounded border border-charcoal/55 px-3 py-2 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
           <input
             type={q.type === "many" ? "checkbox" : "radio"}
             name={`${id}-q`}

@@ -13,6 +13,7 @@ const ROLES_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "202
 const PEOPLE_EMAIL_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20261003142447_wedding_people_email.sql");
 const ASSISTANT_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20261007000001_assistant_role.sql");
 const INVITE_LINKS_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20261204000001_invite_links.sql");
+const INVITER_GONE_MIGRATION = join(process.cwd(), "..", "supabase", "migrations", "20261225200000_inviter_gone.sql");
 
 /**
  * A minimal stand-in for Supabase's own `auth` schema: just enough for
@@ -47,6 +48,7 @@ async function databaseWith(): Promise<PGlite> {
   await db.exec(readFileSync(PEOPLE_EMAIL_MIGRATION, "utf8"));
   await db.exec(readFileSync(ASSISTANT_MIGRATION, "utf8"));
   await db.exec(readFileSync(INVITE_LINKS_MIGRATION, "utf8"));
+  await db.exec(readFileSync(INVITER_GONE_MIGRATION, "utf8"));
   return db;
 }
 
@@ -510,6 +512,32 @@ test("an assistant's invite is refused once the planner who sent it has left", a
   const ash = await userExists("ash@planners.example");
   await asUser(ash);
   expect(await accept(token)).toMatchObject({ accepted: false, reason: "inviter-gone" });
+});
+
+test("a removed planner cannot come back with an invite they made earlier", async () => {
+  const { alice, pat, wedding } = await plannedWedding();
+  await asUser(pat);
+  const spare = await invite(wedding, "pat-again@planners.example", "partner");
+  await asUser(alice);
+  await db.query("select remove_member($1, $2)", [wedding, pat]);
+
+  await asUser(pat);
+  expect(await accept(spare)).toMatchObject({ accepted: false, reason: "inviter-gone" });
+});
+
+test("an old invite stays dead if the planner who made it joins again", async () => {
+  const { alice, pat, wedding } = await plannedWedding();
+  await asUser(pat);
+  const spare = await invite(wedding, "pat-again@planners.example", "partner");
+  await asUser(alice);
+  await db.query("select remove_member($1, $2)", [wedding, pat]);
+  const back = await invite(wedding, "pat@planners.example", "planner");
+  await asUser(pat);
+  expect((await accept(back)).accepted).toBe(true);
+
+  const other = await userExists("pat-again@planners.example");
+  await asUser(other);
+  expect(await accept(spare)).toMatchObject({ accepted: false, reason: "inviter-gone" });
 });
 
 test("nobody starts a wedding as an assistant", async () => {

@@ -82,7 +82,8 @@ export function mayRemove(mine: Role, target: Role): boolean {
  * decides: with no partner or planner left, it is deleted and its assistants with it.
  */
 export function retiresWhenLeft(members: ReadonlyArray<Pick<MemberRecord, "userId" | "role">>, userId: string): boolean {
-  return !members.some((m) => m.userId !== userId && m.role !== "assistant");
+  // A non-member is shown an empty list, which must not read as "last one out".
+  return members.some((m) => m.userId === userId) && !members.some((m) => m.userId !== userId && m.role !== "assistant");
 }
 
 export interface AccountsStore {
@@ -187,7 +188,8 @@ export function memoryStore(): AccountsStore {
       if (new Date(invite.expiresAt).getTime() < Date.now()) return no("expired");
       if (onWedding(invite.weddingId, userId)) return no("already-a-member");
       if (count(invite.weddingId, invite.role) >= ROLE_CAP[invite.role]) return no("wedding-full");
-      if (invite.role === "assistant" && onWedding(invite.weddingId, invite.createdBy)?.role !== "planner") return no("inviter-gone");
+      const inviter = onWedding(invite.weddingId, invite.createdBy);
+      if (!inviter || inviter.joinedAt > invite.createdAt || (invite.role === "assistant" && inviter.role !== "planner")) return no("inviter-gone");
       if (invite.role === "partner" && isPartnerSomewhere(userId)) return no("already-in-a-wedding");
 
       members.push({ userId, weddingId: invite.weddingId, role: invite.role, joinedAt: now() });

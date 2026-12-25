@@ -51,7 +51,10 @@ test("a guest finds their name, answers, and what is sent is sealed", async ({ p
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await page.getByLabel("Start typing your name").fill("Raff");
+  // A screen reader hears that the search found someone, and follows the guest to what replaced it.
+  await expect(page.getByRole("status")).toHaveText("1 name found");
   await page.getByRole("button", { name: "Rafferty Sørensen" }).click();
+  await expect(page.locator(":focus")).toContainText("Answering as");
   await page.getByLabel("Yes, I will be there").check();
   await page.getByLabel(/what you eat/).fill("Vegetarian");
   await page.getByRole("button", { name: "Add a guest" }).click();
@@ -61,7 +64,7 @@ test("a guest finds their name, answers, and what is sent is sealed", async ({ p
   // Not before a person could have filled it in.
   await page.waitForTimeout(2600);
   await page.getByRole("button", { name: "Send my answer" }).click();
-  await expect(page.getByText("Thank you, Rafferty Sørensen")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Thank you, Rafferty Sørensen" })).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   expect(sent).not.toBeNull();
@@ -82,6 +85,9 @@ test("a household answers on one screen from the keyboard, and sees it on coming
   });
   await page.goto(`/rsvp/${TOKEN}#k=${key}&h=f1`);
   await page.getByRole("group", { name: "Ada Example" }).getByLabel("Yes, I will be there").press("Space");
+  // Sized for guests of any age: 16px labels and a full 44px tap.
+  await expect(page.getByText(/what you eat/).first()).toHaveCSS("font-size", "16px");
+  expect((await page.getByRole("button", { name: "Add a guest" }).first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("group", { name: "Bo Example" }).getByLabel("No, I can’t make it").press("Space");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

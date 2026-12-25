@@ -100,7 +100,7 @@ export function PublicPlannerPage({ slug }: { slug: string }) {
           <p role="status" className="mt-2">Sent. {brand.name} will be in touch.</p>
         ) : (
           <form onSubmit={(event) => void send(event)} className="mt-2 space-y-3">
-            <TextField label="Your names" value={enquiry.names} onChange={set("names")} />
+            <TextField label="Your names" autoComplete="name" value={enquiry.names} onChange={set("names")} />
             <TextField label="Your date" type="date" value={enquiry.date} onChange={set("date")} />
             <TextField label="Venue or area" value={enquiry.venue} onChange={set("venue")} />
             <TextField label="Email or phone" value={enquiry.contact} onChange={set("contact")} />

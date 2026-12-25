@@ -56,6 +56,8 @@
 }
 
 .personMore > summary {
+  /* A 24px target (WCAG 2.5.8). */
+  line-height: 24px;
   cursor: pointer;
   font-size: 0.75rem;
   opacity: 0.75;

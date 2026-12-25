@@ -6,6 +6,24 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.3
+
+- Guests using a screen reader now hear when their name or table is found and when their answer or confirmation is in, and replying no longer loses their place.
+- Name boxes can be filled in by the phone, and a few small links and labels are easier to tap.
+- The pages guests, helpers and suppliers open have larger text, bigger buttons and clearer edges on boxes.
+
+## 0.63.2
+
+- When someone leaves or is removed from a wedding, the invite links they made stop working.
+- A wedding's uploaded files are only cleared by someone who is on it.
+
+## 0.63.1
+
+- Losing signal while there is a change to choose between no longer picks your side for you and overwrites your partner's.
+- A server hiccup no longer turns syncing off while the app says "Saved".
+- A helper's page keeps its copy when the server is having trouble, and no longer says the link is dead.
+- Putting back a saved version, the supplier page and the account page now say when something did not work.
+
 ## 0.63.0
 
 - The wedding pack has a new page for the kitchen: how many guests have each dietary need, and who they are, table by table.

@@ -58,6 +58,14 @@ describe("fetchWeddings", () => {
   });
 });
 
+describe("a server in trouble", () => {
+  it.each([429, 500, 503])("answering %i is asked again, not taken as signed out", async (status) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status })));
+    expect(await fetchWeddings()).toEqual({ ok: false, reason: "unreachable" });
+    expect(await fetchCloudDocument("w1")).toEqual({ ok: false, reason: "unreachable" });
+  });
+});
+
 describe("every call names its wedding", () => {
   it("asks for the wedding it was given", async () => {
     const fetched = vi.fn(async (_url: string) => new Response(JSON.stringify({ weddingId: "w2", document: null, version: 0 }), { status: 200 }));

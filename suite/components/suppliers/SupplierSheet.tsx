@@ -45,7 +45,11 @@ export function SupplierSheet({ token }: { token: string }) {
         const response = await fetch(`/api/suppliers/${token}`);
         if (!response.ok) {
           reportProblem(`supplier link not live: ${response.status}`);
-          setProblem("This link is not live. Ask whoever sent it for a new one.");
+          setProblem(
+            response.status === 404
+              ? "This link is not live. Ask whoever sent it for a new one."
+              : "This link could not be opened just now. Try again in a moment.",
+          );
           return;
         }
         const sealed = (await response.json()) as SealedSheet;
@@ -76,6 +80,9 @@ export function SupplierSheet({ token }: { token: string }) {
       }
       setNotConfirmed(null);
       setConfirmedAt(body.confirmedAt);
+    } catch (cause) {
+      reportError(cause, "confirming a supplier sheet");
+      setNotConfirmed("That did not go through. Try again in a moment.");
     } finally {
       setConfirming(false);
     }
@@ -104,7 +111,7 @@ export function SupplierSheet({ token }: { token: string }) {
   const confirmedCurrent = confirmedAt !== null && Date.parse(confirmedAt) >= Date.parse(publishedAt);
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+    <main className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
       {sheet.plannedBy ? <PlannedBy brand={sheet.plannedBy} /> : null}
       <header className="mb-8">
         <p className="text-sm text-slate">For {sheet.supplier}</p>
@@ -196,26 +203,28 @@ export function SupplierSheet({ token }: { token: string }) {
         <h2 id="confirm" className="text-lg text-charcoal">
           Is this right?
         </h2>
-        {confirmedCurrent ? (
-          <p role="status" className="text-sm text-slate">
-            You confirmed this on {confirmedOn}. Thank you.
-          </p>
-        ) : (
-          <>
-            <p className="mb-3 text-sm text-slate">
-              {confirmedOn !== null ? `This has changed since you confirmed it on ${confirmedOn}. ` : ""}
-              Confirming tells whoever sent this link that you have it, and when.
+        <div aria-live="polite">
+          {confirmedCurrent ? (
+            <p className="text-sm text-slate">
+              You confirmed this on {confirmedOn}. Thank you.
             </p>
-            <Button icon={Check} tone="primary" disabled={confirming} onClick={() => void confirm()}>
-              Confirm
-            </Button>
-            {notConfirmed ? (
-              <p role="alert" className="mt-2 text-sm text-danger">
-                {notConfirmed}
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-slate">
+                {confirmedOn !== null ? `This has changed since you confirmed it on ${confirmedOn}. ` : ""}
+                Confirming tells whoever sent this link that you have it, and when.
               </p>
-            ) : null}
-          </>
-        )}
+              <Button icon={Check} tone="primary" disabled={confirming} onClick={() => void confirm()}>
+                Confirm
+              </Button>
+              {notConfirmed ? (
+                <p role="alert" className="mt-2 text-sm text-danger">
+                  {notConfirmed}
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
       </section>
 
       <footer className="mt-12 text-center text-xs text-slate">
