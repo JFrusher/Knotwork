@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/controls";
 import { daysToGo, WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
 import { Enquiries } from "@/components/weddings/Enquiries";
+import { AskCharis } from "@/components/weddings/AskCharis";
 import { PlannerPagePanel } from "@/components/weddings/PlannerPagePanel";
 import { MessagesPanel } from "@/components/weddings/MessagesPanel";
 import { Reach } from "@/components/weddings/Reach";
@@ -322,6 +323,7 @@ export default function WeddingsPage() {
               </ul>
             </section>
           )}
+          {kept && (current.some((w) => w.role === "planner") || clients.length > 0) ? <AskCharis weddings={current} clients={clients} due={due} today={today} /> : null}
           {clashes.length === 0 ? null : (
             <ul aria-label="Same date" className="rounded-lg border border-danger/40 bg-danger-soft p-4 text-sm text-charcoal">
               {clashes.map((clash) => (

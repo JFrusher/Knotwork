@@ -6,6 +6,19 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.62.2
+
+- Planners: your page can no longer be saved as public while it shows nothing; it asks for your business name first.
+
+## 0.62.1
+
+- Links you send guests now preview as a proper wedding card, with its own words for the reply, website and seat links.
+- Sharing Knotwork's own address now shows a set table with a place card.
+
+## 0.62.0
+
+- Planners: ask Charis about all your weddings at once, or take a supplier's email straight to the wedding it is about.
+
 ## 0.61.0
 
 - Planners: publish your own page with photos, offers and reviews; enquiries from it arrive in your list.

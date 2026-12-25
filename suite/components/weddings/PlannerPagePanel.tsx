@@ -103,7 +103,7 @@ function PageForm({ onClose, onLock }: { onClose: () => void; onLock: (locked: b
           <span className="sr-only">Close</span>
         </Button>
       </div>
-      <p>Your name, logo and contact details come from “Your brand”. Fill that in first.</p>
+      <p>Your name, logo and contact details come from “Your name and logo”. Fill that in first.</p>
       <form onSubmit={(event) => void save(event)} className="space-y-3">
         <TextField label="Page address (after /p/)" value={slug} onChange={(v) => setSlug(v.toLowerCase())} />
         <TextArea label="About you" value={page.about} onChange={(about) => setPage({ ...page, about })} />

@@ -535,3 +535,33 @@ test("a planner sees what arrived across couples since they last looked", async 
   await since.getByRole("button", { name: "Mark as seen" }).press("Enter");
   await expect(since).toHaveCount(0);
 });
+
+// What leaves the browser is the point: codes, never names.
+test("a planner asks Charis about every couple, and takes a supplier's email to one", async ({ page }) => {
+  const weddings = [{ weddingId: "w-1", role: "planner", names: "Ivy and Jo", date: "2099-06-12", state: { pressing: [], replies: null } }];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/news?*", (route) => route.fulfill({ json: { replies: {}, confirmations: {}, changed: [] } }));
+  let sent = "";
+  await page.route("**/api/planner/ask", (route) => {
+    sent = route.request().postData()!;
+    return route.fulfill({ body: "Nothing is late for W1." });
+  });
+
+  await page.goto("/weddings");
+  const box = page.getByRole("region", { name: "Ask Charis" });
+  await box.getByLabel("Your question").fill("Is anything late for Ivy?");
+  await box.getByRole("button", { name: "Ask", exact: true }).press("Enter");
+  await expect(box.getByRole("status")).toHaveText("Nothing is late for Ivy and Jo.");
+  expect(sent).not.toContain("Ivy");
+  expect((await new AxeBuilder({ page }).include('section[aria-label="Ask Charis"]').analyze()).violations).toEqual([]);
+
+  await box.getByText("Got an email from a supplier?").click();
+  await box.getByLabel("Which wedding is it about?").selectOption("w-1");
+  await box.getByLabel("The email").fill("We can now arrive at 2pm, not 1pm");
+  // The real `/open`, then the app reads the wedding it opened: only the account's answers are made up.
+  await page.route("**/api/accounts/weddings", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/documents**", (route) => route.fulfill({ json: { weddingId: "w-1", document: null, version: 0 } }));
+  await box.getByRole("button", { name: "Open their wedding with this" }).click();
+  await expect(page.getByRole("textbox", { name: /Charis|Ask/ }).last()).toHaveValue("We can now arrive at 2pm, not 1pm");
+});

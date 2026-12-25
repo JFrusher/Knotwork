@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Crosshair, Maximize2, Mic, Minimize2, PanelRightClose, PanelRightOpen, RotateCcw, Square, X } from "lucide-react";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
+import { takeForCharis } from "@/lib/assistant/handover";
 import { assistantContext, peopleAsAsked, reveal } from "@/lib/assistant/context";
 import { redact } from "@/lib/assistant/mentions";
 import { CharisMark, type MarkState } from "./CharisMark";
@@ -78,6 +79,14 @@ function CharisPanel() {
   // Rehearsing a speech out loud: the words to time it against, or "" with none.
   const [rehearsing, setRehearsing] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // Brought from the planner's front page: hers to send once they have read it.
+  const weddingId = useKnotworkStore((s) => s.weddingId);
+  useEffect(() => {
+    const words = weddingId ? takeForCharis(weddingId) : null;
+    if (!words) return;
+    setDraft(words);
+    useCharis.getState().show();
+  }, [weddingId]);
   const speech = useSpeech();
   // Asked aloud: answered aloud.
   const spoken = useRef(false);
