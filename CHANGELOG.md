@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.62.3
+
+- Planners: the page about planner mode has a new look, with pictures of a real room, place cards and your list of weddings.
+
 ## 0.62.2
 
 - Planners: your page can no longer be saved as public while it shows nothing; it asks for your business name first.
