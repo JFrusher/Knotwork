@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     if (!client) return unconfigured();
     const { data, error } = await client.rpc("accept_quote", { p_token: held.data, p_name: input.value.name, p_version: input.value.version });
     if (error) throw new Error(error.message);
-    if (!data) return NextResponse.json({ error: "This quote has changed or was already accepted. Reload the page." }, { status: 409 });
+    if (!data) return NextResponse.json({ error: "This quote has changed, run out or been accepted. Reload the page." }, { status: 409 });
     return NextResponse.json({});
   } catch (error) {
     return failed(request, error);

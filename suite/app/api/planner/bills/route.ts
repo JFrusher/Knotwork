@@ -101,11 +101,11 @@ export const POST = (request: Request) =>
     if (kept.error) throw new Error(kept.error.message);
     const paid = kept.data ? paymentSchema.parse((kept.data as { content: unknown }).content) : { details: "", link: "" };
     if ("from" in input.value) {
-      const quote = await client.from("planner_bills").select("client_id, content").eq("owner", owner).eq("id", input.value.from).maybeSingle();
+      const quote = await client.from("planner_bills").select("client_id, content, link:quote_links(accepted_content)").eq("owner", owner).eq("id", input.value.from).maybeSingle();
       if (quote.error) throw new Error(quote.error.message);
       if (!quote.data) return NextResponse.json({ error: "That quote is not here." }, { status: 404 });
-      const row = quote.data as { client_id: string; content: unknown };
-      const { kind, to, lines, vat, notes, deposit } = billSchema.parse(row.content);
+      const row = quote.data as unknown as { client_id: string; content: unknown; link: { accepted_content: unknown } | null };
+      const { kind, to, lines, vat, notes, deposit } = billSchema.parse(row.link?.accepted_content ?? row.content);
       if (kind !== "quote") return NextResponse.json({ error: "That quote is not here." }, { status: 404 });
       clientId = row.client_id;
       if ([notes, paid.details].join("\n\n").length > 5000) return bad("The quote's notes and your payment details are too long together. Shorten the quote's notes first.");

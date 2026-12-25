@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { TextField } from "@/components/ui/controls";
 import { BillSheet } from "@/components/weddings/BillSheet";
 import { brandSchema, type Brand } from "@/lib/brand/brand";
-import { localDay, longDate } from "@/lib/dates";
+import { localDay, longDate, todayIso } from "@/lib/dates";
 import type { Bill } from "@/lib/planner/bills";
 
 interface Shown {
@@ -51,6 +51,8 @@ export function QuoteAccept({ token }: { token: string }) {
         <p role="status" className="mt-4 text-sm text-charcoal">
           Accepted by {shown.acceptedName} on {longDate(localDay(new Date(shown.acceptedAt)))}. Thank you.
         </p>
+      ) : shown && shown.content.due !== "" && shown.content.due < todayIso() ? (
+        <p className="mt-4 text-sm text-charcoal">This quote has run out. Ask your planner for a new one.</p>
       ) : shown ? (
         <form onSubmit={(event) => void accept(event)} className="mt-4 space-y-2 print:hidden">
           <TextField label="Type your name to accept" value={name} onChange={setName} />

@@ -22,6 +22,14 @@ test("only the client's own tap accepts a quote, once, and as it was on screen",
   await actAs(db, null);
   const accept = async (version: number) => (await db.query<{ ok: boolean }>("select public.accept_quote($1, ' Gus ', $2) as ok", [token, version])).rows[0]!.ok;
   expect(await accept(2)).toBe(false);
+  // Past its "good until" date, the old price cannot be taken.
+  await actAs(db, planner);
+  await db.query(`update public.planner_bills set content = content || '{"due":"2001-01-01"}'`);
+  await actAs(db, null);
+  expect(await accept(1)).toBe(false);
+  await actAs(db, planner);
+  await db.query(`update public.planner_bills set content = content || '{"due":""}'`);
+  await actAs(db, null);
   expect(await accept(1)).toBe(true);
   expect(await accept(1)).toBe(false);
   await expect(db.query("select * from public.quote_links")).rejects.toThrow(/permission denied/);

@@ -1,5 +1,6 @@
 -- A link a planner sends a client so they can accept a quote by typing their
--- name. Kept apart from the quote, so the planner cannot record a yes for them.
+-- name. Kept apart from the quote, so editing the quote cannot change what was
+-- accepted. The planner holds the link too: this is a simple yes, not proof of who.
 create table if not exists public.quote_links (
   bill_id          uuid primary key references public.planner_bills (id) on delete cascade,
   owner            uuid not null references auth.users (id) on delete cascade,
@@ -53,7 +54,7 @@ as $$
    where l.token = p_token;
 $$;
 
-/** Accepts the version that was on screen, once. False when it has changed, gone, or was already accepted. */
+/** Accepts the version that was on screen, once. False when it has changed, gone, run out, or was already accepted. */
 create or replace function public.accept_quote(p_token text, p_name text, p_version integer)
 returns boolean
 language plpgsql
@@ -67,7 +68,9 @@ begin
   update public.quote_links l
      set accepted_name = btrim(p_name), accepted_at = now(), accepted_content = b.content, accepted_version = b.version
     from public.planner_bills b
-   where l.token = p_token and b.id = l.bill_id and b.version = p_version and l.accepted_at is null;
+   where l.token = p_token and b.id = l.bill_id and b.version = p_version and l.accepted_at is null
+     -- Past its "good until" date the price no longer stands.
+     and (coalesce(b.content ->> 'due', '') = '' or (b.content ->> 'due')::date >= (now() at time zone 'Europe/London')::date);
   return found;
 end
 $$;
