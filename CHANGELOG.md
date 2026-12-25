@@ -9,6 +9,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.63.3
 
 - A shared link to any Knotwork page now shows that page's own name and description, and the planner's own screens and invitations are kept out of search results.
+- The front page and the planner page have new titles in search results, naming the seating chart and software for planners.
 
 ## 0.63.2
 
