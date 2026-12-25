@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { longDate } from "@/lib/dates";
+import { emailIn } from "./couples";
 
 /** A web address to pay at. Only https: it is put in a link on the invoice. */
 const payLink = z.union([z.literal(""), z.url({ protocol: /^https$/ }).startsWith("https://").max(500)], { error: "The payment link must start https://" });
@@ -37,20 +38,13 @@ export function nextNumber(taken: string[], year: string): string {
 
 /** A message asking for a late invoice to be paid, in the planner's own email app. */
 export function chaseMailto(bill: Bill, contact: string): string {
-  // The record's "how to reach them" is free text: a whole address in it is used, else the planner picks one.
-  // Split only where an address cannot go on: an apostrophe or a slash may be part of one.
-  const found = contact
-    .split(/[\s,;:()<>"]+/)
-    .map((word) => word.replace(/^['/.]+|['/.]+$/g, ""))
-    .find((word) => /^[^@]+@[^@]+\.[a-z]{2,}$/i.test(word));
-  const to = found?.replace(/[?&#%/]/g, encodeURIComponent) ?? "";
   const body = [
     "Hello,",
     `A friendly reminder that invoice ${bill.number} for ${money(totals(bill).total)} was due on ${longDate(bill.due)}.`,
     ...(bill.payLink ? [`You can pay here: ${bill.payLink}`] : []),
     "Thank you.",
   ].join("\r\n\r\n");
-  return `mailto:${to}?subject=${encodeURIComponent(`Invoice ${bill.number} is due`)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${emailIn(contact)}?subject=${encodeURIComponent(`Invoice ${bill.number} is due`)}&body=${encodeURIComponent(body)}`;
 }
 
 /** Summed in pence, so the pennies stay exact. */

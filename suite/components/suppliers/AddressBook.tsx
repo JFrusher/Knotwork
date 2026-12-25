@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Panel } from "@/components/ui/controls";
 import { browserClient } from "@/lib/accounts/browserClient";
 import type { PersonRecord } from "@/lib/accounts/store";
-import { forgetSupplier, readBook, saveSuppliers, type AddressBook as Book, type Supplier } from "@/lib/planner/suppliers";
+import { useConfirm } from "@/components/ui/Confirm";
+import { forgetSupplier, readBook, saveSuppliers, stars, supplierSchema, type AddressBook as Book, type Supplier } from "@/lib/planner/suppliers";
 import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -24,6 +25,7 @@ export function AddressBook({ here, onAdd }: { here: Supplier[]; onAdd: (supplie
   const [read, setRead] = useState<{ wedding: string; book: Book } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
 
   const load = useCallback(async (wedding: string) => {
     if (await plans(wedding)) setRead({ wedding, book: await readBook() });
@@ -52,6 +54,11 @@ export function AddressBook({ here, onAdd }: { here: Supplier[]; onAdd: (supplie
     }
   }
 
+  async function forget(account: string, name: string) {
+    const yes = await confirm({ title: `Remove ${name} from your address book?`, body: "Your rating, notes and files about them are deleted too.", action: "Remove", tone: "danger" });
+    if (yes) await change(() => forgetSupplier(account, name));
+  }
+
   return (
     <Panel title="Your address book">
       {suppliers.length === 0 ? <p className="text-xs text-slate">Suppliers you save here can be used on your other weddings.</p> : null}
@@ -60,15 +67,15 @@ export function AddressBook({ here, onAdd }: { here: Supplier[]; onAdd: (supplie
           <li key={supplier.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span className="min-w-0">
               <span className="block text-sm text-charcoal">{supplier.name}</span>
-              <span className="block text-xs text-slate">{[supplier.tag, supplier.phone, supplier.email].filter(Boolean).join(" · ")}</span>
+              <span className="block text-xs text-slate">{[supplier.rating ? stars(supplier.rating) : "", supplier.tag, supplier.phone, supplier.email].filter(Boolean).join(" · ")}</span>
             </span>
             <span className="flex gap-1">
               {named.has(supplier.name) ? null : (
-                <Button onClick={() => onAdd(supplier)}>
+                <Button onClick={() => onAdd(supplierSchema.parse(supplier))}>
                   Add<span className="sr-only"> {supplier.name} to this wedding</span>
                 </Button>
               )}
-              <Button disabled={busy} onClick={() => void change(() => forgetSupplier(account, supplier.name))}>
+              <Button disabled={busy} onClick={() => void forget(account, supplier.name)}>
                 Remove<span className="sr-only"> {supplier.name} from your address book</span>
               </Button>
             </span>

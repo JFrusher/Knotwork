@@ -6,9 +6,23 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.50.1
+## 0.53.1
 
 - Links you send guests now preview as a proper wedding card, with its own words for the reply, website and seat links.
+- Sharing Knotwork's own address now shows a set table with a place card.
+
+## 0.53.0
+
+- Planners: write your usual jobs once and add them to any couple, each dated from their wedding day.
+
+## 0.52.0
+
+- Planners: rate suppliers, keep notes on them, and file their price lists and insurance.
+
+## 0.51.0
+
+- Planners: search your couples, see how near each wedding is, and be warned when two share a date.
+- Planners: call or text a couple from your list, save messages to reuse, and note the travel to each venue.
 
 ## 0.50.0
 

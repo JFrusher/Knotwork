@@ -89,3 +89,20 @@ test("a file name is made safe for storage", () => {
   expect(safeFileName(`${"a".repeat(200)}.pdf`)).toHaveLength(120);
   expect(safeFileName(`x.${"a".repeat(119)}`)).toBe(`_${"a".repeat(119)}`);
 });
+
+test("a supplier's files sit under their record in the planner's own book", async () => {
+  const db = await everyMigration();
+  await db.exec("alter table storage.objects enable row level security; grant usage on schema storage to authenticated, anon; grant select, insert, delete on storage.objects to authenticated, anon;");
+  const planner = await userExists(db, "planner@example.com");
+  const stranger = await userExists(db, "stranger@example.com");
+  const add = (name: string) => db.query("insert into storage.objects (bucket_id, name, owner_id) values ('planner-files', $1, auth.uid()::text)", [name]);
+
+  await actAs(db, planner);
+  await db.query("insert into planner_suppliers (owner, name) values ($1, 'Petal & Stem')", [planner]);
+  const { id } = (await db.query<{ id: string }>("select id from planner_suppliers")).rows[0]!;
+  await add(`${planner}/${id}/prices.pdf`);
+
+  await actAs(db, stranger);
+  await expect(add(`${stranger}/${id}/theirs.pdf`)).rejects.toThrow(/row-level security/);
+  await db.close();
+});

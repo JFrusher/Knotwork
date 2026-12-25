@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** Moves one private file to the wedding's shared ones. The record says which wedding; the database, who may. */
 export const POST = async (request: Request) =>
-  asAccount(request, check(fileBody, await request.json().catch(() => null)), async (client, { account, client: id, name }) => {
+  asAccount(request, check(fileBody, await request.json().catch(() => null)), async (client, { account, folder: id, name }) => {
     const { data, error } = await client.from("planner_clients").select("wedding_id").eq("id", id).maybeSingle();
     if (error) throw new Error(error.message);
     const wedding = (data as { wedding_id: string | null } | null)?.wedding_id;

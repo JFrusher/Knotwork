@@ -12,7 +12,7 @@ export function ClientFiles({ clientId, account, wedding }: { clientId: string; 
   const confirm = useConfirm();
 
   const load = useCallback(async () => {
-    const response = await fetch(`/api/planner/files?client=${clientId}&account=${encodeURIComponent(account)}`);
+    const response = await fetch(`/api/planner/files?folder=${clientId}&account=${encodeURIComponent(account)}`);
     setFiles((await reply<{ files: ClientFile[] }>(response, "Their files could not be loaded.")).files);
   }, [clientId, account]);
 
@@ -23,7 +23,7 @@ export function ClientFiles({ clientId, account, wedding }: { clientId: string; 
       action: "Share",
     });
     if (!yes) return null;
-    return async () => reply(await sendJson("/api/planner/files/share", "POST", { client: clientId, account, name }), "That file could not be shared.");
+    return async () => reply(await sendJson("/api/planner/files/share", "POST", { folder: clientId, account, name }), "That file could not be shared.");
   }
 
   return (
@@ -33,7 +33,7 @@ export function ClientFiles({ clientId, account, wedding }: { clientId: string; 
       </p>
       <FileList
         url="/api/planner/files"
-        of={{ client: clientId, account }}
+        of={{ folder: clientId, account }}
         files={files}
         onReload={load}
         extra={

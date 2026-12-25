@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-/** Seen only by the planner: `{owner}/{client id}/{name}`. */
+/** Seen only by the planner: `{owner}/{record id}/{name}`, the record a client or a supplier. */
 export const PLANNER_BUCKET = "planner-files";
 /** Seen by everyone on the wedding: `{wedding id}/{name}`. */
 export const WEDDING_BUCKET = "wedding-files";
@@ -13,7 +13,7 @@ export const safeFileName = (name: string) =>
   name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\w .()&'-]/g, "_").slice(-120).replace(/^\./, "_");
 
 const account = z.string().min(1);
-export const fileQuery = z.object({ client: z.uuid(), account });
+export const fileQuery = z.object({ folder: z.uuid(), account });
 const name = z.string().min(1).max(120).refine((n) => n === safeFileName(n));
 export const fileBody = fileQuery.extend({ name });
 export const sharedQuery = z.object({ wedding: z.uuid(), account });

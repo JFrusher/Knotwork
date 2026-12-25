@@ -413,3 +413,80 @@ test("a planner sees the year's money and downloads their invoices", async ({ pa
   await page.getByRole("button", { name: "Open record" }).first().click();
   await expect(page.getByRole("dialog")).toContainText("£120.00 an hour");
 });
+
+test("a planner finds a couple, sees a shared date and writes with a saved message", async ({ page }) => {
+  const content = { stage: "enquiry", date: "2099-06-12", notes: "", deposit: { amount: 0, due: "", paid: false }, balance: { amount: 0, due: "", paid: false }, commission: 0, todos: [] };
+  const clients = [
+    { id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c40", weddingId: null, version: 1, content: { ...content, name: "Gus and Hal", contact: "07700 900123" } },
+    { id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c41", weddingId: null, version: 1, content: { ...content, name: "Ada and Bo", contact: "" } },
+  ];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients } }));
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [{ id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c42", title: "Menu choices", text: "Any news?" }] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
+
+  await page.goto("/weddings");
+  await expect(page.getByRole("list", { name: "Same date" })).toContainText("Gus and Hal and Ada and Bo are both on");
+  await expect(page.getByRole("link", { name: "Call Gus and Hal" })).toHaveAttribute("href", "tel:07700900123");
+  await page.getByLabel("Find a couple").fill("ada");
+  await expect(page.getByRole("region", { name: "Enquiries and others" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByLabel("Find a couple").fill("gus");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Open record" }).press("Enter");
+  const panel = page.getByRole("dialog");
+  await panel.getByLabel("Write with a saved message").selectOption({ label: "Menu choices" });
+  await expect(panel.getByRole("link", { name: "Text it" })).toHaveAttribute("href", "sms:07700900123?body=Any%20news%3F");
+  await panel.getByRole("button", { name: "Close" }).press("Enter");
+
+  await page.getByRole("button", { name: "Your messages" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Add a message" }).press("Enter");
+  await expect(page.getByRole("dialog").getByLabel("Message 2 name")).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+});
+
+test("a planner rates a supplier and keeps notes and files on them", async ({ page }) => {
+  const supplier = { id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c50", name: "Petal & Stem", tag: "Florist", phone: "01632 960123", email: "", rating: 0, notes: "" };
+  const saved: unknown[] = [];
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/suppliers", async (route) => {
+    if (route.request().method() === "PUT") saved.push(route.request().postDataJSON());
+    await route.fulfill({ json: { account: "me", suppliers: [{ ...supplier, ...(saved.length ? { rating: 4, notes: "Always early" } : {}) }] } });
+  });
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Your suppliers" }).press("Enter");
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("combobox", { name: "Supplier" }).selectOption({ label: "Petal & Stem" });
+  await panel.getByLabel("Your rating").selectOption("4");
+  await panel.getByLabel("Your notes").fill("Always early");
+  await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(panel.getByRole("button", { name: "Close" })).toBeVisible();
+  expect(saved).toEqual([{ account: "me", name: "Petal & Stem", rating: 4, notes: "Always early" }]);
+  await expect(panel.getByLabel("Add a file (up to 10 MB)")).toBeEnabled();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+});
+
+test("a planner adds their usual jobs to a couple, dated from the wedding", async ({ page }) => {
+  const content = { stage: "enquiry", name: "Gus and Hal", date: "2099-06-12", contact: "", notes: "", deposit: { amount: 0, due: "", paid: false }, balance: { amount: 0, due: "", paid: false }, commission: 0, todos: [] };
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [{ id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c60", weddingId: null, version: 1, content }] } }));
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/recipe", (route) => route.fulfill({ json: { account: "me", jobs: [{ id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c61", text: "Chase menu choices", weeks: 8 }] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Your usual jobs" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Add a job" }).press("Enter");
+  await expect(page.getByRole("dialog").getByLabel("Job 2", { exact: true })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+  await page.getByRole("dialog").getByRole("button", { name: "Discard changes" }).press("Enter");
+
+  await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Open record" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Add your usual jobs" }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("checkbox", { name: "Chase menu choices (by 2099-04-17)" })).toBeVisible();
+});

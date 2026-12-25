@@ -10,8 +10,15 @@ export const supplierSchema = z.object({
 
 export type Supplier = z.infer<typeof supplierSchema>;
 
+/** What only the book knows: none of it goes onto a wedding. */
+export const supplierRecordSchema = z.object({ rating: z.number().int().min(0).max(5), notes: z.string().max(2000) });
+
+export type KeptSupplier = Supplier & z.infer<typeof supplierRecordSchema> & { id: string };
+
+export const stars = (rating: number) => "★".repeat(rating) + "☆".repeat(5 - rating);
+
 export interface AddressBook {
-  suppliers: Supplier[];
+  suppliers: KeptSupplier[];
   /** Whose book it is, sent back with a change in case another tab has switched account. */
   account: string;
 }
@@ -28,5 +35,7 @@ async function call(method: string, body?: unknown): Promise<Response> {
 export const readBook = async (): Promise<AddressBook> => (await (await call("GET")).json()) as AddressBook;
 
 export const saveSuppliers = async (account: string, suppliers: Supplier[]): Promise<void> => void (await call("POST", { account, suppliers }));
+
+export const saveRecord = async (account: string, name: string, record: z.infer<typeof supplierRecordSchema>): Promise<void> => void (await call("PUT", { account, name, ...record }));
 
 export const forgetSupplier = async (account: string, name: string): Promise<void> => void (await call("DELETE", { account, name }));

@@ -7,10 +7,16 @@ import { Plus } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
-import { WeddingList } from "@/components/weddings/WeddingList";
+import { daysToGo, WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
+import { MessagesPanel } from "@/components/weddings/MessagesPanel";
+import { Reach } from "@/components/weddings/Reach";
+import { NEARNESS, nearness, sameDay, type Message } from "@/lib/planner/couples";
+import { TextField } from "@/components/ui/controls";
 import { MoneyYear } from "@/components/weddings/MoneyYear";
 import { PaymentPanel } from "@/components/weddings/PaymentPanel";
+import { RecipePanel } from "@/components/weddings/RecipePanel";
+import { SuppliersPanel } from "@/components/weddings/SuppliersPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
@@ -56,6 +62,11 @@ export default function WeddingsPage() {
   const [starting, setStarting] = useState(false);
   const [branding, setBranding] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [rolodex, setRolodex] = useState(false);
+  const [recipe, setRecipe] = useState(false);
+  const [wording, setWording] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [find, setFind] = useState("");
   const [me, setMe] = useState<string | null>(null);
   const confirm = useConfirm();
   /** The wedding already made for a record, so a retry does not make another. */
@@ -73,6 +84,11 @@ export default function WeddingsPage() {
       // The weddings first: a failure with the records must not hide them.
       setWeddings(body.weddings);
       setClients(await loadClients());
+      const wording = await fetch("/api/planner/messages");
+      const read = (await wording.json().catch(() => null)) as { account?: string; messages?: Message[]; error?: string } | null;
+      if (!wording.ok || !read?.messages) return setProblem(read?.error ?? "Your messages could not be loaded.");
+      if (read.account !== body.me) return setProblem("You have signed in to another account. Reload the page.");
+      setMessages(read.messages);
     })().catch((cause: unknown) => setProblem(cause instanceof Error ? cause.message : "Your weddings could not be loaded."));
   }, []);
 
@@ -172,25 +188,53 @@ export default function WeddingsPage() {
   }
 
   const listed = Array.isArray(weddings) ? weddings : [];
+
+  /** A listed couple's record takes the date on their wedding, however it is opened. */
+  function openRecord(client: Client, title: string) {
+    const wedding = listed.find((w) => w.weddingId === client.weddingId);
+    if (wedding) return details(wedding);
+    setShown({ client, title });
+  }
   const today = todayIso();
   const done = listed.filter((w) => w.date !== "" && w.date < today);
   const coming = listed.filter((w) => !done.includes(w));
   // Records with no wedding on the list: enquiries, and clients whose wedding is gone.
   const loose = clients.filter((c) => !listed.some((w) => w.weddingId === c.weddingId));
 
+  const found = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
+  const contacts = new Map(clients.flatMap((c) => (c.weddingId ? [[c.weddingId, c.content.contact] as const] : [])));
+  // Each wedding once: the ones on the list, then the records that have no wedding there.
+  const clashes = sameDay(
+    [
+      ...listed.filter((w) => w.role !== "partner").map((w) => ({ name: w.names, date: w.date })),
+      ...loose.filter((c) => c.content.stage !== "lost").map((c) => ({ name: c.content.name, date: c.content.date })),
+    ],
+    today,
+  );
+
   const records = (heading: string, rows: Client[]) =>
     rows.length === 0 ? null : (
       <section aria-label={heading}>
         <h2 className="font-display text-xl text-charcoal">{heading}</h2>
         <ul className="mt-2 divide-y divide-charcoal/10 rounded-lg border border-charcoal/10">
-          {rows.map((client) => (
+          {rows.filter((client) => found(client.content.name)).map((client) => (
             <li key={client.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <p className="text-charcoal">{client.content.name || "A wedding with no names yet"}</p>
+                <p className="text-charcoal">
+                  {nearness(client.content.date, today) ? <span aria-hidden className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${NEARNESS[nearness(client.content.date, today)!]}`} /> : null}
+                  {client.content.name || "A wedding with no names yet"}
+                </p>
                 <p className="text-sm text-slate">
-                  {[STAGES.find((s) => s.value === client.content.stage)!.label, client.content.date ? longDate(client.content.date, words) : "No date yet"].join(" · ")}
+                  {[
+                    STAGES.find((s) => s.value === client.content.stage)!.label,
+                    client.content.date ? longDate(client.content.date, words) : "No date yet",
+                    client.content.date >= today ? daysToGo(client.content.date) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               </div>
+              <Reach contact={client.content.contact} name={client.content.name || "this couple"} />
               <Button onClick={() => setShown({ client, title: client.content.name })}>Open record</Button>
             </li>
           ))}
@@ -204,7 +248,7 @@ export default function WeddingsPage() {
     rows.length === 0 ? null : (
       <section aria-label={heading}>
         <h2 className="mb-2 font-display text-xl text-charcoal">{heading}</h2>
-        <WeddingList weddings={rows} open={open} onLeave={(w) => void leave(w)} onDetails={kept ? details : undefined} onEmail={(w) => void emailCouple(w)} />
+        <WeddingList weddings={rows.filter((w) => found(w.names))} contacts={contacts} open={open} onLeave={(w) => void leave(w)} onDetails={kept ? details : undefined} onEmail={(w) => void emailCouple(w)} />
       </section>
     );
 
@@ -246,7 +290,7 @@ export default function WeddingsPage() {
                       {item.text}
                     </p>
                     {"client" in item.at ? (
-                      <Button onClick={() => setShown({ client: (item.at as { client: Client }).client, title: item.who })}>Open record</Button>
+                      <Button onClick={() => openRecord((item.at as { client: Client }).client, item.who)}>Open record</Button>
                     ) : (
                       // A full load, never a client-side one — see `/open`.
                       <a
@@ -262,6 +306,16 @@ export default function WeddingsPage() {
               </ul>
             </section>
           )}
+          {clashes.length === 0 ? null : (
+            <ul aria-label="Same date" className="rounded-lg border border-danger/40 bg-danger-soft p-4 text-sm text-charcoal">
+              {clashes.map((clash) => (
+                <li key={clash.date}>
+                  {clash.names.join(" and ")} are both on {longDate(clash.date, words)}.
+                </li>
+              ))}
+            </ul>
+          )}
+          {listed.length + loose.length > 1 || find ? <TextField label="Find a couple" type="search" value={find} onChange={setFind} /> : null}
           {records("Enquiries and others", loose.filter((c) => c.content.stage !== "lost"))}
           {list("Coming up", coming)}
           {list("Done", done)}
@@ -275,6 +329,9 @@ export default function WeddingsPage() {
             </Button>
             <Button onClick={() => setBranding(true)}>Your name and logo</Button>
             <Button onClick={() => setPaying(true)}>Your payment details</Button>
+            <Button onClick={() => setWording(true)}>Your messages</Button>
+            <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
+            <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
             </Link>
@@ -286,12 +343,16 @@ export default function WeddingsPage() {
 
       <BrandPanel open={branding} onClose={() => setBranding(false)} />
       <PaymentPanel open={paying} onClose={() => setPaying(false)} />
+      <SuppliersPanel open={rolodex} onClose={() => setRolodex(false)} />
+      <RecipePanel open={recipe} onClose={() => setRecipe(false)} />
+      <MessagesPanel open={wording} onClose={() => setWording(false)} onSaved={setMessages} />
       <ClientPanel
         client={shown?.client ?? null}
         title={shown?.title ?? ""}
         account={me}
         listed={listed.some((w) => w.weddingId === shown?.client.weddingId)}
         onClose={() => setShown(null)}
+        messages={messages}
         onSave={async (client) => {
           await save(client);
           setShown(null);
