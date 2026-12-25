@@ -74,6 +74,24 @@
 }
 
 /**
+ * The pages a guest, helper or supplier opens, often once, on a phone, at any age: the small
+ * type sizes step up one, and boxed controls are a full 44px tap.
+ */
+.guest {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+}
+
+.guest :is(button, a.rounded):not(.underline) {
+  min-height: 2.75rem;
+}
+
+.guest a.rounded {
+  display: inline-flex;
+  align-items: center;
+}
+
+/**
  * Element defaults, in the base layer where Tailwind expects them.
  *
  * Unlayered, these out-ranked every utility: `<h2 class="text-slate">` still

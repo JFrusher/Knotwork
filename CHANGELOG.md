@@ -10,6 +10,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Guests using a screen reader now hear when their name or table is found and when their answer or confirmation is in, and replying no longer loses their place.
 - Name boxes can be filled in by the phone, and a few small links and labels are easier to tap.
+- The pages guests, helpers and suppliers open have larger text, bigger buttons and clearer edges on boxes.
 
 ## 0.63.2
 

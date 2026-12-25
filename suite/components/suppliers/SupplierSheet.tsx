@@ -111,7 +111,7 @@ export function SupplierSheet({ token }: { token: string }) {
   const confirmedCurrent = confirmedAt !== null && Date.parse(confirmedAt) >= Date.parse(publishedAt);
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+    <main className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
       {sheet.plannedBy ? <PlannedBy brand={sheet.plannedBy} /> : null}
       <header className="mb-8">
         <p className="text-sm text-slate">For {sheet.supplier}</p>

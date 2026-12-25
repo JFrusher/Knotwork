@@ -114,7 +114,7 @@ function SiteSection({ section, reply, seats, controls }: { section: SiteViewSec
 export const SiteHint = ({ children }: { children: ReactNode }) => <p className={styles.hint}>{children}</p>;
 
 /** The reply form's own sheet: plain, so its fields read the same in every look. */
-export const SiteReplySheet = ({ children }: { children: ReactNode }) => <div className={styles.reply}>{children}</div>;
+export const SiteReplySheet = ({ children }: { children: ReactNode }) => <div className={`guest ${styles.reply}`}>{children}</div>;
 
 /** Where the seat finder sits, in the site's own colours and lettering. */
 export const SiteSeatsSheet = ({ children }: { children: ReactNode }) => <div className={styles.seats}>{children}</div>;

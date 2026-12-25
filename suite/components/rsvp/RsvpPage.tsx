@@ -118,7 +118,7 @@ export function RsvpPage({ token }: { token: string }) {
   const { form } = opened;
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+    <main className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
       <header className="mb-8">
         <p className="text-sm text-slate">You are invited to</p>
         <h1 className="font-display text-3xl text-charcoal sm:text-4xl">{form.names || "the wedding"}</h1>
@@ -272,9 +272,9 @@ function Reply({ token, opened, linkKey, household, person, practice = false }: 
   );
 }
 
-const FIELD = "w-full rounded border border-charcoal/20 bg-white px-3 py-2 text-charcoal focus:border-gold";
-const CHOICE = "flex items-center gap-3 rounded border border-charcoal/15 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10";
-const PLAIN = "rounded border border-charcoal/20 px-3 py-2 text-sm text-charcoal";
+const FIELD = "w-full rounded border border-charcoal/55 bg-white px-3 py-2 text-charcoal focus:border-gold";
+const CHOICE = "flex items-center gap-3 rounded border border-charcoal/55 px-3 py-3 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10";
+const PLAIN = "rounded border border-charcoal/55 px-3 py-2 text-sm text-charcoal";
 const LINK = "text-sm text-slate underline underline-offset-2";
 
 function AnswerForm({ token, form, linkKey, household, person, practice }: { token: string; form: RsvpFormView; linkKey: string; household: string | null; person: string | null; practice: boolean }) {
@@ -493,7 +493,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
           </p>
           {before ? <p className="text-sm text-slate">This is what you sent. Change anything and send again.</p> : null}
           {group.map((who) => (
-            <fieldset key={who.key} className="space-y-4 rounded border border-charcoal/15 p-3">
+            <fieldset key={who.key} className="space-y-4 rounded border border-charcoal/55 p-3">
               <legend className="px-1 font-medium text-charcoal">{who.name}</legend>
               {fields(who)}
             </fieldset>
@@ -646,7 +646,7 @@ function Question({ q, value, onChange }: { q: RsvpFormView["questions"][number]
         {help}
       </legend>
       {options.map((option) => (
-        <label key={option} className="flex items-center gap-3 rounded border border-charcoal/15 px-3 py-2 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
+        <label key={option} className="flex items-center gap-3 rounded border border-charcoal/55 px-3 py-2 text-charcoal has-[:checked]:border-gold has-[:checked]:bg-gold/10">
           <input
             type={q.type === "many" ? "checkbox" : "radio"}
             name={`${id}-q`}

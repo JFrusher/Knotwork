@@ -85,6 +85,9 @@ test("a household answers on one screen from the keyboard, and sees it on coming
   });
   await page.goto(`/rsvp/${TOKEN}#k=${key}&h=f1`);
   await page.getByRole("group", { name: "Ada Example" }).getByLabel("Yes, I will be there").press("Space");
+  // Sized for guests of any age: 16px labels and a full 44px tap.
+  await expect(page.getByText(/what you eat/).first()).toHaveCSS("font-size", "16px");
+  expect((await page.getByRole("button", { name: "Add a guest" }).first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("group", { name: "Bo Example" }).getByLabel("No, I can’t make it").press("Space");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

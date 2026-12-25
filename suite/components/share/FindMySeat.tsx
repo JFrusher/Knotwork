@@ -96,7 +96,7 @@ export function SeatSearch({ snapshot, embedded = false }: { snapshot: ShareSnap
 
   const Frame = embedded ? "div" : "main";
   return (
-    <Frame className={embedded ? "text-left font-body" : "mx-auto max-w-2xl px-4 py-12 sm:py-20"}>
+    <Frame className={embedded ? "guest text-left font-body" : "guest mx-auto max-w-2xl px-4 py-12 sm:py-20"}>
       {embedded ? null : (
         <header className="mb-8 text-center">
           <h1 className="font-display text-3xl text-charcoal sm:text-4xl">
@@ -108,7 +108,7 @@ export function SeatSearch({ snapshot, embedded = false }: { snapshot: ShareSnap
         </header>
       )}
 
-      <label className="mx-auto flex max-w-sm items-center gap-2 rounded border border-charcoal/15 bg-parchment px-3 py-2.5">
+      <label className="mx-auto flex max-w-sm items-center gap-2 rounded border border-charcoal/55 bg-parchment px-3 py-2.5">
         <Search size={17} className="shrink-0 text-slate" />
         <input
           // On the website it is one section among many, and must not pull the page down to itself.
