@@ -19,6 +19,7 @@ concurrency:
 jobs:
   migrate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: ${{ github.ref_name == 'production' && 'live-database' || 'staging-database' }}
     steps:
       - uses: actions/checkout@v7
