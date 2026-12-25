@@ -26,6 +26,8 @@ export const clientSchema = z.object({
     /** One way, to the venue. */
     miles: z.number().min(0).max(10_000).default(0),
     travelMinutes: z.number().min(0).max(10_000).default(0),
+    /** Finished with: off the lists, still in the money. */
+    archived: z.boolean().default(false),
     todos: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), due: day, done: z.boolean(), doneOn: day.default(""), theirs: z.boolean().default(false) })).max(100),
   }),
 });
@@ -38,7 +40,7 @@ export function newClient(weddingId: string | null, name: string): Client {
     id: crypto.randomUUID(),
     weddingId,
     version: 0,
-    content: { name, stage: weddingId ? "booked" : "enquiry", date: "", contact: "", notes: "", deposit: unpaid, balance: unpaid, commission: 0, hours: 0, miles: 0, travelMinutes: 0, todos: [] },
+    content: { name, stage: weddingId ? "booked" : "enquiry", date: "", contact: "", notes: "", deposit: unpaid, balance: unpaid, commission: 0, hours: 0, miles: 0, travelMinutes: 0, archived: false, todos: [] },
   };
 }
 

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.56.0
+
+- Planners: after the wedding, send a thank-you asking for a review, and tidy the couple off their lists.
+
 ## 0.55.0
 
 - Planners: paste meeting notes to add one to-do a line, and mark which are for the couple; the weekly update asks them for those.

@@ -37,7 +37,7 @@ export function fortnight(weddings: WeddingListingWithState[], clients: Client[]
 
   const soon = (due: string) => due !== "" && daysUntil(due, today) <= DAYS;
   const own = clients
-    .filter((client) => client.content.stage !== "lost")
+    .filter((client) => client.content.stage !== "lost" && !client.content.archived)
     .flatMap((client) => {
       const { content } = client;
       const fees = (["deposit", "balance"] as const)

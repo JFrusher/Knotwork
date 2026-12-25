@@ -39,3 +39,10 @@ test("unconfirmed suppliers come first, past weddings are left out, and the plan
     "Send the brochure, due 5 January 2027",
   ]);
 });
+
+test("a tidied-away record asks for nothing", () => {
+  const client = newClient(null, "Gus & Hal");
+  client.content.archived = true;
+  client.content.todos = [{ id: crypto.randomUUID(), text: "Old job", due: "2027-03-01", done: false, doneOn: "", theirs: false }];
+  expect(fortnight([], [client], "2027-03-01", "uk")).toEqual([]);
+});

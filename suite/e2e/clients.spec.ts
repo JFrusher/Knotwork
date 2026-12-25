@@ -491,3 +491,27 @@ test("a planner adds their usual jobs to a couple, dated from the wedding", asyn
   await page.getByRole("dialog").getByRole("button", { name: "Add your usual jobs" }).press("Enter");
   await expect(page.getByRole("dialog").getByRole("checkbox", { name: "Chase menu choices (by 2099-04-17)" })).toBeVisible();
 });
+
+test("after the day a planner thanks a couple and tidies them away", async ({ page }) => {
+  const content = { stage: "booked", name: "Gus and Hal", date: "2020-06-12", contact: "gus@example.com", notes: "", deposit: { amount: 0, due: "", paid: false }, balance: { amount: 0, due: "", paid: false }, commission: 0, todos: [] };
+  let record = { id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c70", weddingId: null, version: 1, content: content as Record<string, unknown> };
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", async (route) => {
+    if (route.request().method() === "PUT") record = { ...route.request().postDataJSON(), version: 2 };
+    await route.fulfill({ json: route.request().method() === "PUT" ? { client: record } : { clients: [record] } });
+  });
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Open record" }).press("Enter");
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("link", { name: "Email a thank-you" })).toHaveAttribute("href", /^mailto:gus@example\.com\?subject=Thank%20you/);
+  await panel.getByLabel("Tidied away: off my lists").check();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+  await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByRole("region", { name: "Enquiries and others" })).toHaveCount(0);
+  await page.getByText("Tidied away (1)").press("Enter");
+  await expect(page.getByRole("region", { name: "Tidied away" }).getByRole("listitem")).toContainText("Gus and Hal");
+});

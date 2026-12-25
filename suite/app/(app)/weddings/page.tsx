@@ -196,17 +196,19 @@ export default function WeddingsPage() {
     setShown({ client, title });
   }
   const today = todayIso();
-  const done = listed.filter((w) => w.date !== "" && w.date < today);
-  const coming = listed.filter((w) => !done.includes(w));
+  const tidied = clients.filter((c) => c.content.archived);
+  const current = listed.filter((w) => !tidied.some((c) => c.weddingId === w.weddingId));
+  const done = current.filter((w) => w.date !== "" && w.date < today);
+  const coming = current.filter((w) => !done.includes(w));
   // Records with no wedding on the list: enquiries, and clients whose wedding is gone.
-  const loose = clients.filter((c) => !listed.some((w) => w.weddingId === c.weddingId));
+  const loose = clients.filter((c) => !c.content.archived && !listed.some((w) => w.weddingId === c.weddingId));
 
   const found = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const contacts = new Map(clients.flatMap((c) => (c.weddingId ? [[c.weddingId, c.content.contact] as const] : [])));
   // Each wedding once: the ones on the list, then the records that have no wedding there.
   const clashes = sameDay(
     [
-      ...listed.filter((w) => w.role !== "partner").map((w) => ({ name: w.names, date: w.date })),
+      ...current.filter((w) => w.role !== "partner").map((w) => ({ name: w.names, date: w.date })),
       ...loose.filter((c) => c.content.stage !== "lost").map((c) => ({ name: c.content.name, date: c.content.date })),
     ],
     today,
@@ -242,7 +244,7 @@ export default function WeddingsPage() {
       </section>
     );
 
-  const due = fortnight(listed, clients, today, words);
+  const due = fortnight(current, clients, today, words);
 
   const list = (heading: string, rows: WeddingListingWithState[]) =>
     rows.length === 0 ? null : (
@@ -320,6 +322,12 @@ export default function WeddingsPage() {
           {list("Coming up", coming)}
           {list("Done", done)}
           {records("Not going ahead", loose.filter((c) => c.content.stage === "lost"))}
+          {tidied.length > 0 ? (
+            <details>
+              <summary className="cursor-pointer text-sm text-slate">Tidied away ({tidied.length})</summary>
+              <div className="mt-3">{records("Tidied away", tidied)}</div>
+            </details>
+          ) : null}
           <div className="flex flex-wrap items-center gap-4">
             <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void startClientWedding()}>
               Start a client’s wedding
