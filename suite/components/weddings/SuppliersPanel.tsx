@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { Button, SelectField, TextArea } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { FileList, reply } from "@/components/weddings/FileList";
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import type { ClientFile } from "@/lib/planner/files";
 import { readBook, saveRecord, stars, type AddressBook, type KeptSupplier } from "@/lib/planner/suppliers";
 
@@ -23,15 +24,17 @@ function Suppliers({ onClose, onLock }: { onClose: () => void; onLock: (locked: 
   const [book, setBook] = useState<AddressBook>();
   const [picked, setPicked] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const load = useCallback(async () => setBook(await readBook()), []);
   useEffect(() => {
     load().catch((cause: unknown) => setProblem(cause instanceof Error ? cause.message : String(cause)));
   }, [load]);
   useEffect(() => {
-    onLock(dirty);
+    onLock(dirty || busy);
     return () => onLock(false);
-  }, [dirty, onLock]);
+  }, [dirty, busy, onLock]);
+  useWarnBeforeLeaving(dirty);
 
   const supplier = book?.suppliers.find((s) => s.id === picked);
 
@@ -41,7 +44,7 @@ function Suppliers({ onClose, onLock }: { onClose: () => void; onLock: (locked: 
         <h2 id="suppliers-title" className="font-display text-2xl text-charcoal">
           Your suppliers
         </h2>
-        <Button icon={X} onClick={onClose}>
+        <Button icon={X} disabled={busy} onClick={onClose}>
           {dirty ? "Discard changes" : <span className="sr-only">Close</span>}
         </Button>
       </div>
@@ -59,7 +62,7 @@ function Suppliers({ onClose, onLock }: { onClose: () => void; onLock: (locked: 
           />
         </fieldset>
       ) : null}
-      {supplier ? <Record key={supplier.id} account={book!.account} supplier={supplier} dirty={dirty} onDirty={setDirty} onSaved={load} /> : null}
+      {supplier ? <Record key={supplier.id} account={book!.account} supplier={supplier} dirty={dirty} onDirty={setDirty} busy={busy} onBusy={setBusy} onSaved={load} /> : null}
       {!book && !problem ? <p className="text-sm text-slate">Loading…</p> : null}
       {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
     </div>
@@ -71,13 +74,14 @@ interface RecordProps {
   supplier: KeptSupplier;
   dirty: boolean;
   onDirty: (dirty: boolean) => void;
+  busy: boolean;
+  onBusy: (busy: boolean) => void;
   onSaved: () => Promise<void>;
 }
 
-function Record({ account, supplier, dirty, onDirty, onSaved }: RecordProps) {
+function Record({ account, supplier, dirty, onDirty, busy, onBusy: setBusy, onSaved }: RecordProps) {
   const [rating, setRating] = useState(supplier.rating);
   const [notes, setNotes] = useState(supplier.notes);
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [files, setFiles] = useState<ClientFile[] | null>(null);
   const load = useCallback(async () => {

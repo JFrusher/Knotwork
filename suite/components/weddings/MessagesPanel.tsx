@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import type { Message } from "@/lib/planner/couples";
 
 /** Wording a planner writes once and starts emails and texts with. */
@@ -29,6 +30,7 @@ function MessagesForm({ onClose, onSaved, onLock }: { onClose: () => void; onSav
     onLock(dirty || busy);
     return () => onLock(false);
   }, [dirty, busy, onLock]);
+  useWarnBeforeLeaving(dirty);
 
   useEffect(() => {
     void (async () => {

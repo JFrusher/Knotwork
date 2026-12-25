@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import type { Payment } from "@/lib/planner/bills";
 
 /** How a planner is paid: typed once, copied onto each new invoice. */
@@ -29,6 +30,7 @@ function PaymentForm({ onClose, onLock }: { onClose: () => void; onLock: (locked
     onLock(dirty || busy);
     return () => onLock(false);
   }, [dirty, busy, onLock]);
+  useWarnBeforeLeaving(dirty);
 
   useEffect(() => {
     void (async () => {
