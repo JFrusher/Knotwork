@@ -41,6 +41,9 @@ export async function forgetLink(): Promise<void> {
   await idbDel(LINK_KEY);
 }
 
+/** Busy or broken is not signed out: "unreachable" is asked again, "unavailable" turns sync off. */
+const refusal = (status: number) => (status === 429 || (status >= 500 && status !== 501) ? "unreachable" : "unavailable");
+
 type WeddingsResult =
   | { ok: true; weddings: WeddingListing[] }
   | { ok: false; reason: "unreachable" | "unavailable" };
@@ -53,7 +56,7 @@ export async function fetchWeddings(): Promise<WeddingsResult> {
   } catch {
     return { ok: false, reason: "unreachable" };
   }
-  if (!response.ok) return { ok: false, reason: "unavailable" };
+  if (!response.ok) return { ok: false, reason: refusal(response.status) };
   const body = (await response.json()) as { weddings: WeddingListing[] };
   return { ok: true, weddings: body.weddings };
 }
@@ -72,7 +75,7 @@ export async function fetchCloudDocument(weddingId: string, knownVersion?: numbe
   } catch {
     return { ok: false, reason: "unreachable" };
   }
-  if (!response.ok) return { ok: false, reason: "unavailable" };
+  if (!response.ok) return { ok: false, reason: refusal(response.status) };
   const body = (await response.json()) as { weddingId: string; document: unknown; version: number };
   return { ok: true, weddingId: body.weddingId, document: body.document, version: body.version };
 }

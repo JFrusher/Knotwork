@@ -68,6 +68,7 @@ beforeEach(() => {
     cloudConflicts: [],
     cloudAgreed: {},
     cloudError: null,
+    cloudUnstarted: false,
     weddingId: "w1",
     cloudChoice: null,
   });
@@ -708,4 +709,66 @@ test("undo after taking a partner's date still publishes that date", async () =>
   useKnotworkStore.getState().resolveConflicts(["event"], "theirs");
   useKnotworkStore.getState().undo();
   expect(checkCrossSlice(useKnotworkStore.getState().raw).errors).toEqual([]);
+});
+
+/** A conflict waiting, and the same thing as stored by the link: what each last agreed on. */
+function pendingConflict() {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  return {
+    agreed: fingerprintParts(base),
+    mine: { ...base, event: { coupleNames: "mine" } },
+    theirs: { ...base, event: { coupleNames: "theirs" } },
+  };
+}
+
+test("losing signal does not drop a waiting choice and push this device's side over the other", async () => {
+  const { agreed, mine } = pendingConflict();
+  useKnotworkStore.setState({ cloudStatus: "conflict", cloudVersion: 2, cloudAgreed: agreed, raw: mine });
+  fetchCloudDocumentMock.mockResolvedValue({ ok: false, reason: "unreachable" });
+  await useKnotworkStore.getState().pullFromCloud();
+  await useKnotworkStore.getState().syncToCloud();
+  expect(useKnotworkStore.getState().cloudStatus).toBe("conflict");
+  expect(pushDocumentMock).not.toHaveBeenCalled();
+});
+
+test("back online after opening with no signal, both sides are compared before anything is sent", async () => {
+  const { agreed, mine, theirs } = pendingConflict();
+  linkMock.mockResolvedValue({ weddingId: "w1", version: 2, agreed });
+  useKnotworkStore.setState({ raw: mine, weddingId: null });
+  fetchWeddingsMock.mockResolvedValueOnce({ ok: false, reason: "unreachable" });
+  await useKnotworkStore.getState().startCloudSync();
+
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: theirs, version: 2 });
+  await useKnotworkStore.getState().syncToCloud(); // the `online` event
+  expect(pushDocumentMock).not.toHaveBeenCalled();
+  expect(useKnotworkStore.getState().cloudStatus).toBe("conflict");
+});
+
+test("a first look that found no signal is tried again", async () => {
+  useKnotworkStore.setState({ weddingId: null });
+  fetchCloudDocumentMock.mockResolvedValueOnce({ ok: false, reason: "unreachable" });
+  await useKnotworkStore.getState().startCloudSync();
+
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: emptyKnotwork(), version: 4 });
+  await useKnotworkStore.getState().pullFromCloud(); // the tab coming back
+  expect(useKnotworkStore.getState().cloudStatus).toBe("idle");
+});
+
+test("asking again while a first look is still out starts no second one", async () => {
+  useKnotworkStore.setState({ weddingId: null, cloudUnstarted: true });
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: emptyKnotwork(), version: 4 });
+  await Promise.all([useKnotworkStore.getState().syncToCloud(), useKnotworkStore.getState().pullFromCloud()]);
+  expect(fetchWeddingsMock).toHaveBeenCalledOnce();
+});
+
+test("a change waiting offline is still sent after a look that found no signal", async () => {
+  useKnotworkStore.setState({ cloudStatus: "queued", cloudVersion: 2 });
+  fetchCloudDocumentMock.mockResolvedValueOnce({ ok: false, reason: "unreachable" });
+  await useKnotworkStore.getState().pullFromCloud();
+
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", version: 2 });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 3, warnings: [] });
+  await useKnotworkStore.getState().pullFromCloud();
+  await settle();
+  expect(pushDocumentMock).toHaveBeenCalledOnce();
 });
