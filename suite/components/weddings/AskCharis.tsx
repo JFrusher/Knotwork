@@ -12,7 +12,7 @@ import type { Due } from "@/lib/planner/fortnight";
 
 /** Charis across every couple: a question about the whole list, or a supplier's email taken to the wedding it is about. */
 export function AskCharis({ weddings, clients, due, today }: { weddings: WeddingListingWithState[]; clients: Client[]; due: Due[]; today: string }) {
-  const off = useAllow().level === "off";
+  const { level, reads } = useAllow();
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [problem, setProblem] = useState("");
@@ -20,14 +20,14 @@ export function AskCharis({ weddings, clients, due, today }: { weddings: Wedding
   const [email, setEmail] = useState("");
   const [about, setAbout] = useState("");
   // At Off, as this person chose in Settings, there is no Charis at all.
-  if (off) return null;
+  if (level === "off") return null;
 
   async function ask() {
     setBusy(true);
     setAnswer("");
     setProblem("");
     try {
-      const { sent, reveal } = askAbout(weddings, clients, due, today, question);
+      const { sent, reveal } = askAbout(weddings, clients, due, today, question, reads);
       const response = await fetch("/api/planner/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -71,7 +71,7 @@ export function AskCharis({ weddings, clients, due, today }: { weddings: Wedding
             <Button
               disabled={!about || !email.trim()}
               onClick={() => {
-                handToCharis(email);
+                handToCharis(about, email);
                 // A full load, never a client-side one — see `/open`.
                 window.location.assign(`/open/${about}?next=${encodeURIComponent("/timeline")}`);
               }}

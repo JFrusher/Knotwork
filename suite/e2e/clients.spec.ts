@@ -559,7 +559,9 @@ test("a planner asks Charis about every couple, and takes a supplier's email to 
   await box.getByText("Got an email from a supplier?").click();
   await box.getByLabel("Which wedding is it about?").selectOption("w-1");
   await box.getByLabel("The email").fill("We can now arrive at 2pm, not 1pm");
-  await page.route("**/open/w-1?*", (route) => route.fulfill({ status: 302, headers: { location: "/timeline" } }));
+  // The real `/open`, then the app reads the wedding it opened: only the account's answers are made up.
+  await page.route("**/api/accounts/weddings", (route) => route.fulfill({ json: { weddings, me: "me" } }));
+  await page.route("**/api/documents**", (route) => route.fulfill({ json: { weddingId: "w-1", document: null, version: 0 } }));
   await box.getByRole("button", { name: "Open their wedding with this" }).click();
   await expect(page.getByRole("textbox", { name: /Charis|Ask/ }).last()).toHaveValue("We can now arrive at 2pm, not 1pm");
 });

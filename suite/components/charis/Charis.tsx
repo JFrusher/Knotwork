@@ -80,12 +80,13 @@ function CharisPanel() {
   const [rehearsing, setRehearsing] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   // Brought from the planner's front page: hers to send once they have read it.
+  const weddingId = useKnotworkStore((s) => s.weddingId);
   useEffect(() => {
-    const words = takeForCharis();
+    const words = weddingId ? takeForCharis(weddingId) : null;
     if (!words) return;
     setDraft(words);
     useCharis.getState().show();
-  }, []);
+  }, [weddingId]);
   const speech = useSpeech();
   // Asked aloud: answered aloud.
   const spoken = useRef(false);
