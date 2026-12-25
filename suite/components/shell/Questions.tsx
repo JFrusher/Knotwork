@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Button, SelectField, TextField } from "@/components/ui/controls";
 import { browserClient } from "@/lib/accounts/browserClient";
@@ -24,6 +25,7 @@ export function Questions() {
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<Record<string, boolean>>({});
   const [problem, setProblem] = useState("");
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const confirm = useConfirm();
   useWarnBeforeLeaving(Object.values(typed).some((text) => text.trim() !== ""));
@@ -140,9 +142,20 @@ export function Questions() {
           </li>
         ))}
       </ul>
-      {couple ? null : (
+      {couple ? null : !asking ? (
+        <div className="mt-2">
+          <Button
+            onClick={() => {
+              flushSync(() => setAsking(true));
+              document.getElementById("new-question")?.focus();
+            }}
+          >
+            New question
+          </Button>
+        </div>
+      ) : (
         <div className="mt-2 space-y-2">
-          <TextField label="New question" placeholder="What is your first dance song?" value={typed["new"] ?? ""} onChange={(text) => setTyped((was) => ({ ...was, new: text }))} />
+          <TextField id="new-question" label="New question" placeholder="What is your first dance song?" value={typed["new"] ?? ""} onChange={(text) => setTyped((was) => ({ ...was, new: text }))} />
           <fieldset className="space-y-2">
             <legend className="text-xs text-slate">Choices for them to pick from, if you want: two or three, with prices</legend>
             {BLANK.map((i) => (

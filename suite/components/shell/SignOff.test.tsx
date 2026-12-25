@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import type { Knotwork } from "@jfrusher/knotwork";
 import axe from "axe-core";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "u" } } }) } }) }));
 const confirm = vi.fn(async () => true);
@@ -9,6 +11,9 @@ vi.mock("@/components/ui/Confirm", () => ({ useConfirm: () => confirm }));
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { SIGNED_OFF } = await import("@/lib/signoff/signoff");
 const { SignOff } = await import("./SignOff");
+
+const planned = JSON.parse(readFileSync("public/fixtures/example-wedding.knotwork.json", "utf8")) as Knotwork;
+beforeEach(() => useKnotworkStore.setState({ doc: planned }));
 
 afterEach(() => {
   cleanup();
@@ -43,6 +48,20 @@ test("the planner sees a yes that the plan has since moved on from, and asks aga
   expect(await screen.findByText("Changed since Ada Example approved it")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Ask again" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Ask for a yes" })).toBeTruthy();
+});
+
+test("nobody is asked to say yes to a plan that is not there", async () => {
+  useKnotworkStore.setState({ doc: { ...planned, timeline: {}, seating: {} } });
+  server("planner", []);
+  render(<SignOff />);
+  expect(await screen.findAllByText("Nothing in it yet")).toHaveLength(2);
+  expect(screen.queryByRole("button")).toBeNull();
+  cleanup();
+
+  server("partner", [asked]);
+  render(<SignOff />);
+  await screen.findByText("Running order");
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("a wedding with no planner has no sign-off", async () => {

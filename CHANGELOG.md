@@ -6,6 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.62.4
+
+- Planners can no longer ask a couple to approve a running order or seating plan that is still blank.
+- A wedding saved to an account now opens on its own front page even before anything is in it, so invited planners no longer see the welcome page.
+- Planners: the question form on a wedding's front page stays folded until you want it.
+- Shared files now reads correctly for planners as well as couples.
+
 ## 0.62.3
 
 - Planners: the page about planner mode has a new look, with pictures of a real room, place cards and your list of weddings.

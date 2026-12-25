@@ -43,7 +43,7 @@ function Files({ wedding, account }: { wedding: string; account: string }) {
       <h2 id="shared-files" className="font-display text-xl text-charcoal">
         Shared files
       </h2>
-      <p className="mb-2 text-sm">From your planner and from you. Everyone on this wedding can open, add and delete them.</p>
+      <p className="mb-2 text-sm">Shared between the couple and their planner. Everyone on this wedding can open, add and delete them.</p>
       <FileList url="/api/wedding-files" of={{ wedding, account }} files={read?.files ?? null} onReload={load} />
     </section>
   );
