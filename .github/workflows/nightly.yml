@@ -10,11 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # merging the release pull request
-  checks: read
-  statuses: read
-  pull-requests: write
-  actions: write
+  contents: read
 
 concurrency:
   group: nightly-release
@@ -24,8 +20,14 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write # merging the release pull request
+      checks: read
+      statuses: read
+      pull-requests: write
+      actions: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0

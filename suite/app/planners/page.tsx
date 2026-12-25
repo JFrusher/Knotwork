@@ -5,7 +5,7 @@ import { KO_FI_URL } from "@/lib/support";
 import { siteUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "Knotwork for wedding planners",
+  title: "Free software for wedding planners",
   description:
     "Every client's wedding in one list, what needs you now, private notes and fees, and a library you reuse. Free.",
   alternates: { canonical: "/planners" },

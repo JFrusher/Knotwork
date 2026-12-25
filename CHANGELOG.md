@@ -6,10 +6,16 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.63.4
+## 0.63.5
 
 - "Sign out and remove it" now says when changes haven't reached your account, and offers a backup first.
 - "Restore from file" now asks before replacing your wedding, and keeps a copy of the one it replaced.
+
+## 0.63.4
+
+- A shared link to any Knotwork page now shows that page's own name and description, and the planner's own screens and invitations are kept out of search results.
+- The front page and the planner page have new titles in search results, naming the seating chart and software for planners.
+- The footer links to the seating chart maker, and the table, timeline and family photo calculators link to their guides.
 
 ## 0.63.3
 

@@ -5,7 +5,7 @@ import { CONTROLLER } from "@/lib/legal";
 import { KO_FI_URL } from "@/lib/support";
 
 export const metadata: Metadata = {
-  title: "Who's behind Knotwork",
+  title: { absolute: "Who's behind Knotwork" },
   description: "Who makes Knotwork, why it is free, what happens to your wedding and how to take it with you.",
   alternates: { canonical: "/about" },
 };

@@ -201,7 +201,7 @@ test("after printing, a change in the room names the cards it made wrong, and re
   await download;
   await expect(page.getByRole("status").filter({ hasText: "changed" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Seating" }).click();
+  await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Seating" }).click();
   await page.getByRole("button", { name: /^Top table, / }).click({ position: { x: 4, y: 4 } });
   await page.getByLabel("Table name").fill("Head table");
   await page.getByLabel("Table name").press("Enter");
