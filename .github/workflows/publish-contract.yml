@@ -17,6 +17,9 @@ jobs:
       contents: read
       id-token: write # npm's sign-in, and the signature
     steps:
+      # npm's trust checks this file's name, not the branch it ran from.
+      - name: Publish only what is merged
+        run: '[ "$GITHUB_REF" = refs/heads/main ] || { echo "Run this from main, not $GITHUB_REF"; exit 1; }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
