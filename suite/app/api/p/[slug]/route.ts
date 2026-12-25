@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accountsConfigured } from "@/lib/env";
 import { serverClient } from "@/lib/accounts/serverClient";
+import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
 import { enquirySchema, slugSchema } from "@/lib/planner/page";
 import { check } from "@/lib/server/check";
 import { allow, CONFIRM_LIMIT } from "@/lib/server/rateLimit";
@@ -40,8 +41,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     if (!slug.success) return gone();
     const input = check(enquirySchema, await request.json().catch(() => null));
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
-    if (!allow(`enquiry:${slug.data}`, CONFIRM_LIMIT)) return NextResponse.json({ error: "Too many enquiries just now. Try again in an hour." }, { status: 429 });
-    const client = await serverClient();
+    // shortcut: trusts x-forwarded-for, which Vercel sets itself; behind another proxy, read that proxy's header instead.
+    const caller = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    if (!allow(`enquiry:${slug.data}:${caller}`, CONFIRM_LIMIT)) return NextResponse.json({ error: "Too many enquiries just now. Try again in an hour." }, { status: 429 });
+    const client = adminDocumentsClient();
     if (!client) return unconfigured();
     const { names, date, venue, contact, message } = input.value;
     const { data, error } = await client.rpc("send_enquiry", { p_slug: slug.data, p_names: names, p_date: date, p_venue: venue, p_contact: contact, p_message: message });

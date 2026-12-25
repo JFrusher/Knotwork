@@ -94,6 +94,7 @@ as $$
    where p.slug = p_slug and p.published;
 $$;
 
+-- Server only: called with the public key, it would skip the route's rate limit and fill the inbox.
 /** An enquiry from a published page. False for no such page, or one holding a hundred unread. */
 create or replace function public.send_enquiry(p_slug text, p_names text, p_date text, p_venue text, p_contact text, p_message text)
 returns boolean
@@ -119,6 +120,6 @@ end
 $$;
 
 revoke all on function public.read_planner_page(text) from public;
-revoke all on function public.send_enquiry(text, text, text, text, text, text) from public;
+revoke all on function public.send_enquiry(text, text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.read_planner_page(text) to anon, authenticated;
-grant execute on function public.send_enquiry(text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.send_enquiry(text, text, text, text, text, text) to service_role;

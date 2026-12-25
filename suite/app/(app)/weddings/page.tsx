@@ -285,7 +285,7 @@ export default function WeddingsPage() {
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
-          {kept && current.some((w) => w.role === "planner") ? (
+          {kept ? (
             <Enquiries
               taken={(date) => [
                 ...current.filter((w) => w.date === date).map((w) => w.names || "a wedding"),
