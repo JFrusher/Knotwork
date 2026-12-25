@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.64.2
+
+- The "Not synced" warning now clears itself once your account can be reached again.
+
 ## 0.64.1
 
 - "Sign out and remove it" now says when changes haven't reached your account, and offers a backup first.
