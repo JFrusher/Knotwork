@@ -4,6 +4,7 @@
 set -euo pipefail
 in=${1:?usage: restore.sh FOLDER}
 : "${DB_URL:?}" "${SUPABASE_URL:?}" "${SUPABASE_SERVICE_ROLE_KEY:?}"
+source "$(dirname "$0")/db-url.sh"
 auth=(-H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
 
 # terse: a failed load must not print a row of someone's data into a log.

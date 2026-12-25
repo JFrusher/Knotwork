@@ -13,6 +13,14 @@ age-keygen -pq -o "$key" 2> /dev/null
 [ "$(echo made-up | age -r "$(age-keygen -y "$key")" | age -d -i "$key")" = made-up ]
 rm "$key"
 
+# Only the @ inside a password changes.
+for url in 'postgresql://u.ref:a@b@c@host:5432/postgres postgresql://u.ref:a%40b%40c@host:5432/postgres' \
+  'postgresql://u:plain%40@host/postgres?x=a@b postgresql://u:plain%40@host/postgres?x=a@b'; do
+  read -r DB_URL want <<< "$url"
+  source "$here/db-url.sh"
+  [ "$DB_URL" = "$want" ]
+done
+
 export_dir=$(mktemp -d)
 (
   source "$here/stack.sh"
@@ -31,7 +39,9 @@ SQL
     --data-binary @- "$SUPABASE_URL/storage/v1/object/planner-files/$user/$wedding/a%20contract.pdf"
   head -c 4000 /dev/urandom | curl -sSf -o /dev/null "${auth[@]}" -H 'content-type: application/pdf' \
     --data-binary @- "$SUPABASE_URL/storage/v1/object/wedding-files/$wedding/a%20mood%20board.pdf"
-  "$here/export.sh" "$export_dir"
+  # A password with an @ in it, written as it is: the Supabase CLI reads that, psql does not.
+  psql "${DB_URL/postgres:/supabase_admin:}" -q -v ON_ERROR_STOP=1 -c "alter user postgres password 'made@up@password'"
+  DB_URL=${DB_URL/:postgres@/:made@up@password@} "$here/export.sh" "$export_dir"
 )
 "$here/drill.sh" "$export_dir"
 echo "selftest passed"
