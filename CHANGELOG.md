@@ -6,6 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.64.0
+
+- Removing someone from a wedding now offers to make new private links, so the ones they saw stop working.
+- Opening an invite link while signed in now asks before you join.
+- Once one of you has joined, your planner no longer invites the other: you do.
+- Before you let an app use your account, you now see the web address it will send you to.
+
 ## 0.63.4
 
 - A shared link to any Knotwork page now shows that page's own name and description, and the planner's own screens and invitations are kept out of search results.
