@@ -108,3 +108,12 @@ test("a link with no key, or one taken down, says so", async ({ page }) => {
   await expect(page.getByText("This link is not live. Ask whoever sent it for a new one.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// The card reads its fonts from disk when a chat app asks, so a missing file only shows up here.
+test("every kind of guest link has its own preview card", async ({ request }) => {
+  for (const kind of ["rsvp", "site", "seat"]) {
+    const card = await request.get(`/${kind}/${TOKEN}/opengraph-image`);
+    expect(card.headers()["content-type"]).toBe("image/png");
+    expect(card.ok()).toBe(true);
+  }
+});

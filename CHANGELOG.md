@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.50.1
+
+- Links you send guests now preview as a proper wedding card, with its own words for the reply, website and seat links.
+
 ## 0.50.0
 
 - Planners: see your year's fees, what is paid and what is late, month by month, and download your invoices as a spreadsheet.
