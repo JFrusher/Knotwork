@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.63.1
+
+- Guests using a screen reader now hear when their name or table is found and when their answer or confirmation is in, and replying no longer loses their place.
+- Name boxes can be filled in by the phone, and a few small links and labels are easier to tap.
+
 ## 0.63.0
 
 - The wedding pack has a new page for the kitchen: how many guests have each dietary need, and who they are, table by table.

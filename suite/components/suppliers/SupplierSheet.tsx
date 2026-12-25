@@ -196,26 +196,28 @@ export function SupplierSheet({ token }: { token: string }) {
         <h2 id="confirm" className="text-lg text-charcoal">
           Is this right?
         </h2>
-        {confirmedCurrent ? (
-          <p role="status" className="text-sm text-slate">
-            You confirmed this on {confirmedOn}. Thank you.
-          </p>
-        ) : (
-          <>
-            <p className="mb-3 text-sm text-slate">
-              {confirmedOn !== null ? `This has changed since you confirmed it on ${confirmedOn}. ` : ""}
-              Confirming tells whoever sent this link that you have it, and when.
+        <div aria-live="polite">
+          {confirmedCurrent ? (
+            <p className="text-sm text-slate">
+              You confirmed this on {confirmedOn}. Thank you.
             </p>
-            <Button icon={Check} tone="primary" disabled={confirming} onClick={() => void confirm()}>
-              Confirm
-            </Button>
-            {notConfirmed ? (
-              <p role="alert" className="mt-2 text-sm text-danger">
-                {notConfirmed}
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-slate">
+                {confirmedOn !== null ? `This has changed since you confirmed it on ${confirmedOn}. ` : ""}
+                Confirming tells whoever sent this link that you have it, and when.
               </p>
-            ) : null}
-          </>
-        )}
+              <Button icon={Check} tone="primary" disabled={confirming} onClick={() => void confirm()}>
+                Confirm
+              </Button>
+              {notConfirmed ? (
+                <p role="alert" className="mt-2 text-sm text-danger">
+                  {notConfirmed}
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
       </section>
 
       <footer className="mt-12 text-center text-xs text-slate">

@@ -67,8 +67,11 @@ test("a supplier opens their link, sees their own call sheet, and confirms it", 
   await expect(main.getByRole("listitem").filter({ hasText: "Confetti" })).toContainText(/14:15–14:30.*Front steps/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
+  // The thank-you lands in a region that was there before the press, so it is read out.
+  const answer = main.locator("[aria-live=polite]");
+  await expect(answer).toBeVisible();
   await main.getByRole("button", { name: "Confirm" }).click();
-  await expect(main.getByRole("status")).toHaveText("You confirmed this on 29 September 2026. Thank you.");
+  await expect(answer).toHaveText("You confirmed this on 29 September 2026. Thank you.");
   expect(confirmations).toHaveLength(1);
 });
 

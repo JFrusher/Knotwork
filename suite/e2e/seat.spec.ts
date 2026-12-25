@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /*
@@ -40,7 +41,9 @@ test("a guest opens their link and finds their table", async ({ page }) => {
   await page.goto(await serve(page, SNAPSHOT));
   await expect(page.getByRole("heading", { name: "Alex & Sam" })).toBeVisible();
   await page.getByRole("textbox", { name: "Your name" }).fill("ann");
-  await expect(page.getByText("Table 4")).toBeVisible();
+  // Said aloud as it appears, without the guest leaving the box.
+  await expect(page.locator("[aria-live=polite]")).toContainText("Table 4");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await expect(page.getByRole("heading", { name: "The ceremony" })).toHaveCount(0);
   await expect(page.getByText("This page holds names and table numbers, and nothing else.")).toBeVisible();
 });

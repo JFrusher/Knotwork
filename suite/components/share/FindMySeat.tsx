@@ -121,7 +121,7 @@ export function SeatSearch({ snapshot, embedded = false }: { snapshot: ShareSnap
         />
       </label>
 
-      <div className="mx-auto mt-6 max-w-sm">
+      <div aria-live="polite" className="mx-auto mt-6 max-w-sm">
         {query.trim().length < 2 ? (
           <p className="text-center text-sm text-slate">
             Type a couple of letters of your name.
