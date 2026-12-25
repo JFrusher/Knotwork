@@ -17,8 +17,8 @@ test("unconfirmed suppliers come first, past weddings are left out, and the plan
   client.content.balance = { amount: 500, due: "2026-12-01", paid: false };
   client.content.deposit = { amount: 200, due: "2027-03-01", paid: false };
   client.content.todos = [
-    { id: "a", text: "Send the brochure", due: "2027-01-05", done: false },
-    { id: "b", text: "Done already", due: "2027-01-01", done: true },
+    { id: "a", text: "Send the brochure", due: "2027-01-05", done: false, doneOn: "" },
+    { id: "b", text: "Done already", due: "2027-01-01", done: true, doneOn: "" },
   ];
 
   const due = fortnight(

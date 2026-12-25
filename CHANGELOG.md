@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.54.0
+
+- Planners: email a couple their week in one tap, with what is done, what is coming and what is owed.
+
 ## 0.53.0
 
 - Planners: write your usual jobs once and add them to any couple, each dated from their wedding day.
