@@ -26,7 +26,7 @@ export const clientSchema = z.object({
     /** One way, to the venue. */
     miles: z.number().min(0).max(10_000).default(0),
     travelMinutes: z.number().min(0).max(10_000).default(0),
-    todos: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), due: day, done: z.boolean() })).max(100),
+    todos: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(300), due: day, done: z.boolean(), doneOn: day.default("") })).max(100),
   }),
 });
 

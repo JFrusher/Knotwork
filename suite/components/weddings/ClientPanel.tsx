@@ -9,6 +9,8 @@ import { ClientFiles } from "./ClientFiles";
 import { Reach, WriteLinks } from "./Reach";
 import type { Message } from "@/lib/planner/couples";
 import { dated, type Job } from "@/lib/planner/recipe";
+import { todayIso } from "@/lib/dates";
+import { weeklyUpdate } from "@/lib/planner/update";
 import { money } from "@/lib/planner/bills";
 import type { Client } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
@@ -83,7 +85,7 @@ function ClientForm({
   }, [dirty, onDirty]);
   const enquiry = client.weddingId === null;
   /** A to-do still in the box counts: Enter and Save must not lose it. */
-  const pending = todo.trim() ? [{ id: crypto.randomUUID(), text: todo.trim(), due, done: false }] : [];
+  const pending = todo.trim() ? [{ id: crypto.randomUUID(), text: todo.trim(), due, done: false, doneOn: "" }] : [];
   const next = () => ({ ...client, content: { ...content, todos: [...content.todos, ...pending] } });
 
   async function run(work: (record: Client) => Promise<void>) {
@@ -152,6 +154,9 @@ function ClientForm({
         <div className="space-y-3">
           <TextField label="How to reach them" value={content.contact} onChange={(v) => set("contact", v)} />
           <Reach contact={content.contact} name={content.name || "this couple"} />
+          <a href={weeklyUpdate(content, todayIso())} className="inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
+            Email this week’s update
+          </a>
           {messages.length > 0 ? (
             <>
               <SelectField label="Write with a saved message" value={picked} onChange={setPicked} options={[{ value: "", label: "Pick one" }, ...messages.map((m) => ({ value: m.id, label: m.title }))]} />
@@ -195,7 +200,7 @@ function ClientForm({
               <Check
                 label={item.due ? `${item.text} (by ${item.due})` : item.text}
                 checked={item.done}
-                onChange={(done) => set("todos", content.todos.map((t) => (t.id === item.id ? { ...t, done } : t)))}
+                onChange={(done) => set("todos", content.todos.map((t) => (t.id === item.id ? { ...t, done, doneOn: done ? todayIso() : "" } : t)))}
               />
               <Button icon={X} tone="danger" title={`Remove ${item.text}`} onClick={() => set("todos", content.todos.filter((t) => t.id !== item.id))}>
                 <span className="sr-only">Remove {item.text}</span>

@@ -487,6 +487,7 @@ test("a planner adds their usual jobs to a couple, dated from the wedding", asyn
   await page.getByRole("dialog").getByRole("button", { name: "Discard changes" }).press("Enter");
 
   await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Open record" }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Email this week’s update" })).toHaveAttribute("href", /^mailto:\?subject=Your%20wedding%20this%20week/);
   await page.getByRole("dialog").getByRole("button", { name: "Add your usual jobs" }).press("Enter");
   await expect(page.getByRole("dialog").getByRole("checkbox", { name: "Chase menu choices (by 2099-04-17)" })).toBeVisible();
 });
