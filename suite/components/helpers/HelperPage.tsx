@@ -186,7 +186,7 @@ export function HelperPage({ token }: { token: string }) {
   const shots = sheet.shots.filter((section) => section.shots.length > 0);
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+    <main className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
       {sheet.plannedBy ? <PlannedBy brand={sheet.plannedBy} /> : null}
       <header className="mb-8">
         <p className="text-sm text-slate">For {[sheet.helper.name, sheet.helper.team].filter(Boolean).join(", ")}</p>
