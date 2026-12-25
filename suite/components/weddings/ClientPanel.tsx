@@ -9,8 +9,10 @@ import { ClientFiles } from "./ClientFiles";
 import { Reach, WriteLinks } from "./Reach";
 import type { Message } from "@/lib/planner/couples";
 import { dated, type Job } from "@/lib/planner/recipe";
+import { todayIso } from "@/lib/dates";
+import { thankYou, weeklyUpdate } from "@/lib/planner/update";
 import { money } from "@/lib/planner/bills";
-import type { Client } from "@/lib/planner/clients";
+import { type Client, todosFrom } from "@/lib/planner/clients";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
 export const STAGES: Array<{ value: Client["content"]["stage"]; label: string }> = [
@@ -69,6 +71,7 @@ function ClientForm({
   const [content, setContent] = useState(client.content);
   const [todo, setTodo] = useState("");
   const [due, setDue] = useState("");
+  const [theirs, setTheirs] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [picked, setPicked] = useState("");
@@ -83,7 +86,7 @@ function ClientForm({
   }, [dirty, onDirty]);
   const enquiry = client.weddingId === null;
   /** A to-do still in the box counts: Enter and Save must not lose it. */
-  const pending = todo.trim() ? [{ id: crypto.randomUUID(), text: todo.trim(), due, done: false }] : [];
+  const pending = todosFrom(todo, due, theirs);
   const next = () => ({ ...client, content: { ...content, todos: [...content.todos, ...pending] } });
 
   async function run(work: (record: Client) => Promise<void>) {
@@ -117,6 +120,7 @@ function ClientForm({
     set("todos", next().content.todos);
     setTodo("");
     setDue("");
+    setTheirs(false);
   }
 
   function submit(event: FormEvent) {
@@ -152,6 +156,15 @@ function ClientForm({
         <div className="space-y-3">
           <TextField label="How to reach them" value={content.contact} onChange={(v) => set("contact", v)} />
           <Reach contact={content.contact} name={content.name || "this couple"} />
+          <a href={weeklyUpdate(content, todayIso())} className="inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
+            Email this week’s update
+          </a>
+          {content.date && content.date < todayIso() ? (
+            <a href={thankYou(content)} className="ml-2 inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
+              Email a thank-you
+            </a>
+          ) : null}
+          <Check label="Tidied away: off my lists" checked={content.archived} onChange={(archived) => set("archived", archived)} />
           {messages.length > 0 ? (
             <>
               <SelectField label="Write with a saved message" value={picked} onChange={setPicked} options={[{ value: "", label: "Pick one" }, ...messages.map((m) => ({ value: m.id, label: m.title }))]} />
@@ -193,9 +206,9 @@ function ClientForm({
           {content.todos.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-2">
               <Check
-                label={item.due ? `${item.text} (by ${item.due})` : item.text}
+                label={`${item.theirs ? "Them: " : ""}${item.text}${item.due ? ` (by ${item.due})` : ""}`}
                 checked={item.done}
-                onChange={(done) => set("todos", content.todos.map((t) => (t.id === item.id ? { ...t, done } : t)))}
+                onChange={(done) => set("todos", content.todos.map((t) => (t.id === item.id ? { ...t, done, doneOn: done ? todayIso() : "" } : t)))}
               />
               <Button icon={X} tone="danger" title={`Remove ${item.text}`} onClick={() => set("todos", content.todos.filter((t) => t.id !== item.id))}>
                 <span className="sr-only">Remove {item.text}</span>
@@ -204,8 +217,9 @@ function ClientForm({
           ))}
         </ul>
         <div className="mt-3 space-y-2">
-          <TextField label="New to-do" value={todo} onChange={setTodo} />
+          <TextArea label="New to-do. Paste meeting notes to add one a line." value={todo} onChange={setTodo} rows={2} />
           <TextField label="By (optional)" type="date" value={due} onChange={setDue} />
+          <Check label="For the couple to do" checked={theirs} onChange={setTheirs} />
           <Button disabled={!todo.trim()} onClick={addTodo}>
             Add to-do
           </Button>

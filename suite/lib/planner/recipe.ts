@@ -18,6 +18,6 @@ export function dated(jobs: Job[], wedding: string, todos: Todo[]): Todo[] {
     .map((job) => {
       const due = new Date(`${wedding}T12:00:00Z`);
       due.setUTCDate(due.getUTCDate() - job.weeks * 7);
-      return { id: crypto.randomUUID(), text: job.text, due: due.toISOString().slice(0, 10), done: false };
+      return { id: crypto.randomUUID(), text: job.text, due: due.toISOString().slice(0, 10), done: false, doneOn: "", theirs: false };
     });
 }

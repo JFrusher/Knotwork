@@ -9,6 +9,8 @@ import type { WeddingListingWithState } from "@/lib/accounts/handlers";
 import { Button } from "@/components/ui/controls";
 import { daysToGo, WeddingList } from "@/components/weddings/WeddingList";
 import { BrandPanel } from "@/components/brand/BrandPanel";
+import { Enquiries } from "@/components/weddings/Enquiries";
+import { PlannerPagePanel } from "@/components/weddings/PlannerPagePanel";
 import { MessagesPanel } from "@/components/weddings/MessagesPanel";
 import { Reach } from "@/components/weddings/Reach";
 import { NEARNESS, nearness, sameDay, type Message } from "@/lib/planner/couples";
@@ -16,6 +18,7 @@ import { TextField } from "@/components/ui/controls";
 import { MoneyYear } from "@/components/weddings/MoneyYear";
 import { PaymentPanel } from "@/components/weddings/PaymentPanel";
 import { RecipePanel } from "@/components/weddings/RecipePanel";
+import { SinceLast } from "@/components/weddings/SinceLast";
 import { SuppliersPanel } from "@/components/weddings/SuppliersPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
@@ -63,6 +66,7 @@ export default function WeddingsPage() {
   const [branding, setBranding] = useState(false);
   const [paying, setPaying] = useState(false);
   const [rolodex, setRolodex] = useState(false);
+  const [building, setBuilding] = useState(false);
   const [recipe, setRecipe] = useState(false);
   const [wording, setWording] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -196,17 +200,19 @@ export default function WeddingsPage() {
     setShown({ client, title });
   }
   const today = todayIso();
-  const done = listed.filter((w) => w.date !== "" && w.date < today);
-  const coming = listed.filter((w) => !done.includes(w));
+  const tidied = clients.filter((c) => c.content.archived);
+  const current = listed.filter((w) => !tidied.some((c) => c.weddingId === w.weddingId));
+  const done = current.filter((w) => w.date !== "" && w.date < today);
+  const coming = current.filter((w) => !done.includes(w));
   // Records with no wedding on the list: enquiries, and clients whose wedding is gone.
-  const loose = clients.filter((c) => !listed.some((w) => w.weddingId === c.weddingId));
+  const loose = clients.filter((c) => !c.content.archived && !listed.some((w) => w.weddingId === c.weddingId));
 
   const found = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const contacts = new Map(clients.flatMap((c) => (c.weddingId ? [[c.weddingId, c.content.contact] as const] : [])));
   // Each wedding once: the ones on the list, then the records that have no wedding there.
   const clashes = sameDay(
     [
-      ...listed.filter((w) => w.role !== "partner").map((w) => ({ name: w.names, date: w.date })),
+      ...current.filter((w) => w.role !== "partner").map((w) => ({ name: w.names, date: w.date })),
       ...loose.filter((c) => c.content.stage !== "lost").map((c) => ({ name: c.content.name, date: c.content.date })),
     ],
     today,
@@ -242,7 +248,7 @@ export default function WeddingsPage() {
       </section>
     );
 
-  const due = fortnight(listed, clients, today, words);
+  const due = fortnight(current, clients, today, words);
 
   const list = (heading: string, rows: WeddingListingWithState[]) =>
     rows.length === 0 ? null : (
@@ -279,6 +285,16 @@ export default function WeddingsPage() {
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
+          {kept ? (
+            <Enquiries
+              taken={(date) => [
+                ...current.filter((w) => w.date === date).map((w) => w.names || "a wedding"),
+                ...clients.filter((c) => !c.weddingId && c.content.stage === "booked" && c.content.date === date).map((c) => c.content.name),
+              ]}
+              onAdd={save}
+            />
+          ) : null}
+          {me && current.some((w) => w.role === "planner") ? <SinceLast account={me} weddings={current.filter((w) => w.role === "planner")} /> : null}
           {due.length === 0 ? null : (
             <section aria-label="Needs you now" className="rounded-lg border border-gold bg-gold/10 p-4">
               <h2 className="font-display text-xl text-charcoal">Needs you now</h2>
@@ -320,6 +336,12 @@ export default function WeddingsPage() {
           {list("Coming up", coming)}
           {list("Done", done)}
           {records("Not going ahead", loose.filter((c) => c.content.stage === "lost"))}
+          {tidied.length > 0 ? (
+            <details>
+              <summary className="cursor-pointer text-sm text-slate">Tidied away ({tidied.length})</summary>
+              <div className="mt-3">{records("Tidied away", tidied)}</div>
+            </details>
+          ) : null}
           <div className="flex flex-wrap items-center gap-4">
             <Button tone="primary" icon={Plus} disabled={starting} onClick={() => void startClientWedding()}>
               Start a client’s wedding
@@ -331,6 +353,7 @@ export default function WeddingsPage() {
             <Button onClick={() => setPaying(true)}>Your payment details</Button>
             <Button onClick={() => setWording(true)}>Your messages</Button>
             <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
+            <Button onClick={() => setBuilding(true)}>Your page</Button>
             <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
@@ -344,6 +367,7 @@ export default function WeddingsPage() {
       <BrandPanel open={branding} onClose={() => setBranding(false)} />
       <PaymentPanel open={paying} onClose={() => setPaying(false)} />
       <SuppliersPanel open={rolodex} onClose={() => setRolodex(false)} />
+      <PlannerPagePanel open={building} onClose={() => setBuilding(false)} />
       <RecipePanel open={recipe} onClose={() => setRecipe(false)} />
       <MessagesPanel open={wording} onClose={() => setWording(false)} onSaved={setMessages} />
       <ClientPanel

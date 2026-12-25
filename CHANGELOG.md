@@ -6,10 +6,42 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.53.1
+## 0.61.1
 
 - Links you send guests now preview as a proper wedding card, with its own words for the reply, website and seat links.
 - Sharing Knotwork's own address now shows a set table with a place card.
+
+## 0.61.0
+
+- Planners: publish your own page with photos, offers and reviews; enquiries from it arrive in your list.
+
+## 0.60.0
+
+- Planners: send a client a link to accept a quote by typing their name, with a deposit shown.
+
+## 0.59.0
+
+- Planners: offer the couple two or three priced choices; add their pick to the budget with one tap.
+
+## 0.58.0
+
+- Planners: ask the couple short questions; add an answer to the running order with one tap.
+
+## 0.57.0
+
+- Planners: see guest replies, supplier confirmations and other people's changes across all couples since you last looked.
+
+## 0.56.0
+
+- Planners: after the wedding, send a thank-you asking for a review, and tidy the couple off their lists.
+
+## 0.55.0
+
+- Planners: paste meeting notes to add one to-do a line, and mark which are for the couple; the weekly update asks them for those.
+
+## 0.54.0
+
+- Planners: email a couple their week in one tap, with what is done, what is coming and what is owed.
 
 ## 0.53.0
 

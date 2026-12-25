@@ -17,6 +17,7 @@ import { ACCENTS, setOverviewPrefs, useOverviewPrefs, type AccentId } from "@/li
 import { ProgressRing } from "./ProgressRing";
 import { Waiting } from "./Waiting";
 import { SharedFiles } from "./SharedFiles";
+import { Questions } from "@/components/shell/Questions";
 import { SignOff } from "./SignOff";
 import { InvitePartner } from "./InvitePartner";
 import { SinceLast } from "@/components/charis/SinceLast";
@@ -80,6 +81,7 @@ export function Overview() {
 
       <InvitePartner />
       <SignOff />
+      <Questions />
       <SharedFiles />
 
       <SinceLast seenKey="frontSeen" partnerOnly />

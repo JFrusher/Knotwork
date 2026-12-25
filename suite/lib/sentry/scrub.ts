@@ -22,12 +22,12 @@ export function stripFragment(url: string): string {
   return hash === -1 ? url : `${url.slice(0, hash)}#redacted`;
 }
 
-/** An RSVP token lets its holder send answers, an invite's lets them join and a calendar's lets them read it, so unlike the others they stay out of reports. */
+/** An RSVP token lets its holder send answers, an invite's lets them join, a quote's lets them accept it and a calendar's lets them read it, so unlike the others they stay out of reports. */
 export function redactToken(url: string): string {
   // The separator is `%2F` where the path travels as `?next=`, and `%252F` where that address is sent on again.
   // A planner's file name can be a couple's names.
   const named = url.replace(/((?:planner|wedding)-files(?:\/|%(?:25)*2F))[^?#\s]+/gi, "$1redacted");
-  return named.replace(/((?:\/|%(?:25)*2F)(?:rsvp|invite|calendar)(?:\/|%(?:25)*2F))[^/?#&]+/gi, "$1redacted");
+  return named.replace(/((?:\/|%(?:25)*2F)(?:rsvp|invite|calendar|quote)(?:\/|%(?:25)*2F))[^/?#&]+/gi, "$1redacted");
 }
 
 /**

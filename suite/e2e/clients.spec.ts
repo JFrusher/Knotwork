@@ -212,6 +212,7 @@ test("no record can be opened or made for a wedding until the records have loade
   const weddings = [{ weddingId: "w1", role: "planner", names: "Eve and Fin", date: "2099-06-01", savedAt: null, state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] } }];
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong. Please try again." } }));
+  await page.route("**/api/planner/news?*", (route) => route.fulfill({ json: { replies: {}, confirmations: {}, changed: [] } }));
 
   await page.goto("/weddings");
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
@@ -286,6 +287,8 @@ test("emailing a couple who have not joined says so, by keyboard", async ({ page
   await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings, me: "me" } }));
   await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
   await page.route("**/api/accounts/members?*", (route) => route.fulfill({ json: { people: [] } }));
+  // Unanswered here it fails, and arriving late would take the place of the message under test.
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { messages: [], account: "me" } }));
   await page.goto("/weddings");
   await page.getByRole("button", { name: "Email the couple" }).press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "Neither of the couple has joined Eve and Fin yet." })).toBeVisible();
@@ -487,6 +490,48 @@ test("a planner adds their usual jobs to a couple, dated from the wedding", asyn
   await page.getByRole("dialog").getByRole("button", { name: "Discard changes" }).press("Enter");
 
   await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Open record" }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Email this week’s update" })).toHaveAttribute("href", /^mailto:\?subject=Your%20wedding%20this%20week/);
   await page.getByRole("dialog").getByRole("button", { name: "Add your usual jobs" }).press("Enter");
   await expect(page.getByRole("dialog").getByRole("checkbox", { name: "Chase menu choices (by 2099-04-17)" })).toBeVisible();
+});
+
+test("after the day a planner thanks a couple and tidies them away", async ({ page }) => {
+  const content = { stage: "booked", name: "Gus and Hal", date: "2020-06-12", contact: "gus@example.com", notes: "", deposit: { amount: 0, due: "", paid: false }, balance: { amount: 0, due: "", paid: false }, commission: 0, todos: [] };
+  let record = { id: "7b0f8f3e-1c3a-4a53-9a57-0d9f6b1a2c70", weddingId: null, version: 1, content: content as Record<string, unknown> };
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [], me: "me" } }));
+  await page.route("**/api/planner/clients", async (route) => {
+    if (route.request().method() === "PUT") record = { ...route.request().postDataJSON(), version: 2 };
+    await route.fulfill({ json: route.request().method() === "PUT" ? { client: record } : { clients: [record] } });
+  });
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/files**", (route) => route.fulfill({ json: { files: [] } }));
+  await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
+
+  await page.goto("/weddings");
+  await page.getByRole("button", { name: "Open record" }).press("Enter");
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("link", { name: "Email a thank-you" })).toHaveAttribute("href", /^mailto:gus@example\.com\?subject=Thank%20you/);
+  await panel.getByLabel("Tidied away: off my lists").check();
+  expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+  await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByRole("region", { name: "Enquiries and others" })).toHaveCount(0);
+  await page.getByText("Tidied away (1)").press("Enter");
+  await expect(page.getByRole("region", { name: "Tidied away" }).getByRole("listitem")).toContainText("Gus and Hal");
+});
+
+test("a planner sees what arrived across couples since they last looked", async ({ page }) => {
+  const state = { left: 0, blocking: 0, next: null, owed: 0, pressing: [] };
+  const wedding = { weddingId: "w1", role: "planner", names: "Gus and Hal", date: "2099-06-12", savedAt: "2000-01-01T00:00:00.000Z", state };
+  await page.addInitScript(() => localStorage.setItem("knotwork:planner-seen:me", "2026-01-02T00:00:00.000Z"));
+  await page.route("**/api/accounts/weddings?*", (route) => route.fulfill({ json: { weddings: [wedding], me: "me" } }));
+  await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
+  await page.route("**/api/planner/messages", (route) => route.fulfill({ json: { account: "me", messages: [] } }));
+  await page.route("**/api/planner/news?*", (route) => route.fulfill({ json: route.request().url().includes("since=2026-01-02") ? { replies: { w1: 3 }, confirmations: {}, changed: ["w1"] } : { replies: {}, confirmations: {}, changed: [] } }));
+
+  await page.goto("/weddings");
+  const since = page.getByRole("region", { name: "Since you last looked" });
+  await expect(since).toContainText("Gus and Hal: 3 guest replies, someone else changed the plan.");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await since.getByRole("button", { name: "Mark as seen" }).press("Enter");
+  await expect(since).toHaveCount(0);
 });

@@ -70,14 +70,14 @@ export const GET = (request: Request) =>
     }
     const { data, error } = await client
       .from("planner_bills")
-      .select("id, version, content")
+      .select("id, version, content, link:quote_links(accepted_at)")
       .eq("owner", owner)
       .eq("client_id", query.value.client)
       .order("created_at");
     if (error) throw new Error(error.message);
-    const bills = (data as Row[]).map((row) => {
+    const bills = (data as unknown as Array<Row & { link: { accepted_at: string | null } | null }>).map((row) => {
       const content = billSchema.parse(row.content);
-      return { id: row.id, kind: content.kind, number: content.number, paid: content.paid, total: totals(content).total };
+      return { id: row.id, accepted: Boolean(row.link?.accepted_at), kind: content.kind, number: content.number, paid: content.paid, total: totals(content).total };
     });
     return NextResponse.json({ bills });
   });
@@ -96,21 +96,21 @@ export const POST = (request: Request) =>
     if (input.value.account !== owner) return otherAccount();
     const { date } = input.value;
     let clientId: string;
-    let start: Pick<Bill, "kind" | "to" | "lines" | "vat" | "notes" | "payLink">;
+    let start: Pick<Bill, "kind" | "to" | "lines" | "vat" | "notes" | "payLink"> & { deposit?: number };
     const kept = await client.from("planner_payment").select("content").eq("owner", owner).maybeSingle();
     if (kept.error) throw new Error(kept.error.message);
     const paid = kept.data ? paymentSchema.parse((kept.data as { content: unknown }).content) : { details: "", link: "" };
     if ("from" in input.value) {
-      const quote = await client.from("planner_bills").select("client_id, content").eq("owner", owner).eq("id", input.value.from).maybeSingle();
+      const quote = await client.from("planner_bills").select("client_id, content, link:quote_links(accepted_content)").eq("owner", owner).eq("id", input.value.from).maybeSingle();
       if (quote.error) throw new Error(quote.error.message);
       if (!quote.data) return NextResponse.json({ error: "That quote is not here." }, { status: 404 });
-      const row = quote.data as { client_id: string; content: unknown };
-      const { kind, to, lines, vat, notes } = billSchema.parse(row.content);
+      const row = quote.data as unknown as { client_id: string; content: unknown; link: { accepted_content: unknown } | null };
+      const { kind, to, lines, vat, notes, deposit } = billSchema.parse(row.link?.accepted_content ?? row.content);
       if (kind !== "quote") return NextResponse.json({ error: "That quote is not here." }, { status: 404 });
       clientId = row.client_id;
       if ([notes, paid.details].join("\n\n").length > 5000) return bad("The quote's notes and your payment details are too long together. Shorten the quote's notes first.");
       // The quote's own notes are kept; how to pay is added below them.
-      start = { kind: "invoice", to, lines, vat, notes: [notes, paid.details].filter(Boolean).join("\n\n"), payLink: paid.link };
+      start = { kind: "invoice", to, lines, vat, deposit, notes: [notes, paid.details].filter(Boolean).join("\n\n"), payLink: paid.link };
     } else {
       const { kind, to } = input.value;
       const invoice = kind === "invoice";
