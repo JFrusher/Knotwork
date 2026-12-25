@@ -240,6 +240,17 @@ meant for other tools to depend on. Changes must be additive: a new optional
 field, never a renamed or removed one. `npm run verify` checks that the
 published build still imports cleanly.
 
+To publish it, raise `version` in the root `package.json`, merge, and run the
+`Publish contract` workflow. npm signs where each release was built from, and
+`sbom.cdx.json` inside the package lists what it is made of. Anyone can check
+the signature with `npm audit signatures`.
+
+Once only, before the first run: publish the package by hand from a laptop
+(`npm publish --workspaces=false --access public`; that one is unsigned), then
+on npmjs.com open the package's settings and add a GitHub Actions trusted
+publisher for `JFrusher/Knotwork`, workflow `publish-contract.yml`, with direct
+`npm publish` allowed.
+
 ---
 
 ## Code of conduct
