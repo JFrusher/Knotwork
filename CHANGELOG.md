@@ -6,6 +6,11 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.51.0
+
+- Planners: search your couples, see how near each wedding is, and be warned when two share a date.
+- Planners: call or text a couple from your list, save messages to reuse, and note the travel to each venue.
+
 ## 0.50.0
 
 - Planners: see your year's fees, what is paid and what is late, month by month, and download your invoices as a spreadsheet.
