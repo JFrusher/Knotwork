@@ -20,8 +20,6 @@ const HEADER_MM = 16;
 const FOOTER_MM = 10;
 const BODY_PT = 10;
 const LINE_MM = ptToMm(BODY_PT * 1.35);
-/** Guests to a piece: few enough that one fits a page even when most of their lines wrap. */
-const PIECE = 20;
 
 /**
  * What the kitchen needs on paper: how many of each diet, then who, table by
@@ -50,16 +48,20 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
     });
   groups.push({ title: "Not seated yet", here: eating.filter((guest) => !seated.has(guest.id)) });
 
-  // A block is never split across pages, so a long one is cut into pieces that each fit and say what they are.
-  const block = (title: string, rows: string[]) =>
-    Array.from({ length: Math.ceil(rows.length / PIECE) }, (_, piece) => {
-      const lines = [piece === 0 ? title : `${title} (continued)`, ...rows.slice(piece * PIECE, (piece + 1) * PIECE)].flatMap((row, i) =>
-        wrap(row, i === 0 ? bold : regular, BODY_PT, box.widthMm).map((text) => ({ text, strong: i === 0 })),
-      );
+  // paginate never splits a block, so one longer than a page is cut here, by printed lines, and headed again.
+  const room = box.heightMm - HEADER_MM - FOOTER_MM;
+  const fit = Math.floor((room - 3) / LINE_MM);
+  const block = (title: string, rows: string[]) => {
+    const head = (text: string) => wrap(text, bold, BODY_PT + 2, box.widthMm).map((line) => ({ text: line, strong: true }));
+    const body = rows.flatMap((row) => wrap(row, regular, BODY_PT, box.widthMm).map((text) => ({ text, strong: false })));
+    const size = fit - head(`${title} (continued)`).length;
+    return Array.from({ length: Math.ceil(body.length / size) }, (_, piece) => {
+      const lines = [...head(piece === 0 ? title : `${title} (continued)`), ...body.slice(piece * size, (piece + 1) * size)];
       return { lines, heightMm: lines.length * LINE_MM + 3 };
     });
+  };
   const blocks = [
-    ...block("How many", [...counts].map(([diet, n]) => `${diet}: ${n}`)),
+    ...block("How many, by main need. Read each name too: some have more than one.", [...counts].map(([diet, n]) => `${diet}: ${n}`)),
     ...groups.flatMap((group) =>
       block(
         group.title,
@@ -72,7 +74,7 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
     ),
   ];
 
-  const pages = paginate(blocks, box.heightMm - HEADER_MM - FOOTER_MM);
+  const pages = paginate(blocks, room);
   pages.forEach((indices, pageIndex) => {
     const sheet = addSheet(pdf, size);
     sheet.text(options.coupleNames ? `For the kitchen — ${options.coupleNames}` : "For the kitchen", { xMm: box.xMm, yMm: box.yMm + 6, font: bold, sizePt: 14 });

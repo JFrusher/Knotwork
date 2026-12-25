@@ -36,3 +36,14 @@ it("carries a long list onto more pages rather than off the bottom of one", asyn
   expect(text).toContain("Not seated yet (continued)");
   expect(text).toContain("Guest119");
 });
+
+it("keeps every guest on a page when their notes run long", async () => {
+  const note = "severe allergy to many things, please ask before serving anything at all ".repeat(6);
+  const table = Object.values(readSeating(doc).tables)[0]!;
+  const long = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`g${i}`, { ...Object.values(guests)[0]!, id: `g${i}`, firstName: `Guest${i}`, dietary: "other", dietaryRaw: note, rsvpStatus: "confirmed" as const }]));
+  const seating = { ...readSeating(doc), tables: { t: { ...table, assignedGuestIds: Object.keys(long) } } };
+  const { text, pages } = await textOf((await renderDietarySheet(long, seating, options))!);
+  expect(pages).toBeGreaterThan(1);
+  expect(text).toContain("(continued)");
+  expect(text).toContain("Guest19");
+});
