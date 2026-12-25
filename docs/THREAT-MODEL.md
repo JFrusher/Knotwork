@@ -13,8 +13,9 @@ To report a problem, see [SECURITY.md](../SECURITY.md); after one, see
 - A planner's private records about clients.
 - Secrets: the database service key, cron secret, and third-party API keys.
 
-Without an account, all of it stays in the browser. Everything below about
-servers applies only once an account exists.
+Without an account, the guest list and plan stay in the browser, except the part
+a question to Charis needs, which passes through the server to the AI service and
+is not kept. Account data, links and planner records exist only with an account.
 
 ## Who might try, and what stops them
 
