@@ -36,6 +36,7 @@ export function TextField({
   onChange,
   placeholder,
   type = "text",
+  autoComplete,
 }: {
   id?: string;
   label?: string;
@@ -43,6 +44,7 @@ export function TextField({
   onChange: (next: string) => void;
   placeholder?: string;
   type?: string;
+  autoComplete?: string;
 }) {
   return (
     <label className="block">
@@ -50,6 +52,7 @@ export function TextField({
       <input
         id={id}
         type={type}
+        autoComplete={autoComplete}
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}

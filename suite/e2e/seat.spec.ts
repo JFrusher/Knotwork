@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /*
@@ -39,8 +40,24 @@ const SNAPSHOT = {
 test("a guest opens their link and finds their table", async ({ page }) => {
   await page.goto(await serve(page, SNAPSHOT));
   await expect(page.getByRole("heading", { name: "Alex & Sam" })).toBeVisible();
+  // The box's edge stands out from the page by the 3:1 WCAG 1.4.11 asks.
+  expect(await page.getByRole("textbox", { name: "Your name" }).evaluate((input) => {
+    const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const light = (...colours: string[]) => {
+      for (const colour of colours) {
+        paint.fillStyle = colour;
+        paint.fillRect(0, 0, 1, 1);
+      }
+      const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
+    };
+    const page = getComputedStyle(document.body).backgroundColor;
+    return light(page) / light(page, getComputedStyle(input.parentElement!).borderTopColor);
+  })).toBeGreaterThanOrEqual(3);
   await page.getByRole("textbox", { name: "Your name" }).fill("ann");
-  await expect(page.getByText("Table 4")).toBeVisible();
+  // Said aloud as it appears, without the guest leaving the box.
+  await expect(page.locator("[aria-live=polite]")).toContainText("Table 4");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await expect(page.getByRole("heading", { name: "The ceremony" })).toHaveCount(0);
   await expect(page.getByText("This page holds names and table numbers, and nothing else.")).toBeVisible();
 });
