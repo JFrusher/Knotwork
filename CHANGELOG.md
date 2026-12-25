@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.53.0
+
+- Planners: write your usual jobs once and add them to any couple, each dated from their wedding day.
+
 ## 0.52.0
 
 - Planners: rate suppliers, keep notes on them, and file their price lists and insurance.

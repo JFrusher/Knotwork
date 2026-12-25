@@ -15,6 +15,7 @@ import { NEARNESS, nearness, sameDay, type Message } from "@/lib/planner/couples
 import { TextField } from "@/components/ui/controls";
 import { MoneyYear } from "@/components/weddings/MoneyYear";
 import { PaymentPanel } from "@/components/weddings/PaymentPanel";
+import { RecipePanel } from "@/components/weddings/RecipePanel";
 import { SuppliersPanel } from "@/components/weddings/SuppliersPanel";
 import { CalendarLink } from "@/components/weddings/CalendarLink";
 import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
@@ -62,6 +63,7 @@ export default function WeddingsPage() {
   const [branding, setBranding] = useState(false);
   const [paying, setPaying] = useState(false);
   const [rolodex, setRolodex] = useState(false);
+  const [recipe, setRecipe] = useState(false);
   const [wording, setWording] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [find, setFind] = useState("");
@@ -186,6 +188,13 @@ export default function WeddingsPage() {
   }
 
   const listed = Array.isArray(weddings) ? weddings : [];
+
+  /** A listed couple's record takes the date on their wedding, however it is opened. */
+  function openRecord(client: Client, title: string) {
+    const wedding = listed.find((w) => w.weddingId === client.weddingId);
+    if (wedding) return details(wedding);
+    setShown({ client, title });
+  }
   const today = todayIso();
   const done = listed.filter((w) => w.date !== "" && w.date < today);
   const coming = listed.filter((w) => !done.includes(w));
@@ -281,7 +290,7 @@ export default function WeddingsPage() {
                       {item.text}
                     </p>
                     {"client" in item.at ? (
-                      <Button onClick={() => setShown({ client: (item.at as { client: Client }).client, title: item.who })}>Open record</Button>
+                      <Button onClick={() => openRecord((item.at as { client: Client }).client, item.who)}>Open record</Button>
                     ) : (
                       // A full load, never a client-side one — see `/open`.
                       <a
@@ -322,6 +331,7 @@ export default function WeddingsPage() {
             <Button onClick={() => setPaying(true)}>Your payment details</Button>
             <Button onClick={() => setWording(true)}>Your messages</Button>
             <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
+            <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
             <Link href="/library" className="text-sm text-charcoal underline">
               Your library of designs to use again
             </Link>
@@ -334,6 +344,7 @@ export default function WeddingsPage() {
       <BrandPanel open={branding} onClose={() => setBranding(false)} />
       <PaymentPanel open={paying} onClose={() => setPaying(false)} />
       <SuppliersPanel open={rolodex} onClose={() => setRolodex(false)} />
+      <RecipePanel open={recipe} onClose={() => setRecipe(false)} />
       <MessagesPanel open={wording} onClose={() => setWording(false)} onSaved={setMessages} />
       <ClientPanel
         client={shown?.client ?? null}
