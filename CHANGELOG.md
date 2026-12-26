@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.67.0
+
+- Postal addresses now show beside thank-yous, can be searched for by street or postcode, and What is left says which households still need one.
+
 ## 0.66.1
 
 - When Claude or ChatGPT marks a guest as not coming, their seat is now freed.

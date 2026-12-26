@@ -1,5 +1,6 @@
 import { say, wordsOf } from "@/lib/words/words";
 import type { Knotwork } from "@jfrusher/knotwork";
+import { householdAddress, householdId } from "@/lib/guests/households";
 import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline } from "./slices";
 import { neededAt, packingOf } from "@/lib/boxes/view";
 import { hiddenToolIds } from "./toolbox";
@@ -166,6 +167,19 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
           : `${unseated.length} guests have no table yet.`,
       href: "/seating",
       action: "Seat them",
+    });
+  }
+
+  // Only once addresses are in use: plenty of couples never post anything.
+  const posting = people.some((guest) => guest.postalAddress) || pieces.some((piece) => piece["designId"] === "address-label");
+  const unaddressed = new Set(coming.filter((guest) => !householdAddress(guest, guests)).map((guest) => householdId(guest, guests))).size;
+  if (!over && posting && unaddressed > 0) {
+    out.push({
+      id: "unaddressed",
+      severity: "advisory",
+      message: unaddressed === 1 ? "One household has no postal address." : `${unaddressed} households have no postal address.`,
+      href: "/guests",
+      action: "Add addresses",
     });
   }
 
