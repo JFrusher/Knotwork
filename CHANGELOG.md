@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.73.1
+
+- Changing something in Delegation no longer wipes your budget split or unticks errands on the Checklist.
+
 ## 0.73.0
 
 - You can tick a guest as a child, and a supplier who gets your guest numbers sees how many are coming.
