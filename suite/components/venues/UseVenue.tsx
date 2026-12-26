@@ -28,7 +28,7 @@ export function UseVenue({ token, index }: { token: string; index: number | null
   if (!layout && (index !== null || page.stock.length === 0)) {
     return (
       <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">
-        That layout is no longer there.{" "}
+        {index === null ? "The venue has no table numbers to check against." : "That layout is no longer there."}{" "}
         <Link href={`/venue/${token}`} className="underline">
           See what {page.name} has now
         </Link>

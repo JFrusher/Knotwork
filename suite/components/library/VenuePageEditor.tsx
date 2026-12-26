@@ -98,11 +98,13 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
 
   const publish = async () => {
     setBusy(true);
-    const { ok, body } = await ask<{ token?: string }>("/api/venues", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
+    const { ok, body } = await ask<{ token?: string; hidden?: boolean }>("/api/venues", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
     setBusy(false);
     if (!ok || !body?.token) return setNotice(body?.error ?? "It could not be published.");
     setToken(body.token);
-    setNotice(hidden ? "Saved. The page is still hidden." : "Published. Anyone with the link sees it as it is now.");
+    // From the row, not this tab: it may have been hidden or taken down elsewhere since.
+    setHidden(body.hidden === true);
+    setNotice(body.hidden ? "Saved. The page is still hidden." : "Published. Anyone with the link sees it as it is now.");
   };
 
 

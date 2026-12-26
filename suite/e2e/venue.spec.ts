@@ -33,10 +33,10 @@ test("a venue's link shows its tables and each suggested layout", async ({ page 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test("a link that was taken down says so", async ({ page }) => {
+test("a link that was hidden or taken down says so", async ({ page }) => {
   await page.route("**/api/venues/*", (route) => route.fulfill({ status: 404, json: { error: "This link is not live." } }));
   await page.goto(`/venue/${TOKEN}`);
-  await expect(page.getByText("This link is not live. Ask the venue for a new one.")).toBeVisible();
+  await expect(page.getByText("This page is not showing just now. Check with the venue.")).toBeVisible();
 });
 
 test("a couple takes a venue's layout, and Seating warns past its stock", async ({ page }) => {
