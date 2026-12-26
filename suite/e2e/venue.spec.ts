@@ -53,7 +53,7 @@ test("a couple takes a venue's layout, and Seating warns past its stock", async 
 
   const seating = async () => (await storedDocument(page))["seating"] as { tables: object; venueStock?: unknown };
   await expect.poll(async () => Object.keys((await seating()).tables)).toEqual(["a", "b"]);
-  expect((await seating()).venueStock).toEqual({ venue: "The Old Granary", stock: small.stock });
+  expect((await seating()).venueStock).toEqual({ venue: "The Old Granary", stock: small.stock, maxGuests: 110 });
 
   await page.getByRole("link", { name: "Open Seating" }).click();
   await page.getByRole("button", { name: /warning/i }).first().click();

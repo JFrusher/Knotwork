@@ -44,6 +44,18 @@ export function computeWarnings(state: {
   const tableList = Object.values(tables)
   const out: SeatingWarning[] = []
 
+  const coming = guestList.filter(isComing)
+  if (venueStock?.maxGuests && coming.length > venueStock.maxGuests) {
+    out.push({
+      id: 'venue_guests',
+      level: 'warn',
+      kind: 'venue-stock',
+      tableIds: [],
+      guestIds: [],
+      message: `You have ${coming.length} coming, ${venueStock.venue} seats ${venueStock.maxGuests}.`,
+    })
+  }
+
   // Only the shapes the venue listed: one it says nothing about is not "none".
   for (const kind of TABLE_KINDS) {
     const rows = venueStock?.stock.filter((row) => row.type === kind) ?? []
@@ -109,17 +121,16 @@ export function computeWarnings(state: {
     }
   }
 
-  const eligible = guestList.filter(isComing)
-  const unassigned = eligible.filter((g) => !g.assignedTableId).length
-  if (eligible.length > 0 && unassigned / eligible.length > 0.3) {
+  const unassigned = coming.filter((g) => !g.assignedTableId).length
+  if (coming.length > 0 && unassigned / coming.length > 0.3) {
     out.push({
       id: 'unassigned',
       level: 'info',
       kind: 'unassigned',
       tableIds: [],
       guestIds: [],
-      message: `${unassigned} of ${eligible.length} guests (${Math.round(
-        (unassigned / eligible.length) * 100
+      message: `${unassigned} of ${coming.length} guests (${Math.round(
+        (unassigned / coming.length) * 100
       )}%) are still unseated.`,
     })
   }

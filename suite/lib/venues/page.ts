@@ -108,4 +108,6 @@ export type VenuePage = z.infer<typeof venuePageSchema>;
 export interface VenueStock {
   venue: string;
   stock: VenuePage["stock"];
+  /** The most guests the venue seats, when its page says. */
+  maxGuests?: number;
 }
