@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.71.0
+
+- A venue can publish a page of its tables and suggested layouts, and send couples the link. It is made from the Library page.
+
 ## 0.70.0
 
 - A supplier's link can also show how many of each diet sit at each table, and the room plan. Neither names a guest, and both start off.

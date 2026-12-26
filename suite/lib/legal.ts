@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-26",
-  digest: "44a5a99fc87fabfa",
+  digest: "2beb28693ba4d82b",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -145,6 +145,13 @@ export const PRIVACY: Policy = {
       ],
     },
     {
+      heading: "What a venue's page contains",
+      paragraphs: [
+        "A venue with an account can publish one page for couples: its name, the most guests it seats, the tables it has and layouts it suggests, each a floor plan with every chair empty. It carries no guest list and nobody is in a chair; the names typed on its tables and areas are published as typed.",
+        "It is public to anyone with its link, so it is not sealed: we can read it, as anyone with the link can. Taking it down, or deleting the account, deletes it.",
+      ],
+    },
+    {
       heading: "What a quote's link contains",
       paragraphs: [
         "A planner can send a client a link to one quote. It shows the quote as written, including who it is addressed to, with the planner's name, contact details and logo. It is not sealed: anyone holding the link can read it.",
@@ -209,7 +216,7 @@ export const PRIVACY: Policy = {
       heading: "Cookies, tracking and counting visits",
       paragraphs: [
         "No advertising, no tracking pixels, and nothing that follows you from one website to another.",
-        "On the hosted site — this one, not a copy somebody runs elsewhere — visits to each page are counted with Vercel Web Analytics, the host's own counter. For each page it records the page's address, the site the visit came from, the country, and the kind of browser, system and device. Before an address is sent, anything in it that is not simply the page is cut out: the token in a guest link, a supplier's, a helper's, an RSVP or a website link, or an invitation, the id of a wedding, or of a quote or invoice, and everything after a ? or a #. Nothing from your wedding is in it — no guest, no name, no table.",
+        "On the hosted site — this one, not a copy somebody runs elsewhere — visits to each page are counted with Vercel Web Analytics, the host's own counter. For each page it records the page's address, the site the visit came from, the country, and the kind of browser, system and device. Before an address is sent, anything in it that is not simply the page is cut out: the token in a guest link, a supplier's, a venue's, a helper's, an RSVP or a website link, or an invitation, the id of a wedding, or of a quote or invoice, and everything after a ? or a #. Nothing from your wedding is in it — no guest, no name, no table.",
         "The hosted site also sends the page's address to Vercel Speed Insights, to measure how quickly pages load. That address is cut the same way first.",
         "It sets no cookie and stores nothing on your device. It tells one visit from another by a code worked out from the request, which changes every day, so a visit cannot be linked to one on another day or on another website. It is done on the basis of legitimate interest: knowing which parts of the site are used.",
         "Cookies are set only once you start to sign in. While a sign-in is under way, a short-lived one proves the request came from this browser; after it, one holds your session, which is what keeps you signed in between visits. Neither is used to track you and there is nothing to opt into, because without signing in no cookie is set at all.",

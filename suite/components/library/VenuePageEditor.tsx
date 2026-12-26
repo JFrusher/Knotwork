@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/controls";
+import { useConfirm } from "@/components/ui/Confirm";
+import { EYEBROW } from "@/components/ui/eyebrow";
+import type { LibraryListing } from "@/lib/library/store";
+import { TABLE_KINDS, TABLE_KIND_NAMES, type VenuePage } from "@/lib/venues/page";
+
+const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
+const EMPTY: VenuePage = { name: "", maxGuests: null, stock: [], layouts: [] };
+
+type Row = VenuePage["stock"][number];
+
+/** For a venue: the page couples can open, made from the rooms kept in this library. */
+export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
+  const confirm = useConfirm();
+  const [draft, setDraft] = useState<VenuePage | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      const response = await fetch("/api/venues");
+      const body = (await response.json().catch(() => null)) as { page?: { token: string; content: VenuePage } | null; error?: string } | null;
+      if (!response.ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
+      setToken(body.page?.token ?? null);
+      setDraft(body.page?.content ?? EMPTY);
+    })();
+  }, []);
+
+  if (!draft) return notice ? <p className="mt-10 text-sm text-danger">{notice}</p> : null;
+
+  const change = (patch: Partial<VenuePage>) => setDraft({ ...draft, ...patch });
+  const row = (index: number, patch: Partial<Row>) => change({ stock: draft.stock.map((held, i) => (i === index ? { ...held, ...patch } : held)) });
+
+  const addLayout = async (id: string) => {
+    const item = rooms.find((room) => room.id === id);
+    if (!item) return;
+    const response = await fetch(`/api/library/${item.id}`);
+    const body = (await response.json().catch(() => null)) as { content?: VenuePage["layouts"][number]["room"]; error?: string } | null;
+    if (!response.ok || !body?.content) return setNotice(body?.error ?? "That room could not be loaded.");
+    change({ layouts: [...draft.layouts, { name: item.name, room: body.content }] });
+  };
+
+  const publish = async () => {
+    const response = await fetch("/api/venues", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
+    const body = (await response.json().catch(() => null)) as { token?: string; error?: string } | null;
+    if (!response.ok || !body?.token) return setNotice(body?.error ?? "It could not be published.");
+    setToken(body.token);
+    setNotice("Published. Anyone with the link sees it as it is now.");
+  };
+
+  const takeDown = async () => {
+    const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working. Publishing again makes a new one.</p>, action: "Take it down", tone: "danger" });
+    if (!ok) return;
+    const response = await fetch("/api/venues", { method: "DELETE" });
+    if (!response.ok) return setNotice("It could not be taken down.");
+    setToken(null);
+    setNotice("Taken down.");
+  };
+
+  const url = token ? `${window.location.origin}/venue/${token}` : "";
+
+  return (
+    <section aria-labelledby="venue-title" className="mt-10">
+      <h2 id="venue-title" className={`mb-1 text-slate ${EYEBROW}`}>
+        Your venue page
+      </h2>
+      <p className="mb-3 max-w-2xl text-sm text-slate">
+        If you are a venue, say what tables you have and suggest layouts from the rooms you have kept. Anyone with the link can see the page, and the names typed on its tables and areas show as typed, so check them for anybody’s name.
+      </p>
+      <div className="grid gap-3 rounded-lg border border-charcoal/10 bg-parchment p-4 text-sm text-charcoal">
+        <label className="grid gap-1">
+          Venue name
+          <input className={CONTROL} value={draft.name} maxLength={120} onChange={(event) => change({ name: event.target.value })} />
+        </label>
+        <label className="grid gap-1">
+          Most guests seated
+          <input type="number" min={1} className={`${CONTROL} w-32`} value={draft.maxGuests ?? ""} onChange={(event) => change({ maxGuests: event.target.value ? Number(event.target.value) : null })} />
+        </label>
+
+        {draft.stock.map((held, index) => (
+          <div key={index} role="group" aria-label={`Table size ${index + 1}`} className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1">
+              Shape
+              <select className={CONTROL} value={held.type} onChange={(event) => row(index, { type: event.target.value as Row["type"] })}>
+                {TABLE_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {TABLE_KIND_NAMES[kind]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1">
+              Size
+              <input className={`${CONTROL} w-36`} placeholder="1.5 m" maxLength={40} value={held.size} onChange={(event) => row(index, { size: event.target.value })} />
+            </label>
+            <label className="grid gap-1">
+              Seats
+              <input type="number" min={1} max={40} className={`${CONTROL} w-20`} value={held.seats} onChange={(event) => row(index, { seats: Number(event.target.value) })} />
+            </label>
+            <label className="grid gap-1">
+              How many
+              <input type="number" min={1} max={500} className={`${CONTROL} w-20`} value={held.quantity} onChange={(event) => row(index, { quantity: Number(event.target.value) })} />
+            </label>
+            <Button onClick={() => change({ stock: draft.stock.filter((_, i) => i !== index) })}>Remove</Button>
+          </div>
+        ))}
+        <span>
+          <Button onClick={() => change({ stock: [...draft.stock, { type: "round", size: "", seats: 8, quantity: 10 }] })}>Add a table size</Button>
+        </span>
+
+        {draft.layouts.map((layout, index) => (
+          <div key={index} className="flex flex-wrap items-center gap-2">
+            <span className="min-w-48 flex-1">Layout: {layout.name}</span>
+            <Button onClick={() => change({ layouts: draft.layouts.filter((_, i) => i !== index) })}>Remove</Button>
+          </div>
+        ))}
+        {rooms.length > 0 ? (
+          <label className="grid gap-1">
+            Add a layout from your kept rooms
+            <select className={`${CONTROL} w-64`} value="" onChange={(event) => void addLayout(event.target.value)}>
+              <option value="">Choose a room…</option>
+              {rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="text-slate">To suggest a layout, lay a room out in Seating and keep it above.</p>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <Button tone="primary" disabled={!draft.name.trim()} onClick={() => void publish()}>
+            {token ? "Update the page" : "Publish the page"}
+          </Button>
+          {token ? (
+            <Button tone="danger" onClick={() => void takeDown()}>
+              Take it down
+            </Button>
+          ) : null}
+        </div>
+        {url ? (
+          <label className="grid gap-1">
+            Link for couples
+            <input readOnly className={CONTROL} value={url} onFocus={(event) => event.target.select()} />
+          </label>
+        ) : null}
+        {notice ? <p role="status">{notice}</p> : null}
+      </div>
+    </section>
+  );
+}

@@ -11,6 +11,7 @@ import { Button, Empty } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { VenuePageEditor } from "./VenuePageEditor";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 
@@ -162,6 +163,8 @@ export function LibraryPage() {
               </ul>
             )}
           </section>
+
+          {listing.status === "ready" ? <VenuePageEditor rooms={listing.items.filter((item) => item.kind === "room")} /> : null}
         </>
       )}
     </div>
