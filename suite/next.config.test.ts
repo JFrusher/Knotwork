@@ -32,6 +32,10 @@ describe("supabaseOrigin", () => {
 });
 
 describe("supabaseSocketOrigin", () => {
+  it("is the ws form of a local project served over http", () => {
+    expect(supabaseSocketOrigin("http://127.0.0.1:54321")).toBe("ws://127.0.0.1:54321");
+  });
+
   it("is the wss form of the project origin, which an https source does not cover", () => {
     expect(supabaseSocketOrigin("https://divyddjzzibhayssmgll.supabase.co")).toBe("wss://divyddjzzibhayssmgll.supabase.co");
   });
