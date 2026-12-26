@@ -51,7 +51,10 @@ export function Footer({ guest = false }: { guest?: boolean }) {
             <ul>
               <li><Link href="/calculators" className={LINK}>Calculators</Link></li>
               <li><Link href="/seating-chart-maker" className={LINK}>Seating chart maker</Link></li>
+              <li><Link href="/couples" className={LINK}>Couples</Link></li>
               <li><Link href="/planners" className={LINK}>Planners</Link></li>
+              <li><Link href="/venues" className={LINK}>Venues</Link></li>
+              <li><Link href="/suppliers" className={LINK}>Suppliers</Link></li>
               <li><Link href="/charis" className={LINK}>Charis</Link></li>
               <li><Link href="/connect" className={LINK}>Use with your AI</Link></li>
             </ul>
