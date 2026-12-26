@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Answer, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
+import { Answer, Badges, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
 import { siteUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -124,6 +124,7 @@ export default function PlannersPage() {
           </p>
           <p>Only the name in the link is counted, as a visit. Nothing about the couple is sent to anyone.</p>
         </div>
+        <Badges who="planner">Link whichever you use to your own link above, or to your public page. There are four colours, and a picture for your socials.</Badges>
       </div>
 
       <Closing colour={GREEN} title="Try it with one couple. It’s free." lead="Name the couple, send their invite link, and plan together.">
