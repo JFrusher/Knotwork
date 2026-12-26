@@ -47,6 +47,7 @@ describe("SLICE_NAMES", () => {
       "tally",
       "site",
       "style",
+      "quotes",
     ]);
   });
 

@@ -353,6 +353,35 @@ export interface Crew {
   plan: BudgetLine[];
 }
 
+export interface QuoteLine {
+  id: string;
+  text: string;
+  qty: number;
+  each: number;
+  /** Whether the service charge is taken on this line. */
+  service: boolean;
+}
+
+export interface Quote {
+  id: string;
+  supplier: string;
+  /** What it is for, such as "Flowers": quotes with the same words are compared. */
+  what: string;
+  lines: QuoteLine[];
+  /** Per cent, or null when none is mentioned. */
+  servicePercent: number | null;
+  /** VAT or tax: in the prices, on top of them, not charged, or "" when the quote does not say. */
+  vat: "included" | "added" | "none" | "";
+  vatPercent: number | null;
+  /** An amount, or a per cent of the total where `depositIsPercent`; null when none is mentioned. */
+  deposit: number | null;
+  depositIsPercent: boolean;
+  /** ISO date the price stands until, or "". */
+  goodUntil: string;
+  /** ISO date the balance falls due, or "". */
+  balanceDueOn: string;
+}
+
 export interface BudgetLine {
   id: string;
   what: string;
