@@ -3,6 +3,10 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/Confirm";
 import { VenuePageEditor } from "./VenuePageEditor";
 
+// jsdom has no dialog.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -40,4 +44,14 @@ test("a server that cannot be reached is said, on opening and on publishing", as
   fireEvent.change(await screen.findByLabelText("Venue name"), { target: { value: "The Barn" } });
   fireEvent.click(screen.getByRole("button", { name: "Publish the page" }));
   await waitFor(() => expect(screen.getByRole("status").textContent).toBe("It could not be published."));
+});
+
+test("a stored page that cannot be read says so and can still be taken down", async () => {
+  vi.stubGlobal("fetch", (_: string, init?: RequestInit) => Promise.resolve(answer(init ? { removed: true } : { page: { token: "t", content: { name: "The Barn" } } })));
+  open();
+  await screen.findByText("Your saved venue page cannot be read. Take it down to start again.");
+  fireEvent.click(screen.getByRole("button", { name: "Take it down" }));
+  const [, confirm] = await screen.findAllByRole("button", { name: "Take it down" });
+  fireEvent.click(confirm!);
+  await screen.findByLabelText("Venue name");
 });

@@ -6,7 +6,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import type { LibraryListing } from "@/lib/library/store";
 import { reportError } from "@/lib/sentry/report";
-import { TABLE_KINDS, TABLE_KIND_NAMES, type VenuePage } from "@/lib/venues/page";
+import { TABLE_KINDS, TABLE_KIND_NAMES, venuePageSchema, type VenuePage } from "@/lib/venues/page";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 const EMPTY: VenuePage = { name: "", maxGuests: null, stock: [], layouts: [] };
@@ -35,12 +35,36 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
     void (async () => {
       const { ok, body } = await ask<{ page?: { token: string; content: VenuePage } | null }>("/api/venues");
       if (!ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
-      setToken(body.page?.token ?? null);
-      setDraft(body.page?.content ?? EMPTY);
+      if (!body.page) return setDraft(EMPTY);
+      setToken(body.page.token);
+      const held = venuePageSchema.safeParse(body.page.content);
+      if (!held.success) return setNotice("Your saved venue page cannot be read. Take it down to start again.");
+      setDraft(held.data);
     })();
   }, []);
 
-  if (!draft) return notice ? <p className="mt-10 text-sm text-danger">{notice}</p> : null;
+  const takeDown = async () => {
+    const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working. Publishing again makes a new one.</p>, action: "Take it down", tone: "danger" });
+    if (!ok) return;
+    if (!(await ask("/api/venues", { method: "DELETE" })).ok) return setNotice("It could not be taken down.");
+    setToken(null);
+    setDraft((now) => now ?? EMPTY);
+    setNotice("Taken down.");
+  };
+
+  if (!draft) {
+    if (!notice) return null;
+    return (
+      <div className="mt-10 grid justify-items-start gap-2 text-sm text-danger">
+        <p>{notice}</p>
+        {token ? (
+          <Button tone="danger" onClick={() => void takeDown()}>
+            Take it down
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
 
   const change = (patch: Partial<VenuePage>) => setDraft({ ...draft, ...patch });
   const row = (index: number, patch: Partial<Row>) => change({ stock: draft.stock.map((held, i) => (i === index ? { ...held, ...patch } : held)) });
@@ -62,13 +86,6 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
     setNotice("Published. Anyone with the link sees it as it is now.");
   };
 
-  const takeDown = async () => {
-    const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working. Publishing again makes a new one.</p>, action: "Take it down", tone: "danger" });
-    if (!ok) return;
-    if (!(await ask("/api/venues", { method: "DELETE" })).ok) return setNotice("It could not be taken down.");
-    setToken(null);
-    setNotice("Taken down.");
-  };
 
   const url = token ? `${window.location.origin}/venue/${token}` : "";
 
