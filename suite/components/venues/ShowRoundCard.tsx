@@ -24,7 +24,7 @@ export function ShowRoundCard({ token, url }: { token: string; url: string }) {
       <article className="mx-auto flex h-[148mm] w-[105mm] max-w-full flex-col overflow-hidden rounded-lg border border-charcoal/15 bg-parchment text-center print:rounded-none print:border-0">
         <header className="bg-[#1f315c] px-6 py-8 text-white">
           <h1 className="font-display text-3xl break-words text-white">{page.name}</h1>
-          <p className="mt-2 text-sm">Plan your tables in our room</p>
+          <p className="mt-2 text-sm">See your tables in our room</p>
         </header>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6">
           <svg role="img" aria-label="QR code for this venue's page" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="size-44 rounded bg-white">
