@@ -380,6 +380,8 @@ export interface Quote {
   goodUntil: string;
   /** ISO date the balance falls due, or "". */
   balanceDueOn: string;
+  /** The supplier this quote was last used for. */
+  teamId?: string;
 }
 
 export interface BudgetLine {

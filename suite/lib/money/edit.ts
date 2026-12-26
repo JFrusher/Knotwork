@@ -1,4 +1,7 @@
-import type { BudgetLine, Quote, Team } from "@/lib/model/types";
+import { NO_CONTRACT } from "@/lib/model/crewActions";
+import { newId } from "@/lib/model/ids";
+import type { BudgetLine, Job, Quote, Team } from "@/lib/model/types";
+import { quoteSum } from "@/lib/money/quotes";
 
 type Raw = Record<string, unknown>;
 
@@ -27,4 +30,60 @@ export function changePlan(crew: Raw, plan: BudgetLine[]): Raw {
 /** The quotes slice as stored, with a new list in it. */
 export function changeQuotes(slice: Raw, items: Quote[]): Raw {
   return { ...slice, items };
+}
+
+export interface QuoteChoice {
+  /** The supplier it goes to, or "" to add one under the quote's name. */
+  teamId: string;
+  /** A job for the Checklist, or "" for none. */
+  job: string;
+  jobDueOn: string;
+  /** Added to the notes on the supplier, or "" for nothing. */
+  note: string;
+}
+
+/** The Checklist job a quote made, if it has made one. */
+export const quoteJobId = (quoteId: string) => `job_quote_${quoteId}`;
+
+/**
+ * The crew with a chosen quote in it: the supplier's cost, deposit and balance
+ * date, and the job and note asked for. One change, so one undo takes it all back.
+ * What the quote does not say, and a deposit already paid, are left as they were.
+ */
+export function applyQuote(crew: Raw, quote: Quote, choice: QuoteChoice): { crew: Raw; teamId: string } {
+  const { total, deposit } = quoteSum(quote);
+  const teams = Array.isArray(crew["teams"]) ? (crew["teams"] as Raw[]) : [];
+  const teamId = choice.teamId || newId("team");
+  const added = { ...NO_CONTRACT, id: teamId, tag: null, name: quote.supplier.trim(), phone: "", notes: "" };
+  const listed = choice.teamId ? teams : [...teams, added];
+  const paid = teams.find((team) => team["id"] === teamId)?.["depositPaidOn"];
+  const money: TeamMoney = {
+    cost: total,
+    ...(deposit === null || paid ? {} : { deposit }),
+    ...(quote.balanceDueOn ? { balanceDueOn: quote.balanceDueOn } : {}),
+  };
+  let next = changeTeam({ ...crew, teams: listed }, teamId, money);
+
+  const note = choice.note.trim();
+  if (note) {
+    next = {
+      ...next,
+      teams: (next["teams"] as Raw[]).map((team) =>
+        team["id"] === teamId && !String(team["notes"] ?? "").split("\n").includes(note)
+          ? { ...team, notes: [team["notes"], note].filter(Boolean).join("\n") }
+          : team,
+      ),
+    };
+  }
+
+  const label = choice.job.trim();
+  if (label) {
+    const jobs = Array.isArray(next["jobs"]) ? (next["jobs"] as Raw[]) : [];
+    const id = quoteJobId(quote.id);
+    const wanted = { label, dueOn: choice.jobDueOn };
+    // The couple's own job: given to the supplier it would show on the supplier's link.
+    const job: Job = { id, blockId: null, notes: "", teamId: null, personIds: [], status: "todo", ...wanted };
+    next = { ...next, jobs: jobs.some((j) => j["id"] === id) ? jobs.map((j) => (j["id"] === id ? { ...j, ...wanted } : j)) : [...jobs, job] };
+  }
+  return { crew: next, teamId };
 }

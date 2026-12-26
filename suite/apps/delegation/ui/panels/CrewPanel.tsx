@@ -5,7 +5,7 @@ import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useHelperLinks } from "@/lib/helpers/links";
 import { assigneeNames, type Person } from "../../core/model/types";
 import { useDelegationDoc, useStore } from "../../state/store";
-import { Button, Panel, TextField } from "@/components/ui/fields";
+import { Button, Panel, TextArea, TextField } from "@/components/ui/fields";
 import { SupplierLinkField } from "./SupplierLinkField";
 import { HelperLinkField } from "./HelperLinkField";
 import styles from "./CrewPanel.module.css";
@@ -169,7 +169,7 @@ export function CrewPanel() {
               email and nothing to confirm. */}
           <details
             className={styles.contract}
-            open={team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || withLink.has(team.id)}
+            open={team.phone !== "" || team.notes !== "" || team.email !== "" || team.confirmedOn !== "" || withLink.has(team.id)}
           >
             <summary>
               Contact
@@ -193,6 +193,7 @@ export function CrewPanel() {
               value={team.confirmedOn}
               onChange={(confirmedOn) => updateTeam(team.id, { confirmedOn })}
             />
+            <TextArea label="Notes" value={team.notes} onChange={(notes) => updateTeam(team.id, { notes })} />
             <SupplierLinkField teamId={team.id} name={team.name} />
           </details>
 

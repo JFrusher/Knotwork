@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.75.0
+
+- "Use this quote" puts a quote's cost, deposit and balance date into Money, with a Checklist job and a supplier note if you want them.
+
 ## 0.74.0
 
 - Type a supplier's quote into Money to see what you would really pay, and set quotes side by side.

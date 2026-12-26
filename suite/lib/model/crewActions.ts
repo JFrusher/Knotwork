@@ -12,7 +12,7 @@ import type { Timeline } from "@/lib/model/timeline";
  */
 
 /** A team nobody has agreed money with yet. Spread into every new team. */
-const NO_CONTRACT = {
+export const NO_CONTRACT = {
   email: "",
   cost: null,
   deposit: null,
