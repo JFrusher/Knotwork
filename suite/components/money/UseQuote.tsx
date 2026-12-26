@@ -71,7 +71,7 @@ export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: 
     <div role="group" aria-label={`Use the quote from ${name}`} className="flex flex-col gap-3 rounded-lg border border-gold p-3">
       <label className="flex flex-wrap items-center gap-2">
         Supplier in the budget
-        <select autoFocus value={team?.id ?? ""} onChange={(event) => set({ teamId: event.target.value })} className={CONTROL}>
+        <select autoFocus value={team?.id ?? ""} onChange={(event) => set({ teamId: event.target.value })} className={`${CONTROL} min-w-0 max-w-full`}>
           <option value="">Add {quote.supplier} as a new supplier</option>
           {crew.teams.map((t) => (
             <option key={t.id} value={t.id}>

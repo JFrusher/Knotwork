@@ -127,3 +127,19 @@ test("a typed PDF is read on the device into the box", async ({ page }) => {
   await quotes.getByLabel("Or choose a typed PDF").setInputFiles({ name: "quote.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
   await expect(quotes.getByLabel("Paste their email")).toHaveValue("Bouquet 120 pounds");
 });
+
+test("using a quote from a long-named supplier does not widen a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page);
+  await page.goto("/money");
+  const supplier = "Hollow Oak Kitchen and Catering Company";
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Add a quote" }).click();
+  await quotes.getByLabel("New quote: supplier").fill(supplier);
+  await page.keyboard.press("Tab");
+  await quotes.getByLabel(`${supplier}: price of line 1`).fill("1000");
+  await page.keyboard.press("Tab");
+  await quotes.getByRole("button", { name: "Use this quote" }).click();
+  await expect(quotes.getByLabel("Supplier in the budget")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
