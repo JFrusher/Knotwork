@@ -42,7 +42,8 @@ export function UseVenue({ token, index }: { token: string; index: number }) {
   const apply = () => {
     const state = useKnotworkStore.getState();
     const seating = record(state.raw["seating"]);
-    const venueStock = page.stock.length > 0 ? { venue: page.name, stock: page.stock } : undefined;
+    const venueStock =
+      page.stock.length > 0 || page.maxGuests ? { venue: page.name, stock: page.stock, ...(page.maxGuests ? { maxGuests: page.maxGuests } : {}) } : undefined;
     const changes: Array<[SliceName, unknown]> = layout
       ? // Their own settings stay: a page says only what a centimetre is on its floor.
         changesFor(

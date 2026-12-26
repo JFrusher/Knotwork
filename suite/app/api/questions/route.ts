@@ -43,11 +43,13 @@ async function signedIn(request: Request, run: (client: Client, user: string) =>
 }
 
 /** Validates the body, then lets the database decide who may. */
-const write = <T>(schema: z.ZodType<T>, run: (client: Client, value: T) => PromiseLike<{ error: { message: string } | null }>) => (request: Request) =>
+const write = <T>(schema: z.ZodType<T>, run: (client: Client, value: T) => PromiseLike<{ error: { message: string; code?: string } | null }>) => (request: Request) =>
   signedIn(request, async (client) => {
     const input = check(schema, await request.json().catch(() => null));
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
     const { error } = await run(client, input.value);
+    // P0001 is `answer_question` refusing: in practice the question was removed while they had it open.
+    if (error?.code === "P0001") return NextResponse.json({ error: "That question is no longer there to answer. Your answer was not saved." }, { status: 409 });
     if (error) throw new Error(error.message);
     return NextResponse.json({});
   });

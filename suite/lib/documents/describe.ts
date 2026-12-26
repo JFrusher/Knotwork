@@ -1,5 +1,6 @@
 import type { SliceName } from "@jfrusher/knotwork";
 import { fingerprint } from "./fingerprint";
+import { dietaryLabel, normaliseDietary } from "@/lib/model/dietary";
 import { KINDS, type SectionId } from "@/lib/site/site";
 import { partInfo, partsOf } from "./parts";
 
@@ -134,10 +135,19 @@ export function fieldChanges(mine: unknown, theirs: unknown): FieldChange[] {
   if (!isRecord(mine) || !isRecord(theirs)) {
     return [{ field: "The whole of it", mine: mine === undefined ? "Removed" : shown(mine), theirs: theirs === undefined ? "Removed" : shown(theirs) }];
   }
-  const fields = [...new Set([...Object.keys(mine), ...Object.keys(theirs)])];
-  return fields
-    .filter((field) => fingerprint(mine[field]) !== fingerprint(theirs[field]))
-    .map((field) => ({ field: fieldName(field), mine: shown(mine[field]), theirs: shown(theirs[field]) }));
+  const differs = (field: string) => fingerprint(mine[field]) !== fingerprint(theirs[field]);
+  // A guest's requirement is read from their own words, so a change to both is one change.
+  const value = (side: Raw, field: string) => {
+    const diet = words(side["dietary"]);
+    if (field === "dietaryRaw") return shown(words(side[field]) || dietaryLabel(diet));
+    return shown(field === "dietary" ? dietaryLabel(diet) : side[field]);
+  };
+  // Only when the words say it: an imported "see mum" must not hide a nut allergy.
+  const derived = (side: Raw) => !words(side["dietaryRaw"]) || words(side["dietary"]) === normaliseDietary(words(side["dietaryRaw"]));
+  const oneDietLine = differs("dietaryRaw") && derived(mine) && derived(theirs);
+  return [...new Set([...Object.keys(mine), ...Object.keys(theirs)])]
+    .filter((field) => differs(field) && !(field === "dietary" && oneDietLine))
+    .map((field) => ({ field: fieldName(field), mine: value(mine, field), theirs: value(theirs, field) }));
 }
 
 /** What changed from one saved version to the next, a line per kind of thing. */

@@ -7,6 +7,7 @@ import { useHelperLinks } from "@/lib/helpers/links";
 import { assigneeNames, type Person } from "../../core/model/types";
 import { useDelegationDoc, useStore } from "../../state/store";
 import { Button, Panel, TextArea, TextField } from "@/components/ui/fields";
+import { useConfirm } from "@/components/ui/Confirm";
 import { SupplierLinkField } from "./SupplierLinkField";
 import { HelperLinkField } from "./HelperLinkField";
 import styles from "./CrewPanel.module.css";
@@ -42,6 +43,7 @@ export function CrewPanel() {
     .filter((guest) => !linked.has(guest.id) && guestName(guest))
     .sort((a, b) => guestName(a).localeCompare(guestName(b), "en"));
 
+  const onAccount = useKnotworkStore((state) => state.weddingId !== null);
   const links = useSupplierLinks((state) => state.links);
   const withLink = new Set((links ?? []).map((link) => link.teamId));
   const helperLinks = useHelperLinks((state) => state.links);
@@ -49,6 +51,12 @@ export function CrewPanel() {
 
   const job = doc.jobs.find((entry) => entry.id === selectedJobId && entry.blockId !== null) ?? null;
   const unteamed = doc.people.filter((person) => person.teamId === null);
+  const confirm = useConfirm();
+
+  /** Removing someone takes their sent link down, and Undo cannot put that back: ask first. */
+  const remove = async (name: string, linked: boolean, go: () => void) => {
+    if (!linked || (await confirm({ title: `Remove ${name}?`, body: "Any link sent to them stops working. Undo brings them back, but not the link.", action: "Remove" }))) go();
+  };
 
   const personRow = (person: Person) => {
     const on = job?.personIds.includes(person.id) ?? false;
@@ -101,7 +109,7 @@ export function CrewPanel() {
           type="button"
           className={styles.icon}
           title={`Remove ${person.name}`}
-          onClick={() => deletePerson(person.id)}
+          onClick={() => void remove(person.name, onAccount && (!helperLinks || helperLinked.has(person.id)), () => deletePerson(person.id))}
         >
           ×
         </button>
@@ -161,7 +169,7 @@ export function CrewPanel() {
               type="button"
               className={styles.icon}
               title={`Remove ${team.name}. Its people and jobs stay.`}
-              onClick={() => deleteTeam(team.id)}
+              onClick={() => void remove(team.name, onAccount && (!links || withLink.has(team.id)), () => deleteTeam(team.id))}
             >
               ×
             </button>
