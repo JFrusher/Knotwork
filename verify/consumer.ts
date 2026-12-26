@@ -36,6 +36,7 @@ import {
   type TimelineSlice,
   type Knotwork,
 } from "@jfrusher/knotwork";
+import { solve, type SolveResult } from "@jfrusher/knotwork/seating";
 
 // A slice name is assignable from a literal.
 const slice: SliceName = "day";
@@ -141,3 +142,16 @@ void extension;
 void everySlice;
 void schemas;
 void slices;
+
+// The seating engine, by its own entry: the least a caller has to hand it.
+const seated: SolveResult = solve({
+  guests: new Map([["g", { id: "g", groupId: null, subgroupId: null, familyId: null, plusOneOf: null, side: "", tags: [] }]]),
+  tables: [{ id: "t", capacity: 8, x: 0, y: 0, designation: null }],
+  constraints: [],
+  zones: [],
+  brief: { rules: [], emphasis: "families-tight" },
+  couple: new Set(),
+  frozen: {},
+  seed: 1,
+});
+void seated;

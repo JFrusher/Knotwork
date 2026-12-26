@@ -219,7 +219,7 @@ flowchart LR
 **What a good plan is, as one number.** Every plan gets a score, and a change
 is kept only when the whole plan scores higher. Pairs sharing a table earn
 points; the weights live in one place,
-[`lib/seating/score.ts`](../suite/lib/seating/score.ts).
+[`src/seating/score.ts`](../src/seating/score.ts).
 
 | | Worth | Why |
 | --- | --- | --- |

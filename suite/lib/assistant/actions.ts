@@ -21,7 +21,7 @@ import { planFrom } from "@/apps/seating/store/plan";
 import { makeId } from "@/apps/seating/utils/ids";
 import { readSeatingBrief, type Emphasis, type NewRule } from "@/lib/seating/brief";
 import { livePins } from "@/lib/seating/pins";
-import { solve, type SolveResult } from "@/lib/seating/solve";
+import { solve, type SolveResult } from "@jfrusher/knotwork/seating";
 
 /**
  * What Charis can offer to do, worked out here rather than by the model.

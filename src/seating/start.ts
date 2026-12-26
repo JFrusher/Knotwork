@@ -1,5 +1,5 @@
-import type { Guest } from "@/lib/model/types";
-import { tableScore, WEIGHTS, type Plan } from "./score";
+import type { SeatingGuest } from "./types.js";
+import { tableScore, WEIGHTS, type Plan } from "./score.js";
 
 type At = Map<string, string[]>;
 
@@ -29,9 +29,9 @@ export function packedStart(plan: Plan, frozen: Record<string, string>, apart: M
   for (const [id, tableId] of Object.entries(frozen).sort(([a], [b]) => (a < b ? -1 : 1))) at.get(tableId)!.push(id);
 
   const movable = new Set([...plan.guests.keys()].filter((id) => !(id in frozen)));
-  const hostOf = (g: Guest): Guest => (g.plusOneOf && movable.has(g.plusOneOf) ? (plan.guests.get(g.plusOneOf) ?? g) : g);
-  const groupKey = (g: Guest) => g.groupId ?? `~${g.id}`;
-  const units = new Map<string, Guest[]>();
+  const hostOf = (g: SeatingGuest): SeatingGuest => (g.plusOneOf && movable.has(g.plusOneOf) ? (plan.guests.get(g.plusOneOf) ?? g) : g);
+  const groupKey = (g: SeatingGuest) => g.groupId ?? `~${g.id}`;
+  const units = new Map<string, SeatingGuest[]>();
   const homes = new Map<string, string>();
   for (const id of [...movable].sort()) {
     const g = plan.guests.get(id)!;
@@ -59,7 +59,7 @@ export function packedStart(plan: Plan, frozen: Record<string, string>, apart: M
   const legal = (id: string, here: string[]) => !apart.get(id) || ![...apart.get(id)!].some((o) => here.includes(o));
 
   /** The best table for these guests together, or null when none has room and is safe for all of them. */
-  const place = (unit: Guest[]): string | null => {
+  const place = (unit: SeatingGuest[]): string | null => {
     const group = unit[0]!.groupId;
     const hosts = group ? plan.tables.filter((t) => at.get(t.id)!.some((id) => plan.guests.get(id)?.groupId === group)) : [];
     let best: { id: string; value: number; room: number } | null = null;
