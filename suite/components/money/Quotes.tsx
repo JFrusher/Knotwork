@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Crew, Quote, QuoteLine } from "@/lib/model/types";
-import { UseQuote, type Use } from "./UseQuote";
+import type { QuoteChoice } from "@/lib/money/edit";
+import { UseQuote } from "./UseQuote";
+import { KeepFile, type Member } from "./SupplierFiles";
 import { ReadQuote } from "./ReadQuote";
 import { newId } from "@/lib/model/ids";
 import { quoteSum } from "@/lib/money/quotes";
@@ -44,14 +46,17 @@ export function Quotes({
   today,
   write,
   use,
-  canKeepFiles,
+  member,
+  onKept,
 }: {
   quotes: readonly Quote[];
   crew: Crew;
   today: string;
   write: Write;
-  use: Use;
-  canKeepFiles: boolean;
+  use: (quote: Quote, choice: QuoteChoice) => void;
+  /** Who may keep a supplier's file: nobody, without an account. */
+  member: Member | null;
+  onKept: () => void;
 }) {
   // Opened for them to check, like a new one.
   const [justRead, setJustRead] = useState("");
@@ -84,7 +89,8 @@ export function Quotes({
               startOpen={quote.supplier === "" || quote.id === justRead}
               crew={crew}
               use={use}
-              canKeepFiles={canKeepFiles}
+              member={member}
+              onKept={onKept}
               today={today}
               change={(edit, label = "a quote") => write(quotes.map((q) => (q.id === quote.id ? { ...q, ...edit } : q)), label)}
               remove={() => write(quotes.filter((q) => q.id !== quote.id), "removing a quote")}
@@ -164,7 +170,8 @@ function QuoteCard({
   change,
   remove,
   use,
-  canKeepFiles,
+  member,
+  onKept,
   startOpen,
 }: {
   startOpen: boolean;
@@ -173,13 +180,18 @@ function QuoteCard({
   today: string;
   change: (edit: Partial<Quote>, label?: string) => void;
   remove: () => void;
-  use: Use;
-  canKeepFiles: boolean;
+  use: (quote: Quote, choice: QuoteChoice) => void;
+  /** Who may keep a supplier's file: nobody, without an account. */
+  member: Member | null;
+  onKept: () => void;
 }) {
   // A new one starts open; typing its name must not snap it shut.
   const [open] = useState(startOpen);
   const sum = quoteSum(quote);
   const name = quote.supplier || "New quote";
+  // The supplier this quote is from, once they are one.
+  const supplier =
+    crew.teams.find((t) => t.id === quote.teamId) ?? crew.teams.find((t) => t.name.trim().toLowerCase() === quote.supplier.trim().toLowerCase());
   const line = (id: string, edit: Partial<QuoteLine>) => change({ lines: quote.lines.map((l) => (l.id === id ? { ...l, ...edit } : l)) });
   const expired = quote.goodUntil !== "" && quote.goodUntil < today;
 
@@ -295,7 +307,8 @@ function QuoteCard({
         {sum.deposit !== null && sum.balance === null ? <p className="text-danger">The deposit is more than the total.</p> : null}
         {sum.vat && sum.service ? <p>Tax is counted on the service charge too. Check that with them.</p> : null}
 
-        <UseQuote quote={quote} crew={crew} use={use} canKeepFiles={canKeepFiles} />
+        <UseQuote quote={quote} crew={crew} use={use} />
+        {member && supplier ? <KeepFile key={supplier.id} {...member} teamId={supplier.id} name={supplier.name} onKept={onKept} /> : null}
 
         <div>
           <Button icon={Trash2} onClick={remove}>

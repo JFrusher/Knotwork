@@ -66,7 +66,7 @@ export async function signUpload(client: SupabaseClient, into: Bucket, path: str
   const { data, error } = await client.storage.from(into).createSignedUploadUrl(path);
   if (!error) return { uploadUrl: data.signedUrl };
   if (/already exists/i.test(error.message)) return { refused: "A file with that name is already here." };
-  if (/row-level security/i.test(error.message)) return { refused: "There is room for 100 files. Delete one to add another, or reload if this wedding or record has gone." };
+  if (/row-level security/i.test(error.message)) return { refused: "There is room for 100 files, suppliers' files on the Money page included. Delete one to add another, or reload if this wedding or record has gone." };
   throw new Error(error.message);
 }
 

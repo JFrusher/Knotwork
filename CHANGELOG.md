@@ -8,7 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.79.0
 
-- Keep a supplier's quote file with them: add it when you use their quote, and open or delete it on the Money page.
+- Keep a supplier's quote file with them: add it from their quote, and open or delete it on the Money page.
 
 ## 0.78.0
 

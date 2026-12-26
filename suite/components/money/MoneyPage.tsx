@@ -14,8 +14,6 @@ import { BudgetPlan } from "./BudgetPlan";
 import { Quotes } from "./Quotes";
 import { SupplierFiles } from "./SupplierFiles";
 import { useMember } from "@/components/shell/SharedFiles";
-import { uploadFile } from "@/components/weddings/FileList";
-import { quoteFileName } from "@/lib/planner/files";
 import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -61,18 +59,11 @@ export function MoneyPage() {
     setSlice("quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes), { label });
   };
   /** The money and which supplier it went to are one step, so one undo takes both back. */
-  const applyToBudget = async (quote: Quote, choice: QuoteChoice, files: File[]) => {
+  const applyToBudget = (quote: Quote, choice: QuoteChoice) => {
     const { raw, setSlices } = useKnotworkStore.getState();
     const used = applyQuote(storedCrew(), quote, choice);
     const quotes = readQuotes(doc).map((q) => (q.id === quote.id ? { ...q, teamId: used.teamId, ...(used.jobId ? { jobId: used.jobId } : {}) } : q));
     setSlices([["crew", used.crew], ["quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes)]], { label: "using a quote" });
-    if (files.length === 0) return;
-    if (!member) throw new Error("Sign in to keep a supplier's file.");
-    try {
-      for (const file of files) await uploadFile("/api/wedding-files", { ...member }, quoteFileName(used.teamId, file.name), file);
-    } finally {
-      setUploads((n) => n + 1);
-    }
   };
   const change = (teamId: string, what: TeamMoney) => write(changeTeam(storedCrew(), teamId, what), "money");
   const paid = (payment: Payment) =>
@@ -133,7 +124,8 @@ export function MoneyPage() {
         today={today}
         write={writeQuotes}
         use={applyToBudget}
-        canKeepFiles={member !== null}
+        member={member}
+        onKept={() => setUploads((n) => n + 1)}
       />
 
       {crew.teams.length === 0 ? (

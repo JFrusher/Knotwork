@@ -35,27 +35,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const useWithFile = () => {
+const keep = (...names: string[]) => {
   render(<MoneyPage />);
   fireEvent.click(screen.getByText("Rosie's Flowers", { selector: "summary span" }));
-  fireEvent.click(screen.getByRole("button", { name: "Use this quote" }));
-  fireEvent.change(screen.getByLabelText(/Keep their quote with them/), { target: { files: [new File(["x"], "quote.pdf", { type: "application/pdf" })] } });
-  fireEvent.click(screen.getByRole("button", { name: "Save to the budget" }));
+  const files = names.map((name) => new File(["x"], name, { type: "application/pdf" }));
+  fireEvent.change(screen.getByLabelText(/Keep a file with Rosie's Flowers/), { target: { files } });
 };
 
 test("a file kept with a quote is listed under its supplier, and downloads by its own name", async () => {
-  useWithFile();
+  keep("quote.pdf");
   const link = await screen.findByRole("link", { name: "Rosie's Flowers: quote.pdf" });
   expect(stored).toEqual([expect.stringMatching(/^quote=team_1=f_\w+=quote\.pdf$/)]);
   expect(new URL(link.getAttribute("href")!).searchParams.get("download")).toBe("quote.pdf");
 });
 
-test("a file that could not be kept says so, and the budget is still saved", async () => {
+test("a supplier paid in full can still have their file kept", async () => {
+  const raw = { crew: { teams: [{ ...team, cost: 100, balancePaidOn: "2026-01-01" }] }, quotes: { items: [quote] } };
+  useKnotworkStore.setState({ status: "ready", raw, doc: migrate(raw) });
+  keep("quote.pdf");
+  expect(await screen.findByRole("link", { name: "Rosie's Flowers: quote.pdf" })).toBeTruthy();
+});
+
+test("each file that could not be kept is named, and the others are still tried", async () => {
   refuse = true;
-  useWithFile();
-  expect((await screen.findByRole("alert")).textContent).toContain("Their file was not kept. A file with that name is already here.");
-  expect(screen.getByText("Saved to the budget. Undo takes it back.")).toBeTruthy();
-  expect((useKnotworkStore.getState().raw["crew"] as { teams: Array<{ cost: number }> }).teams[0]!.cost).toBe(100);
+  keep("one.pdf", "two.pdf");
+  const said = (await screen.findByRole("alert")).textContent;
+  expect(said).toContain("one.pdf: A file with that name is already here.");
+  expect(said).toContain("two.pdf:");
 });
 
 test("a file stays listed after its supplier is removed", async () => {

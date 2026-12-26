@@ -21,15 +21,10 @@ function notReady(quote: Quote): string | null {
   return null;
 }
 
-/** Saves the choice, then keeps the files with the supplier; rejects if a file could not be kept. */
-export type Use = (quote: Quote, choice: QuoteChoice, files: File[]) => Promise<void>;
-
 /** Choosing a quote: what will change is shown first, and nothing does until Save. */
-export function UseQuote({ quote, crew, use, canKeepFiles }: { quote: Quote; crew: Crew; use: Use; canKeepFiles: boolean }) {
+export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: (quote: Quote, choice: QuoteChoice) => void }) {
   const [choice, setChoice] = useState<QuoteChoice | null>(null);
   const [said, setSaid] = useState("");
-  const [problem, setProblem] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const opened = useRef(false);
   const open = choice !== null;
@@ -46,8 +41,6 @@ export function UseQuote({ quote, crew, use, canKeepFiles }: { quote: Quote; cre
   const start = () => {
     const match = crew.teams.find((t) => t.id === quote.teamId) ?? crew.teams.find((t) => t.name.trim().toLowerCase() === quote.supplier.trim().toLowerCase());
     setSaid("");
-    setProblem("");
-    setFiles([]);
     setChoice({ teamId: match?.id ?? "", job: "", jobDueOn: "", note: "" });
   };
 
@@ -63,11 +56,6 @@ export function UseQuote({ quote, crew, use, canKeepFiles }: { quote: Quote; cre
       <p role="status" className="mt-1">
         {said}
       </p>
-      {problem ? (
-        <p role="alert" className="text-danger">
-          {problem}
-        </p>
-      ) : null}
     </div>
   );
 
@@ -130,28 +118,15 @@ export function UseQuote({ quote, crew, use, canKeepFiles }: { quote: Quote; cre
         Note on the supplier (leave empty for none)
         <textarea value={choice.note} onChange={(event) => set({ note: event.target.value })} placeholder="Such as: arrives 9am, needs power" rows={2} className={CONTROL} />
       </label>
-      {canKeepFiles ? (
-        <label className="flex flex-col gap-1">
-          Keep their quote with them (PDF or photos, up to 10 MB each)
-          <input type="file" multiple accept="image/*,application/pdf" onChange={(event) => setFiles([...(event.target.files ?? [])])} className="w-full" />
-        </label>
-      ) : null}
       {paidInFull ? <p className="text-danger">{team!.name} is marked as paid in full. Change their cost in the Suppliers table instead.</p> : null}
       <div className="flex flex-wrap gap-2">
         <Button
           tone="primary"
           disabled={paidInFull}
           onClick={() => {
-            const saved = "Saved to the budget. Undo takes it back.";
+            use(quote, { ...choice, teamId: team?.id ?? "" });
             setChoice(null);
-            setSaid(files.length === 0 ? saved : `${saved} Keeping their file…`);
-            use(quote, { ...choice, teamId: team?.id ?? "" }, files).then(
-              () => setSaid(files.length === 0 ? saved : `${saved} Their file is kept, further down this page.`),
-              (cause: unknown) => {
-                setSaid(saved);
-                setProblem(`Their file was not kept. ${cause instanceof Error ? cause.message : String(cause)}`);
-              },
-            );
+            setSaid("Saved to the budget. Undo takes it back.");
           }}
         >
           Save to the budget
