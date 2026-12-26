@@ -77,3 +77,17 @@ test("takes nothing but a JPEG as a picture", async () => {
   expect(response.status).toBe(400);
   expect(complete).not.toHaveBeenCalled();
 });
+
+test("a refused picture does not cost one of the day's questions", async () => {
+  for (let page = 0; page < 12; page += 1) await picture();
+  // A visitor or account has more questions than pictures: they are all still there but the five.
+  for (let asked = 5; asked < 50; asked += 1) expect((await send("Bouquet £120")).status).toBe(200);
+});
+
+test("says so when a page holds more than one answer can", async () => {
+  complete.mockImplementation(async (_key, _messages, ask) => {
+    ask.meter({ model: "m", prompt: 1, cached: 0, completion: 1000, reasoning: 0, finish: "length", ms: 1 });
+    throw new SyntaxError("Unterminated string: Bouquet for Niamh");
+  });
+  expect((await picture()).status).toBe(413);
+});

@@ -45,9 +45,13 @@ export function ReadQuote({ add }: { add: (quote: Quote) => void }) {
     setError("");
     setBusy(true);
     try {
-      if (files[0]!.type === "application/pdf") {
+      if (files.some((file) => file.type === "application/pdf")) {
+        if (files.length > 1) return setError("Choose one PDF, or photos, not both.");
         const found = await pdfContents(files[0]!);
         setDraft({ ...EMPTY, ...("text" in found ? { original: found.text } : { pages: found.pages }) });
+        if ("text" in found && found.wordless.length > 0) {
+          setError(`Page ${found.wordless.join(", ")} has no words in it, only pictures, so it is left out. Photograph it if it has prices on.`);
+        }
       } else if (files.length > MAX_PAGES) {
         setError(`${MAX_PAGES} pictures is the most that can be read at once.`);
       } else {
@@ -141,6 +145,9 @@ export function ReadQuote({ add }: { add: (quote: Quote) => void }) {
                 <Button tone="primary" disabled={busy} onClick={() => void sendPages(draft)}>
                   {busy ? `Reading page ${draft.reads.length + 1} of ${draft.pages.length}…` : "Send and fill in a quote"}
                 </Button>
+                {!busy && draft.reads.length > 0 ? (
+                  <Button onClick={() => finish(asOne(draft.reads, `Only ${draft.reads.length} of ${draft.pages.length} pages were read.`))}>Use the pages already read</Button>
+                ) : null}
                 <Button disabled={busy} onClick={() => setDraft(EMPTY)}>
                   Back
                 </Button>

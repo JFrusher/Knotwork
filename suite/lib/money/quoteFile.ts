@@ -29,7 +29,7 @@ export async function photoPage(file: File): Promise<string> {
  * A PDF read in the browser: the file itself goes nowhere. A typed one gives its
  * words; a scan has none, and gives a picture of each page.
  */
-export async function pdfContents(file: File): Promise<{ text: string } | { pages: string[] }> {
+export async function pdfContents(file: File): Promise<{ text: string; wordless: number[] } | { pages: string[] }> {
   // The legacy build: the modern one needs features older iPhones lack.
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -37,13 +37,17 @@ export async function pdfContents(file: File): Promise<{ text: string } | { page
   try {
     const pdf = await task.promise;
     let text = "";
+    // Pages with no words on a PDF that has some: left out, and said so.
+    const wordless: number[] = [];
     for (let number = 1; number <= pdf.numPages; number += 1) {
       const content = await (await pdf.getPage(number)).getTextContent();
-      text += `${content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join("")}\n`;
+      const words = content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join("");
+      if (!words.trim()) wordless.push(number);
+      text += `${words}\n`;
     }
     // Runs of spaces are only layout, and count against the limit.
     text = text.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
-    if (text) return { text };
+    if (text) return { text, wordless };
     if (pdf.numPages > MAX_PAGES) throw new Error(`That scan has ${pdf.numPages} pages, and ${MAX_PAGES} is the most that can be read.`);
     const pages: string[] = [];
     for (let number = 1; number <= pdf.numPages; number += 1) {

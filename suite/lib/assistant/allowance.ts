@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { charisAvailable, env } from "@/lib/env";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
-import { allow, ASSISTANT_LIMIT, OWN_KEY_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
+import { allow, ASSISTANT_LIMIT, OWN_KEY_LIMIT, PHOTO_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
 import type { Key } from "./provider";
 import { ownKey, type ownKeySchema } from "./ownKey";
 import { roomToday } from "./usage";
@@ -16,7 +16,9 @@ export async function allowanceFor(
   request: Request,
   theirs: z.infer<typeof ownKeySchema> | undefined,
   model: string,
-): Promise<{ key: Key; admin: ReturnType<typeof adminDocumentsClient>; caller: string } | NextResponse> {
+  /** A page read from a picture, which has its own, smaller allowance on the shared key. */
+  picture = false,
+): Promise<{ key: Key; admin: ReturnType<typeof adminDocumentsClient> } | NextResponse> {
   // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
   const user = await currentUser();
   const caller = user ? user.id : `visitor:${visitor(request)}`;
@@ -36,6 +38,10 @@ export async function allowanceFor(
     if (!charisAvailable()) {
       return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
     }
+    // Before the day's questions are counted: a refused page must not cost one.
+    if (picture && !allow(`photo:${caller}`, PHOTO_LIMIT)) {
+      return NextResponse.json({ error: "That is today's five pages from pictures used up. Try again tomorrow." }, { status: 429 });
+    }
     if (!allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
       return NextResponse.json(
         user
@@ -54,7 +60,7 @@ export async function allowanceFor(
     }
     key = { kind: "groq", key: env().GROQ_API_KEY! };
   }
-  return { key, admin, caller };
+  return { key, admin };
 }
 
 /** Who a signed-out caller is, as near as can be told. */

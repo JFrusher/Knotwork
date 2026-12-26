@@ -69,7 +69,7 @@ export function withoutBank(read: Read): Read {
 }
 
 /** Several pages of one quote as one: every line and point to check, and each other fact from the first page that gives it. */
-export function asOne(reads: Read[]): Read {
+export function asOne(reads: Read[], ...also: string[]): Read {
   const from = (gives: (read: Read) => boolean) => reads.find(gives) ?? reads[0]!;
   const deposit = from((r) => r.deposit !== null);
   return {
@@ -83,7 +83,14 @@ export function asOne(reads: Read[]): Read {
     depositIsPercent: deposit.depositIsPercent,
     goodUntil: from((r) => r.goodUntil !== "").goodUntil,
     balanceDueOn: from((r) => r.balanceDueOn !== "").balanceDueOn,
-    check: reads.flatMap((r) => r.check),
+    check: [
+      ...new Set([
+        ...also,
+        ...reads.flatMap((r) => r.check),
+        // Each page is read alone, so lines on one never saw a charge written on another.
+        ...(reads.some((r) => r.servicePercent !== null) && reads.some((r) => r.servicePercent === null && r.lines.length > 0) ? ["Check which lines the service charge applies to."] : []),
+      ]),
+    ],
   };
 }
 

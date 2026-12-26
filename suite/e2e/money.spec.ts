@@ -162,6 +162,7 @@ test("a scanned PDF is shown as pictures, and a page that fails is asked again w
 
   await quotes.getByRole("button", { name: "Send and fill in a quote" }).press("Enter");
   await expect(quotes.getByRole("alert")).toContainText("Page 2: The AI service is busy.");
+  await expect(quotes.getByRole("button", { name: "Use the pages already read" })).toBeVisible();
   await quotes.getByRole("button", { name: "Send and fill in a quote" }).press("Enter");
   await expect(quotes.getByLabel("Fern & Field: price of line 2")).toHaveValue("120");
   expect(sent).toHaveLength(3);
