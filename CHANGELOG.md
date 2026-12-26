@@ -6,9 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.73.1
+## 0.73.2
 
 - If a save on your device fails, closing the tab now asks before the change is lost.
+
+## 0.73.1
+
+- Changing something in Delegation no longer wipes your budget split or unticks errands on the Checklist.
 
 ## 0.73.0
 
