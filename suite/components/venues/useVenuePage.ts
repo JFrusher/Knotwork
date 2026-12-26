@@ -25,7 +25,7 @@ export function useVenuePage(token: string): { page: VenuePage | null; problem: 
       try {
         const response = await fetch(`/api/venues/${token}`);
         if (!response.ok) {
-          setProblem(response.status === 404 ? "This link is not live. Ask the venue for a new one." : "This page could not be opened just now. Try again in a moment.");
+          setProblem(response.status === 404 ? "This page is not showing just now. Check with the venue." : "This page could not be opened just now. Try again in a moment.");
           return;
         }
         const opened = venuePageSchema.parse(((await response.json()) as { page: unknown }).page);

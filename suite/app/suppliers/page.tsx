@@ -85,7 +85,7 @@ export default function SuppliersPage() {
         <PlainAnswers>
           <Answer question="Do I need an account?">No. The link is all you need. Anyone holding the whole link can read it, so pass it on only to your own team.</Answer>
           <Answer question="Who can read my sheet?">
-            The part of the link after the # unlocks it and is never sent to our server. The{" "}
+            The part of the link after the # unlocks it. A copy is kept with the couple’s account, so their devices can keep your sheet up to date, which means whoever runs the server could read it. The{" "}
             <Link href="/privacy" className={LINK}>
               privacy policy
             </Link>{" "}

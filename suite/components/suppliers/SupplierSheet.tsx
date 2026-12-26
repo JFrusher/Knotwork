@@ -39,8 +39,8 @@ function Parts({ parts }: { parts: CalendarEvent[] }) {
  * The page a supplier's link opens: their own call sheet, and a button that
  * tells whoever sent it that they have it.
  *
- * As the guests' page: the key is in the URL fragment, which the browser never
- * sends to a server, so the host holding the sheet cannot read it.
+ * As the guests' page: the key is in the URL fragment, which opening it never
+ * sends to a server. The couple's account keeps a copy to republish with.
  */
 export function SupplierSheet({ token }: { token: string }) {
   const [sheet, setSheet] = useState<CallSheet | null>(null);
