@@ -6,13 +6,18 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.76.2
+## 0.77.1
 
 - If the couple change a priced choice after it went into the budget, the planner is told the old one is still a supplier.
 - Answering a question the planner has removed now says so, and takes it off the page.
 - Removing a supplier or helper who has been sent a link asks first, because the link stops working.
 - Seating warns when more people are coming than the venue seats. Use the venue's page again to switch this on for a wedding that already did.
 - When two people change a guest's food needs, you see one line to choose between, not two.
+
+## 0.77.0
+
+- New pages for couples, venues and suppliers, showing what Knotwork does for each of them.
+- The faint labels in Charis's panel, such as “Ask” and the privacy line, are easier to read.
 
 ## 0.76.1
 
