@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { KO_FI_URL } from "@/lib/support";
+import { Answer, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
 import { siteUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -12,11 +12,6 @@ export const metadata: Metadata = {
 };
 
 const START = `/login?next=${encodeURIComponent("/weddings")}`;
-const LINK = "text-charcoal underline decoration-gold underline-offset-4 hover:decoration-charcoal";
-const ON_DARK = "text-parchment underline decoration-gold underline-offset-4 hover:decoration-parchment";
-const BUTTON =
-  "inline-flex min-h-12 items-center justify-center rounded bg-parchment px-5 py-2.5 font-medium text-charcoal transition hover:bg-stone";
-
 /** The three colours of the printed planner pack. */
 const GREEN = "bg-[#183c33]";
 const PLUM = "bg-[#5e2a44]";
@@ -100,30 +95,11 @@ export default function PlannersPage() {
       <Hero colour={NAVY} level={2} title="From first enquiry to thank-you note." lead="One client, start to finish. No paid tier, no ads, nothing locked." />
 
       <Overlap>
-        <ol className="rounded-lg bg-white p-6 shadow-2xl sm:p-8">
-          {STORY.map(([when, what]) => (
-            <li key={when} className="relative grid gap-1 border-l-2 border-[#1f315c] pb-6 pl-6 last:pb-0 sm:grid-cols-[11rem_1fr]">
-              <span aria-hidden className="absolute -left-[9px] top-1 size-4 rounded-full border-[3px] border-[#1f315c] bg-white" />
-              <h3 className="font-display text-xl text-[#1f315c]">{when}</h3>
-              <p>{what}</p>
-            </li>
-          ))}
-        </ol>
+        <Story ink="text-[#1f315c]" steps={STORY} />
       </Overlap>
 
       <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-8">
-        <h2 className="mb-6 font-display text-3xl text-charcoal">Plain answers</h2>
-        <dl className="grid gap-6 md:grid-cols-2">
-          <Answer question="What does it cost?">
-            Nothing. If Knotwork earns its place in your business, you can{" "}
-            <a href={KO_FI_URL} className={LINK}>
-              leave a tip
-            </a>
-            .
-          </Answer>
-          <Answer question="Who runs it?">
-            One person, Jacob. It is not a company, and there is no written data agreement or promised uptime.
-          </Answer>
+        <PlainAnswers>
           <Answer question="Whose data is it?">
             The couple can see who has access, and can remove you or an assistant at any time. Weddings are encrypted at rest and closed to
             other accounts, but Jacob runs the database, so he could read one. The{" "}
@@ -133,7 +109,7 @@ export default function PlannersPage() {
             says how it is kept.
           </Answer>
           <Answer question="Can my team help?">Yes. An assistant can read and edit a wedding as you do, and invite nobody.</Answer>
-        </dl>
+        </PlainAnswers>
 
         <h2 className="mb-4 mt-14 font-display text-3xl text-charcoal">Send couples your own link</h2>
         <div className="space-y-3">
@@ -150,9 +126,7 @@ export default function PlannersPage() {
         </div>
       </div>
 
-      <div className={`${GREEN} px-4 py-16 text-center text-parchment`}>
-        <h2 className="mb-4 font-display text-3xl text-parchment">Try it with one couple. It’s free.</h2>
-        <p className="mb-7">Name the couple, send their invite link, and plan together.</p>
+      <Closing colour={GREEN} title="Try it with one couple. It’s free." lead="Name the couple, send their invite link, and plan together.">
         <Link href={START} className={BUTTON}>
           Start your first client
         </Link>
@@ -161,48 +135,7 @@ export default function PlannersPage() {
             Planning your own wedding?
           </Link>
         </p>
-      </div>
+      </Closing>
     </main>
-  );
-}
-
-/** A band of one colour with its headline; the block after it rides up into it. */
-function Hero({ colour, level, title, lead, children }: { colour: string; level: 1 | 2; title: string; lead: string; children?: React.ReactNode }) {
-  const Heading = level === 1 ? "h1" : "h2";
-  return (
-    <div className={`${colour} px-4 pb-32 pt-12 text-parchment sm:px-8 sm:pt-16`}>
-      <div className="mx-auto max-w-4xl">
-        {level === 1 ? <p className="mb-8 font-display text-2xl">Knotwork</p> : null}
-        <Heading className="max-w-2xl font-display text-4xl leading-[1.1] text-parchment sm:text-6xl">{title}</Heading>
-        <p className="mt-5 max-w-xl text-lg leading-relaxed">{lead}</p>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Overlap({ children }: { children: React.ReactNode }) {
-  return <div className="relative mx-auto -mt-24 max-w-4xl px-4 pb-14 sm:px-8">{children}</div>;
-}
-
-function List({ title, items }: { title: string; items: string[] }) {
-  return (
-    <section>
-      <h2 className="mb-3 border-t-2 border-gold pt-3 font-display text-2xl text-charcoal">{title}</h2>
-      <ul className="space-y-2">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Answer({ question, children }: { question: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="mb-1 font-display text-xl text-charcoal">{question}</dt>
-      <dd>{children}</dd>
-    </div>
   );
 }
