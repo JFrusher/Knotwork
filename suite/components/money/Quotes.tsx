@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type { Crew, Quote, QuoteLine } from "@/lib/model/types";
 import type { QuoteChoice } from "@/lib/money/edit";
 import { UseQuote } from "./UseQuote";
+import { ReadQuote } from "./ReadQuote";
 import { newId } from "@/lib/model/ids";
 import { quoteSum } from "@/lib/money/quotes";
 import { pounds } from "@/lib/money/pounds";
@@ -49,6 +50,8 @@ export function Quotes({
   write: Write;
   use: (quote: Quote, choice: QuoteChoice) => void;
 }) {
+  // Opened for them to check, like a new one.
+  const [justRead, setJustRead] = useState("");
   const groups = new Map<string, Quote[]>();
   for (const quote of quotes) {
     const key = quote.what.trim().toLowerCase();
@@ -75,6 +78,7 @@ export function Quotes({
           <li key={quote.id}>
             <QuoteCard
               quote={quote}
+              startOpen={quote.supplier === "" || quote.id === justRead}
               crew={crew}
               use={use}
               today={today}
@@ -84,10 +88,16 @@ export function Quotes({
           </li>
         ))}
       </ul>
-      <div className="mt-3">
+      <div className="mt-3 flex flex-wrap items-start gap-2">
         <Button icon={Plus} onClick={() => write([...quotes, blank()], "a new quote")}>
           Add a quote
         </Button>
+        <ReadQuote
+          add={(quote) => {
+            setJustRead(quote.id);
+            write([...quotes, quote], "reading a quote");
+          }}
+        />
       </div>
     </section>
   );
@@ -149,7 +159,9 @@ function QuoteCard({
   change,
   remove,
   use,
+  startOpen,
 }: {
+  startOpen: boolean;
   quote: Quote;
   crew: Crew;
   today: string;
@@ -158,7 +170,7 @@ function QuoteCard({
   use: (quote: Quote, choice: QuoteChoice) => void;
 }) {
   // A new one starts open; typing its name must not snap it shut.
-  const [open] = useState(quote.supplier === "");
+  const [open] = useState(startOpen);
   const sum = quoteSum(quote);
   const name = quote.supplier || "New quote";
   const line = (id: string, edit: Partial<QuoteLine>) => change({ lines: quote.lines.map((l) => (l.id === id ? { ...l, ...edit } : l)) });
