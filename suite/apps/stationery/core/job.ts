@@ -41,6 +41,8 @@ interface JobInput {
   duplex?: { flipEdge: FlipEdge; backOffsetXMm?: number; backOffsetYMm?: number };
   /** Build only this page range of the FRONT sheets. */
   pages?: { from: number; to: number };
+  /** Positions already used on the first sheet of labels. */
+  skip?: number;
   /** Limit to the first N artefacts — the two-test-cards path. */
   limit?: number;
   /** Only the artefacts with these keys — a reprint of a few. */
@@ -71,7 +73,7 @@ export function buildJob(input: JobInput): JobResult {
   const all = artefactsOf(input.template, input.rows, input.headers, input.rowIds);
   const chosen = input.only ? all.filter((artefact) => input.only!.has(artefact.key)) : all;
   const artefacts = input.limit === undefined ? chosen : chosen.slice(0, input.limit);
-  const pageRange = input.pages ? { pages: input.pages } : {};
+  const pageRange = { ...(input.pages ? { pages: input.pages } : {}), ...(input.skip ? { skip: input.skip } : {}) };
   const scale = effectiveScale(input.scale);
 
   const front = paginate(

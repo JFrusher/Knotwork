@@ -31,7 +31,7 @@ const fonts = new Map<string, LoadedFont>(
 const resolveOptions = makeResolveOptions(fonts);
 const csv = parseCsv(readFileSync("fixtures/guests-150.csv", "utf8"));
 // What the room adds to every guest: the designs are written against it.
-const headers = [...csv.headers, "Name", "Initial", "Place", "Couple", "Date", "Venue", "Time", "Household"];
+const headers = [...csv.headers, "Name", "Initial", "Place", "Couple", "Date", "Venue", "Time", "Household", "Household Family", "Address", "Addressee"];
 const rows = csv.rows.map((row) => ({
   ...row,
   Name: `${row["First Name"]} ${row["Last Name"]}`,
@@ -42,6 +42,9 @@ const rows = csv.rows.map((row) => ({
   Venue: "The Old Barn, Hampshire",
   Time: "2:00 pm",
   Household: `${row["First Name"]}, Grace, Tom and Beatrice ${row["Last Name"]}`,
+  "Household Family": `The ${row["Last Name"]} family`,
+  Address: "Flat 2, The Old Schoolhouse\n118 Kingsbridge Road\nLower Stretton\nNear Warrington\nCheshire\nWA4 4PG",
+  Addressee: `The ${row["Last Name"]} family`,
 }));
 
 describe("the template gallery", () => {

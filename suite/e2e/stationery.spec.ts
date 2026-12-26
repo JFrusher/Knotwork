@@ -440,3 +440,26 @@ test("the household invitation makes a card a household, and its naming is chose
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
 });
+
+test("address labels: a label for each household with an address, on the stock you have, from where you left off", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+  await page.getByRole("button", { name: /name, email and address$/ }).first().press("Enter");
+  await page.getByRole("dialog").getByLabel("Postal address").fill("14 Mill Lane\nLudlow\nSY8 1AA");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).press("Enter");
+
+  await page.goto("/stationery");
+  await page.getByRole("button", { name: "Designs", exact: true }).press("Enter");
+  const gallery = page.getByRole("dialog", { name: "Designs" });
+  await gallery.getByRole("button", { name: "Address labels Avery L7160" }).press("Enter");
+  await gallery.getByRole("button", { name: "Add to your stationery" }).press("Enter");
+  await page.getByRole("tab", { name: "Guest list" }).press("Enter");
+  await expect(page.getByText(/households have no address, so they have no label/)).toBeVisible();
+
+  await page.getByRole("tab", { name: "Format" }).press("Enter");
+  await page.getByLabel("Pre-cut stock").selectOption("avery-l7163");
+  await page.getByLabel("Start at label").fill("4");
+  await expect(page.getByLabel("Start at label")).toHaveValue("4");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: "test-results/address-labels.png" });
+});

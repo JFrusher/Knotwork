@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.66.0
+
+- Stationery prints address labels for your invitations: one for each household with an address, on common Avery sheets, starting part way down a used one.
+
 ## 0.65.0
 
 - You can keep a postal address for each household on the Guests page, bring addresses in from a spreadsheet, and take them out in the download.

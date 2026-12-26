@@ -1,3 +1,4 @@
+import { idColumn, type GuestRow } from "../../core/data/rows";
 import { useSay } from "@/lib/words/useWords";
 import { memo, useMemo, useState } from "react";
 import Link from "next/link";
@@ -105,12 +106,19 @@ export function DataPanel() {
             options={[
               { value: "per-row", label: "Guest — place cards, escort cards, badges" },
               { value: "group:Household", label: "Household — invitations, one each" },
-              ...headers.filter((h) => !h.startsWith("Household")).map((h) => ({ value: `group:${h}`, label: `Group by ${h} — table cards, menus` })),
+              { value: "group:Addressee", label: "Household with an address — envelope labels" },
+              ...headers.filter((h) => !h.startsWith("Household") && h !== "Addressee").map((h) => ({ value: `group:${h}`, label: `Group by ${h} — table cards, menus` })),
               { value: "document", label: "The whole list — a board, a seating list" },
             ]}
             onChange={(value) => setRowScope(parseScope(value))}
           />
-          <Hint>{scopeHint(rowScope, rows.length, artefacts)}</Hint>
+          {scopeValue(rowScope) === "group:Addressee" ? (
+            <Hint>
+              {addressHint(rows, artefacts.length)} <Link href="/guests">Add addresses on Guests</Link>.
+            </Hint>
+          ) : (
+            <Hint>{scopeHint(rowScope, rows.length, artefacts)}</Hint>
+          )}
         </>
       )}
 
@@ -217,4 +225,13 @@ function Columns({ headers }: { headers: string[] }) {
       </div>
     </SubGroup>
   );
+}
+
+/** Who gets a label and who is left off, counted in households, which is what an envelope is. */
+function addressHint(rows: GuestRow[], labels: number): string {
+  const home = idColumn("Household");
+  const without = new Set(rows.filter((row) => !row["Address"]).map((row) => row[home])).size;
+  const made = labels === 1 ? "One label" : `${labels} labels`;
+  if (without === 0) return `${made}, one for each household.`;
+  return `${made}. ${without === 1 ? "One household has no address, so it has no label." : `${without} households have no address, so they have no label.`}`;
 }

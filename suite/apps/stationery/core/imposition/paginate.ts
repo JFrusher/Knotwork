@@ -25,6 +25,8 @@ interface PaginateOptions {
    * resolving all 150 guests on every drag frame is what puts it under 60fps.
    */
   pages?: { from: number; to: number };
+  /** Positions on the first sheet to leave empty: labels already peeled off it. */
+  skip?: number;
 }
 
 /** Sheets the whole job needs, without building any of them. */
@@ -32,9 +34,10 @@ export function sheetCountFor(
   artefactCount: number,
   card: CardSpec,
   sheet: SheetSpec,
+  skip = 0,
 ): number {
   const perSheet = computeLayout(card, sheet).perSheet;
-  return perSheet === 0 || artefactCount === 0 ? 0 : Math.ceil(artefactCount / perSheet);
+  return perSheet === 0 || artefactCount === 0 ? 0 : Math.ceil((skip + artefactCount) / perSheet);
 }
 
 interface ArtefactAnalysis {
@@ -125,7 +128,8 @@ export function paginate(
   }
 
   const cardSize = { w: card.widthMm, h: card.heightMm };
-  const pageCount = Math.ceil(artefacts.length / layout.perSheet);
+  const skip = options.skip ?? 0;
+  const pageCount = Math.ceil((skip + artefacts.length) / layout.perSheet);
   const from = Math.max(0, options.pages?.from ?? 0);
   const to = Math.min(pageCount - 1, options.pages?.to ?? pageCount - 1);
 
@@ -134,7 +138,8 @@ export function paginate(
     const cards: Sheet["cards"] = [];
 
     for (let slot = 0; slot < layout.perSheet; slot++) {
-      const artefactIndex = page * layout.perSheet + slot;
+      const artefactIndex = page * layout.perSheet + slot - skip;
+      if (artefactIndex < 0) continue;
       const artefact = artefacts[artefactIndex];
       if (!artefact) break;
 
