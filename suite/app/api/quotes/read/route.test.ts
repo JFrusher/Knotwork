@@ -1,0 +1,51 @@
+// @vitest-environment node
+import { beforeEach, expect, test, vi } from "vitest";
+import { ProviderError } from "@/lib/assistant/provider";
+
+let user: { id: string } | null = { id: "alice" };
+const complete = vi.fn();
+
+vi.mock("@/lib/env", () => ({ charisAvailable: () => true, env: () => ({ GROQ_API_KEY: "test-key" }) }));
+vi.mock("@/lib/accounts/serverClient", () => ({ currentUser: async () => user }));
+vi.mock("@/lib/assistant/provider", async (original) => ({
+  ...(await original<typeof import("@/lib/assistant/provider")>()),
+  complete: (...args: unknown[]) => complete(...args),
+}));
+vi.mock("@/lib/documents/supabaseStore", () => ({ adminDocumentsClient: () => null }));
+
+const { POST } = await import("./route");
+
+const send = (text: string) => POST(new Request("http://localhost/api/quotes/read", { method: "POST", body: JSON.stringify({ text }) }));
+const READ = { supplier: "Fern", what: "Flowers", lines: [], servicePercent: null, vat: "", vatPercent: null, deposit: null, depositIsPercent: true, goodUntil: "", balanceDueOn: "", check: [] };
+
+beforeEach(() => {
+  user = { id: `user-${Math.random()}` };
+  complete.mockReset().mockResolvedValue(READ);
+});
+
+test("sends the quote's words to the model and returns what it read", async () => {
+  const response = await send("Bouquet £120");
+  expect(await response.json()).toEqual(READ);
+  expect(complete.mock.calls[0]![1].at(-1)).toEqual({ role: "user", content: "Bouquet £120" });
+});
+
+test.each(["ring 07700 900123", "mail sam@petal.example"])("sends nothing when the text still holds a contact detail: %s", async (text) => {
+  const response = await send(text);
+  expect(response.status).toBe(400);
+  expect(complete).not.toHaveBeenCalled();
+});
+
+test("refuses text too long for the provider", async () => {
+  expect((await send("a ".repeat(6_001))).status).toBe(400);
+  expect(complete).not.toHaveBeenCalled();
+});
+
+test("says the service is busy when the provider is resting", async () => {
+  complete.mockRejectedValue(new ProviderError(429, true));
+  expect((await send("Bouquet £120")).status).toBe(503);
+});
+
+test("refuses an answer that is not in the shape asked for", async () => {
+  complete.mockResolvedValue({ supplier: "Fern" });
+  expect((await send("Bouquet £120")).status).toBe(500);
+});

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.76.0
+
+- Paste a supplier's email, or add a typed PDF, and it fills in the quote for you to check. You see exactly what is sent first.
+
 ## 0.75.0
 
 - "Use this quote" puts a quote's cost, deposit and balance date into Money, with a Checklist job and a supplier note if you want them.

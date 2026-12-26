@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { PDFDocument } from "pdf-lib";
 import { seedExampleWedding } from "./wedding";
 
 /*
@@ -65,4 +66,64 @@ test("a quote typed by keyboard shows what it will really cost, and survives a r
   await page.reload();
   await page.goto("/money");
   await expect(quotes).toContainText("You will pay £1,200");
+});
+
+test("a pasted email is shown as it will be sent, with no contact details, then fills in a quote", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/money");
+  let body = "";
+  let answer!: () => void;
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/quotes/read", async (route) => {
+    body = route.request().postData()!;
+    await held;
+    await route.fulfill({
+      json: {
+        supplier: "Fern & Field",
+        what: "Flowers",
+        lines: [{ text: "Bouquet", qty: 1, each: 120, service: false }],
+        servicePercent: null,
+        vat: "included",
+        vatPercent: null,
+        deposit: null,
+        depositIsPercent: true,
+        goodUntil: "",
+        balanceDueOn: "",
+        check: ["Minimum spend is £600."],
+      },
+    });
+  });
+
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Read an email or PDF" }).press("Enter");
+  await expect(quotes.getByLabel("Paste their email")).toBeFocused();
+  await quotes.getByLabel("Paste their email").fill("Bouquet £120\nRing 07700 900123 or sam@petal.example");
+  await quotes.getByRole("button", { name: "Show what will be sent" }).press("Enter");
+  await expect(quotes.getByLabel("What will be sent")).toHaveValue("Bouquet £120\nRing (removed) or (removed)");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(body).toBe("");
+
+  await quotes.getByRole("button", { name: "Send and fill in a quote" }).press("Enter");
+  // A quote added while this one is being read must survive the answer.
+  await quotes.getByRole("button", { name: "Add a quote" }).press("Enter");
+  await quotes.getByLabel("New quote: supplier").fill("Added meanwhile");
+  await page.keyboard.press("Tab");
+  answer();
+  await expect(quotes).toContainText("Check every figure against what they sent.");
+  await expect(quotes).toContainText("Minimum spend is £600.");
+  await expect(quotes.getByLabel("Fern & Field: price of line 1")).toHaveValue("120");
+  await expect(quotes).toContainText("Added meanwhile");
+  expect(body).not.toContain("07700");
+  expect(body).not.toContain("petal.example");
+});
+
+test("a typed PDF is read on the device into the box", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/money");
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText("Bouquet 120 pounds", { x: 50, y: 700 });
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Read an email or PDF" }).click();
+  await quotes.getByLabel("Or choose a typed PDF").setInputFiles({ name: "quote.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
+  await expect(quotes.getByLabel("Paste their email")).toHaveValue("Bouquet 120 pounds");
 });
