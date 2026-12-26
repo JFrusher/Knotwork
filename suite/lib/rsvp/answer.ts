@@ -13,6 +13,7 @@ export const answerSchema = z.strictObject({
   status: z.enum(ANSWER_STATUS),
   diet: z.string().trim().max(500).optional(),
   message: z.string().trim().max(1000).optional(),
+  address: z.string().trim().max(500).optional(),
   plusOnes: z.array(z.strictObject({ name: z.string().trim().min(1).max(120), diet: z.string().trim().max(500).optional() })).max(10).optional(),
   /** Per event, by event id, when the couple set events and this person is invited to more than one. `status` is then what they add up to. */
   events: z.record(z.string().max(100), z.enum(ANSWER_STATUS)).optional(),
@@ -38,7 +39,7 @@ export const formSchema = z.object({
   venue: z.string(),
   intro: z.string(),
   mode: z.enum(["named", "open", "named-or-ask"]),
-  fields: z.object({ diet: z.boolean(), message: z.boolean(), cantSay: z.boolean() }).loose(),
+  fields: z.object({ diet: z.boolean(), message: z.boolean(), cantSay: z.boolean(), address: z.boolean().optional() }).loose(),
   plusOnes: z.object({ allowed: z.number().int().min(0).max(10) }).loose(),
   adultsOnly: z.boolean(),
   closesAt: z.iso.datetime({ offset: true }).nullable(),

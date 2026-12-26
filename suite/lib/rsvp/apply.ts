@@ -1,6 +1,7 @@
 import { placeGuests } from "@/lib/guests/edit";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { changeGuests, dropGuests, type GuestSlices } from "@/lib/guests/edit";
+import { householdId } from "@/lib/guests/households";
 import { newGuest } from "@/lib/model/factories";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest, RsvpStatus } from "@/lib/model/types";
@@ -128,6 +129,12 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
 
   const placed = groupFromAnswers(next, hostId, answer.answers, questions);
   if (placed) next = placed;
+  // One address for the household, as when the couple type it on the Guests page.
+  if (answer.address) {
+    const all = next.guests as unknown as Record<string, Guest>;
+    const home = householdId(all[hostId]!, all);
+    next = changeGuests(next, Object.values(all).filter((g) => householdId(g, all) === home).map((g) => g.id), { postalAddress: answer.address });
+  }
   if (item.late) tag(hostId, "RSVP: late");
   // The plus-ones this person's answer brought before are updated by name, not added again; any it no longer names go.
   const before = (Object.values(next.guests) as Guest[]).filter((g) => g.plusOneOf === hostId && g.rsvpFrom === item.responseKey);

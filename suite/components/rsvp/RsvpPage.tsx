@@ -234,7 +234,7 @@ function sheet(form: RsvpFormView, who: Who, draft: Draft) {
 }
 
 /** Not yet checked against the schema: this runs while they type, and a half-typed answer must not break the page. */
-function answerOf(form: RsvpFormView, who: Who, draft: Draft, message: string): RsvpAnswer | null {
+function answerOf(form: RsvpFormView, who: Who, draft: Draft, { message = "", address = "" }: { message?: string; address?: string }): RsvpAnswer | null {
   const { mine, perEvent, answered, visible } = sheet(form, who, draft);
   if (!answered) return null;
   // One event is still an event: its answer is sent by id, as with several.
@@ -248,6 +248,7 @@ function answerOf(form: RsvpFormView, who: Who, draft: Draft, message: string): 
     // Only what is on screen for a yes: a need or a guest typed before changing their mind is not sent.
     ...(answered === "yes" && form.fields.diet && draft.diet.trim() ? { diet: draft.diet } : {}),
     ...(form.fields.message && message.trim() ? { message } : {}),
+    ...(form.fields.address && address.trim() ? { address } : {}),
     ...(answered === "yes" && draft.plusOnes.length ? { plusOnes: draft.plusOnes.map((p) => ({ name: p.name, ...(p.diet.trim() ? { diet: p.diet } : {}) })) } : {}),
     ...(who.asked ? { asked: true } : {}),
     at: new Date().toISOString(),
@@ -297,6 +298,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
   const [typed, setTyped] = useState("");
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [typedMessage, setMessage] = useState<string | null>(null);
+  const [typedAddress, setAddress] = useState<string | null>(null);
   const [done, setDone] = useState<string[] | null>(null);
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
@@ -327,13 +329,14 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
   // One message for the group, kept with whoever sent it before, so changing another's answer does not repeat it.
   // A new message goes with whoever is being answered for now.
   const changed = (w: Who) => {
-    const answer = answerOf(form, w, draft(w), held(w)?.message ?? "");
+    const answer = answerOf(form, w, draft(w), held(w) ?? {});
     return answer !== null && !sameAnswer(answer, held(w));
   };
-  const author = group.find((w) => held(w)?.message) ?? group.find(changed) ?? group.find((w) => sheet(form, w, draft(w)).answered);
+  const author = group.find((w) => held(w)?.message || held(w)?.address) ?? group.find(changed) ?? group.find((w) => sheet(form, w, draft(w)).answered);
   const message = typedMessage ?? (author ? (held(author)?.message ?? "") : "");
+  const address = typedAddress ?? (author ? (held(author)?.address ?? "") : "");
   const toSend = group.flatMap((who) => {
-    const answer = answerOf(form, who, draft(who), who.key === author?.key ? message : "");
+    const answer = answerOf(form, who, draft(who), who.key === author?.key ? { message, address } : {});
     return answer && !sameAnswer(answer, held(who)) ? [{ who, answer }] : [];
   });
   const unfinished = group.filter((who) => sheet(form, who, draft(who)).unfinished).map((who) => who.name);
@@ -345,6 +348,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
     setHome(null);
     setDrafts({});
     setMessage(null);
+    setAddress(null);
     setSearch("");
     setTyped("");
     setProblem(null);
@@ -405,6 +409,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
             setDone(null);
             setDrafts({});
             setMessage(null);
+            setAddress(null);
           }}>
           {waiting.length ? "Answer for the others" : "Change an answer"}
         </button>
@@ -501,6 +506,12 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
         </>
       )}
       {coming ? <NextSteps form={form} /> : null}
+      {form.fields.address ? (
+        <label className="block text-sm text-slate">
+          Your postal address (optional)
+          <textarea rows={3} autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} className={`${FIELD} mt-1`} />
+        </label>
+      ) : null}
       {form.fields.message ? (
         <label className="block text-sm text-slate">
           A message for the couple (optional)

@@ -142,3 +142,17 @@ describe("answering again", () => {
     expect(out[0]).toMatchObject({ firstName: "Ada", lastName: "Example", tags: ["RSVP: new, check"] });
   });
 });
+
+describe("a postal address in an answer", () => {
+  it("is the whole household's, and nobody else's", () => {
+    const guests = {
+      ada: { ...ada, familyId: "f" },
+      tom: newGuest({ id: "tom", firstName: "Tom", familyId: "f" }),
+      jo: newGuest({ id: "jo", firstName: "Jo" }),
+    } as unknown as GuestSlices["guests"];
+    const item = sort(opened({ address: "14 Mill Lane\nLudlow" }));
+    const after = applyItem({ guests, seating: {} }, item, undefined);
+    expect(guestsOf(after).map((g) => g["postalAddress"])).toEqual(["14 Mill Lane\nLudlow", "14 Mill Lane\nLudlow", undefined]);
+  });
+});
+

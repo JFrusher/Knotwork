@@ -38,8 +38,8 @@ export const RETENTION_MONTHS = 24;
 
 export const PRIVACY: Policy = {
   title: "Privacy",
-  updated: "2026-12-25",
-  digest: "99026e692368f753",
+  updated: "2026-12-26",
+  digest: "d2cee3454117a963",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -172,7 +172,7 @@ export const PRIVACY: Policy = {
     {
       heading: "What an RSVP link contains",
       paragraphs: [
-        "An RSVP link lets your guests tell you whether they are coming. You choose what it asks: whether each person is coming (to each part of the day, if you set parts), a dietary need, a note to you, whether they bring a guest, and the answers to any questions you add yourself. If you use a list of names, the link carries the names of the guests it is for, so each can find themselves. It never carries anyone's email address, your notes, or the seating plan.",
+        "An RSVP link lets your guests tell you whether they are coming. You choose what it asks: whether each person is coming (to each part of the day, if you set parts), a dietary need, their postal address if you ask for it (which then becomes the address of their household on your guest list), a note to you, whether they bring a guest, and the answers to any questions you add yourself. If you use a list of names, the link carries the names of the guests it is for, so each can find themselves. It never carries anyone's email address, your notes, or the seating plan.",
         "What a guest sends is sealed in their browser, under the key in the link's fragment, before it leaves their phone. The server keeps it sealed, and what it can see in the open is only when it was sent, whether it was late, when it was added to your guest list, which of your links it came through, and a random-looking code that tells one guest's answers from another's without saying who they are. The key is also kept with your wedding, as for the other links, so your own devices can open the answers: anyone who can read your wedding on the server can read them too. Your own browser opens it and puts it in your guest list when you or your partner next open Knotwork, either straight away or after you have checked it, as you choose. A dietary need can be medical, and is sealed like everything else.",
         "Anyone who has the link can answer for any name on it. There is no sign-in for guests, and no email is sent to a guest or to you. If a guest types their name instead of picking it from a list, a random code is kept in their browser's localStorage so a second answer from the same phone replaces the first; clearing the browser's data removes it. What a guest sent is also kept in their browser's localStorage, so opening the link again shows it and they can change it: anyone using that phone and link can see it, and clearing the browser's data removes it. After a yes, a guest can tap for directions, which opens Google Maps with the venue's name, or save the day to their own calendar. A guest's later answer replaces their earlier one, and the last few are kept so you can see what changed. A link can have a reply-by date, after which it refuses answers or accepts them marked as late, as you choose.",
         "An answer is deleted from the server 30 days after it has been added to your guest list, and in every case 180 days after it was sent, whichever comes first. If someone answers again, their earlier answer is kept with the new one and goes when the new one does. Every link, and every answer still waiting, is also deleted when the link runs out, a little over a day after your wedding date, or with the wedding. Taking a link down stops it at once.",
