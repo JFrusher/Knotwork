@@ -23,6 +23,17 @@ export function UseVenue({ token, index }: { token: string; index: number }) {
   if (!page) return <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">{problem ?? "Opening…"}</p>;
 
   const layout = page.layouts[index];
+  // An old address: the layout has gone, and what is left must not be taken in its place.
+  if (!layout && (page.layouts.length > 0 || page.stock.length === 0)) {
+    return (
+      <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">
+        That layout is no longer there.{" "}
+        <Link href={`/venue/${token}`} className="underline">
+          See what {page.name} has now
+        </Link>
+      </p>
+    );
+  }
   const drawn = layout ? drawLayout(layout.room) : null;
   const guests = Object.values(readGuests(doc));
   const coming = guests.filter(isComing).length;

@@ -62,3 +62,10 @@ test("a couple takes a venue's layout, and Seating warns past its stock", async 
   await page.getByRole("button", { name: "Stop checking" }).click();
   await expect.poll(async () => (await seating()).venueStock).toBeUndefined();
 });
+
+test("an address for a layout the venue has removed changes nothing", async ({ page }) => {
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
+  await page.goto(`/venue/${TOKEN}/use?layout=9`);
+  await expect(page.getByText("That layout is no longer there.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Use this layout|Check my plan/ })).toHaveCount(0);
+});
