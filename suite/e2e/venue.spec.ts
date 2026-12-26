@@ -63,6 +63,20 @@ test("a couple takes a venue's layout, and Seating warns past its stock", async 
   await expect.poll(async () => (await seating()).venueStock).toBeUndefined();
 });
 
+test("a couple checks their own plan against the tables, and keeps it", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
+  await page.goto(`/venue/${TOKEN}`);
+  const before = Object.keys(((await storedDocument(page))["seating"] as { tables: object }).tables);
+  await page.getByRole("link", { name: "Check my plan against these tables" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Check my plan against these tables" }).click();
+
+  const seating = async () => (await storedDocument(page))["seating"] as { tables: object; venueStock?: unknown };
+  await expect.poll(async () => (await seating()).venueStock).toEqual({ venue: "The Old Granary", stock: PAGE.stock, maxGuests: 110 });
+  expect(Object.keys((await seating()).tables)).toEqual(before);
+});
+
 test("an address for a layout the venue has removed changes nothing", async ({ page }) => {
   await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
   await page.goto(`/venue/${TOKEN}/use?layout=9`);

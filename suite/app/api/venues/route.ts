@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { accountsConfigured } from "@/lib/env";
 import { currentUser, serverClient } from "@/lib/accounts/serverClient";
 import { check } from "@/lib/server/check";
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   try {
     const who = await owner();
     if (who instanceof NextResponse) return who;
-    const { data, error } = await who.client.from("venue_pages").select("token, content").eq("owner", who.id).maybeSingle();
+    const { data, error } = await who.client.from("venue_pages").select("token, content, hidden").eq("owner", who.id).maybeSingle();
     if (error) throw new Error(error.message);
     return NextResponse.json({ page: data });
   } catch (error) {
@@ -55,6 +56,24 @@ export async function PUT(request: Request) {
     return NextResponse.json({ token: inserted.data.token });
   } catch (error) {
     return failed(request, "PUT /api/venues", error);
+  }
+}
+
+const hiddenSchema = z.strictObject({ hidden: z.boolean() });
+
+/** Hide the page, or show it again. Its link stays the same. */
+export async function PATCH(request: Request) {
+  try {
+    const who = await owner();
+    if (who instanceof NextResponse) return who;
+    const input = check(hiddenSchema, await request.json().catch(() => null));
+    if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
+    const { data, error } = await who.client.from("venue_pages").update(input.value).eq("owner", who.id).select("token");
+    if (error) throw new Error(error.message);
+    if (data.length === 0) return NextResponse.json({ error: "There is no page to hide." }, { status: 404 });
+    return NextResponse.json(input.value);
+  } catch (error) {
+    return failed(request, "PATCH /api/venues", error);
   }
 }
 

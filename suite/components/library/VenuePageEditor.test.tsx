@@ -68,3 +68,17 @@ test("publishing and taking down cannot run over each other", async () => {
   arrive(answer({ token: "t" }));
   await waitFor(() => expect([disabled("Update the page"), disabled("Take it down")]).toEqual([false, false]));
 });
+
+test("hiding keeps the link, and the page can be shown again", async () => {
+  const sent: unknown[] = [];
+  vi.stubGlobal("fetch", (_: string, init?: RequestInit) => {
+    if (init) sent.push([init.method, JSON.parse(init.body as string)]);
+    return Promise.resolve(answer(init ? {} : { page: { token: "t", hidden: false, content: { name: "The Barn", maxGuests: null, stock: [], layouts: [] } } }));
+  });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Hide the page" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Show the page" }));
+  await screen.findByRole("button", { name: "Hide the page" });
+  expect(sent).toEqual([["PATCH", { hidden: true }], ["PATCH", { hidden: false }]]);
+  expect((screen.getByLabelText("Link for couples") as HTMLInputElement).value).toContain("/venue/t");
+});

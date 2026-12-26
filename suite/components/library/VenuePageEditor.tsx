@@ -29,16 +29,18 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<VenuePage | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // Publishing and taking down wait for each other, so what is shown is what is live.
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void (async () => {
-      const { ok, body } = await ask<{ page?: { token: string; content: VenuePage } | null }>("/api/venues");
+      const { ok, body } = await ask<{ page?: { token: string; content: VenuePage; hidden: boolean } | null }>("/api/venues");
       if (!ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
       if (!body.page) return setDraft(EMPTY);
       setToken(body.page.token);
+      setHidden(body.page.hidden);
       const held = venuePageSchema.safeParse(body.page.content);
       if (!held.success) return setNotice("Your saved venue page cannot be read. Take it down to start again.");
       setDraft(held.data);
@@ -46,15 +48,25 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   }, []);
 
   const takeDown = async () => {
-    const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working. Publishing again makes a new one.</p>, action: "Take it down", tone: "danger" });
+    const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working for good: publishing again makes a new one. To keep the link, hide the page instead.</p>, action: "Take it down", tone: "danger" });
     if (!ok) return;
     setBusy(true);
     const { ok: removed } = await ask("/api/venues", { method: "DELETE" });
     setBusy(false);
     if (!removed) return setNotice("It could not be taken down.");
     setToken(null);
+    setHidden(false);
     setDraft((now) => now ?? EMPTY);
     setNotice("Taken down.");
+  };
+
+  const hide = async (next: boolean) => {
+    setBusy(true);
+    const { ok, body } = await ask("/api/venues", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ hidden: next }) });
+    setBusy(false);
+    if (!ok) return setNotice(body?.error ?? (next ? "It could not be hidden." : "It could not be shown."));
+    setHidden(next);
+    setNotice(next ? "Hidden. The link is kept, and nobody can open the page until you show it." : "Showing. The same link works again.");
   };
 
   if (!draft) {
@@ -90,7 +102,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
     setBusy(false);
     if (!ok || !body?.token) return setNotice(body?.error ?? "It could not be published.");
     setToken(body.token);
-    setNotice("Published. Anyone with the link sees it as it is now.");
+    setNotice(hidden ? "Saved. The page is still hidden." : "Published. Anyone with the link sees it as it is now.");
   };
 
 
@@ -172,6 +184,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
             {token ? "Update the page" : "Publish the page"}
           </Button>
           {token ? (
+            <Button disabled={busy} onClick={() => void hide(!hidden)}>
+              {hidden ? "Show the page" : "Hide the page"}
+            </Button>
+          ) : null}
+          {token ? (
             <Button tone="danger" disabled={busy} onClick={() => void takeDown()}>
               Take it down
             </Button>
@@ -179,7 +196,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
         </div>
         {url ? (
           <label className="grid gap-1">
-            Link for couples
+            {hidden ? "Link for couples (hidden just now)" : "Link for couples"}
             <input readOnly className={CONTROL} value={url} onFocus={(event) => event.target.select()} />
           </label>
         ) : null}
