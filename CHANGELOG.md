@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.84.0
 
+- Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.
 - The Privacy Policy says the same things in about half the words.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
 - Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.

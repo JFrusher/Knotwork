@@ -1,0 +1,31 @@
+import { expect, test } from "vitest";
+import type { Crew, Team } from "@/lib/model/types";
+import { supplierCardSchema, teamsWithCard } from "./card";
+
+const card = { name: "Petal & Co", work: "Florist", phone: "01632 960001", email: "hello@petal.example", website: "https://petal.example", needs: "A table by the door" };
+const crew = (...teams: Partial<Team>[]) => ({ teams, people: [], jobs: [] }) as unknown as Crew;
+
+test("a new supplier is added with their trade and needs", () => {
+  const [team] = teamsWithCard(crew(), card);
+  expect(team).toMatchObject({ name: "Petal & Co", tag: "florist", phone: "01632 960001", email: "hello@petal.example", cost: null });
+  expect(team!.notes).toBe("Needs on the day: A table by the door\nWebsite: https://petal.example");
+});
+
+test("a supplier the couple typed in only has its gaps filled", () => {
+  const typed = { id: "t1", tag: "florist", name: "Petal and co", email: "HELLO@petal.example", phone: "07700 900000", notes: "" };
+  const teams = teamsWithCard(crew(typed), card);
+  expect(teams).toHaveLength(1);
+  expect(teams[0]).toMatchObject({ name: "Petal and co", phone: "07700 900000", email: "HELLO@petal.example" });
+  expect(teams[0]!.notes).toContain("A table by the door");
+});
+
+test("a trade somebody else already has is not taken twice", () => {
+  const teams = teamsWithCard(crew({ id: "t1", tag: "florist", name: "Other", email: "" }), card);
+  expect(teams[1]!.tag).toBeNull();
+});
+
+test("a card takes only web addresses as its website", () => {
+  expect(supplierCardSchema.safeParse({ ...card, website: "javascript:alert(1)" }).success).toBe(false);
+  expect(supplierCardSchema.safeParse({ ...card, extra: 1 }).success).toBe(false);
+  expect(supplierCardSchema.safeParse({ ...card, website: "", email: "" }).success).toBe(true);
+});
