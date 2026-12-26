@@ -38,28 +38,38 @@ export async function allowanceFor(
     if (!charisAvailable()) {
       return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
     }
+    // This instance's own limits, looked at without counting, so a refusal costs nothing.
+    const refused = () => {
+      if (picture && spent(`photo:${caller}`, PHOTO_LIMIT)) {
+        return NextResponse.json({ error: "That is today's five pages from pictures used up. Try again tomorrow." }, { status: 429 });
+      }
+      if (spent(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
+        return NextResponse.json(
+          user
+            ? { error: "That is today's questions used up. Try again tomorrow, or add your own AI key in Settings, under Charis." }
+            : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
+          { status: 429 },
+        );
+      }
+      if (!user && spent("assistant:visitors", VISITORS_LIMIT)) {
+        return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
+      }
+      return null;
+    };
+    // Before the shared count is read: someone already out costs no database read.
+    const early = refused();
+    if (early) return early;
     // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
     admin = adminDocumentsClient();
     if (admin && !(await roomToday(admin, model))) {
       return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
     }
-    // Nothing is waited for from here, so two requests cannot both pass a check and then one be refused having paid.
-    const noPictures = () => NextResponse.json({ error: "That is today's five pages from pictures used up. Try again tomorrow." }, { status: 429 });
-    // Looked at before the day's questions are counted, so a refused page costs none.
-    if (picture && spent(`photo:${caller}`, PHOTO_LIMIT)) return noPictures();
-    if (!allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
-      return NextResponse.json(
-        user
-          ? { error: "That is today's questions used up. Try again tomorrow, or add your own AI key in Settings, under Charis." }
-          : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
-        { status: 429 },
-      );
-    }
-    if (!user && !allow("assistant:visitors", VISITORS_LIMIT)) {
-      return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
-    }
-    // Counted last, so a page refused above is not one of the five.
-    if (picture && !allow(`photo:${caller}`, PHOTO_LIMIT)) return noPictures();
+    // Looked at again, as others may have counted during that wait. Nothing is waited for from here.
+    const late = refused();
+    if (late) return late;
+    allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT);
+    if (!user) allow("assistant:visitors", VISITORS_LIMIT);
+    if (picture) allow(`photo:${caller}`, PHOTO_LIMIT);
     key = { kind: "groq", key: env().GROQ_API_KEY! };
   }
   return { key, admin };

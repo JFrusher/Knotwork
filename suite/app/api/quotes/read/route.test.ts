@@ -16,7 +16,8 @@ vi.mock("@/lib/assistant/provider", async (original) => ({
 // The shared count in Postgres, when a test has one: it is waited for.
 let counted: object | null = null;
 vi.mock("@/lib/documents/supabaseStore", () => ({ adminDocumentsClient: () => counted }));
-vi.mock("@/lib/assistant/usage", () => ({ roomToday: async () => true, recordUsage: vi.fn() }));
+const roomToday = vi.fn(async () => true);
+vi.mock("@/lib/assistant/usage", () => ({ roomToday: () => roomToday(), recordUsage: vi.fn() }));
 
 const { POST } = await import("./route");
 
@@ -107,6 +108,14 @@ test("two pictures at once for the last of the five cost one question between th
   const both = await Promise.all([picture(), picture()]);
   expect(both.map((r) => r.status).sort()).toEqual([200, 429]);
   for (let asked = 5; asked < 50; asked += 1) expect((await send("Bouquet £120")).status).toBe(200);
+});
+
+test("someone out of questions is refused without reading the shared count", async () => {
+  counted = {};
+  for (let asked = 0; asked < 50; asked += 1) await send("Bouquet £120");
+  roomToday.mockClear();
+  expect((await send("Bouquet £120")).status).toBe(429);
+  expect(roomToday).not.toHaveBeenCalled();
 });
 
 test("says so when a page holds more than one answer can", async () => {
