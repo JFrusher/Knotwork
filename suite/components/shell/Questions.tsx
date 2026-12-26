@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/Confirm";
@@ -45,7 +46,8 @@ export function Questions() {
   if (!weddingId || read?.wedding !== weddingId || !read.data.planned) return null;
   const { role, questions } = read.data;
   const couple = role === "partner";
-  if (couple && questions.length === 0) return null;
+  // A question can be removed from under them: keep the section up long enough to say so.
+  if (couple && questions.length === 0 && !problem) return null;
   const moments = readTimeline(doc).blocks.map((block) => ({ value: block.id, label: block.label }));
 
   const crew = (raw["crew"] ?? {}) as Record<string, unknown>;
@@ -67,12 +69,18 @@ export function Questions() {
     setProblem("");
     try {
       const response = await fetch("/api/questions", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "That was not saved.");
+      if (!response.ok) {
+        // 409: the question has gone, so there is nothing left to type into or to warn about leaving.
+        if (response.status === 409) setTyped(({ [key]: _gone, ...rest }) => rest);
+        throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "That was not saved.");
+      }
       setTyped(({ [key]: _saved, ...rest }) => rest);
       await load(weddingId!);
       return true;
     } catch (cause) {
       setProblem(cause instanceof Error ? cause.message : String(cause));
+      // The other side may have removed or changed what this was about.
+      await load(weddingId!).catch((failed: unknown) => reportError(failed, "reading the planner's questions"));
       return false;
     } finally {
       setBusy(false);
@@ -185,9 +193,25 @@ function Chosen({ one, crew }: { one: Question; crew: Record<string, unknown> })
   if (!chosen) return null;
   const held = supplierNamed(crew, chosen.label);
   // A supplier already there keeps the cost someone gave them: the Money page is where that changes.
-  if (held) {
-    const same = chosen.price === null || held["cost"] === chosen.price;
-    return <p role="status" className="text-sm text-charcoal">{same ? "In the budget." : `${chosen.label} is already a supplier. Set their cost on the Money page.`}</p>;
-  }
-  return <Button onClick={() => useKnotworkStore.getState().setSlice("crew", addToBudget(crew, newId("team"), chosen), { label: "a chosen supplier" })}>Add to the budget</Button>;
+  const same = held && (chosen.price === null || held["cost"] === chosen.price);
+  return (
+    <>
+      {one.options!
+        .filter((o) => o !== chosen && supplierNamed(crew, o.label))
+        .map((o) => (
+          <p key={o.label} role="status" className="w-full text-sm text-charcoal">
+            {o.label} is also a supplier. If they no longer want it, remove it in{" "}
+            <Link href="/delegation" className="underline">
+              Delegation
+            </Link>
+            .
+          </p>
+        ))}
+      {held ? (
+        <p role="status" className="text-sm text-charcoal">{same ? "In the budget." : `${chosen.label} is already a supplier. Set their cost on the Money page.`}</p>
+      ) : (
+        <Button onClick={() => useKnotworkStore.getState().setSlice("crew", addToBudget(crew, newId("team"), chosen), { label: "a chosen supplier" })}>Add to the budget</Button>
+      )}
+    </>
+  );
 }
