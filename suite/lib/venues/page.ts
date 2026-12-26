@@ -103,3 +103,9 @@ export const venuePageSchema = z.strictObject({
 });
 
 export type VenuePage = z.infer<typeof venuePageSchema>;
+
+/** What a couple's plan is checked against, kept in their `seating` slice. */
+export interface VenueStock {
+  venue: string;
+  stock: VenuePage["stock"];
+}

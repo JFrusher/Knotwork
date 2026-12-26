@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.72.0
+
+- A venue's link can put its layout into your wedding, and Seating warns you if your plan needs more tables than the venue has.
+
 ## 0.71.0
 
 - A venue can publish a page of its tables and suggested layouts, and send couples the link. It is made from the Library page.

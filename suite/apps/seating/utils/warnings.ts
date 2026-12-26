@@ -1,4 +1,5 @@
 import { isComing } from '@/lib/model/slices'
+import { TABLE_KINDS, TABLE_KIND_NAMES, type VenueStock } from '@/lib/venues/page'
 import type { Constraint, Family, Guest, Table } from '../store/types'
 import { getTableType } from './tableTypes'
 import { overlappingTables, type PlacedTable } from './tableOverlap'
@@ -6,7 +7,7 @@ import { overlappingTables, type PlacedTable } from './tableOverlap'
 export interface SeatingWarning {
   id: string
   level: 'warn' | 'info'
-  kind: 'over-capacity' | 'dietary-check' | 'empty-special' | 'unassigned' | 'apart' | 'together' | 'family-split' | 'overlap'
+  kind: 'over-capacity' | 'dietary-check' | 'empty-special' | 'unassigned' | 'apart' | 'together' | 'family-split' | 'overlap' | 'venue-stock'
   message: string
   /** Every table and guest the warning is about: each gets its badge, and the panel goes to the first. */
   tableIds: string[]
@@ -36,11 +37,29 @@ export function computeWarnings(state: {
   families?: Record<string, WarnedFamily>
   /** How the room is drawn: what a centimetre is in pixels, and how big a chair is. */
   settings?: { pixelsPerUnit?: number; chairSizeUnits?: number }
+  venueStock?: VenueStock
 }): SeatingWarning[] {
-  const { guests = {}, tables = {}, constraints = [], families = {}, settings = {} } = state
+  const { guests = {}, tables = {}, constraints = [], families = {}, settings = {}, venueStock } = state
   const guestList = Object.values(guests)
   const tableList = Object.values(tables)
   const out: SeatingWarning[] = []
+
+  // Only the shapes the venue listed: one it says nothing about is not "none".
+  for (const kind of TABLE_KINDS) {
+    const rows = venueStock?.stock.filter((row) => row.type === kind) ?? []
+    const has = rows.reduce((sum, row) => sum + row.quantity, 0)
+    const uses = tableList.filter((t) => t.type === kind).length
+    if (rows.length > 0 && uses > has) {
+      out.push({
+        id: `venue_${kind}`,
+        level: 'warn',
+        kind: 'venue-stock',
+        tableIds: [],
+        guestIds: [],
+        message: `${TABLE_KIND_NAMES[kind]} tables: your plan has ${uses}, ${venueStock!.venue} has ${has}.`,
+      })
+    }
+  }
 
   for (const t of tableList) {
     const ids = (t.assignedGuestIds || []).filter((id): id is string => Boolean(id))

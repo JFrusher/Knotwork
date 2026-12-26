@@ -1,3 +1,4 @@
+import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
 import { useStore } from '../../store/useStore'
 import { useWarnings } from '../../store/warningsContext'
 import { centerCanvasOn } from '../../utils/canvasCoords'
@@ -12,6 +13,13 @@ export default function WarningsPanel() {
   const closeModal = useStore((s) => s.closeModal)
   const openModal = useStore((s) => s.openModal)
   const select = useStore((s) => s.select)
+  const venueStock = useStore((s) => s.venueStock)
+
+  const forgetVenue = () => {
+    const state = useKnotworkStore.getState()
+    const { venueStock: _gone, ...seating } = state.raw['seating'] as Record<string, unknown>
+    state.setSlice('seating', seating, { label: 'no longer checking a venue’s tables' })
+  }
 
   const navigate = (w: SeatingWarning) => {
     const store = useStore.getState()
@@ -42,6 +50,14 @@ export default function WarningsPanel() {
         </>
       }
     >
+      {venueStock && (
+        <p>
+          Checking against the tables {venueStock.venue} has.{' '}
+          <Button variant="ghost" onClick={forgetVenue}>
+            Stop checking
+          </Button>
+        </p>
+      )}
       {list.length === 0 ? (
         <div className={styles.empty}>
           <Icon name="check" size={24} className={styles.emptyIcon} />
