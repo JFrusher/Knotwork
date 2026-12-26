@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-26",
-  digest: "8262ae81c29a9893",
+  digest: "44a5a99fc87fabfa",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -64,7 +64,7 @@ export const PRIVACY: Policy = {
       heading: "The other people in your wedding",
       paragraphs: [
         "The guests, suppliers and wedding party you add are your information about them. On your own device that is entirely your business. On an account I hold it on your behalf and act only on your instructions: storing it, syncing it between the people you invite, publishing the links you choose, and deleting it as this page describes. I do not use it for anything else, and I will help you answer anyone who asks what you hold about them.",
-        "Dietary requirements can reveal someone's health or religion, which the law treats as more sensitive. Write what the kitchen needs — 'no nuts', 'vegetarian' — rather than a diagnosis. They are never put in a guest link or a supplier's link.",
+        "Dietary requirements can reveal someone's health or religion, which the law treats as more sensitive. Write what the kitchen needs — 'no nuts', 'vegetarian' — rather than a diagnosis. They are never put in a guest link. A supplier's link carries them only if you tick it for that supplier, and only as counts by table, never beside a name.",
         "You can keep a postal address for each household, to send invitations. It is kept with the guest list, so everyone on the wedding can see it, including your planner and their assistants, and it is in the files you download. It is never put in a link you publish, and it is not sent to Charis or to a connected app as an address.",
       ],
     },
@@ -139,7 +139,7 @@ export const PRIVACY: Policy = {
     {
       heading: "What a supplier's link contains",
       paragraphs: [
-        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It never carries the guest list, and nothing of any other supplier's; but what you type into the running order, a job or a main course is shown as you typed it, names included. For each supplier you can also tick two extras, both off to begin with: how many guests on your list have not said no, how many of those have yet to reply and how many chose each main course; and the whole running order, with its times and places.",
+        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It never carries the guest list, and nothing of any other supplier's; but what you type into the running order, a job, a main course or a table's label is shown as you typed it, names included. For each supplier you can also tick extras, all off to begin with: how many guests on your list have not said no, how many of those have yet to reply and how many chose each main course; how many of each diet sit at each table, with no names, though one vegan at a small table may still be recognisable to someone who knows your guests; the floor plan, with its tables, their labels and the labelled areas, never who sits where; and the whole running order, with its times and places.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as what it shows changes.",
         "It has one button, Confirm. Pressing it records when, against that link and nothing else, and that date shows on your wedding as the day they confirmed. Taking the link down deletes it outright, and it goes by itself if that supplier is removed from your wedding.",
       ],

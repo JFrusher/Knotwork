@@ -1,6 +1,7 @@
 "use client";
 
 import { PlannedBy } from "@/components/brand/PlannedBy";
+import { GuestRoom } from "@/components/share/GuestRoom";
 import { useEffect, useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
 import { calendarFile, slug, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
@@ -206,6 +207,33 @@ export function SupplierSheet({ token }: { token: string }) {
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {sheet.diets ? (
+        <section aria-labelledby="diets" className="mb-6">
+          <h2 id="diets" className="text-lg text-charcoal">
+            Diets by table
+          </h2>
+          <p className="text-sm text-slate">
+            {sheet.diets.length === 0
+              ? "None recorded."
+              : "Each guest is counted once, by their main need. Some have more than one: check allergies with whoever sent this."}
+          </p>
+          <ul className="divide-y divide-charcoal/10">
+            {sheet.diets.map(({ table, counts }, index) => (
+              <li key={index} className="flex justify-between gap-4 py-2">
+                <span className="text-charcoal">{table}</span>
+                <span className="text-right text-charcoal">{counts.map(({ diet, count }) => `${count} ${diet}`).join(", ")}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {sheet.room ? (
+        <div className="mb-6">
+          <GuestRoom snapshot={sheet.room} highlight={null} label="The room plan" zoomLabel="Zoom in" />
+        </div>
       ) : null}
 
       {sheet.wholeDay && sheet.wholeDay.length > 0 ? (

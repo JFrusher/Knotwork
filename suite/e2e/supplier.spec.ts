@@ -23,6 +23,19 @@ async function aSealedSheet(page: Page, confirmedAt: string | null) {
       people: ["Maya Ivers"],
       jobs: [{ label: "Photograph the ceremony", when: "13:30–14:15", where: "Orangery", during: "Ceremony" }],
       before: [{ label: "Send the shot list back", by: "18 May 2028" }],
+      numbers: { coming: 2, toReply: 1, courses: [{ course: "Chicken", count: 2 }] },
+      diets: [{ table: "Table 1", counts: [{ diet: "Vegan", count: 1 }] }],
+      room: {
+        tables: [{ id: "t", label: "Table 1", x: 200, y: 200, type: "round", capacity: 8, rotation: 0 }],
+        room: {
+          pixelsPerUnit: 0.7,
+          animate: false,
+          markSeat: false,
+          spaces: [{ id: "s", label: "Room", shape: "rect", x: 0, y: 0, width: 1200, height: 900, backgroundColour: "#FAF8F5" }],
+          zones: [],
+        },
+      },
+      wholeDay: [{ id: "blk-cake", label: "Cake cutting", location: "Great hall", startMin: 1190, endMin: 1200 }],
       calendar: {
         couple: "Alex & Sam",
         tagLabel: "Eleanor Vane Photography",
@@ -65,6 +78,10 @@ test("a supplier opens their link, sees their own call sheet, and confirms it", 
   // Their parts of the day, on the page and not only in the calendar file.
   await expect(main.getByRole("region", { name: "On the day" })).toContainText("The parts of the day you are in");
   await expect(main.getByRole("listitem").filter({ hasText: "Confetti" })).toContainText(/14:15–14:30.*Front steps/);
+  await expect(main.getByRole("region", { name: "Numbers" })).toContainText("2 guests");
+  await expect(main.getByRole("region", { name: "Diets by table" })).toContainText("1 Vegan");
+  await expect(main.getByRole("heading", { name: "The room" })).toBeVisible();
+  await expect(main.getByRole("region", { name: "The whole day" })).toContainText("Cake cutting");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   // The thank-you lands in a region that was there before the press, so it is read out.
