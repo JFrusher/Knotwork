@@ -114,3 +114,25 @@ describe("what the couple tick for a supplier", () => {
     expect(JSON.stringify(sheet)).not.toMatch(/Ada|Bo\b|Cy\b/);
   });
 });
+
+describe("diets and the room, where ticked", () => {
+  const doc = migrate({
+    ...raw,
+    guests: {
+      a: { id: "a", firstName: "Ada", dietary: "vegan", dietaryRaw: "Vegan, carries an epipen" },
+      b: { id: "b", firstName: "Bo", dietary: "something typed by hand" },
+    },
+    seating: { ...raw.seating, tables: { t: { ...Object.values<Raw>(raw.seating.tables)[0], id: "t", label: "Table 1", assignedGuestIds: ["a"] } } },
+    crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, shares: ["diets", "room"] })) },
+  });
+
+  it("counts by table, with no name and nothing a guest said", () => {
+    const sheet = callSheet(doc, team("photographer"), null)!;
+    expect(sheet.diets).toEqual([
+      { table: "Table 1", counts: [{ diet: "Vegan", count: 1 }] },
+      { table: "Not seated yet", counts: [{ diet: "Other", count: 1 }] },
+    ]);
+    expect(sheet.room!.tables.map((table) => table.label)).toEqual(["Table 1"]);
+    expect(JSON.stringify(sheet)).not.toMatch(/Ada|epipen|typed by hand|assignedGuestIds/);
+  });
+});

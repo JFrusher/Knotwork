@@ -16,6 +16,8 @@ const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
 const EXTRAS = [
   { key: "numbers", label: "Guest numbers and main courses" },
+  { key: "diets", label: "Diet counts by table, no names" },
+  { key: "room", label: "Room plan, no names" },
   { key: "day", label: "The whole running order" },
 ];
 

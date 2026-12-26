@@ -1,6 +1,7 @@
 "use client";
 
 import { PlannedBy } from "@/components/brand/PlannedBy";
+import { GuestRoom } from "@/components/share/GuestRoom";
 import { useEffect, useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
 import { calendarFile, slug, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
@@ -205,6 +206,32 @@ export function SupplierSheet({ token }: { token: string }) {
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {sheet.diets ? (
+        <section aria-labelledby="diets" className="mb-6">
+          <h2 id="diets" className="text-lg text-charcoal">
+            Diets by table
+          </h2>
+          {sheet.diets.length === 0 ? <p className="text-sm text-slate">None recorded.</p> : null}
+          <ul className="divide-y divide-charcoal/10">
+            {sheet.diets.map(({ table, counts }, index) => (
+              <li key={index} className="flex justify-between gap-4 py-2">
+                <span className="text-charcoal">{table}</span>
+                <span className="text-right text-charcoal">{counts.map(({ diet, count }) => `${count} ${diet}`).join(", ")}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {sheet.room ? (
+        <section aria-labelledby="room" className="mb-6">
+          <h2 id="room" className="text-lg text-charcoal">
+            Room
+          </h2>
+          <GuestRoom snapshot={sheet.room} highlight={null} heading="h3" label="The room plan" zoomLabel="Zoom in" />
         </section>
       ) : null}
 

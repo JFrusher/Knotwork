@@ -2,7 +2,9 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import type { Brand } from "@/lib/brand/brand";
 import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
-import { isComing, readCrew, readGuests, readTimeline, resolvedDay } from "@/lib/model/slices";
+import { dietaryMeta, DIETARY_META } from "@/lib/model/dietary";
+import { isComing, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
+import { sharedRoom, sharedTables, type SharedRoom, type SharedTable } from "@/lib/share/snapshot";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
 
@@ -14,7 +16,8 @@ import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeli
  * the wedding's names, date and venue, the jobs that are this supplier's —
  * given to the team, or to someone in it — and the parts of the day carrying
  * their tag, for their calendar. The couple can also tick, per supplier, head
- * counts and the whole running order (`Team.shares`).
+ * counts, diet counts by table, the room plan and the whole running order
+ * (`Team.shares`).
  */
 export interface CallSheet {
   wedding: { names: string; date: string; venue: string };
@@ -30,6 +33,10 @@ export interface CallSheet {
   calendar: CalendarDay;
   /** Where ticked: everyone who has not said no, and how many chose each main course. */
   numbers?: { coming: number; toReply: number; courses: Array<{ course: string; count: number }> };
+  /** Where ticked: how many of each diet at each table. Counts and table names only. */
+  diets?: Array<{ table: string; counts: Array<{ diet: string; count: number }> }>;
+  /** Where ticked: the floor and its tables, never who sits where. */
+  room?: { tables: SharedTable[]; room: SharedRoom };
   /** Where ticked: every part of the day, soonest first. */
   wholeDay?: CalendarEvent[];
   /** The planner, where the wedding has one who has given their name. */
@@ -51,6 +58,8 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
 
   return {
     ...(shares.includes("numbers") ? { numbers: headCounts(doc) } : {}),
+    ...(shares.includes("diets") ? { diets: dietsByTable(doc) } : {}),
+    ...(shares.includes("room") ? { room: { tables: sharedTables(readSeating(doc)), room: sharedRoom(readSeating(doc)) } } : {}),
     ...(shares.includes("day") ? { wholeDay: calendarDay(timeline).events } : {}),
     ...(brand ? { plannedBy: brand } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
@@ -86,4 +95,28 @@ function headCounts(doc: Knotwork): NonNullable<CallSheet["numbers"]> {
     toReply: coming.filter((guest) => guest.rsvpStatus !== "confirmed").length,
     courses: courses.length > 0 && unchosen > 0 ? [...courses, { course: "Not chosen yet", count: unchosen }] : courses,
   };
+}
+
+function dietsByTable(doc: Knotwork): NonNullable<CallSheet["diets"]> {
+  const eating = Object.values(readGuests(doc)).filter((guest) => guest.dietary && isComing(guest));
+  const seated = new Set<string>();
+  const tables = Object.values(readSeating(doc).tables)
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+    .map((table) => {
+      const here = eating.filter((guest) => table.assignedGuestIds.includes(guest.id));
+      for (const guest of here) seated.add(guest.id);
+      return { table: table.label, here };
+    });
+  tables.push({ table: "Not seated yet", here: eating.filter((guest) => !seated.has(guest.id)) });
+  return tables
+    .filter(({ here }) => here.length > 0)
+    .map(({ table, here }) => {
+      const counts = new Map<string, number>();
+      // Never the stored string itself: anything that is not a known diet is "Other".
+      for (const { dietary } of here) {
+        const diet = (dietaryMeta(dietary) ?? DIETARY_META.other).label;
+        counts.set(diet, (counts.get(diet) ?? 0) + 1);
+      }
+      return { table, counts: [...counts].map(([diet, count]) => ({ diet, count })) };
+    });
 }

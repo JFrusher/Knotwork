@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.70.0
+
+- A supplier's link can also show how many of each diet sit at each table, and the room plan. Neither names a guest, and both start off.
+
 ## 0.69.0
 
 - A supplier's link can also show how many guests are coming and their main courses, and the whole running order. You tick it for each supplier; both start off.
