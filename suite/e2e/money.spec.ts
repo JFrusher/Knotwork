@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { seedExampleWedding } from "./wedding";
 
@@ -36,4 +37,28 @@ test("a balance paid, and a budget cut, show wherever money is counted", async (
   await expect(page.getByRole("spinbutton", { name: "Budget" })).toHaveCount(0);
   // Delegation's own pointer to Money, not the header's tab of the same name.
   await expect(page.getByRole("main").getByRole("link", { name: "Money" })).toBeVisible();
+});
+
+test("a quote typed by keyboard shows what it will really cost, and survives a reload", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/money");
+
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Add a quote" }).press("Enter");
+  await quotes.getByLabel("New quote: supplier").fill("Fern & Field");
+  await page.keyboard.press("Tab");
+  await quotes.getByLabel("Fern & Field: price of line 1").fill("1000");
+  await page.keyboard.press("Tab");
+  await quotes.getByLabel("Fern & Field: VAT or tax", { exact: true }).selectOption("added");
+  await quotes.getByLabel("Fern & Field: VAT or tax rate").fill("20");
+  await page.keyboard.press("Tab");
+  await expect(quotes).toContainText("You will pay £1,200");
+
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.getByRole("banner").getByRole("link", { name: "Alex & Sam, Overview" }).click();
+  await page.reload();
+  await page.goto("/money");
+  await expect(quotes).toContainText("You will pay £1,200");
 });

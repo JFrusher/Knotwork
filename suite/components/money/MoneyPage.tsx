@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Check } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { readCrew } from "@/lib/model/slices";
+import { readCrew, readQuotes } from "@/lib/model/slices";
 import { money, type Payment } from "@/lib/money/money";
+import type { Quote } from "@/lib/model/types";
 import { drinksEstimate } from "@/lib/money/drinks";
 import { daysUntil, longDate, todayIso } from "@/lib/dates";
-import { changeBudget, changePlan, changeTeam, type TeamMoney } from "@/lib/money/edit";
+import { changeBudget, changePlan, changeQuotes, changeTeam, type TeamMoney } from "@/lib/money/edit";
 import { BudgetPlan } from "./BudgetPlan";
+import { Quotes } from "./Quotes";
 import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -47,6 +49,10 @@ export function MoneyPage() {
 
   const write = (next: Record<string, unknown>, label: string) =>
     useKnotworkStore.getState().setSlice("crew", next, { label });
+  const writeQuotes = (quotes: Quote[], label: string) => {
+    const { raw, setSlice } = useKnotworkStore.getState();
+    setSlice("quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes), { label });
+  };
   const change = (teamId: string, what: TeamMoney) => write(changeTeam(storedCrew(), teamId, what), "money");
   const paid = (payment: Payment) =>
     change(payment.teamId, payment.kind === "deposit" ? { depositPaidOn: today } : { balancePaidOn: today });
@@ -99,6 +105,8 @@ export function MoneyPage() {
       )}
 
       <BudgetPlan plan={crew.plan} budget={accounts.budget} write={(plan, label) => write(changePlan(storedCrew(), plan), label)} />
+
+      <Quotes quotes={readQuotes(doc)} today={today} write={writeQuotes} />
 
       {crew.teams.length === 0 ? (
         <div className="mt-10">

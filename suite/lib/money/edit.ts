@@ -1,4 +1,4 @@
-import type { BudgetLine, Team } from "@/lib/model/types";
+import type { BudgetLine, Quote, Team } from "@/lib/model/types";
 
 type Raw = Record<string, unknown>;
 
@@ -22,4 +22,9 @@ export function changeBudget(crew: Raw, budget: number | null): Raw {
 
 export function changePlan(crew: Raw, plan: BudgetLine[]): Raw {
   return { ...crew, plan };
+}
+
+/** The quotes slice as stored, with a new list in it. */
+export function changeQuotes(slice: Raw, items: Quote[]): Raw {
+  return { ...slice, items };
 }

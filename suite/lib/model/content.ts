@@ -2,7 +2,7 @@ import { migrate } from "@jfrusher/knotwork";
 import { choices } from "@/lib/bar/actions";
 import { readSections, siteChoices, written } from "@/lib/site/site";
 import { readStyle } from "@/lib/style/style";
-import { readBar, readBoxes, readCeremony, readCrew, readGuests, readSeating, readShots } from "./slices";
+import { readBar, readBoxes, readCeremony, readCrew, readQuotes, readGuests, readSeating, readShots } from "./slices";
 
 /**
  * What a wedding holds, in the terms a person would recognise it by.
@@ -27,7 +27,7 @@ interface WeddingSummary {
   boxes: number;
   /** Things chosen on the Bar: a figure changed, a price typed. */
   bar: number;
-  /** Money's own: the budget, and each line of its plan. */
+  /** Money's own: the budget, each line of its plan, and each quote. */
   money: number;
   /** Sections of the website with words of the couple's own in them. */
   site: number;
@@ -53,7 +53,7 @@ export function summarise(raw: unknown): WeddingSummary {
     walking: readCeremony(doc).processional.length,
     boxes: readBoxes(doc).boxes.length,
     bar: choices(readBar(doc)),
-    money: (crew.budget === null ? 0 : 1) + crew.plan.length,
+    money: (crew.budget === null ? 0 : 1) + crew.plan.length + readQuotes(doc).length,
     site: readSections(doc.site).filter(written).length,
     siteChoices: siteChoices(doc.site),
     style: readStyle(doc.style) ? 1 : 0,

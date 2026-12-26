@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.74.0
+
+- Type a supplier's quote into Money to see what you would really pay, and set quotes side by side.
+
 ## 0.73.1
 
 - Changing something in Delegation no longer wipes your budget split or unticks errands on the Checklist.

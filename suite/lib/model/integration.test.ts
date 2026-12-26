@@ -45,6 +45,7 @@ const REACHES: Record<SliceName, Reaches> = {
   seatingBrief: { charis: true, whatIsLeft: "Seating asks its own questions.", usage: NOT_COUNTED, example: "Answers are given by asking Charis." },
   rsvp: { charis: true, whatIsLeft: "Not checked yet: a link for a group that has since been deleted finds nobody, and nothing says so.", usage: NOT_COUNTED, example: "A reply link needs an account, which the example has not." },
   style: { charis: true, whatIsLeft: "A style is a choice, not a task.", usage: NOT_COUNTED, example: "A couple starts with no style, so the example does too." },
+  quotes: { charis: "Not told yet: Charis sees no quotes.", whatIsLeft: "Comparing quotes is a choice, not a task.", usage: NOT_COUNTED, example: "A couple starts with no quotes." },
   tally: { charis: APP_OWN, whatIsLeft: APP_OWN, usage: NOT_COUNTED, example: true },
   site: { charis: true, whatIsLeft: "Not checked yet.", usage: NOT_COUNTED, example: true },
 };
