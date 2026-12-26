@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readCrew, readQuotes } from "@/lib/model/slices";
@@ -12,6 +12,10 @@ import { daysUntil, longDate, todayIso } from "@/lib/dates";
 import { applyQuote, changeBudget, changePlan, changeQuotes, changeTeam, type QuoteChoice, type TeamMoney } from "@/lib/money/edit";
 import { BudgetPlan } from "./BudgetPlan";
 import { Quotes } from "./Quotes";
+import { SupplierFiles } from "./SupplierFiles";
+import { useMember } from "@/components/shell/SharedFiles";
+import { uploadFile } from "@/components/weddings/FileList";
+import { quoteFileName } from "@/lib/planner/files";
 import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -39,6 +43,9 @@ function storedCrew(): Record<string, unknown> {
 export function MoneyPage() {
   const status = useKnotworkStore((s) => s.status);
   const doc = useKnotworkStore((s) => s.doc);
+  const member = useMember();
+  // Counts uploads, to read the list of files again after one.
+  const [uploads, setUploads] = useState(0);
 
   const crew = readCrew(doc);
   const accounts = useMemo(() => money(crew), [crew]);
@@ -54,11 +61,18 @@ export function MoneyPage() {
     setSlice("quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes), { label });
   };
   /** The money and which supplier it went to are one step, so one undo takes both back. */
-  const applyToBudget = (quote: Quote, choice: QuoteChoice) => {
+  const applyToBudget = async (quote: Quote, choice: QuoteChoice, files: File[]) => {
     const { raw, setSlices } = useKnotworkStore.getState();
     const used = applyQuote(storedCrew(), quote, choice);
     const quotes = readQuotes(doc).map((q) => (q.id === quote.id ? { ...q, teamId: used.teamId, ...(used.jobId ? { jobId: used.jobId } : {}) } : q));
     setSlices([["crew", used.crew], ["quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes)]], { label: "using a quote" });
+    if (files.length === 0) return;
+    if (!member) throw new Error("Sign in to keep a supplier's file.");
+    try {
+      for (const file of files) await uploadFile("/api/wedding-files", { ...member }, quoteFileName(used.teamId, file.name), file);
+    } finally {
+      setUploads((n) => n + 1);
+    }
   };
   const change = (teamId: string, what: TeamMoney) => write(changeTeam(storedCrew(), teamId, what), "money");
   const paid = (payment: Payment) =>
@@ -119,6 +133,7 @@ export function MoneyPage() {
         today={today}
         write={writeQuotes}
         use={applyToBudget}
+        canKeepFiles={member !== null}
       />
 
       {crew.teams.length === 0 ? (
@@ -223,6 +238,8 @@ export function MoneyPage() {
           </section>
         </>
       )}
+
+      {member ? <SupplierFiles key={`${member.wedding}:${member.account}:${uploads}`} {...member} teams={crew.teams} /> : null}
     </div>
   );
 }

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.79.0
+
+- Keep a supplier's quote file with them: add it when you use their quote, and open or delete it on the Money page.
+
 ## 0.78.0
 
 - Photograph a supplier's quote, or add a scanned PDF, and it fills in the quote for you to check.

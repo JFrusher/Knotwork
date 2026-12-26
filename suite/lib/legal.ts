@@ -113,9 +113,10 @@ export const PRIVACY: Policy = {
       {
       heading: "Reading a supplier's quote",
       paragraphs: [
-        "You can paste a supplier's email, or choose a PDF or photos of their quote, and have it filled in as a quote. A PDF is opened on your device and the file is never sent. Before anything goes you are shown exactly what will go, and nothing goes until you press send.",
+        "You can paste a supplier's email, or choose a PDF or photos of their quote, and have it filled in as a quote. A PDF is opened on your device and the file is not sent to be read. Before anything goes you are shown exactly what will go, and nothing goes until you press send.",
         "From an email or a typed PDF, email addresses, phone numbers, web links, postcodes, sort codes, account numbers and IBANs are taken out in your browser, and the names on your guest list, crew and suppliers, and your own, are swapped for stand-ins. They are found by how they are usually written, so look before you send. The server refuses text that still holds an email address, phone number, link or postcode. A photo or a scanned page goes as a picture, so nothing written on it can be taken out.",
         "What is left goes to Groq, or to the service whose key you added, on the same terms as a question to Charis, described above; on the shared service it counts towards the same daily allowance. Neither what is sent nor the answer is kept on a server; the quote it fills in is part of your wedding.",
+        "With an account, you can keep a supplier's quote file with them. It is stored on our servers, and everyone on the wedding can open and delete it, including your planner and their assistants. It is kept until one of you deletes it or the wedding is deleted: removing the supplier does not delete it. It is not in the files you download.",
       ],
     },
     {
