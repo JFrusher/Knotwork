@@ -194,7 +194,8 @@ export function SupplierSheet({ token }: { token: string }) {
           <h2 id="numbers" className="text-lg text-charcoal">
             Numbers
           </h2>
-          <p className="text-2xl text-charcoal tabular-nums">{sheet.numbers.coming} guests</p>
+          <p className="text-2xl text-charcoal tabular-nums">{sheet.numbers.coming} {sheet.numbers.coming === 1 ? "guest" : "guests"}</p>
+          <p className="text-sm text-slate">Everyone on the guest list who has not said no.</p>
           {sheet.numbers.toReply > 0 ? <p className="text-sm text-slate">Including {sheet.numbers.toReply} still to reply.</p> : null}
           <ul className="divide-y divide-charcoal/10">
             {sheet.numbers.courses.map(({ course, count }) => (
@@ -261,7 +262,7 @@ export function SupplierSheet({ token }: { token: string }) {
       </section>
 
       <footer className="mt-12 text-center text-xs text-slate">
-        This page holds what you have been sent for this wedding, and no guest&rsquo;s name. It was updated{" "}
+        This page holds what you have been sent for this wedding, and not the guest list. It was updated{" "}
         {dayOf(publishedAt)}, and updates itself when it changes.
       </footer>
     </main>
