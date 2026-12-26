@@ -78,6 +78,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
         balanceDueOn: "",
         balancePaidOn: "",
         confirmedOn: "",
+        shares: [],
       })),
       people: [],
       jobs: crew.jobs.map((job) => ({ ...job, personIds: [], status: "todo", dueOn: "", links: job.links && withoutPeople(job.links) })),

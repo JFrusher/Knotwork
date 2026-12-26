@@ -7,16 +7,22 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { localDay, longDate } from "@/lib/dates";
 import { changedSinceConfirmed, supplierUrl, useSupplierLinks } from "@/lib/suppliers/links";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useDelegationDoc, useStore } from "../../state/store";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/fields";
 import styles from "./CrewPanel.module.css";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
+const EXTRAS = [
+  { key: "numbers", label: "Guest numbers and main courses" },
+  { key: "day", label: "The whole running order" },
+];
+
 /**
  * One supplier's link to their own call sheet — their arrival, their people,
- * their jobs, and nothing about the guests — with a button on it that tells
- * you they have it. Once made it keeps itself current (`SupplierLinkKeeper`).
+ * their jobs, no guest's name, and whatever else is ticked here — with a button
+ * on it that tells you they have it. Once made it keeps itself current (`SupplierLinkKeeper`).
  */
 export function SupplierLinkField({ teamId, name }: { teamId: string; name: string }) {
   const weddingId = useKnotworkStore((s) => s.weddingId);
@@ -29,6 +35,8 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
   const canSend = useCanSend();
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const shares = useDelegationDoc().teams.find((team) => team.id === teamId)?.shares ?? [];
+  const updateTeam = useStore((s) => s.updateTeam);
 
   // No accounts on this deployment, so nowhere for a link to live.
   if (!browserClient()) return null;
@@ -55,6 +63,21 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
 
   return (
     <div className={styles.link}>
+      <fieldset className={styles.shares}>
+        <legend className={styles.linkNote}>Their link also shows</legend>
+        {EXTRAS.map(({ key, label }) => (
+          <label key={key} className={styles.linkNote}>
+            <input
+              type="checkbox"
+              checked={shares.includes(key)}
+              onChange={(event) =>
+                updateTeam(teamId, { shares: event.target.checked ? [...shares, key] : shares.filter((held) => held !== key) })
+              }
+            />{" "}
+            {label}
+          </label>
+        ))}
+      </fieldset>
       {link === undefined ? (
         <Button onClick={() => void run(() => publish(teamId))} disabled={busy}>
           Make {name} a link

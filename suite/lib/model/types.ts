@@ -289,6 +289,8 @@ export interface Team {
   balancePaidOn: string;
   /** ISO date this team confirmed their jobs and times, or "". */
   confirmedOn: string;
+  /** What their link shows beyond their own times and jobs: "numbers", "day". Absent for nothing. */
+  shares?: string[];
 }
 
 export interface Person {

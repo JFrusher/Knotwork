@@ -3,7 +3,7 @@
 import { PlannedBy } from "@/components/brand/PlannedBy";
 import { useEffect, useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
-import { calendarFile, slug } from "@/apps/timeline/render/ics/calendar";
+import { calendarFile, slug, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
 import { Button } from "@/components/ui/controls";
 import { download } from "@/lib/data/file";
 import { localDay, longDate } from "@/lib/dates";
@@ -14,6 +14,25 @@ import type { SealedSheet } from "@/lib/suppliers/store";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
+
+function Parts({ parts }: { parts: CalendarEvent[] }) {
+  return (
+    <ol className="divide-y divide-charcoal/10">
+      {parts.map((part) => (
+        <li key={part.id} className="flex gap-4 py-2">
+          <span className="w-28 shrink-0 text-charcoal tabular-nums">
+            {formatClock(part.startMin)}
+            {part.endMin > part.startMin ? `–${formatClock(part.endMin)}` : null}
+          </span>
+          <span>
+            <span className="block text-charcoal">{part.label}</span>
+            {part.location ? <span className="block text-sm text-slate">{part.location}</span> : null}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 /**
  * The page a supplier's link opens: their own call sheet, and a button that
@@ -151,20 +170,7 @@ export function SupplierSheet({ token }: { token: string }) {
         {parts.length > 0 ? (
           <>
             <h3 className="mt-3 text-sm text-slate">The parts of the day you are in</h3>
-            <ol className="divide-y divide-charcoal/10">
-              {parts.map((part) => (
-                <li key={part.id} className="flex gap-4 py-2">
-                  <span className="w-28 shrink-0 text-charcoal tabular-nums">
-                    {formatClock(part.startMin)}
-                    {part.endMin > part.startMin ? `–${formatClock(part.endMin)}` : null}
-                  </span>
-                  <span>
-                    <span className="block text-charcoal">{part.label}</span>
-                    {part.location ? <span className="block text-sm text-slate">{part.location}</span> : null}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <Parts parts={parts} />
           </>
         ) : null}
         {parts.length > 0 && sheet.wedding.date ? (
@@ -182,6 +188,34 @@ export function SupplierSheet({ token }: { token: string }) {
           </div>
         ) : null}
       </section>
+
+      {sheet.numbers ? (
+        <section aria-labelledby="numbers" className="mb-6">
+          <h2 id="numbers" className="text-lg text-charcoal">
+            Numbers
+          </h2>
+          <p className="text-2xl text-charcoal tabular-nums">{sheet.numbers.coming} {sheet.numbers.coming === 1 ? "guest" : "guests"}</p>
+          <p className="text-sm text-slate">Everyone on the guest list who has not said no.</p>
+          {sheet.numbers.toReply > 0 ? <p className="text-sm text-slate">Including {sheet.numbers.toReply} still to reply.</p> : null}
+          <ul className="divide-y divide-charcoal/10">
+            {sheet.numbers.courses.map(({ course, count }) => (
+              <li key={course} className="flex justify-between gap-4 py-2">
+                <span className="text-charcoal">{course}</span>
+                <span className="text-charcoal tabular-nums">{count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {sheet.wholeDay && sheet.wholeDay.length > 0 ? (
+        <section aria-labelledby="whole-day" className="mb-6">
+          <h2 id="whole-day" className="text-lg text-charcoal">
+            The whole day
+          </h2>
+          <Parts parts={sheet.wholeDay} />
+        </section>
+      ) : null}
 
       {sheet.before.length > 0 ? (
         <section aria-labelledby="before" className="mb-6">
@@ -228,8 +262,8 @@ export function SupplierSheet({ token }: { token: string }) {
       </section>
 
       <footer className="mt-12 text-center text-xs text-slate">
-        This page holds your times and jobs for this wedding, and nothing about its guests. It was updated{" "}
-        {dayOf(publishedAt)}, and updates itself when they change.
+        This page holds what you have been sent for this wedding, and not the guest list. It was updated{" "}
+        {dayOf(publishedAt)}, and updates itself when it changes.
       </footer>
     </main>
   );

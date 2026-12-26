@@ -63,6 +63,12 @@ describe("toTemplate", () => {
     expect(toTemplate({ ...raw, site }).site).toEqual({});
   });
 
+  it("starts every supplier's link extras off again", () => {
+    const crew = raw["crew"] as { teams: object[] };
+    const ticked = toTemplate({ ...raw, crew: { ...crew, teams: crew.teams.map((team) => ({ ...team, shares: ["numbers", "day"] })) } });
+    expect(readCrew(ticked).teams.map((team) => team.shares)).toEqual(readCrew(before).teams.map(() => []));
+  });
+
   it("keeps the plan", () => {
     expect(readTimeline(after).blocks.length).toBe(readTimeline(before).blocks.length);
     expect(Object.keys(readSeating(after).tables)).toEqual(Object.keys(readSeating(before).tables));
