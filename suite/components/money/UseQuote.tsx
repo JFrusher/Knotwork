@@ -40,9 +40,8 @@ export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: 
 
   const start = () => {
     const match = crew.teams.find((t) => t.id === quote.teamId) ?? crew.teams.find((t) => t.name.trim().toLowerCase() === quote.supplier.trim().toLowerCase());
-    const job = crew.jobs.find((j) => j.id === quoteJobId(quote.id));
     setSaid("");
-    setChoice({ teamId: match?.id ?? "", job: job?.label ?? "", jobDueOn: job?.dueOn ?? "", note: "" });
+    setChoice({ teamId: match?.id ?? "", job: "", jobDueOn: "", note: "" });
   };
 
   return (
@@ -65,6 +64,7 @@ export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: 
   // A supplier taken away since the panel opened (undo, another device) is a new one again.
   const team = crew.teams.find((t) => t.id === choice.teamId);
   const paidInFull = Boolean(team?.balancePaidOn);
+  const job = crew.jobs.find((j) => j.id === quoteJobId(quote.id));
   const set = (edit: Partial<QuoteChoice>) => setChoice({ ...choice, ...edit });
   const was = (value: string | null) => (value ? ` (now ${value})` : "");
   return (
@@ -100,16 +100,20 @@ export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: 
           </li>
         ) : null}
       </ul>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-0 flex-1 flex-col gap-1">
-          Checklist job (leave empty for none)
-          <input value={choice.job} onChange={(event) => set({ job: event.target.value })} placeholder="Such as: give them final numbers" className={CONTROL} />
-        </label>
-        <label className="flex flex-col gap-1">
-          Job due
-          <input type="date" disabled={!choice.job.trim()} value={choice.jobDueOn} onChange={(event) => set({ jobDueOn: event.target.value })} className={CONTROL} />
-        </label>
-      </div>
+      {job ? (
+        <p>Already on your Checklist: {job.label}. Change it there.</p>
+      ) : (
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            Checklist job (leave empty for none)
+            <input value={choice.job} onChange={(event) => set({ job: event.target.value })} placeholder="Such as: give them final numbers" className={CONTROL} />
+          </label>
+          <label className="flex flex-col gap-1">
+            Job due
+            <input type="date" disabled={!choice.job.trim()} value={choice.jobDueOn} onChange={(event) => set({ jobDueOn: event.target.value })} className={CONTROL} />
+          </label>
+        </div>
+      )}
       <label className="flex flex-col gap-1">
         Note on the supplier (leave empty for none)
         <textarea value={choice.note} onChange={(event) => set({ note: event.target.value })} placeholder="Such as: arrives 9am, needs power" rows={2} className={CONTROL} />

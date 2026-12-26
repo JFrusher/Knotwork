@@ -69,7 +69,7 @@ export function applyQuote(crew: Raw, quote: Quote, choice: QuoteChoice): { crew
     next = {
       ...next,
       teams: (next["teams"] as Raw[]).map((team) =>
-        team["id"] === teamId && !String(team["notes"] ?? "").split("\n").includes(note)
+        team["id"] === teamId && !`\n${String(team["notes"] ?? "")}\n`.includes(`\n${note}\n`)
           ? { ...team, notes: [team["notes"], note].filter(Boolean).join("\n") }
           : team,
       ),
@@ -77,13 +77,13 @@ export function applyQuote(crew: Raw, quote: Quote, choice: QuoteChoice): { crew
   }
 
   const label = choice.job.trim();
-  if (label) {
-    const jobs = Array.isArray(next["jobs"]) ? (next["jobs"] as Raw[]) : [];
-    const id = quoteJobId(quote.id);
-    const wanted = { label, dueOn: choice.jobDueOn };
+  const jobs = Array.isArray(next["jobs"]) ? (next["jobs"] as Raw[]) : [];
+  const id = quoteJobId(quote.id);
+  // A job already made is the Checklist's to change: it may have been ticked, or given to someone.
+  if (label && !jobs.some((j) => j["id"] === id)) {
     // The couple's own job: given to the supplier it would show on the supplier's link.
-    const job: Job = { id, blockId: null, notes: "", teamId: null, personIds: [], status: "todo", ...wanted };
-    next = { ...next, jobs: jobs.some((j) => j["id"] === id) ? jobs.map((j) => (j["id"] === id ? { ...j, ...wanted } : j)) : [...jobs, job] };
+    const job: Job = { id, blockId: null, label, notes: "", teamId: null, personIds: [], status: "todo", dueOn: choice.jobDueOn };
+    next = { ...next, jobs: [...jobs, job] };
   }
   return { crew: next, teamId };
 }

@@ -58,4 +58,7 @@ test("a note on a supplier is typed by keyboard and kept", async ({ page }) => {
 
   await expect.poll(async () => ((await storedDocument(page)).crew.teams as Array<{ notes: string }>)[0]!.notes).toBe("Needs power.");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await contact.getByLabel("Notes").fill("");
+  await expect(contact.getByLabel("Notes")).toBeVisible();
 });

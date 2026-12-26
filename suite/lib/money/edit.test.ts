@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { changeBudget, changeTeam } from "./edit";
+import { changeBudget, changeTeam, applyQuote } from "./edit";
+import type { Quote } from "@/lib/model/types";
 
 const crew = {
   teams: [
@@ -30,4 +31,12 @@ describe("changing money", () => {
   it("sets the budget, or clears it", () => {
     expect(changeBudget(crew, null)).toMatchObject({ budget: null, teams: crew.teams });
   });
+});
+
+it("a note of two lines is not added again by a second use", () => {
+  const quote: Quote = { id: "q1", supplier: "Fern", what: "", lines: [{ id: "l1", text: "", qty: 1, each: 10, service: false }], servicePercent: null, vat: "", vatPercent: null, deposit: null, depositIsPercent: true, goodUntil: "", balanceDueOn: "" };
+  const choice = { teamId: "", job: "", jobDueOn: "", note: "Arrives 9am\nNeeds power." };
+  const first = applyQuote({ teams: [] }, quote, choice);
+  const second = applyQuote(first.crew, quote, { ...choice, teamId: first.teamId });
+  expect((second.crew["teams"] as Array<{ notes: string }>)[0]!.notes).toBe("Arrives 9am\nNeeds power.");
 });

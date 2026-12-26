@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useState } from "react";
 import { guestName, readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useSupplierLinks } from "@/lib/suppliers/links";
@@ -20,6 +21,7 @@ export function CrewPanel() {
   const selectedJobId = useStore((state) => state.selectedJobId);
   const filter = useStore((state) => state.filter);
   const addTeam = useStore((state) => state.addTeam);
+  const [noted, setNoted] = useState<ReadonlySet<string>>(new Set());
   const updateTeam = useStore((state) => state.updateTeam);
   const deleteTeam = useStore((state) => state.deleteTeam);
   const addPerson = useStore((state) => state.addPerson);
@@ -169,7 +171,7 @@ export function CrewPanel() {
               email and nothing to confirm. */}
           <details
             className={styles.contract}
-            open={team.phone !== "" || team.notes !== "" || team.email !== "" || team.confirmedOn !== "" || withLink.has(team.id)}
+            open={noted.has(team.id) || team.notes !== "" || team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || withLink.has(team.id)}
           >
             <summary>
               Contact
@@ -193,7 +195,11 @@ export function CrewPanel() {
               value={team.confirmedOn}
               onChange={(confirmedOn) => updateTeam(team.id, { confirmedOn })}
             />
-            <TextArea label="Notes" value={team.notes} onChange={(notes) => updateTeam(team.id, { notes })} />
+            <TextArea label="Notes" value={team.notes} onChange={(notes) => {
+              // Emptied to be retyped, the box must not fold away under the cursor.
+              setNoted((ids) => new Set(ids).add(team.id));
+              updateTeam(team.id, { notes });
+            }} />
             <SupplierLinkField teamId={team.id} name={team.name} />
           </details>
 

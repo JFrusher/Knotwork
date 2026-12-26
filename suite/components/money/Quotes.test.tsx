@@ -121,7 +121,9 @@ test("a second use goes to the same supplier, keeps a paid deposit and shows the
 
   await user.click(section().getByRole("button", { name: "Use this quote" }));
   expect((section().getByLabelText("Supplier in the budget") as HTMLSelectElement).value).toBe("t1");
-  expect((section().getByLabelText(/Checklist job/) as HTMLInputElement).value).toBe("Send numbers");
+  // The job it made is the Checklist's now: shown, not rewritten.
+  expect(section().queryByLabelText(/Checklist job/)).toBeNull();
+  expect(section().getByText(/Already on your Checklist: Send numbers/)).toBeTruthy();
   await user.click(section().getByRole("button", { name: "Save to the budget" }));
   expect(crew().teams).toMatchObject([{ id: "t1", cost: 1000, deposit: 100 }]);
   expect(crew().jobs).toHaveLength(1);
