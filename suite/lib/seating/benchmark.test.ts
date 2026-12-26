@@ -5,9 +5,7 @@
  */
 import { expect, it } from "vitest";
 import { unevenWedding } from "./fixtures";
-import { score } from "./score";
-import { solve } from "./solve";
-import { apartMap, packedStart } from "./start";
+import { score, solve, apartMap, packedStart } from "@jfrusher/knotwork/seating";
 
 const WEDDINGS = [1, 2, 3, 4, 5, 6, 7, 8];
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;

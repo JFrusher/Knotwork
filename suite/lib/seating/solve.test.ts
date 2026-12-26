@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptySeatingBrief } from "./brief";
-import { solve, type SolveInput } from "./solve";
-import { bigWedding, planOf, smallFamilies, tight, unevenWedding } from "./fixtures";
-import { apartMap, packedStart } from "./start";
-import { score, spread, tableScore, violations, type Plan } from "./score";
+import { solve, type SolveInput, apartMap, packedStart, score, spread, tableScore, violations } from "@jfrusher/knotwork/seating";
+import { bigWedding, planOf, smallFamilies, tight, unevenWedding, type Plan } from "./fixtures";
 import { newGuest, newTable } from "@/lib/model/factories";
 
 const input = (plan: Plan, over: Partial<SolveInput> = {}): SolveInput => ({ ...plan, frozen: {}, seed: 1, ...over });

@@ -1,8 +1,8 @@
-import type { Table } from "@/lib/model/types";
-import { rng } from "./rng";
-import { score, spread, tableScore, type Plan } from "./score";
-import { apartMap, packedStart } from "./start";
-import { whyAt } from "./why";
+import type { SeatingTable } from "./types.js";
+import { rng } from "./rng.js";
+import { score, spread, tableScore, type Plan } from "./score.js";
+import { apartMap, packedStart } from "./start.js";
+import { whyAt } from "./why.js";
 
 export interface SolveInput extends Plan {
   /** Guest id to table id: seated and not to move (already seated, pinned, or asked for). */
@@ -69,7 +69,7 @@ function improve(plan: Plan, from: Map<string, string[]>, movable: string[], apa
   const at = new Map([...from].map(([k, v]) => [k, [...v]]));
   const where = new Map<string, string>();
   for (const [tableId, ids] of at) for (const id of ids) where.set(id, tableId);
-  const table = new Map<string, Table>(plan.tables.map((t) => [t.id, t]));
+  const table = new Map<string, SeatingTable>(plan.tables.map((t) => [t.id, t]));
   const tab = new Map<string, number>(plan.tables.map((t) => [t.id, tableScore(plan, t, at.get(t.id)!)]));
   let rest = spread(plan, at);
   let total = [...tab.values()].reduce((s, v) => s + v, 0) + rest;

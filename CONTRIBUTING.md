@@ -101,7 +101,7 @@ To work on accounts, sync or guest links you need a Supabase project. See
 ### Where things live
 
 ```text
-src/                     the data contract: zod schemas and the file format (MIT)
+src/                     the data contract and the seating engine (MIT)
 suite/                   the Next.js application (AGPL-3.0-or-later)
   apps/                  seating, stationery, timeline, delegation
   lib/                   the shared document, sync, accounts, and newer tools

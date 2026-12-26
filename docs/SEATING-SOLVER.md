@@ -1,6 +1,6 @@
 # The seating solver, measured
 
-`suite/lib/seating/solve.ts` seats a wedding in two stages: a packed start
+`src/seating/solve.ts` (`@jfrusher/knotwork/seating`) seats a wedding in two stages: a packed start
 (households whole, largest groups first), then random moves and swaps of single
 guests, kept only when the whole plan scores higher. It is seeded, so the same
 wedding gives the same plan.
