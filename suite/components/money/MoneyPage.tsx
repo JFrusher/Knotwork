@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readCrew, readQuotes } from "@/lib/model/slices";
@@ -12,6 +12,8 @@ import { daysUntil, longDate, todayIso } from "@/lib/dates";
 import { applyQuote, changeBudget, changePlan, changeQuotes, changeTeam, type QuoteChoice, type TeamMoney } from "@/lib/money/edit";
 import { BudgetPlan } from "./BudgetPlan";
 import { Quotes } from "./Quotes";
+import { SupplierFiles } from "./SupplierFiles";
+import { useMember } from "@/components/shell/SharedFiles";
 import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -39,6 +41,9 @@ function storedCrew(): Record<string, unknown> {
 export function MoneyPage() {
   const status = useKnotworkStore((s) => s.status);
   const doc = useKnotworkStore((s) => s.doc);
+  const member = useMember();
+  // Counts uploads, to read the list of files again after one.
+  const [uploads, setUploads] = useState(0);
 
   const crew = readCrew(doc);
   const accounts = useMemo(() => money(crew), [crew]);
@@ -119,6 +124,8 @@ export function MoneyPage() {
         today={today}
         write={writeQuotes}
         use={applyToBudget}
+        member={member}
+        onKept={() => setUploads((n) => n + 1)}
       />
 
       {crew.teams.length === 0 ? (
@@ -223,6 +230,8 @@ export function MoneyPage() {
           </section>
         </>
       )}
+
+      {member ? <SupplierFiles key={`${member.wedding}:${member.account}:${uploads}`} {...member} teams={crew.teams} /> : null}
     </div>
   );
 }

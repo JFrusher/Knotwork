@@ -6,6 +6,28 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.80.0
+
+- A venue signing up is no longer asked for a couple's names, and can find its page again from the menu.
+- A venue can hide its page and show it again on the same link.
+- On a venue's page, “Check my plan” now comes before the layouts, and is offered even when there are layouts.
+
+## 0.79.0
+
+- Keep a supplier's quote file with them: add it from their quote, and open or delete it on the Money page.
+
+## 0.78.0
+
+- Photograph a supplier's quote, or add a scanned PDF, and it fills in the quote for you to check.
+
+## 0.77.1
+
+- If the couple change a priced choice after it went into the budget, the planner is told the old one is still a supplier.
+- Answering a question the planner has removed now says so, and takes it off the page.
+- Removing a supplier or helper who has been sent a link asks first, because the link stops working.
+- Seating warns when more people are coming than the venue seats. Use the venue's page again to switch this on for a wedding that already did.
+- When two people change a guest's food needs, you see one line to choose between, not two.
+
 ## 0.77.0
 
 - New pages for couples, venues and suppliers, showing what Knotwork does for each of them.

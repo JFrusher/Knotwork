@@ -31,3 +31,13 @@ test('a venue taken off the wedding is not written back by Seating', () => {
   // Seating follows the wedding by merging the new plan over its own state.
   expect({ ...before, ...planFrom({ seating: {} }, event) }.venueStock).toBeUndefined()
 })
+
+test('warns when more are coming than the venue seats', () => {
+  const coming = (id: string) => ({ id, fullName: id, dietary: '', dietaryRaw: '', rsvpStatus: 'confirmed' as const, assignedTableId: null })
+  const warned = (max: number) =>
+    computeWarnings({ guests: { a: coming('a'), b: coming('b') }, venueStock: { venue: 'The Barn', stock: [], maxGuests: max } })
+      .filter((w) => w.kind === 'venue-stock')
+      .map((w) => w.message)
+  expect(warned(1)).toEqual(['You have 2 coming, The Barn seats 1.'])
+  expect(warned(2)).toEqual([])
+})

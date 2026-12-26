@@ -46,6 +46,15 @@ export function VenueView({ token }: { token: string }) {
         </section>
       ) : null}
 
+      {/* First: checking changes nothing of the couple's, and taking a layout does. */}
+      {page.stock.length > 0 ? (
+        <p className="mb-6">
+          <Link href={`/venue/${token}/use`} className="underline">
+            Check my plan against these tables
+          </Link>
+        </p>
+      ) : null}
+
       {page.layouts.length > 0 ? (
         <section aria-labelledby="layouts">
           <h2 id="layouts" className="mb-2 text-lg text-charcoal">
@@ -78,12 +87,6 @@ export function VenueView({ token }: { token: string }) {
             </>
           ) : null}
         </section>
-      ) : null}
-
-      {page.layouts.length === 0 && page.stock.length > 0 ? (
-        <Link href={`/venue/${token}/use`} className="underline">
-          Check my plan against these tables
-        </Link>
       ) : null}
     </main>
   );

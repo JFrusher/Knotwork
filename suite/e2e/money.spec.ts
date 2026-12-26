@@ -95,7 +95,7 @@ test("a pasted email is shown as it will be sent, with no contact details, then 
   });
 
   const quotes = page.getByRole("region", { name: "Quotes" });
-  await quotes.getByRole("button", { name: "Read an email or PDF" }).press("Enter");
+  await quotes.getByRole("button", { name: "Read an email, PDF or photo" }).press("Enter");
   await expect(quotes.getByLabel("Paste their email")).toBeFocused();
   await quotes.getByLabel("Paste their email").fill("Bouquet £120\nRing 07700 900123 or sam@petal.example");
   await quotes.getByRole("button", { name: "Show what will be sent" }).press("Enter");
@@ -123,9 +123,87 @@ test("a typed PDF is read on the device into the box", async ({ page }) => {
   const pdf = await PDFDocument.create();
   pdf.addPage().drawText("Bouquet 120 pounds", { x: 50, y: 700 });
   const quotes = page.getByRole("region", { name: "Quotes" });
-  await quotes.getByRole("button", { name: "Read an email or PDF" }).click();
-  await quotes.getByLabel("Or choose a typed PDF").setInputFiles({ name: "quote.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
+  await quotes.getByRole("button", { name: "Read an email, PDF or photo" }).click();
+  await quotes.getByLabel("Or choose a PDF, or photos of it").setInputFiles({ name: "quote.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
   await expect(quotes.getByLabel("Paste their email")).toHaveValue("Bouquet 120 pounds");
+});
+
+const PAGE_READ = {
+  supplier: "Fern & Field",
+  what: "Flowers",
+  lines: [{ text: "Bouquet", qty: 1, each: 120, service: false }],
+  servicePercent: null,
+  vat: "included",
+  vatPercent: null,
+  deposit: null,
+  depositIsPercent: true,
+  goodUntil: "",
+  balanceDueOn: "",
+  check: [],
+};
+
+test("a scanned PDF is shown as pictures, and a page that fails is asked again without losing the first", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/money");
+  const sent: string[] = [];
+  await page.route("**/api/quotes/read", async (route) => {
+    sent.push(route.request().postDataJSON().image);
+    await route.fulfill(sent.length === 2 ? { status: 503, json: { error: "The AI service is busy." } } : { json: PAGE_READ });
+  });
+  const pdf = await PDFDocument.create();
+  // No words on either page, as a scan has none.
+  for (let i = 0; i < 2; i += 1) pdf.addPage().drawRectangle({ x: 50 + i * 100, y: 600, width: 100, height: 100 });
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Read an email, PDF or photo" }).click();
+  await quotes.getByLabel("Or choose a PDF, or photos of it").setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) });
+  await expect(quotes.getByRole("img", { name: "Page 2 as it will be sent" })).toBeVisible();
+  expect(sent).toHaveLength(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await quotes.getByRole("button", { name: "Send and fill in a quote" }).press("Enter");
+  await expect(quotes.getByRole("alert")).toContainText("Page 2: The AI service is busy.");
+  await expect(quotes.getByRole("button", { name: "Use the pages already read" })).toBeVisible();
+  await quotes.getByRole("button", { name: "Send and fill in a quote" }).press("Enter");
+  await expect(quotes.getByLabel("Fern & Field: price of line 2")).toHaveValue("120");
+  expect(sent).toHaveLength(3);
+  expect(sent[2]).toBe(sent[1]);
+  expect(sent[0]).toMatch(/^data:image\/jpeg;base64,/);
+});
+
+// A black box, fax-compressed as office scanners do it.
+const FAX_SCAN = "JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA0MDAgNTYwXS9SZXNvdXJjZXM8PC9YT2JqZWN0PDwvSSA0IDAgUj4+Pj4vQ29udGVudHMgNSAwIFI+PgplbmRvYmoKNCAwIG9iago8PC9UeXBlL1hPYmplY3QvU3VidHlwZS9JbWFnZS9XaWR0aCA0MDAvSGVpZ2h0IDU2MC9Db2xvclNwYWNlL0RldmljZUdyYXkvQml0c1BlckNvbXBvbmVudCAxL0ZpbHRlci9DQ0lUVEZheERlY29kZS9EZWNvZGVQYXJtczw8L0sgLTEvQ29sdW1ucyA0MDAvUm93cyA1NjAvQmxhY2tJczEgdHJ1ZT4+L0xlbmd0aCAxOTE+PnN0cmVhbQomoGgL/////////////yDYbD///////////////////////////////////////////////////////////////////////////////////////////////////////////j///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wAQAQplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwvTGVuZ3RoIDI4Pj5zdHJlYW0KcSA0MDAgMCAwIDU2MCAwIDAgY20gL0kgRG8gUQplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKMDAwMDAwMDIxOSAwMDAwMCBuIAowMDAwMDAwNjI1IDAwMDAwIG4gCnRyYWlsZXIKPDwvU2l6ZSA2L1Jvb3QgMSAwIFI+PgpzdGFydHhyZWYKNzAwCiUlRU9G";
+
+test("a fax-compressed scan is shown with its ink, not as a blank page", async ({ page }) => {
+  await page.goto("/money");
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Read an email, PDF or photo" }).click();
+  await quotes.getByLabel("Or choose a PDF, or photos of it").setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from(FAX_SCAN, "base64") });
+  const darkest = await quotes.getByRole("img", { name: "Page 1 as it will be sent" }).evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const canvas = new OffscreenCanvas(img.naturalWidth, img.naturalHeight);
+    const draw = canvas.getContext("2d")!;
+    draw.drawImage(img, 0, 0);
+    return draw.getImageData(0, 0, canvas.width, canvas.height).data.reduce((low, value, i) => (i % 4 === 0 && value < low ? value : low), 255);
+  });
+  expect(darkest).toBeLessThan(60);
+});
+
+test("a photo is made smaller on the device before it is shown", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/money");
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 3200;
+    canvas.height = 2400;
+    canvas.getContext("2d")!.fillRect(0, 0, 100, 100);
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Read an email, PDF or photo" }).click();
+  await quotes.getByLabel("Or choose a PDF, or photos of it").setInputFiles({ name: "quote.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  const shown = quotes.getByRole("img", { name: "Page 1 as it will be sent" });
+  await expect(shown).toHaveAttribute("src", /^data:image\/jpeg/);
+  expect(await shown.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1600, 1200]);
 });
 
 test("using a quote from a long-named supplier does not widen a phone screen", async ({ page }) => {

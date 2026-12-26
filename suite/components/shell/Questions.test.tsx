@@ -64,3 +64,32 @@ test("the couple tap a choice, and the planner puts it in the budget", async () 
   expect(useKnotworkStore.getState().raw["crew"]).toMatchObject({ teams: [{ name: "Meadow Co", cost: 820 }] });
   expect(screen.getByText("In the budget.")).toBeTruthy();
 });
+
+test("a changed choice says the earlier one is still a supplier", async () => {
+  const options = [{ label: "Pizza", price: 950 }, { label: "Cheese tower", price: 420 }];
+  server("planner", [{ id, question: "Evening food?", answer: "Cheese tower", options }]);
+  useKnotworkStore.setState({ status: "ready", raw: { crew: { teams: [{ id: "team-pizza", name: "Pizza", cost: 950 }] } } });
+  render(<Questions />);
+  expect(await screen.findByText(/Pizza is also a supplier/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Add to the budget" })).toBeTruthy();
+});
+
+test("answering a question that has been removed says so and takes it off the page", async () => {
+  let removed = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "PATCH") {
+        removed = true;
+        return Response.json({ error: "That question is no longer there to answer." }, { status: 409 });
+      }
+      return Response.json({ role: "partner", planned: true, questions: removed ? [] : [{ id, question: "Stairs?", answer: null, options: null }] });
+    }),
+  );
+  useKnotworkStore.setState({ weddingId: "w1" });
+  render(<Questions />);
+  fireEvent.change(await screen.findByRole("textbox", { name: "Your answer to: Stairs?" }), { target: { value: "No" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send answer" })));
+  expect(screen.getByRole("alert").textContent).toBe("That question is no longer there to answer.");
+  expect(screen.queryByRole("textbox")).toBeNull();
+});

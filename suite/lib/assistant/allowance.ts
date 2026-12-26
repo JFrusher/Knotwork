@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { charisAvailable, env } from "@/lib/env";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
-import { allow, ASSISTANT_LIMIT, OWN_KEY_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
+import { allow, spent, ASSISTANT_LIMIT, OWN_KEY_LIMIT, PHOTO_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
 import type { Key } from "./provider";
 import { ownKey, type ownKeySchema } from "./ownKey";
 import { roomToday } from "./usage";
@@ -16,6 +16,8 @@ export async function allowanceFor(
   request: Request,
   theirs: z.infer<typeof ownKeySchema> | undefined,
   model: string,
+  /** A page read from a picture, which has its own, smaller allowance on the shared key. */
+  picture = false,
 ): Promise<{ key: Key; admin: ReturnType<typeof adminDocumentsClient> } | NextResponse> {
   // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
   const user = await currentUser();
@@ -36,22 +38,38 @@ export async function allowanceFor(
     if (!charisAvailable()) {
       return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
     }
-    if (!allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
-      return NextResponse.json(
-        user
-          ? { error: "That is today's questions used up. Try again tomorrow, or add your own AI key in Settings, under Charis." }
-          : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
-        { status: 429 },
-      );
-    }
-    if (!user && !allow("assistant:visitors", VISITORS_LIMIT)) {
-      return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
-    }
+    // This instance's own limits, looked at without counting, so a refusal costs nothing.
+    const refused = () => {
+      if (picture && spent(`photo:${caller}`, PHOTO_LIMIT)) {
+        return NextResponse.json({ error: "That is today's five pages from pictures used up. Try again tomorrow." }, { status: 429 });
+      }
+      if (spent(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
+        return NextResponse.json(
+          user
+            ? { error: "That is today's questions used up. Try again tomorrow, or add your own AI key in Settings, under Charis." }
+            : { error: "That is the demo's questions for today. Sign in for more.", signIn: true },
+          { status: 429 },
+        );
+      }
+      if (!user && spent("assistant:visitors", VISITORS_LIMIT)) {
+        return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
+      }
+      return null;
+    };
+    // Before the shared count is read: someone already out costs no database read.
+    const early = refused();
+    if (early) return early;
     // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
     admin = adminDocumentsClient();
     if (admin && !(await roomToday(admin, model))) {
       return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
     }
+    // Looked at again, as others may have counted during that wait. Nothing is waited for from here.
+    const late = refused();
+    if (late) return late;
+    allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT);
+    if (!user) allow("assistant:visitors", VISITORS_LIMIT);
+    if (picture) allow(`photo:${caller}`, PHOTO_LIMIT);
     key = { kind: "groq", key: env().GROQ_API_KEY! };
   }
   return { key, admin };
