@@ -10,6 +10,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Photograph a supplier's quote, or add a scanned PDF, and it fills in the quote for you to check.
 
+## 0.76.1
+
+- "Use this quote" fits a phone screen when the supplier has a long name.
+
 ## 0.76.0
 
 - Paste a supplier's email, or add a typed PDF, and it fills in the quote for you to check. You see exactly what is sent first.
