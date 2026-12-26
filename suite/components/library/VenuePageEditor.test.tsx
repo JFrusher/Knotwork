@@ -55,3 +55,16 @@ test("a stored page that cannot be read says so and can still be taken down", as
   fireEvent.click(confirm!);
   await screen.findByLabelText("Venue name");
 });
+
+test("publishing and taking down cannot run over each other", async () => {
+  let arrive = (_: Response) => {};
+  vi.stubGlobal("fetch", (_: string, init?: RequestInit) =>
+    init ? new Promise<Response>((done) => (arrive = done)) : Promise.resolve(answer({ page: { token: "t", content: { name: "The Barn", maxGuests: null, stock: [], layouts: [] } } })),
+  );
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Update the page" }));
+  const disabled = (name: string) => (screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
+  expect([disabled("Update the page"), disabled("Take it down")]).toEqual([true, true]);
+  arrive(answer({ token: "t" }));
+  await waitFor(() => expect([disabled("Update the page"), disabled("Take it down")]).toEqual([false, false]));
+});

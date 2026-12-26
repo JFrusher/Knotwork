@@ -30,6 +30,8 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const [draft, setDraft] = useState<VenuePage | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Publishing and taking down wait for each other, so what is shown is what is live.
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -46,7 +48,10 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const takeDown = async () => {
     const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working. Publishing again makes a new one.</p>, action: "Take it down", tone: "danger" });
     if (!ok) return;
-    if (!(await ask("/api/venues", { method: "DELETE" })).ok) return setNotice("It could not be taken down.");
+    setBusy(true);
+    const { ok: removed } = await ask("/api/venues", { method: "DELETE" });
+    setBusy(false);
+    if (!removed) return setNotice("It could not be taken down.");
     setToken(null);
     setDraft((now) => now ?? EMPTY);
     setNotice("Taken down.");
@@ -58,7 +63,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
       <div className="mt-10 grid justify-items-start gap-2 text-sm text-danger">
         <p>{notice}</p>
         {token ? (
-          <Button tone="danger" onClick={() => void takeDown()}>
+          <Button tone="danger" disabled={busy} onClick={() => void takeDown()}>
             Take it down
           </Button>
         ) : null}
@@ -80,7 +85,9 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   };
 
   const publish = async () => {
+    setBusy(true);
     const { ok, body } = await ask<{ token?: string }>("/api/venues", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
+    setBusy(false);
     if (!ok || !body?.token) return setNotice(body?.error ?? "It could not be published.");
     setToken(body.token);
     setNotice("Published. Anyone with the link sees it as it is now.");
@@ -161,11 +168,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
         )}
 
         <div className="flex flex-wrap gap-2">
-          <Button tone="primary" disabled={!draft.name.trim()} onClick={() => void publish()}>
+          <Button tone="primary" disabled={busy || !draft.name.trim()} onClick={() => void publish()}>
             {token ? "Update the page" : "Publish the page"}
           </Button>
           {token ? (
-            <Button tone="danger" onClick={() => void takeDown()}>
+            <Button tone="danger" disabled={busy} onClick={() => void takeDown()}>
               Take it down
             </Button>
           ) : null}
