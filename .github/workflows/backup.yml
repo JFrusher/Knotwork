@@ -8,6 +8,10 @@ on:
       age_recipient:
         required: true
         type: string
+      # The ntfy.sh channel for phone alerts. Safe here because the caller is private.
+      ntfy_topic:
+        required: false
+        type: string
     secrets:
       DB_URL:
         required: true
@@ -62,3 +66,18 @@ jobs:
         run: |
           old=$(gh release list --limit 1000 --json tagName --jq "$(cat backup/expired.jq)")
           for tag in $old; do gh release delete "$tag" --yes --cleanup-tag; done
+      # A failure rings now. A success books a "no backup" alert two days out,
+      # replacing last night's, so it only arrives if the nightly runs stop.
+      - name: Tell the phone
+        if: always() && inputs.ntfy_topic != ''
+        env:
+          NTFY_URL: https://ntfy.sh/${{ inputs.ntfy_topic }}
+          OUTCOME: ${{ job.status }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$OUTCOME" = success ]; then
+            curl -fsS -m 30 -H "In: 48h" -H "Title: No backup for two days" -H "Click: $RUN" \
+              -d "The nightly backup has stopped running." "$NTFY_URL/backup-missing"
+          else
+            curl -fsS -m 30 -H "Title: Backup failed" -H "Click: $RUN" -d "Tap to see why." "$NTFY_URL"
+          fi
