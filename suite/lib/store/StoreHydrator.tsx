@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reconcileLoadedDocument } from "@/lib/seating/normalise";
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import { useKnotworkStore } from "./useKnotworkStore";
 
 /**
@@ -14,6 +15,8 @@ import { useKnotworkStore } from "./useKnotworkStore";
 export function StoreHydrator() {
   const hydrate = useKnotworkStore((s) => s.hydrate);
   const startCloudSync = useKnotworkStore((s) => s.startCloudSync);
+  // A save that failed leaves the edit in this tab alone, so closing it asks first.
+  useWarnBeforeLeaving(useKnotworkStore((s) => s.saveError !== null));
   useEffect(() => {
     // Cloud sync starts only after the local read has finished. Starting them
     // together would race the two documents, and the local one is what the
