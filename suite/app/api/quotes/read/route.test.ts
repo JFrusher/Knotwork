@@ -4,6 +4,8 @@ import { ProviderError } from "@/lib/assistant/provider";
 
 let user: { id: string } | null = { id: "alice" };
 const complete = vi.fn();
+const logError = vi.fn();
+vi.mock("@/lib/server/log", () => ({ requestLog: () => ({ info: vi.fn(), error: logError }) }));
 
 vi.mock("@/lib/env", () => ({ charisAvailable: () => true, env: () => ({ GROQ_API_KEY: "test-key" }) }));
 vi.mock("@/lib/accounts/serverClient", () => ({ currentUser: async () => user }));
@@ -82,6 +84,17 @@ test("a refused picture does not cost one of the day's questions", async () => {
   for (let page = 0; page < 12; page += 1) await picture();
   // A visitor or account has more questions than pictures: they are all still there but the five.
   for (let asked = 5; asked < 50; asked += 1) expect((await send("Bouquet £120")).status).toBe(200);
+});
+
+test("a picture refused for want of questions is not counted as one of the five", async () => {
+  for (let asked = 0; asked < 50; asked += 1) await send("Bouquet £120");
+  for (let page = 0; page < 6; page += 1) expect((await (await picture()).json()).error).toMatch(/questions used up/);
+});
+
+test("keeps the provider's words, which may quote the page, out of the log", async () => {
+  complete.mockRejectedValue(new ProviderError(400, false, "could not read 'Bouquet for Niamh'", "bad_request"));
+  await picture();
+  expect(String(logError.mock.lastCall![0].err)).toBe("Error: Assistant provider answered 400 bad_request");
 });
 
 test("says so when a page holds more than one answer can", async () => {

@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { charisAvailable, env } from "@/lib/env";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
-import { allow, ASSISTANT_LIMIT, OWN_KEY_LIMIT, PHOTO_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
+import { allow, spent, ASSISTANT_LIMIT, OWN_KEY_LIMIT, PHOTO_LIMIT, VISITOR_LIMIT, VISITORS_LIMIT } from "@/lib/server/rateLimit";
 import type { Key } from "./provider";
 import { ownKey, type ownKeySchema } from "./ownKey";
 import { roomToday } from "./usage";
@@ -38,10 +38,9 @@ export async function allowanceFor(
     if (!charisAvailable()) {
       return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
     }
-    // Before the day's questions are counted: a refused page must not cost one.
-    if (picture && !allow(`photo:${caller}`, PHOTO_LIMIT)) {
-      return NextResponse.json({ error: "That is today's five pages from pictures used up. Try again tomorrow." }, { status: 429 });
-    }
+    const noPictures = () => NextResponse.json({ error: "That is today's five pages from pictures used up. Try again tomorrow." }, { status: 429 });
+    // Looked at before the day's questions are counted, so a refused page costs none.
+    if (picture && spent(`photo:${caller}`, PHOTO_LIMIT)) return noPictures();
     if (!allow(`assistant:${caller}`, user ? ASSISTANT_LIMIT : VISITOR_LIMIT)) {
       return NextResponse.json(
         user
@@ -58,6 +57,8 @@ export async function allowanceFor(
     if (admin && !(await roomToday(admin, model))) {
       return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
     }
+    // Counted last, so a page refused above is not one of the five.
+    if (picture && !allow(`photo:${caller}`, PHOTO_LIMIT)) return noPictures();
     key = { kind: "groq", key: env().GROQ_API_KEY! };
   }
   return { key, admin };

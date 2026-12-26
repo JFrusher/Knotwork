@@ -72,6 +72,7 @@ export function withoutBank(read: Read): Read {
 export function asOne(reads: Read[], ...also: string[]): Read {
   const from = (gives: (read: Read) => boolean) => reads.find(gives) ?? reads[0]!;
   const deposit = from((r) => r.deposit !== null);
+  const differ = (fact: "vat" | "vatPercent" | "servicePercent") => new Set(reads.map((r) => r[fact]).filter((v) => v !== null && v !== "")).size > 1;
   return {
     supplier: from((r) => r.supplier !== "").supplier,
     what: from((r) => r.what !== "").what,
@@ -86,6 +87,9 @@ export function asOne(reads: Read[], ...also: string[]): Read {
     check: [
       ...new Set([
         ...also,
+        // The first one is used, so a different one later must be said.
+        ...(differ("vat") || differ("vatPercent") ? ["The pages disagree about the VAT. Check it."] : []),
+        ...(differ("servicePercent") ? ["The pages disagree about the service charge. Check it."] : []),
         ...reads.flatMap((r) => r.check),
         // Each page is read alone, so lines on one never saw a charge written on another.
         ...(reads.some((r) => r.servicePercent !== null) && reads.some((r) => r.servicePercent === null && r.lines.length > 0) ? ["Check which lines the service charge applies to."] : []),
@@ -105,6 +109,8 @@ const BANK = [
   /(?<![\w-])\d{2}-\d{2}-\d{2}(?![\w-])/g,
   /(?<=sort(?:\s*code)?\W{0,10})\d\d(?: \| | )?\d\d(?: \| | )?\d\d\b/gi,
   /(?<![\d.,£$€])\b\d{8}\b(?![.,]\d)/g,
+  // In two halves only after its label: two four-figure prices look the same.
+  /(?<=\b(?:account|acc|a\/c)(?:\s*(?:number|no\.?))?(?:\s+is)?\W{0,5})\d{4}(?: \| | )\d{4}\b/gi,
 ];
 const OTHERS = [
   ...BANK,

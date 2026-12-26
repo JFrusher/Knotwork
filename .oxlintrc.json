@@ -12,6 +12,7 @@
   "ignorePatterns": [
     "dist",
     "suite/.next",
+    "suite/public/pdfjs",
     "coverage"
   ],
   "overrides": [

@@ -170,6 +170,24 @@ test("a scanned PDF is shown as pictures, and a page that fails is asked again w
   expect(sent[0]).toMatch(/^data:image\/jpeg;base64,/);
 });
 
+// A black box, fax-compressed as office scanners do it.
+const FAX_SCAN = "JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA0MDAgNTYwXS9SZXNvdXJjZXM8PC9YT2JqZWN0PDwvSSA0IDAgUj4+Pj4vQ29udGVudHMgNSAwIFI+PgplbmRvYmoKNCAwIG9iago8PC9UeXBlL1hPYmplY3QvU3VidHlwZS9JbWFnZS9XaWR0aCA0MDAvSGVpZ2h0IDU2MC9Db2xvclNwYWNlL0RldmljZUdyYXkvQml0c1BlckNvbXBvbmVudCAxL0ZpbHRlci9DQ0lUVEZheERlY29kZS9EZWNvZGVQYXJtczw8L0sgLTEvQ29sdW1ucyA0MDAvUm93cyA1NjAvQmxhY2tJczEgdHJ1ZT4+L0xlbmd0aCAxOTE+PnN0cmVhbQomoGgL/////////////yDYbD///////////////////////////////////////////////////////////////////////////////////////////////////////////j///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wAQAQplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwvTGVuZ3RoIDI4Pj5zdHJlYW0KcSA0MDAgMCAwIDU2MCAwIDAgY20gL0kgRG8gUQplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKMDAwMDAwMDIxOSAwMDAwMCBuIAowMDAwMDAwNjI1IDAwMDAwIG4gCnRyYWlsZXIKPDwvU2l6ZSA2L1Jvb3QgMSAwIFI+PgpzdGFydHhyZWYKNzAwCiUlRU9G";
+
+test("a fax-compressed scan is shown with its ink, not as a blank page", async ({ page }) => {
+  await page.goto("/money");
+  const quotes = page.getByRole("region", { name: "Quotes" });
+  await quotes.getByRole("button", { name: "Read an email, PDF or photo" }).click();
+  await quotes.getByLabel("Or choose a PDF, or photos of it").setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from(FAX_SCAN, "base64") });
+  const darkest = await quotes.getByRole("img", { name: "Page 1 as it will be sent" }).evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const canvas = new OffscreenCanvas(img.naturalWidth, img.naturalHeight);
+    const draw = canvas.getContext("2d")!;
+    draw.drawImage(img, 0, 0);
+    return draw.getImageData(0, 0, canvas.width, canvas.height).data.reduce((low, value, i) => (i % 4 === 0 && value < low ? value : low), 255);
+  });
+  expect(darkest).toBeLessThan(60);
+});
+
 test("a photo is made smaller on the device before it is shown", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/money");

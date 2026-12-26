@@ -57,8 +57,14 @@ export async function POST(request: Request) {
     // Someone's own service may not keep to the schema.
     return NextResponse.json(withoutBank(readSchema.parse(read)));
   } catch (error) {
-    // A parse error quotes the text it choked on, which is the person's quote.
-    requestLog(request).error({ err: error instanceof SyntaxError ? new Error("The model's answer was not JSON.") : error }, "[quotes] POST /api/quotes/read");
+    // A parse error, and a provider's own words, can quote the person's quote: neither is logged.
+    const logged =
+      error instanceof SyntaxError
+        ? new Error("The model's answer was not JSON.")
+        : error instanceof ProviderError
+          ? new Error(`Assistant provider answered ${error.status} ${error.code}`)
+          : error;
+    requestLog(request).error({ err: logged }, "[quotes] POST /api/quotes/read");
     if (cutShort) return NextResponse.json({ error: "There is too much on that to read in one go." }, { status: 413 });
     if (error instanceof ProviderError && error.resting) {
       return NextResponse.json({ error: "The AI service is busy. Try again in a few minutes." }, { status: 503 });

@@ -20,6 +20,8 @@ describe("what is sent", () => {
     "LS1 4AB",
     "Acc No: 12345678",
     "Account number is 12345678",
+    "Account number is 1234 5678",
+    "Acc No: 1234 5678",
     "SC: 12-34-56",
     "Sort code 12 34 56",
     "GB29 NWBK 6016 1331 9268 19",
@@ -93,4 +95,17 @@ it("makes several pages one quote: every line, and each fact from the first page
 it("takes bank details out of what was read from a picture", () => {
   const out = withoutBank(page({ check: ["Pay to 12-34-56, account 12345678", "IBAN GB29 NWBK 6016 1331 9268 19"] }));
   expect(out.check.join()).not.toMatch(/12-34-56|12345678|9268/);
+});
+
+it("takes out an account number written in two halves, but no other pair of figures", () => {
+  const out = withoutBank(page({ check: ["Account number is 1234 5678", "Acc: 1234 5678", "Deposit 1250 1400"] }));
+  expect(out.check).toEqual(["Account number is (removed)", "Acc: (removed)", "Deposit 1250 1400"]);
+});
+
+it.each([
+  [{ vat: "added" as const }, { vat: "included" as const }, "VAT"],
+  [{ vatPercent: 20 }, { vatPercent: 13.5 }, "VAT"],
+  [{ servicePercent: 10 }, { servicePercent: 12.5 }, "service charge"],
+])("says so when pages disagree: %o and %o", (first, second, about) => {
+  expect(asOne([page(first), page(second)]).check.join()).toContain(`disagree about the ${about}`);
 });

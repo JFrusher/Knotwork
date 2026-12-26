@@ -33,7 +33,8 @@ export async function pdfContents(file: File): Promise<{ text: string; wordless:
   // The legacy build: the modern one needs features older iPhones lack.
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  // Scanned pages need a decoder: its plain JavaScript, as the page's security rules block WebAssembly.
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWasm: false, wasmUrl: "/pdfjs/" });
   try {
     const pdf = await task.promise;
     let text = "";
@@ -57,7 +58,6 @@ export async function pdfContents(file: File): Promise<{ text: string; wordless:
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);
-      // shortcut: no wasm decoders, so a JBIG2 or JPEG 2000 scan draws blank; they see that before sending. Serve pdf.js's wasm if it happens.
       await page.render({ canvas, viewport }).promise;
       pages.push(canvas.toDataURL("image/jpeg", 0.8));
     }
