@@ -13,7 +13,8 @@ import { claudeComplete, claudeStream } from "./claude";
  * model then does both jobs.
  */
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-export const MODELS = { big: "openai/gpt-oss-120b", small: "openai/gpt-oss-20b" } as const;
+/** `photo` reads pictures, which the other two cannot. */
+export const MODELS = { big: "openai/gpt-oss-120b", small: "openai/gpt-oss-20b", photo: "qwen/qwen3.8-27b" } as const;
 
 /** Whose key a call goes out on, and where. `base` is checked to be a public https address before it gets here. */
 export type Key =
@@ -27,11 +28,14 @@ export const modelFor = (key: Key, ask: Ask): string => (key.kind === "groq" ? M
 export interface Message {
   role: "system" | "user" | "assistant";
   content: string;
+  /** A JPEG as a data URL, read along with `content`. */
+  image?: string;
 }
 
 export interface Ask {
   model: keyof typeof MODELS;
-  effort: "low" | "medium";
+  /** "none" is for the photo model, which does not think in these steps. */
+  effort: "none" | "low" | "medium";
   /** The most it may write, thinking included: a ceiling on a runaway answer. */
   max: number;
   /** Told what the call cost, once it is done. */
@@ -105,7 +109,9 @@ async function call(key: Exclude<Key, { kind: "anthropic" }>, messages: Message[
     redirect: "error",
     body: JSON.stringify({
       model: modelFor(key, ask),
-      messages,
+      messages: messages.map(({ image, ...message }) =>
+        image ? { role: message.role, content: [{ type: "text", text: message.content }, { type: "image_url", image_url: { url: image } }] } : message,
+      ),
       // Groq's own setting; another service may refuse a field it does not know.
       ...(key.kind === "groq" ? { reasoning_effort: ask.effort } : {}),
       max_completion_tokens: ask.max,

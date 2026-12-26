@@ -7,6 +7,9 @@ import type { Quote } from "@/lib/model/types";
 
 /** About 3,000 tokens: a long email or a few typed pages, inside the provider's limit for one minute. */
 export const MAX_QUOTE_CHARS = 12_000;
+/** One page as a data URL. */
+export const MAX_PICTURE_CHARS = 2_000_000;
+export const MAX_PAGES = 5;
 
 /** What the model reads out of a quote: a `Quote` without ids, and what the couple should check. */
 const amount = z.number().min(0).max(10_000_000);
@@ -41,13 +44,48 @@ const PROMPT = `You read one supplier's quote for a wedding and copy what it say
 - lines: each thing charged, with how many (qty) and the price of one (each). Leave out totals, VAT, service charge and deposit lines. A discount in money is a line with a price below 0. service: true if the service charge applies to it.
 - servicePercent, vat, vatPercent, deposit: only as the quote says. vat is "" if it does not say. depositIsPercent: false for an amount of money.
 - goodUntil and balanceDueOn: YYYY-MM-DD, only when the quote writes that very date. "Due 4 weeks before 12 June" or "within 30 days" is not a date: use "" and put the words in check. Never work a date out.
-- check: short plain sentences on anything that changes what will be paid and does not fit a field: a minimum number or spend, a choice between options, an extra that may be charged, a price you could not be sure of.
+- vat is "added" when tax goes on top of the prices and "included" when it is in them.
+- check: at most five short plain sentences on anything that changes what will be paid and does not fit a field: a minimum number or spend, a choice between options, an extra that may be charged, a price you could not be sure of.
 Never guess a figure. Never copy bank details. Words such as [name1] are stand-ins for names: copy them exactly, brackets and all.`;
 
-export const readMessages = (text: string): Message[] => [
-  { role: "system", content: PROMPT },
-  { role: "user", content: text },
-];
+// Tried on the photo model: without these it adds up totals, keeps struck prices and garbles "£".
+const PICTURE = `The quote is a picture of one page of it. A crossed-out price is never used: use the one that replaces it, and say so in check. Do not add up totals. In check, write "GBP" for a pound sign. Names and places are as written.`;
+
+export const readMessages = (from: { text: string } | { image: string }): Message[] =>
+  "image" in from
+    ? [
+        { role: "system", content: `${PROMPT}\n${PICTURE}` },
+        { role: "user", content: "The page.", image: from.image },
+      ]
+    : [
+        { role: "system", content: PROMPT },
+        { role: "user", content: from.text },
+      ];
+
+/** A picture cannot be cleaned before it is sent, so bank details are taken out of what comes back. */
+export function withoutBank(read: Read): Read {
+  const clean = (said: string) => removed(said, [IBAN, ...BANK]);
+  return { ...read, supplier: clean(read.supplier), what: clean(read.what), lines: read.lines.map((line) => ({ ...line, text: clean(line.text) })), check: read.check.map(clean) };
+}
+
+/** Several pages of one quote as one: every line and point to check, and each other fact from the first page that gives it. */
+export function asOne(reads: Read[]): Read {
+  const from = (gives: (read: Read) => boolean) => reads.find(gives) ?? reads[0]!;
+  const deposit = from((r) => r.deposit !== null);
+  return {
+    supplier: from((r) => r.supplier !== "").supplier,
+    what: from((r) => r.what !== "").what,
+    lines: reads.flatMap((r) => r.lines),
+    servicePercent: from((r) => r.servicePercent !== null).servicePercent,
+    vat: from((r) => r.vat !== "").vat,
+    vatPercent: from((r) => r.vatPercent !== null).vatPercent,
+    deposit: deposit.deposit,
+    depositIsPercent: deposit.depositIsPercent,
+    goodUntil: from((r) => r.goodUntil !== "").goodUntil,
+    balanceDueOn: from((r) => r.balanceDueOn !== "").balanceDueOn,
+    check: reads.flatMap((r) => r.check),
+  };
+}
 
 // Taken out by shape, whatever they are labelled. Bank details have no field here, so they never need to leave the device.
 const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g;
@@ -55,11 +93,14 @@ const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g;
 const GROUPED_PHONES = [/(?:\+ ?\d|(?<![\d.,£$€])\(?0(?!\d-\d\d-)[1-9])(?:[ \t()-]*\d){7,}/g, /\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g];
 /** A whole figure with another after it. Not the digit in "LS1 4AB", which must stay a postcode. */
 const BEFORE_A_FIGURE = /(?<![A-Za-z\d.,])(\d[\d.,]*)(?=[().-]*\s[\s().-]*\d)/g;
-const OTHERS = [
+const BANK = [
   // Sort codes and account numbers.
   /(?<![\w-])\d{2}-\d{2}-\d{2}(?![\w-])/g,
   /(?<=sort(?:\s*code)?\W{0,10})\d\d(?: \| | )?\d\d(?: \| | )?\d\d\b/gi,
   /(?<![\d.,£$€])\b\d{8}\b(?![.,]\d)/g,
+];
+const OTHERS = [
+  ...BANK,
   // Web addresses with no "www.".
   /\b[\w-]{1,63}(?:\.[\w-]{1,63}){0,4}\.(?:com|net|org|uk|ie|au|nz|ca|us|wedding|photography|flowers)\b(?![\w@])/gi,
 ];

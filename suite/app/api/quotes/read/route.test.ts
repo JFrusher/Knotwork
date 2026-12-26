@@ -49,3 +49,31 @@ test("refuses an answer that is not in the shape asked for", async () => {
   complete.mockResolvedValue({ supplier: "Fern" });
   expect((await send("Bouquet £120")).status).toBe(500);
 });
+
+const picture = (ownKey?: object) =>
+  POST(new Request("http://localhost/api/quotes/read", { method: "POST", body: JSON.stringify({ image: "data:image/jpeg;base64,AAAA", ownKey }) }));
+
+test("reads a picture with the photo model, inside its limit for one answer", async () => {
+  expect((await picture()).status).toBe(200);
+  const [, messages, ask] = complete.mock.calls[0]!;
+  expect(messages.at(-1).image).toBe("data:image/jpeg;base64,AAAA");
+  expect(ask).toMatchObject({ model: "photo", max: 1000 });
+});
+
+test("stops at five pictures a day on the shared key", async () => {
+  for (let page = 0; page < 5; page += 1) expect((await picture()).status).toBe(200);
+  expect((await picture()).status).toBe(429);
+  expect(complete).toHaveBeenCalledTimes(5);
+});
+
+test("says so when someone's own model will not read a picture", async () => {
+  complete.mockRejectedValue(new ProviderError(400, false));
+  const response = await picture({ kind: "groq", key: "theirs" });
+  expect((await response.json()).error).toMatch(/may not read pictures/);
+});
+
+test("takes nothing but a JPEG as a picture", async () => {
+  const response = await POST(new Request("http://localhost/api/quotes/read", { method: "POST", body: JSON.stringify({ image: "https://example.com/a.jpg" }) }));
+  expect(response.status).toBe(400);
+  expect(complete).not.toHaveBeenCalled();
+});

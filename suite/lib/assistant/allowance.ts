@@ -16,7 +16,7 @@ export async function allowanceFor(
   request: Request,
   theirs: z.infer<typeof ownKeySchema> | undefined,
   model: string,
-): Promise<{ key: Key; admin: ReturnType<typeof adminDocumentsClient> } | NextResponse> {
+): Promise<{ key: Key; admin: ReturnType<typeof adminDocumentsClient>; caller: string } | NextResponse> {
   // Signed out is allowed: anyone can try her on the example wedding, a few questions a day.
   const user = await currentUser();
   const caller = user ? user.id : `visitor:${visitor(request)}`;
@@ -54,7 +54,7 @@ export async function allowanceFor(
     }
     key = { kind: "groq", key: env().GROQ_API_KEY! };
   }
-  return { key, admin };
+  return { key, admin, caller };
 }
 
 /** Who a signed-out caller is, as near as can be told. */

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { contactDetails } from "@/lib/assistant/guard";
 import { matcher, type Matcher } from "@/lib/assistant/mentions";
-import { namedAgain, quoteFrom, toSend, type Read } from "./readQuote";
+import { asOne, namedAgain, quoteFrom, toSend, withoutBank, type Read } from "./readQuote";
 
 const people: Matcher = matcher([{ code: "G1", full: "Rose Smith", first: "Rose", last: "Smith" }]);
 const sent = (text: string) => toSend(text, people).text;
@@ -66,4 +66,31 @@ it("puts back exactly the words each stand-in replaced, and leaves the supplier'
   expect(quote.id).toBeTruthy();
   expect(quote.lines[0]!.id).toBeTruthy();
   expect(quote).not.toHaveProperty("check");
+});
+
+const page = (part: Partial<Read>): Read => ({
+  supplier: "",
+  what: "",
+  lines: [],
+  servicePercent: null,
+  vat: "",
+  vatPercent: null,
+  deposit: null,
+  depositIsPercent: true,
+  goodUntil: "",
+  balanceDueOn: "",
+  check: [],
+  ...part,
+});
+
+it("makes several pages one quote: every line, and each fact from the first page that gives it", () => {
+  const line = (text: string) => ({ text, qty: 1, each: 1, service: false });
+  const one = asOne([page({ supplier: "Fern", lines: [line("a")], check: ["x"] }), page({ supplier: "Other", vat: "added", deposit: 100, depositIsPercent: false, lines: [line("b")], check: ["y"] })]);
+  expect(one).toMatchObject({ supplier: "Fern", vat: "added", deposit: 100, depositIsPercent: false, check: ["x", "y"] });
+  expect(one.lines.map((l) => l.text)).toEqual(["a", "b"]);
+});
+
+it("takes bank details out of what was read from a picture", () => {
+  const out = withoutBank(page({ check: ["Pay to 12-34-56, account 12345678", "IBAN GB29 NWBK 6016 1331 9268 19"] }));
+  expect(out.check.join()).not.toMatch(/12-34-56|12345678|9268/);
 });
