@@ -54,8 +54,12 @@ test("a quote typed by keyboard shows what it will really cost, and survives a r
   await page.keyboard.press("Tab");
   await expect(quotes).toContainText("You will pay £1,200");
 
+  await quotes.getByRole("button", { name: "Use this quote" }).press("Enter");
+  await expect(quotes.getByLabel("Supplier in the budget")).toBeFocused();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+  await quotes.getByRole("button", { name: "Save to the budget" }).press("Enter");
+  await expect(page.getByLabel("Fern & Field: cost")).toHaveValue("1200");
 
   await page.getByRole("banner").getByRole("link", { name: "Alex & Sam, Overview" }).click();
   await page.reload();

@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import type { Quote, QuoteLine } from "@/lib/model/types";
+import type { Crew, Quote, QuoteLine } from "@/lib/model/types";
+import type { QuoteChoice } from "@/lib/money/edit";
+import { UseQuote } from "./UseQuote";
 import { newId } from "@/lib/model/ids";
 import { quoteSum } from "@/lib/money/quotes";
 import { pounds } from "@/lib/money/pounds";
@@ -34,7 +36,19 @@ const blank = (): Quote => ({
 const blankLine = (service = false): QuoteLine => ({ id: newId("qline"), text: "", qty: 1, each: 0, service });
 
 /** What suppliers have offered, what each will really cost, and like beside like. */
-export function Quotes({ quotes, today, write }: { quotes: readonly Quote[]; today: string; write: Write }) {
+export function Quotes({
+  quotes,
+  crew,
+  today,
+  write,
+  use,
+}: {
+  quotes: readonly Quote[];
+  crew: Crew;
+  today: string;
+  write: Write;
+  use: (quote: Quote, choice: QuoteChoice) => void;
+}) {
   const groups = new Map<string, Quote[]>();
   for (const quote of quotes) {
     const key = quote.what.trim().toLowerCase();
@@ -61,6 +75,8 @@ export function Quotes({ quotes, today, write }: { quotes: readonly Quote[]; tod
           <li key={quote.id}>
             <QuoteCard
               quote={quote}
+              crew={crew}
+              use={use}
               today={today}
               change={(edit, label = "a quote") => write(quotes.map((q) => (q.id === quote.id ? { ...q, ...edit } : q)), label)}
               remove={() => write(quotes.filter((q) => q.id !== quote.id), "removing a quote")}
@@ -126,7 +142,21 @@ function Compare({ quotes }: { quotes: Quote[] }) {
   );
 }
 
-function QuoteCard({ quote, today, change, remove }: { quote: Quote; today: string; change: (edit: Partial<Quote>, label?: string) => void; remove: () => void }) {
+function QuoteCard({
+  quote,
+  crew,
+  today,
+  change,
+  remove,
+  use,
+}: {
+  quote: Quote;
+  crew: Crew;
+  today: string;
+  change: (edit: Partial<Quote>, label?: string) => void;
+  remove: () => void;
+  use: (quote: Quote, choice: QuoteChoice) => void;
+}) {
   // A new one starts open; typing its name must not snap it shut.
   const [open] = useState(quote.supplier === "");
   const sum = quoteSum(quote);
@@ -245,6 +275,8 @@ function QuoteCard({ quote, today, change, remove }: { quote: Quote; today: stri
         {beforeTax(quote) ? <p className="text-danger">Put in the VAT or tax rate: this total is before it.</p> : null}
         {sum.deposit !== null && sum.balance === null ? <p className="text-danger">The deposit is more than the total.</p> : null}
         {sum.vat && sum.service ? <p>Tax is counted on the service charge too. Check that with them.</p> : null}
+
+        <UseQuote quote={quote} crew={crew} use={use} />
 
         <div>
           <Button icon={Trash2} onClick={remove}>
