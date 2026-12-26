@@ -28,6 +28,20 @@ export function VenueView({ token }: { token: string }) {
       <header className="mb-8">
         <h1 className="font-display text-3xl text-charcoal sm:text-4xl">{page.name}</h1>
         {page.maxGuests ? <p className="mt-1 text-slate">Seats up to {page.maxGuests} guests.</p> : null}
+        {page.email || page.phone ? (
+          <p className="mt-1 flex flex-wrap justify-center gap-x-4 text-charcoal">
+            {page.email ? (
+              <a className="underline" href={`mailto:${page.email}`}>
+                {page.email}
+              </a>
+            ) : null}
+            {page.phone ? (
+              <a className="underline" href={`tel:${page.phone.replace(/\s/g, "")}`}>
+                {page.phone}
+              </a>
+            ) : null}
+          </p>
+        ) : null}
       </header>
 
       {page.stock.length > 0 ? (

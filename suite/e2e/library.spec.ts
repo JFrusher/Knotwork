@@ -62,7 +62,7 @@ test("a venue publishes its tables and a kept room as a page with a link", async
     sent = route.request().postDataJSON();
     return route.fulfill({ json: { token: "0123456789abcdef0123456789abcdef" } });
   });
-  await page.goto("/library");
+  await page.goto("/your-venue");
 
   const venue = page.getByRole("region", { name: "Your venue page" });
   await venue.getByLabel("Venue name").fill("The Old Granary");
@@ -83,7 +83,7 @@ test("a venue hides its page and shows it again on the same link", async ({ page
   await page.route("**/api/venues", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { page: { token: "0123456789abcdef", hidden: false, content } } : route.request().postDataJSON() }),
   );
-  await page.goto("/library");
+  await page.goto("/your-venue");
   const link = page.getByLabel("Link for couples");
   const address = await link.inputValue();
 

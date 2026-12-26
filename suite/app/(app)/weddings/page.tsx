@@ -283,6 +283,17 @@ export default function WeddingsPage() {
         problem ? null : <p className="mt-6 text-slate">Loading…</p>
       ) : (
         <div className="mt-6 space-y-6">
+          <nav aria-label="Your business" className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => setBranding(true)}>Your name and logo</Button>
+            <Button onClick={() => setPaying(true)}>Your payment details</Button>
+            <Button onClick={() => setWording(true)}>Your messages</Button>
+            <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
+            <Button onClick={() => setBuilding(true)}>Your page</Button>
+            <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
+            <Link href="/library" className="text-sm text-charcoal underline">
+              Your library
+            </Link>
+          </nav>
           {weddings.length === 0 && clients.length === 0 ? (
             <p className="text-slate">None yet. Note an enquiry, or start a wedding for a client and invite the couple to it.</p>
           ) : null}
@@ -351,15 +362,6 @@ export default function WeddingsPage() {
             <Button icon={Plus} disabled={!kept} onClick={() => setShown({ client: newClient(null, ""), title: "New enquiry" })}>
               New enquiry
             </Button>
-            <Button onClick={() => setBranding(true)}>Your name and logo</Button>
-            <Button onClick={() => setPaying(true)}>Your payment details</Button>
-            <Button onClick={() => setWording(true)}>Your messages</Button>
-            <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
-            <Button onClick={() => setBuilding(true)}>Your page</Button>
-            <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
-            <Link href="/library" className="text-sm text-charcoal underline">
-              Your library of designs to use again
-            </Link>
           </div>
           {clients.length > 0 ? <MoneyYear clients={clients} account={me} /> : null}
           {me ? <CalendarLink account={me} /> : null}

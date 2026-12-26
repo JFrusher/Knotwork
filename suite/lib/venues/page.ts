@@ -86,6 +86,9 @@ const layoutSchema = z.object({
 export const venuePageSchema = z.strictObject({
   name: z.string().trim().min(1, "Give the venue a name.").max(120, "That name is too long."),
   maxGuests: z.number().int().min(1).max(5000).nullable(),
+  /** How a couple reaches the venue. Public, like the rest of the page. */
+  email: z.email("Give a full email address.").max(200).optional(),
+  phone: z.string().trim().max(40).optional(),
   stock: z
     .array(
       z.strictObject({
