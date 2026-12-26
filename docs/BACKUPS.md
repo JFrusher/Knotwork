@@ -54,6 +54,8 @@ backup: it must say backups exist before they do.
        uses: JFrusher/Knotwork/.github/workflows/backup.yml@production
        with:
          age_recipient: age1...
+         # Optional: your ntfy.sh channel, for phone alerts.
+         ntfy_topic: your-channel-name
        secrets:
          DB_URL: ${{ secrets.DB_URL }}
          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -67,7 +69,7 @@ backup: it must say backups exist before they do.
    age -d -i knotwork-backup-key.txt backup-….tar.gz.age | tar -tz
    ```
 
-A failed night emails you. Fix it soon: old copies are still deleted on time, so
+A failed night emails you, and alerts your phone if you gave `ntfy_topic`. Fix it soon: old copies are still deleted on time, so
 after 28 failed nights there are none. Cleanup only runs when the workflow
 does: if you ever switch it off, delete the releases yourself.
 
