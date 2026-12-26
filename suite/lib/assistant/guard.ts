@@ -8,7 +8,7 @@
  */
 const PATTERNS: Array<[kind: string, pattern: RegExp]> = [
   // Each part is bounded (an address is at most 64 before the @ and 255 after the dot; the first domain label can only be reached through an @, so it needs none): an open "+" rescans a long run of letters from every starting letter, and 190,000 letters took 17 seconds.
-  ["an email address", /[\w.+-]{1,64}@[\w-]+\.[\w.-]{1,255}/],
+  ["an email address", /[\p{L}\p{N}_.+'’-]{1,64}@[\p{L}\p{N}_-]+\.[\p{L}\p{N}_.-]{1,255}/u],
   // The whole of it, or taking it out would leave where it goes. "bit.ly/abc" is one too.
   ["a link", /\bhttps?:\/\/\S*|\bwww\.\S+|\b[\w-]{1,63}(?:\.[\w-]{1,63}){0,4}\.[a-z]{2,24}\/\S*/i],
   // Ten or more digits, allowing the separators people write numbers with. A date is eight.

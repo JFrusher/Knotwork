@@ -9,7 +9,7 @@ export async function pdfText(file: File): Promise<string> {
     let text = "";
     for (let page = 1; page <= pdf.numPages; page += 1) {
       const content = await (await pdf.getPage(page)).getTextContent();
-      text += `${content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "")).join("")}\n`;
+      text += `${content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join("")}\n`;
     }
     // Runs of spaces are only layout, and count against the limit.
     return text.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();

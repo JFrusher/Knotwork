@@ -8,6 +8,8 @@ import { UseQuote } from "./UseQuote";
 import { ReadQuote } from "./ReadQuote";
 import { newId } from "@/lib/model/ids";
 import { quoteSum } from "@/lib/money/quotes";
+import { readQuotes } from "@/lib/model/slices";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { pounds } from "@/lib/money/pounds";
 import { longDate } from "@/lib/dates";
 import { Button } from "@/components/ui/controls";
@@ -95,7 +97,8 @@ export function Quotes({
         <ReadQuote
           add={(quote) => {
             setJustRead(quote.id);
-            write([...quotes, quote], "reading a quote");
+            // The list as it is now, not as it was when they pressed send.
+            write([...readQuotes(useKnotworkStore.getState().doc), quote], "reading a quote");
           }}
         />
       </div>

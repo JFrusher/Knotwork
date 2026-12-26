@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-26",
-  digest: "9fb456afbca1a80c",
+  digest: "494dc584eb82f05f",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -114,8 +114,8 @@ export const PRIVACY: Policy = {
       heading: "Reading a supplier's quote",
       paragraphs: [
         "You can paste a supplier's email, or choose a typed PDF, and have it filled in as a quote. A PDF is opened on your device and the file is never sent. Before anything goes you are shown the exact words, and can edit them, and nothing goes until you press send.",
-        "Email addresses, phone numbers, web links, postcodes and bank account numbers are taken out in your browser, and every name on your guest list, crew and suppliers, and the two of yours, is swapped for a code. The server refuses text that still holds an email address, phone number, link or postcode. A name the app does not know, such as whoever signed the email, and a street address are sent as written unless you delete them.",
-        "What is left goes to Groq, or to the service whose key you added, on the same terms as a question to Charis, described above, and counts towards the same daily allowance. Neither the text nor the answer is kept on a server; the quote it fills in is part of your wedding.",
+        "Email addresses, phone numbers, web links, postcodes, sort codes, account numbers and IBANs are taken out in your browser, and the names on your guest list, crew and suppliers, and your own, are swapped for stand-ins. They are found by how they are usually written, so look before you send. The server refuses text that still holds an email address, phone number, link or postcode. A name the app does not know, such as whoever signed the email, and a street address are sent as written unless you delete them.",
+        "What is left goes to Groq, or to the service whose key you added, on the same terms as a question to Charis, described above; on the shared service it counts towards the same daily allowance. Neither the text nor the answer is kept on a server; the quote it fills in is part of your wedding.",
       ],
     },
     {

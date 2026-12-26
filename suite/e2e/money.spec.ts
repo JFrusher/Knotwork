@@ -72,8 +72,11 @@ test("a pasted email is shown as it will be sent, with no contact details, then 
   await seedExampleWedding(page);
   await page.goto("/money");
   let body = "";
+  let answer!: () => void;
+  const held = new Promise<void>((resolve) => (answer = resolve));
   await page.route("**/api/quotes/read", async (route) => {
     body = route.request().postData()!;
+    await held;
     await route.fulfill({
       json: {
         supplier: "Fern & Field",
@@ -101,9 +104,15 @@ test("a pasted email is shown as it will be sent, with no contact details, then 
   expect(body).toBe("");
 
   await quotes.getByRole("button", { name: "Send and fill in a quote" }).press("Enter");
+  // A quote added while this one is being read must survive the answer.
+  await quotes.getByRole("button", { name: "Add a quote" }).press("Enter");
+  await quotes.getByLabel("New quote: supplier").fill("Added meanwhile");
+  await page.keyboard.press("Tab");
+  answer();
   await expect(quotes).toContainText("Check every figure against what they sent.");
   await expect(quotes).toContainText("Minimum spend is £600.");
   await expect(quotes.getByLabel("Fern & Field: price of line 1")).toHaveValue("120");
+  await expect(quotes).toContainText("Added meanwhile");
   expect(body).not.toContain("07700");
   expect(body).not.toContain("petal.example");
 });
