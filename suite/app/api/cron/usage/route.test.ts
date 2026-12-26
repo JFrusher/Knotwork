@@ -4,10 +4,11 @@ import { beforeEach, expect, test, vi } from "vitest";
 let secret: string | undefined = "s3cret";
 let rpc: () => Promise<{ data: number | null; error: unknown }>;
 const checkIns: { status: string }[] = [];
+let monitor: unknown;
 
 vi.mock("@sentry/nextjs", () => ({
   withScope: () => {},
-  captureCheckIn: (checkIn: { status: string }) => (checkIns.push(checkIn), "id"),
+  captureCheckIn: (checkIn: { status: string }, config?: unknown) => (checkIns.push(checkIn), (monitor ??= config), "id"),
   flush: async () => true,
 }));
 vi.mock("@/lib/env", () => ({ env: () => ({ CRON_SECRET: secret }) }));
@@ -33,6 +34,7 @@ test("the right secret writes the snapshot and reports a count only", async () =
   const response = await call("Bearer s3cret");
   expect(await response.json()).toEqual({ weddings: 3 });
   expect(checkIns.map((c) => c.status)).toEqual(["in_progress", "ok"]);
+  expect(monitor).toMatchObject({ checkinMargin: 60 });
 });
 
 test("a failed snapshot is a 503 and an error check-in", async () => {

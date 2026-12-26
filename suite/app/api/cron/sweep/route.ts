@@ -43,7 +43,8 @@ export async function GET(request: Request) {
   const monitorSlug = "retention-sweep";
   const checkInId = Sentry.captureCheckIn(
     { monitorSlug, status: "in_progress" },
-    { schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" },
+    // Vercel's free plan starts a cron up to an hour late, which is not a missed run.
+    { schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC", checkinMargin: 60 },
   );
   const response = await sweep(request, adminClient);
   Sentry.captureCheckIn({ checkInId, monitorSlug, status: response.ok ? "ok" : "error" });
