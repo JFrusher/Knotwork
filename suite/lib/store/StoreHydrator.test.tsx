@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined }));
@@ -67,4 +67,21 @@ test("does not pull on visibilitychange while the tab is hidden", async () => {
   document.dispatchEvent(new Event("visibilitychange"));
 
   expect(useKnotworkStore.getState().pullFromCloud).not.toHaveBeenCalled();
+});
+
+test("asks before leaving only while a save has failed", () => {
+  const leaving = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  useKnotworkStore.setState({ saveError: null });
+  render(<StoreHydrator />);
+  expect(leaving()).toBe(false);
+
+  act(() => useKnotworkStore.setState({ saveError: "The wedding could not be saved." }));
+  expect(leaving()).toBe(true);
+
+  act(() => useKnotworkStore.setState({ saveError: null }));
+  expect(leaving()).toBe(false);
 });
