@@ -90,7 +90,9 @@ export function search(all: readonly Entry[], query: string, limit = 12): Entry[
     if (lower.startsWith(q)) return 0;
     if (lower.split(/[\s\-–—&,.']+/).some((word) => word.startsWith(q))) return 1;
     if (lower.includes(q)) return 2;
-    return also?.toLowerCase().includes(q) ? 3 : null;
+    // An address is typed on lines and read with commas: neither should stop it being found.
+    const flat = (text: string) => text.toLowerCase().replace(/[\s,]+/g, " ");
+    return also && flat(also).includes(flat(q)) ? 3 : null;
   };
   return all
     .map((entry) => ({ entry, rank: rank(entry) }))

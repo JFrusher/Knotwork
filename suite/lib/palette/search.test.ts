@@ -57,6 +57,7 @@ describe("finding anything by name", () => {
 
   it("finds a household by its address or postcode, without showing it", () => {
     const posted = entries(migrate({ ...raw, guests: { a: { id: "a", firstName: "Ann", postalAddress: "14 Mill Lane\nLudlow SY8 1AA" } } }));
+    expect(search(posted, "mill lane, ludlow")).toHaveLength(1);
     const [found] = search(posted, "sy8 1aa");
     expect(found).toMatchObject({ kind: "Guest", name: "Ann", detail: "No table yet" });
   });
