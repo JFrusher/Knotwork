@@ -70,6 +70,9 @@ browse weddings.
 - **npm 10 or newer.**
 - Nothing else for local development: no database, no account, no Docker.
 
+Or install nothing: on GitHub choose **Code → Codespaces → Create codespace**,
+which sets all of this up and starts the app in your browser.
+
 ### Install and run
 
 ```sh
@@ -98,7 +101,7 @@ To work on accounts, sync or guest links you need a Supabase project. See
 ### Where things live
 
 ```text
-src/                     the data contract: zod schemas and the file format (MIT)
+src/                     the data contract and the seating engine (MIT)
 suite/                   the Next.js application (AGPL-3.0-or-later)
   apps/                  seating, stationery, timeline, delegation
   lib/                   the shared document, sync, accounts, and newer tools
@@ -188,10 +191,22 @@ built from the `production` branch, and the `Nightly release` workflow merges
 It releases only if `typecheck`, `lint`, `test`, `build-suite` and the staging
 database migration passed on that commit, and Vercel built it. Then it applies
 the migrations to the live database, waits for the live site to serve the new
-commit and tags `v<version>`. A failure at any step fails the run, and GitHub
-emails the maintainer.
+commit and tags `v<version>`. A failure at any step fails the run and opens an
+issue assigned to the maintainer.
+
+At 1am `Dependency updates` merges Dependabot's grouped minor and patch npm
+update if every check on it is green, so it goes out with that night's release.
+Major versions and action updates are merged by hand.
 
 - **Sooner than 3am:** run `Nightly release` from the Actions tab.
+- **One urgent fix, without the rest of `main`:** merge it into `main` as
+  usual, then run `Hotfix release` from the Actions tab (a phone browser works)
+  with its PR number (the fix must be squash-merged). It copies that one commit onto `production`, runs CI
+  there, merges, applies migrations and checks the live site. It keeps the live
+  version number and changelog, so no tag is made. It stops if the fix clashes
+  with what is live, or if its migration would jump one still waiting on `main`:
+  release `main` instead. Should a later nightly release report a conflict,
+  merge `production` into `main` through a PR.
 - **Hold releases back:** disable `Nightly release` in the Actions tab.
 - **A bad release:** roll back in Vercel, disable the workflow, then revert on
   `main`.
@@ -224,6 +239,17 @@ newest one on `main`, or `db push` refuses it: rename it if another merged first
 meant for other tools to depend on. Changes must be additive: a new optional
 field, never a renamed or removed one. `npm run verify` checks that the
 published build still imports cleanly.
+
+To publish it, raise `version` in the root `package.json`, merge, and run the
+`Publish contract` workflow. npm signs where each release was built from, and
+`sbom.cdx.json` inside the package lists what it is made of. Anyone can check
+the signature with `npm audit signatures`.
+
+Once only, before the first run: publish the package by hand from a laptop
+(`npm publish --workspaces=false --access public`; that one is unsigned), then
+on npmjs.com open the package's settings and add a GitHub Actions trusted
+publisher for `JFrusher/Knotwork`, workflow `publish-contract.yml`, with direct
+`npm publish` allowed.
 
 ---
 

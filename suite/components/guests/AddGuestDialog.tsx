@@ -53,6 +53,7 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
   const [knownAs, setKnownAs] = useState("");
   const [entree, setEntree] = useState("");
   const [notes, setNotes] = useState("");
+  const [child, setChild] = useState(false);
   const [tags, setTags] = useState("");
   const [reply, setReply] = useState<RsvpStatus>("pending");
   const [side, setSide] = useState<Side>("");
@@ -75,7 +76,7 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
     let joined: string[];
     try {
       joined = onAdd(
-        { firstName, lastName, knownAs, email, rsvpStatus: reply, side, dietary: normaliseDietary(food), dietaryRaw: food.trim(), entree: entree.trim(), notes, tags: tagList },
+        { firstName, lastName, knownAs, email, rsvpStatus: reply, side, dietary: normaliseDietary(food), dietaryRaw: food.trim(), entree: entree.trim(), notes, tags: tagList, ...(child ? { child } : {}) },
         tableId || null,
         [chosen.group, chosen.household],
       );
@@ -95,6 +96,7 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
     setKnownAs("");
     setEntree("");
     setNotes("");
+    setChild(false);
     event.currentTarget.querySelector("input")?.focus();
   }
 
@@ -120,6 +122,10 @@ function Form({ onClose, sides, tables, places, onAdd }: Omit<Parameters<typeof 
           onChange={setTableId}
           options={[{ value: "", label: "No table yet" }, ...tables.map((t) => ({ value: t.id, label: `${t.label} — ${t.free > 0 ? `${t.free} free` : "full"}`, disabled: t.free <= 0 }))]}
         />
+        <label className="col-span-2 flex items-center gap-2 text-sm text-charcoal">
+          <input type="checkbox" checked={child} onChange={(event) => setChild(event.target.checked)} />
+          Child
+        </label>
         {(["group", "household"] as const).map((of) => {
           const place = chosen[of];
           const making = typeof place !== "string";

@@ -238,6 +238,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
           <fieldset className="space-y-2">
             <legend className="font-medium text-charcoal">What do you want to ask?</legend>
             <Check label="What they eat or can’t eat" checked={d.fields.diet} onChange={(diet) => set({ fields: { ...d.fields, diet } })} />
+            <Check label="Their postal address" checked={d.fields.address} onChange={(address) => set({ fields: { ...d.fields, address } })} />
             <Check label="A message to you" checked={d.fields.message} onChange={(message) => set({ fields: { ...d.fields, message } })} />
             <Check label="A “can’t say yet” button" checked={d.fields.cantSay} onChange={(cantSay) => set({ fields: { ...d.fields, cantSay } })} />
             <Check label="Allow a plus-one" checked={d.plusOnes.allowed > 0} onChange={(on) => set({ plusOnes: { ...d.plusOnes, allowed: on ? 1 : 0 } })} />

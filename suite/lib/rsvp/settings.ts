@@ -61,8 +61,10 @@ const linkSchema = z.looseObject({
       message: z.boolean().catch(true),
       /** A "can't say yet" button: replied, still pending. */
       cantSay: z.boolean().catch(true),
+      /** Where to post things: off until the couple ask for it. */
+      address: z.boolean().catch(false),
     })
-    .catch({ diet: true, entree: false, access: false, song: false, message: true, cantSay: true }),
+    .catch({ diet: true, entree: false, access: false, song: false, message: true, cantSay: true, address: false }),
   plusOnes: z
     .looseObject({
       /** How many each guest may bring, unless the guest says otherwise. */

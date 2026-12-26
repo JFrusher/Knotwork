@@ -20,7 +20,7 @@ A fresh clone fails with `Can't resolve '@jfrusher/knotwork'` until `npm run bui
 
 ## Layout
 
-- `src/` contract: zod schemas, file format. Changes are additive only (optional fields; never rename/remove). `npm run verify` checks the published build.
+- `src/` contract: zod schemas, file format, and the seating engine (`src/seating`, `@jfrusher/knotwork/seating`). Changes are additive only (optional fields; never rename/remove). `npm run verify` checks the published build.
 - `suite/app/` routes and `api/`; `suite/apps/{seating,stationery,timeline,delegation}` tools; `suite/lib/` shared document, sync, accounts, newer tools; `suite/components/` shell and panels; `suite/e2e/` Playwright.
 - `suite/lib/` never imports from `apps/` or `components/` (types are fine). Lint enforces it; don't add new disables.
 - `supabase/migrations/` timestamped SQL, applied in filename order. Never edit an applied one. Every table gets RLS. Add only: the old app meets the new schema during a release and after a rollback, so never remove or rename (`suite/lib/migrations.additive.test.ts`).
@@ -44,8 +44,8 @@ Preview builds on Vercel lack some Production env vars; say so when a preview ca
 - Bug fix ships with a test that failed before the fix. Test behaviour, not implementation.
 - New UI reachable by keyboard gets a Playwright spec; every page/dialog must pass axe. A new front-page button must be added to the a11y spec's opacity wait.
 - One change per PR. Branches `fix/`, `feat/`, `docs/`, `refactor/`. Commit messages say what changed for the user, in plain English (not `fix: null check`).
-- PRs are drafts, with auto-merge on (needs non-draft; mark ready first). Ask before pushing, or touching Vercel, Supabase or Sentry settings.
-- `main` is staging; the live site is built from `production`, and `nightly.yml` releases `main` at 3am UK. Don't open release PRs or merge into `production` unless Jacob asks for a release sooner ("Releasing" in `CONTRIBUTING.md`).
+- PRs are drafts, with auto-merge on (needs non-draft; mark ready first). Label each `bug`, `enhancement` or `documentation`: release notes are grouped by label. Ask before pushing, or touching Vercel, Supabase or Sentry settings.
+- `main` is staging; the live site is built from `production`, and `nightly.yml` releases `main` at 3am UK. Don't open release PRs or merge into `production` unless Jacob asks for a release sooner ("Releasing" in `CONTRIBUTING.md`). One urgent fix goes through `Hotfix release`.
 - Don't apply migrations by hand (Supabase MCP included): the `Database` workflow does it, and a hand-applied one stops the history matching `supabase/migrations/`.
 - Review: under ~200 changed lines run `/code-review` and fix real findings; save `@coderabbitai review` for larger PRs.
 

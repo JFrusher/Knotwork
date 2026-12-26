@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd, calculator } from "@/components/seo/JsonLd";
+import Link from "next/link";
 import { CalculatorFrame } from "@/components/calculators/CalculatorFrame";
 import { TimelineApp } from "@/app/(app)/(tools)/timeline/TimelineClient";
 import { LandscapeGate } from "@/components/shell/LandscapeGate";
@@ -19,7 +20,11 @@ export default function TimelineCalculatorPage() {
       <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
         <h1 className="text-3xl">Wedding day timeline template</h1>
         <p className="mt-3 max-w-2xl text-slate">
-          Say when the ceremony starts and the whole day is timed the usual way. Then drag anything about, and see what collides.
+          Say when the ceremony starts and the whole day is timed the usual way. Then drag anything about, and see what collides.{" "}
+          <Link href="/blog/a-wedding-day-timeline-you-can-move" className="underline underline-offset-2 hover:text-charcoal">
+            Guide: a timeline you can move
+          </Link>
+          .
         </p>
       </div>
       <CalculatorFrame calculator="timeline" charis={charisAvailable()}>

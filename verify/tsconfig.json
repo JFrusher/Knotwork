@@ -14,7 +14,7 @@
     "esModuleInterop": true,
     "skipLibCheck": false,
     "noEmit": true,
-    "paths": { "@jfrusher/knotwork": ["../dist/index.d.ts"] }
+    "paths": { "@jfrusher/knotwork": ["../dist/index.d.ts"], "@jfrusher/knotwork/seating": ["../dist/seating/index.d.ts"] }
   },
   "include": ["consumer.ts"]
 }

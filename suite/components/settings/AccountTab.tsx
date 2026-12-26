@@ -6,7 +6,9 @@ import { Download, LogOut, Trash2, UserPlus } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
-import { removeWeddingFromDevice } from "@/lib/store/removeFromDevice";
+import { removeWeddingFromDevice, unsavedOnDevice } from "@/lib/store/removeFromDevice";
+import { downloadWedding } from "@/lib/data/backup";
+import { reportError } from "@/lib/sentry/report";
 import { SignInFailed } from "@/components/shell/SignInFailed";
 import { WeddingPeople } from "@/components/shell/WeddingPeople";
 import { SendFrom } from "@/components/shell/SendFrom";
@@ -85,6 +87,34 @@ export function AccountTab() {
   }
 
   const [signingOut, setSigningOut] = useState(false);
+
+  /** Set once removing was asked for and would destroy something the account does not hold. */
+  const [unsaved, setUnsaved] = useState<Awaited<ReturnType<typeof unsavedOnDevice>> | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function removeIfSaved() {
+    setChecking(true);
+    try {
+      const found = await unsavedOnDevice();
+      if (Object.values(found).some(Boolean)) setUnsaved(found);
+      else await signOut(true);
+    } catch (cause) {
+      reportError(cause, "checking what is saved before signing out");
+      say("Could not check that everything is saved, so nothing has been removed.", "error");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  function backup() {
+    try {
+      downloadWedding();
+      say("Backup written to your downloads.", "ok");
+    } catch (cause) {
+      reportError(cause, "backup download");
+      say("The backup could not be written.", "error");
+    }
+  }
 
   async function signOut(remove: boolean) {
     await client?.auth.signOut();
@@ -196,20 +226,48 @@ export function AccountTab() {
           {client ? <ConnectedApps auth={client.auth} onNotice={say} /> : null}
 
           <section className="flex flex-wrap gap-2 border-t border-charcoal/10 pt-6">
-            {signingOut ? (
+            {unsaved ? (
+              <div className="w-full space-y-3">
+                <p role="alert" className="text-sm text-danger">
+                  {unsaved.here || unsaved.elsewhere || unsaved.files ? "Some changes haven’t reached your account. Removing now deletes them." : ""}
+                  {unsaved.elsewhere ? " Another wedding on this device has changes too: open it from Your weddings first to save them." : ""}
+                  {unsaved.copies ? " The wedding copies kept on this device are deleted too." : ""}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {unsaved.here ? (
+                    <Button onClick={backup} icon={Download}>
+                      Download a backup
+                    </Button>
+                  ) : null}
+                  <Button onClick={() => void signOut(true)} icon={Trash2} tone="danger">
+                    Remove anyway
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setUnsaved(null);
+                      setSigningOut(false);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : signingOut ? (
               <div className="w-full space-y-3">
                 <p className="text-sm text-slate">
                   Keep the wedding on this device, or remove it? On a computer that isn&rsquo;t
-                  yours, remove it — it stays on your account either way.
+                  yours, remove it — what has reached your account stays there.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => void signOut(false)} icon={LogOut}>
+                  <Button onClick={() => void signOut(false)} disabled={checking} icon={LogOut}>
                     Sign out and keep it here
                   </Button>
-                  <Button onClick={() => void signOut(true)} icon={Trash2} tone="danger">
+                  <Button onClick={() => void removeIfSaved()} disabled={checking} icon={Trash2} tone="danger">
                     Sign out and remove it
                   </Button>
-                  <Button onClick={() => setSigningOut(false)}>Cancel</Button>
+                  <Button onClick={() => setSigningOut(false)} disabled={checking}>
+                    Cancel
+                  </Button>
                 </div>
               </div>
             ) : (

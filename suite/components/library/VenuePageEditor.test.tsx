@@ -1,0 +1,70 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { ConfirmProvider } from "@/components/ui/Confirm";
+import { VenuePageEditor } from "./VenuePageEditor";
+
+// jsdom has no dialog.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const rooms = [{ id: "r", kind: "room" as const, name: "Dinner", createdAt: "2026-01-01" }];
+const open = () =>
+  render(
+    <ConfirmProvider>
+      <VenuePageEditor rooms={rooms} />
+    </ConfirmProvider>,
+  );
+const answer = (body: unknown) => new Response(JSON.stringify(body));
+
+test("what is typed while a room is loading is kept", async () => {
+  let arrive = (_: Response) => {};
+  vi.stubGlobal("fetch", (url: string) => (url === "/api/venues" ? Promise.resolve(answer({ page: null })) : new Promise<Response>((done) => (arrive = done))));
+  open();
+  const name = await screen.findByLabelText("Venue name");
+  fireEvent.change(screen.getByLabelText("Add a layout from your kept rooms"), { target: { value: "r" } });
+  fireEvent.change(name, { target: { value: "The Barn" } });
+  arrive(answer({ content: { tables: {} } }));
+  await screen.findByText("Layout: Dinner");
+  expect((name as HTMLInputElement).value).toBe("The Barn");
+});
+
+test("a server that cannot be reached is said, on opening and on publishing", async () => {
+  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
+  open();
+  await screen.findByText("Your venue page could not be loaded.");
+  cleanup();
+
+  vi.stubGlobal("fetch", (_: string, init?: RequestInit) => (init ? Promise.reject(new TypeError("offline")) : Promise.resolve(answer({ page: null }))));
+  open();
+  fireEvent.change(await screen.findByLabelText("Venue name"), { target: { value: "The Barn" } });
+  fireEvent.click(screen.getByRole("button", { name: "Publish the page" }));
+  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("It could not be published."));
+});
+
+test("a stored page that cannot be read says so and can still be taken down", async () => {
+  vi.stubGlobal("fetch", (_: string, init?: RequestInit) => Promise.resolve(answer(init ? { removed: true } : { page: { token: "t", content: { name: "The Barn" } } })));
+  open();
+  await screen.findByText("Your saved venue page cannot be read. Take it down to start again.");
+  fireEvent.click(screen.getByRole("button", { name: "Take it down" }));
+  const [, confirm] = await screen.findAllByRole("button", { name: "Take it down" });
+  fireEvent.click(confirm!);
+  await screen.findByLabelText("Venue name");
+});
+
+test("publishing and taking down cannot run over each other", async () => {
+  let arrive = (_: Response) => {};
+  vi.stubGlobal("fetch", (_: string, init?: RequestInit) =>
+    init ? new Promise<Response>((done) => (arrive = done)) : Promise.resolve(answer({ page: { token: "t", content: { name: "The Barn", maxGuests: null, stock: [], layouts: [] } } })),
+  );
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Update the page" }));
+  const disabled = (name: string) => (screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
+  expect([disabled("Update the page"), disabled("Take it down")]).toEqual([true, true]);
+  arrive(answer({ token: "t" }));
+  await waitFor(() => expect([disabled("Update the page"), disabled("Take it down")]).toEqual([false, false]));
+});

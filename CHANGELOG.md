@@ -6,6 +6,72 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.73.0
+
+- You can tick a guest as a child, and a supplier who gets your guest numbers sees how many are coming.
+
+## 0.72.1
+
+- A new client's wedding no longer sometimes opens without what you picked from your library.
+
+## 0.72.0
+
+- A venue's link can put its layout into your wedding, and Seating warns you if your plan needs more tables than the venue has.
+
+## 0.71.0
+
+- A venue can publish a page of its tables and suggested layouts, and send couples the link. It is made from the Library page.
+
+## 0.70.0
+
+- A supplier's link can also show how many of each diet sit at each table, and the room plan. Neither names a guest, and both start off.
+
+## 0.69.0
+
+- A supplier's link can also show how many guests are coming and their main courses, and the whole running order. You tick it for each supplier; both start off.
+
+## 0.68.0
+
+- Your reply link can ask guests for their postal address. Turn it on where you set the link up, and each answer fills in that household's address.
+
+## 0.67.0
+
+- Postal addresses now show beside thank-yous, can be searched for by street or postcode, and What is left says which households still need one.
+
+## 0.66.1
+
+- When Claude or ChatGPT marks a guest as not coming, their seat is now freed.
+
+## 0.66.0
+
+- Stationery prints address labels for your invitations: one for each household with an address, on common Avery sheets, starting part way down a used one.
+
+## 0.65.0
+
+- You can keep a postal address for each household on the Guests page, bring addresses in from a spreadsheet, and take them out in the download.
+
+## 0.64.2
+
+- The "Not synced" warning now clears itself once your account can be reached again.
+
+## 0.64.1
+
+- "Sign out and remove it" now says when changes haven't reached your account, and offers a backup first.
+- "Restore from file" now asks before replacing your wedding, and keeps a copy of the one it replaced.
+
+## 0.64.0
+
+- Removing someone from a wedding now offers to make new private links, so the ones they saw stop working.
+- Opening an invite link while signed in now asks before you join.
+- Once one of you has joined, your planner no longer invites the other: you do.
+- Before you let an app use your account, you now see the web address it will send you to.
+
+## 0.63.4
+
+- A shared link to any Knotwork page now shows that page's own name and description, and the planner's own screens and invitations are kept out of search results.
+- The front page and the planner page have new titles in search results, naming the seating chart and software for planners.
+- The footer links to the seating chart maker, and the table, timeline and family photo calculators link to their guides.
+
 ## 0.63.3
 
 - Guests using a screen reader now hear when their name or table is found and when their answer or confirmation is in, and replying no longer loses their place.

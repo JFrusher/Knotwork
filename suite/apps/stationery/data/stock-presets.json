@@ -38,6 +38,66 @@
       "gapYMm": 0
     },
     {
+      "id": "avery-l7163",
+      "name": "Avery L7163 — 14 labels, 99.1 × 38.1mm",
+      "page": "A4",
+      "orientation": "portrait",
+      "widthMm": 99.1,
+      "heightMm": 38.1,
+      "columns": 2,
+      "rows": 7,
+      "gapXMm": 2.5,
+      "gapYMm": 0
+    },
+    {
+      "id": "avery-l7161",
+      "name": "Avery L7161 — 18 labels, 63.5 × 46.6mm",
+      "page": "A4",
+      "orientation": "portrait",
+      "widthMm": 63.5,
+      "heightMm": 46.6,
+      "columns": 3,
+      "rows": 6,
+      "gapXMm": 2.5,
+      "gapYMm": 0
+    },
+    {
+      "id": "avery-l7173",
+      "name": "Avery L7173 — 10 labels, 99.1 × 57mm",
+      "page": "A4",
+      "orientation": "portrait",
+      "widthMm": 99.1,
+      "heightMm": 57,
+      "columns": 2,
+      "rows": 5,
+      "gapXMm": 2.5,
+      "gapYMm": 0
+    },
+    {
+      "id": "avery-5160",
+      "name": "Avery 5160 — 30 labels, 2⅝ × 1in (US Letter)",
+      "page": "LETTER",
+      "orientation": "portrait",
+      "widthMm": 66.675,
+      "heightMm": 25.4,
+      "columns": 3,
+      "rows": 10,
+      "gapXMm": 3.175,
+      "gapYMm": 0
+    },
+    {
+      "id": "avery-5163",
+      "name": "Avery 5163 — 10 labels, 4 × 2in (US Letter)",
+      "page": "LETTER",
+      "orientation": "portrait",
+      "widthMm": 101.6,
+      "heightMm": 50.8,
+      "columns": 2,
+      "rows": 5,
+      "gapXMm": 4.76,
+      "gapYMm": 0
+    },
+    {
       "id": "badge-insert-90x54",
       "name": "Badge inserts — 10 per A4, 90 × 54mm",
       "page": "A4",

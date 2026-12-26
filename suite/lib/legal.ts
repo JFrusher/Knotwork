@@ -38,8 +38,8 @@ export const RETENTION_MONTHS = 24;
 
 export const PRIVACY: Policy = {
   title: "Privacy",
-  updated: "2026-12-25",
-  digest: "9125a597518e4c49",
+  updated: "2026-12-26",
+  digest: "113e314b1ce1af20",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -64,7 +64,8 @@ export const PRIVACY: Policy = {
       heading: "The other people in your wedding",
       paragraphs: [
         "The guests, suppliers and wedding party you add are your information about them. On your own device that is entirely your business. On an account I hold it on your behalf and act only on your instructions: storing it, syncing it between the people you invite, publishing the links you choose, and deleting it as this page describes. I do not use it for anything else, and I will help you answer anyone who asks what you hold about them.",
-        "Dietary requirements can reveal someone's health or religion, which the law treats as more sensitive. Write what the kitchen needs — 'no nuts', 'vegetarian' — rather than a diagnosis. They are never put in a guest link or a supplier's link.",
+        "Dietary requirements can reveal someone's health or religion, which the law treats as more sensitive. Write what the kitchen needs — 'no nuts', 'vegetarian' — rather than a diagnosis. They are never put in a guest link. A supplier's link carries them only if you tick it for that supplier, and only as counts by table, never beside a name.",
+        "You can keep a postal address for each household, to send invitations. It is kept with the guest list, so everyone on the wedding can see it, including your planner and their assistants, and it is in the files you download. It is never put in a link you publish, and it is not sent to Charis or to a connected app as an address.",
       ],
     },
     {
@@ -121,7 +122,7 @@ export const PRIVACY: Policy = {
       heading: "Claude, if you connect it",
       paragraphs: [
         "You can let Claude, Anthropic's assistant, into your wedding from Claude's own app. You sign in to Knotwork and approve it on a page that says what it may do; you can remove it on your account page at any time, and it stops at once.",
-        "Once connected, Claude can read your wedding, change it, and put messages in To send. It cannot send anything: one of you presses Send. It never sees email addresses or phone numbers, in their own fields or written into notes, and it cannot change them.",
+        "Once connected, Claude can read your wedding, change it, and put messages in To send. It cannot send anything: one of you presses Send. It never sees email addresses or phone numbers, in their own fields or written into notes, nor a guest's postal address field, and it cannot change them.",
         "What Claude reads passes from Knotwork to Anthropic, under your agreement with Anthropic, not this policy. A change Claude saves shows in your wedding's history as yours.",
       ],
     },
@@ -138,9 +139,16 @@ export const PRIVACY: Policy = {
     {
       heading: "What a supplier's link contains",
       paragraphs: [
-        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It carries no guests at all, and nothing of any other supplier's.",
-        "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as their jobs and times change.",
+        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It never carries the guest list, and nothing of any other supplier's; but what you type into the running order, a job, a main course or a table's label is shown as you typed it, names included. For each supplier you can also tick extras, all off to begin with: how many guests on your list have not said no, how many of those have yet to reply, how many are ticked as children and how many chose each main course; how many of each diet sit at each table, with no names, though one vegan at a small table may still be recognisable to someone who knows your guests; the floor plan, with its tables, their labels and the labelled areas, never who sits where; and the whole running order, with its times and places.",
+        "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as what it shows changes.",
         "It has one button, Confirm. Pressing it records when, against that link and nothing else, and that date shows on your wedding as the day they confirmed. Taking the link down deletes it outright, and it goes by itself if that supplier is removed from your wedding.",
+      ],
+    },
+    {
+      heading: "What a venue's page contains",
+      paragraphs: [
+        "A venue with an account can publish one page for couples: its name, the most guests it seats, the tables it has and layouts it suggests, each a floor plan with every chair empty. It carries no guest list and nobody is in a chair; the names typed on its tables and areas are published as typed.",
+        "It is public to anyone with its link, so it is not sealed: we can read it, as anyone with the link can. Taking it down, or deleting the account, deletes it.",
       ],
     },
     {
@@ -171,7 +179,7 @@ export const PRIVACY: Policy = {
     {
       heading: "What an RSVP link contains",
       paragraphs: [
-        "An RSVP link lets your guests tell you whether they are coming. You choose what it asks: whether each person is coming (to each part of the day, if you set parts), a dietary need, a note to you, whether they bring a guest, and the answers to any questions you add yourself. If you use a list of names, the link carries the names of the guests it is for, so each can find themselves. It never carries anyone's email address, your notes, or the seating plan.",
+        "An RSVP link lets your guests tell you whether they are coming. You choose what it asks: whether each person is coming (to each part of the day, if you set parts), a dietary need, their postal address if you ask for it (which then becomes the address of their household on your guest list), a note to you, whether they bring a guest, and the answers to any questions you add yourself. If you use a list of names, the link carries the names of the guests it is for, so each can find themselves. It never carries anyone's email address, your notes, or the seating plan.",
         "What a guest sends is sealed in their browser, under the key in the link's fragment, before it leaves their phone. The server keeps it sealed, and what it can see in the open is only when it was sent, whether it was late, when it was added to your guest list, which of your links it came through, and a random-looking code that tells one guest's answers from another's without saying who they are. The key is also kept with your wedding, as for the other links, so your own devices can open the answers: anyone who can read your wedding on the server can read them too. Your own browser opens it and puts it in your guest list when you or your partner next open Knotwork, either straight away or after you have checked it, as you choose. A dietary need can be medical, and is sealed like everything else.",
         "Anyone who has the link can answer for any name on it. There is no sign-in for guests, and no email is sent to a guest or to you. If a guest types their name instead of picking it from a list, a random code is kept in their browser's localStorage so a second answer from the same phone replaces the first; clearing the browser's data removes it. What a guest sent is also kept in their browser's localStorage, so opening the link again shows it and they can change it: anyone using that phone and link can see it, and clearing the browser's data removes it. After a yes, a guest can tap for directions, which opens Google Maps with the venue's name, or save the day to their own calendar. A guest's later answer replaces their earlier one, and the last few are kept so you can see what changed. A link can have a reply-by date, after which it refuses answers or accepts them marked as late, as you choose.",
         "An answer is deleted from the server 30 days after it has been added to your guest list, and in every case 180 days after it was sent, whichever comes first. If someone answers again, their earlier answer is kept with the new one and goes when the new one does. Every link, and every answer still waiting, is also deleted when the link runs out, a little over a day after your wedding date, or with the wedding. Taking a link down stops it at once.",
@@ -208,7 +216,7 @@ export const PRIVACY: Policy = {
       heading: "Cookies, tracking and counting visits",
       paragraphs: [
         "No advertising, no tracking pixels, and nothing that follows you from one website to another.",
-        "On the hosted site — this one, not a copy somebody runs elsewhere — visits to each page are counted with Vercel Web Analytics, the host's own counter. For each page it records the page's address, the site the visit came from, the country, and the kind of browser, system and device. Before an address is sent, anything in it that is not simply the page is cut out: the token in a guest link, a supplier's, a helper's, an RSVP or a website link, or an invitation, the id of a wedding, or of a quote or invoice, and everything after a ? or a #. Nothing from your wedding is in it — no guest, no name, no table.",
+        "On the hosted site — this one, not a copy somebody runs elsewhere — visits to each page are counted with Vercel Web Analytics, the host's own counter. For each page it records the page's address, the site the visit came from, the country, and the kind of browser, system and device. Before an address is sent, anything in it that is not simply the page is cut out: the token in a guest link, a supplier's, a venue's, a helper's, an RSVP or a website link, or an invitation, the id of a wedding, or of a quote or invoice, and everything after a ? or a #. Nothing from your wedding is in it — no guest, no name, no table.",
         "The hosted site also sends the page's address to Vercel Speed Insights, to measure how quickly pages load. That address is cut the same way first.",
         "It sets no cookie and stores nothing on your device. It tells one visit from another by a code worked out from the request, which changes every day, so a visit cannot be linked to one on another day or on another website. It is done on the basis of legitimate interest: knowing which parts of the site are used.",
         "Cookies are set only once you start to sign in. While a sign-in is under way, a short-lived one proves the request came from this browser; after it, one holds your session, which is what keeps you signed in between visits. Neither is used to track you and there is nothing to opt into, because without signing in no cookie is set at all.",

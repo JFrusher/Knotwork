@@ -6,6 +6,10 @@ import { migrate, serialise } from "@jfrusher/knotwork";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { Button, Notice, Panel } from "@/components/ui/controls";
 import { reconcileLoadedDocument } from "@/lib/seating/normalise";
+import { useConfirm } from "@/components/ui/Confirm";
+import { describe, hasContent, summarise } from "@/lib/model/content";
+import { promoteSources } from "@/lib/model/promote";
+import { useCopies } from "@/lib/store/copies";
 import { GuestLinkPanel } from "@/components/shell/GuestLinkPanel";
 import { KeptCopies } from "@/components/shell/KeptCopies";
 import { WeddingChoice } from "@/components/shell/WeddingChoice";
@@ -39,6 +43,7 @@ export function DataTab() {
   const [problem, setProblem] = useState<string | null>(null);
   const showImport = useGuestImport((s) => s.show);
   const jsonInput = useRef<HTMLInputElement>(null);
+  const confirm = useConfirm();
 
   const exportJson = useCallback(() => {
     setProblem(null);
@@ -62,6 +67,19 @@ export function DataTab() {
         // Through the contract's own reader, so a file it would refuse never
         // reaches the store — and so a restore cannot be a silent downgrade.
         migrate(parsed);
+        const { raw, status, cloudStatus } = useKnotworkStore.getState();
+        // An unreadable wedding cannot be listed as a copy, and restoring is its way out.
+        if (status === "ready" && hasContent(summarise(raw))) {
+          const yes = await confirm({
+            title: "Restore from this file?",
+            body: `${describe(summarise(promoteSources(parsed).raw))} replaces the wedding open now${
+              cloudStatus !== "disabled" ? " — on your account too, for anyone else on it" : ""
+            }. The one open now is kept as a copy here.`,
+            action: "Restore it",
+          });
+          if (!yes) return;
+          await useCopies.getState().keep(useKnotworkStore.getState().raw, `Replaced by restoring ${file.name}.`);
+        }
         replaceDocument(parsed);
         // A restored file may record a seat on the table and not on the guest.
         reconcileLoadedDocument();
@@ -71,7 +89,7 @@ export function DataTab() {
         setProblem(cause instanceof Error ? cause.message : String(cause));
       }
     },
-    [replaceDocument],
+    [confirm, replaceDocument],
   );
 
   return (

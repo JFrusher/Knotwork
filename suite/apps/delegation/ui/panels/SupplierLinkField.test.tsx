@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
@@ -62,4 +62,17 @@ test("once they confirm, it says when — and if their sheet has changed since",
   useSupplierLinks.setState({ links: [link("2026-09-28T15:00:00Z", "2026-09-29T09:00:00Z")], problem: null });
   field();
   expect(screen.getByRole("status").textContent).toMatch(/^Confirmed 28 September 2026 — their sheet has changed since\./);
+});
+
+test("ticking an extra keeps it on that supplier, in the wedding", () => {
+  useKnotworkStore.setState({ weddingId: "w1" });
+  useKnotworkStore.setState({ status: "ready" });
+  useKnotworkStore.getState().setSlice("crew", { teams: [{ id: "team-photo", name: "Eleanor Vane Photography" }] }, { label: "test" });
+  useSupplierLinks.setState({ links: [], problem: null });
+  field();
+  const numbers = screen.getByRole("checkbox", { name: "Guest numbers and main courses" });
+  fireEvent.click(numbers);
+  expect(useKnotworkStore.getState().doc.crew).toMatchObject({ teams: [{ id: "team-photo", shares: ["numbers"] }] });
+  fireEvent.click(numbers);
+  expect(useKnotworkStore.getState().doc.crew).toMatchObject({ teams: [{ shares: [] }] });
 });

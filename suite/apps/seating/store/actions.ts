@@ -532,6 +532,7 @@ const addGuest =
       tags: Array.isArray(partial.tags) ? partial.tags : [],
       gift: '',
       thankedOn: '',
+      ...(partial.child ? { child: true } : {}),
     }
     return {
       type: 'ADD_GUEST',

@@ -134,7 +134,7 @@ Two licences, because this repository holds two different things.
   friends. If you host a modified version for other people, they are entitled
   to your source too.
 - The **contract package**, `@jfrusher/knotwork`, is **[MIT](LICENSE-MIT)**.
-  It holds the schemas and the file format, kept permissive on purpose so that
+  It holds the schemas, the file format and the seating engine, kept permissive on purpose so that
   a tool nobody has written yet can depend on it.
 
 Fonts are under the SIL Open Font Licence; see the `OFL-*.txt` files beside

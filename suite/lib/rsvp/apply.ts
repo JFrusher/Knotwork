@@ -1,6 +1,7 @@
 import { placeGuests } from "@/lib/guests/edit";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { changeGuests, dropGuests, type GuestSlices } from "@/lib/guests/edit";
+import { householdAddress, householdId } from "@/lib/guests/households";
 import { newGuest } from "@/lib/model/factories";
 import { guestName, readGuests } from "@/lib/model/slices";
 import type { Guest, RsvpStatus } from "@/lib/model/types";
@@ -62,7 +63,13 @@ export function sortAnswers(
   return opened.map((answer) => {
     const guest = byKey(answer.linkId)?.get(answer.responseKey) ?? null;
     // A status the couple set by hand is theirs: an answer that differs from it waits for them.
-    const differs = guest !== null && guest.rsvpStatus !== "pending" && guest.rsvpStatus !== STATUS[answer.answer.status];
+    let differs = guest !== null && guest.rsvpStatus !== "pending" && guest.rsvpStatus !== STATUS[answer.answer.status];
+    // The same for an address already written down: a different one is never put over it unseen.
+    if (guest && answer.answer.address) {
+      const all = Object.fromEntries([...byKey(answer.linkId)!.values()].map((g) => [g.id, g]));
+      const held = householdAddress(guest, all);
+      differs ||= held !== "" && held !== answer.answer.address;
+    }
     const kind: Kind = !guest ? "new" : answer.answer.plusOnes?.length ? "plus-ones" : guest.rsvpAt || answer.replaced || differs ? "changed" : "reply";
     return {
       ...answer,
@@ -128,6 +135,15 @@ export function applyItem(slices: GuestSlices, item: Item, link: RsvpLinkSetting
 
   const placed = groupFromAnswers(next, hostId, answer.answers, questions);
   if (placed) next = placed;
+  // One address for the household, as when the couple type it on the Guests page.
+  // Only from a link that asks. Someone at home with an address of their own, not the household's, keeps it.
+  if (answer.address && link?.fields.address) {
+    const all = next.guests as unknown as Record<string, Guest>;
+    const home = householdId(all[hostId]!, all);
+    const was = householdAddress(all[hostId]!, all);
+    const moving = Object.values(all).filter((g) => g.id === hostId || (householdId(g, all) === home && (!g.postalAddress || g.postalAddress === was)));
+    next = changeGuests(next, moving.map((g) => g.id), { postalAddress: answer.address });
+  }
   if (item.late) tag(hostId, "RSVP: late");
   // The plus-ones this person's answer brought before are updated by name, not added again; any it no longer names go.
   const before = (Object.values(next.guests) as Guest[]).filter((g) => g.plusOneOf === hostId && g.rsvpFrom === item.responseKey);

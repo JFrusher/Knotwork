@@ -89,11 +89,14 @@ export async function createInviteHandler(
   const members = await store.membersOf(weddingId);
   const by = members.find((m) => m.userId === byUserId);
   if (!by) return forbidden("You are not a member of that wedding.");
-  if (!mayInvite(by.role, role)) {
+  if (!mayInvite(by.role, role, 0)) {
     return forbidden(by.role === "assistant" ? "An assistant cannot invite anyone." : "Only the planner can invite an assistant.");
   }
   if (members.filter((m) => m.role === role).length >= ROLE_CAP[role]) {
     return conflict(role === "partner" ? "This wedding already has both of its couple." : "This wedding already has a planner.");
+  }
+  if (!mayInvite(by.role, role, members.filter((m) => m.role === "partner").length)) {
+    return forbidden("Once one of the couple has joined, they invite their partner.");
   }
   const invite = await store.createInvite(weddingId, byUserId, invitedEmail, role);
   return ok({ token: invite.token, expiresAt: invite.expiresAt });
@@ -142,6 +145,7 @@ export async function removeMemberHandler(
   weddingId: string,
   byUserId: string,
   userId: string,
+  renewLinks = false,
 ): Promise<Reply> {
   const members = await store.membersOf(weddingId);
   const by = members.find((m) => m.userId === byUserId);
@@ -152,7 +156,7 @@ export async function removeMemberHandler(
       target.role === "assistant" ? "Only the couple or their planner can remove an assistant." : "Only the couple can remove their planner.",
     );
   }
-  await store.removeMember(weddingId, byUserId, userId);
+  await store.removeMember(weddingId, byUserId, userId, renewLinks);
   return ok({});
 }
 

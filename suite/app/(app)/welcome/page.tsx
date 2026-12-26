@@ -6,7 +6,7 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { sameOriginPath } from "@/lib/accounts/sameOriginPath";
 import { clearHandover, handedOver } from "@/lib/accounts/enquiryHandover";
 import { eventChange } from "@/lib/model/useSuite";
-import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { confirmSaved, useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
 import { StartFrom, useStartFrom } from "@/components/library/StartFrom";
 
@@ -87,6 +87,7 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
   const [date, setDate] = useState(() => useKnotworkStore.getState().doc.event.date || (handed?.date ?? ""));
 
   const startFrom = useStartFrom(client);
+  const [unsaved, setUnsaved] = useState<string | null>(null);
   // Names typed before the account's copy arrives look like a second wedding held by this device.
   const syncing = useKnotworkStore((s) => s.cloudStatus === "syncing");
 
@@ -95,6 +96,13 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
     setSlices(eventChange(doc, { partners: [a.trim(), b.trim()], date }), { label: "naming the wedding" });
     // After the date, which a kept checklist counts back from.
     if (!(await startFrom.apply())) return;
+    // Leaving this page reloads it, which drops a save still being written.
+    try {
+      await confirmSaved();
+    } catch {
+      setUnsaved("The wedding could not be saved on this device. Free some space, or allow this site to store data, and try again.");
+      return;
+    }
     clearHandover();
     onDone();
   }
@@ -123,6 +131,7 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={BIG_FIELD} />
         </label>
         {client ? <StartFrom {...startFrom} /> : null}
+        {unsaved ? <Problem>{unsaved}</Problem> : null}
         <button type="submit" disabled={syncing || startFrom.busy} className={BIG.primary}>
           {words.go}
           <ArrowRight size={16} aria-hidden="true" />

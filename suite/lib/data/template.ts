@@ -52,6 +52,8 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
       ...seating,
       // An old copy of the names, the venue and the date.
       meta: {},
+      // Names the venue.
+      venueStock: undefined,
       tables: Object.fromEntries(
         Object.entries(tables).map(([id, table]) => {
           const t = isRecord(table) ? table : {};
@@ -78,6 +80,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
         balanceDueOn: "",
         balancePaidOn: "",
         confirmedOn: "",
+        shares: [],
       })),
       people: [],
       jobs: crew.jobs.map((job) => ({ ...job, personIds: [], status: "todo", dueOn: "", links: job.links && withoutPeople(job.links) })),

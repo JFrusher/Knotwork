@@ -1,8 +1,16 @@
 import { newGuest, newTable } from "@/lib/model/factories";
-import type { Guest, Table } from "@/lib/model/types";
-import { emptySeatingBrief } from "./brief";
-import { rng } from "./rng";
-import type { Plan } from "./score";
+import type { Constraint, Guest, Table, Zone } from "@/lib/model/types";
+import { emptySeatingBrief, type SeatingBrief } from "./brief";
+import { rng, type Plan as EnginePlan } from "@jfrusher/knotwork/seating";
+
+/** The engine's plan holding the app's own guests and tables, as the app hands it over. */
+export type Plan = Omit<EnginePlan, "guests" | "tables" | "constraints" | "zones" | "brief"> & {
+  guests: Map<string, Guest>;
+  tables: Table[];
+  constraints: Constraint[];
+  zones: Zone[];
+  brief: SeatingBrief;
+};
 
 /** Test weddings, built the same way every time. */
 const guest = (id: string, over: Partial<Guest>) => newGuest({ id, rsvpStatus: "confirmed", ...over });
@@ -39,8 +47,8 @@ export function tight(): Plan {
 }
 
 /** 112 guests in 40 families of one to five, seven groups, a dozen "together" and "apart" pairs: nothing tiles neatly. */
-export function unevenWedding(): Plan {
-  const r = rng(42);
+export function unevenWedding(seed = 42): Plan {
+  const r = rng(seed);
   const guests: Guest[] = [];
   for (let f = 0, n = 0; f < 40; f++) {
     const size = 1 + Math.floor(r() * 5);

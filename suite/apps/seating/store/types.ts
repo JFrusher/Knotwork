@@ -1,3 +1,4 @@
+import type { VenueStock } from '@/lib/venues/page'
 import type {
   Constraint,
   Designation,
@@ -168,6 +169,8 @@ export interface Plan {
   snapshots: PlanSnapshot[]
   constraints: Constraint[]
   settings: Settings
+  /** The tables the couple's venue has, when they took them from its page. */
+  venueStock?: VenueStock
 }
 
 /** The collections a patch sets entities in, or removes them from with `null`. */

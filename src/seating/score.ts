@@ -1,5 +1,4 @@
-import type { Constraint, Guest, Table, Zone } from "@/lib/model/types";
-import type { Rule, SeatingBrief } from "./brief";
+import type { SeatingConstraint, SeatingGuest, SeatingPriorities, SeatingRule, SeatingTable, SeatingZone } from "./types.js";
 
 /**
  * What a good seating plan is, as one number.
@@ -31,25 +30,25 @@ export const WEIGHTS = {
 
 /** Everything a plan is judged on. Guests are those coming; `couple` is the table ids that are the couple's own. */
 export interface Plan {
-  guests: Map<string, Guest>;
-  tables: Table[];
-  constraints: Constraint[];
-  zones: Zone[];
-  brief: SeatingBrief;
+  guests: Map<string, SeatingGuest>;
+  tables: SeatingTable[];
+  constraints: SeatingConstraint[];
+  zones: SeatingZone[];
+  brief: SeatingPriorities;
   couple: ReadonlySet<string>;
 }
 
 const KID = /^(kid|kids|child|children)$/i;
-export const isKid = (guest: Guest): boolean => guest.tags.some((tag) => KID.test(tag.trim()));
+export const isKid = (guest: SeatingGuest): boolean => guest.tags.some((tag) => KID.test(tag.trim()));
 
-const wantsSides = (brief: SeatingBrief): "mix" | "keep" | null => {
+const wantsSides = (brief: SeatingPriorities): "mix" | "keep" | null => {
   const rule = brief.rules.findLast((r) => r.kind === "sides");
   if (rule?.kind === "sides") return rule.mode;
   return brief.emphasis === "mix-sides" ? "mix" : null;
 };
 
 /** What two guests sharing a table is worth. */
-export function pairAffinity(a: Guest, b: Guest, wanted: boolean, brief: SeatingBrief): number {
+export function pairAffinity(a: SeatingGuest, b: SeatingGuest, wanted: boolean, brief: SeatingPriorities): number {
   let value = 0;
   if (a.plusOneOf === b.id || b.plusOneOf === a.id) value += WEIGHTS.partner;
   if (wanted) value += WEIGHTS.wanted;
@@ -66,7 +65,7 @@ export function pairAffinity(a: Guest, b: Guest, wanted: boolean, brief: Seating
 
 /** A weighted wish, ready to score: `weight` already times the unit. */
 interface Wish {
-  kind: Extract<Rule, { weight: number }>["kind"];
+  kind: Extract<SeatingRule, { weight: number }>["kind"];
   guests: Set<string>;
   guestList: string[];
   tables: Set<string>;
@@ -181,9 +180,9 @@ function setWish(p: Prepared, w: Wish, tableOf: ReadonlyMap<string, string>): nu
 }
 
 /** One table's share of the score: who is with whom, and the brief's rules for the guests at it. */
-export function tableScore(plan: Plan, table: Table, ids: readonly string[]): number {
+export function tableScore(plan: Plan, table: SeatingTable, ids: readonly string[]): number {
   const p = prepare(plan);
-  const people = ids.map((id) => plan.guests.get(id)).filter((x): x is Guest => x !== undefined);
+  const people = ids.map((id) => plan.guests.get(id)).filter((x): x is SeatingGuest => x !== undefined);
   let value = 0;
   for (let i = 0; i < people.length; i++) {
     for (let j = i + 1; j < people.length; j++) value += pairAffinity(people[i]!, people[j]!, p.wanted.has(pairKey(people[i]!.id, people[j]!.id)), plan.brief);

@@ -12,6 +12,7 @@ import {
 } from "../core/template/overrides";
 import { elementKind } from "../core/template/registry";
 import { fromGallery, GALLERY, type GalleryTemplate } from "../core/data/gallery";
+import { applyPreset, type StockPreset } from "../core/data/stockPresets";
 
 /**
  * The columns the shipped gallery is written against. Rebinding maps them onto
@@ -115,6 +116,11 @@ export interface StationeryState extends Design, RoomData {
    * moment would quietly print a short run later.
    */
   printOnly: string[] | null;
+  /** Labels already used on the sheet in the printer. This window's only: it is about one piece of paper. */
+  skip: number;
+  setSkip: (skip: number) => void;
+  /** Sets the card and sheet to a pre-cut stock. */
+  applyStock: (preset: StockPreset) => void;
 
   /**
    * Parsed faces, keyed by fontId — bundled and uploaded alike. Held in the
@@ -351,6 +357,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
       ...live(useKnotworkStore.getState(), design, get().fonts),
       pieceId: id,
       printOnly: null,
+      skip: 0,
       pieces: summarise(suite, get().pieces),
       editingSide: "front",
       selectedId: null,
@@ -365,6 +372,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
     ...opened.design,
     ...live(useKnotworkStore.getState(), opened.design, new Map()),
     printOnly: null,
+    skip: 0,
     designProblem: opened.problem,
     pieceId: opened.pieceId,
     pieces: summarise(opened.suite, []),
@@ -452,6 +460,17 @@ export const useStationery = create<StationeryState>()((set, get) => {
     },
 
     setPrintOnly: (printOnly) => set({ printOnly }),
+    setSkip: (skip) => set({ skip, page: 0 }),
+    applyStock: (preset) =>
+      commit("the label sheet", (s) => {
+        const applied = applyPreset(preset);
+        const card = { ...s.card, ...applied.card };
+        // An address label is one box of words, so it takes the new label's size with it.
+        const elements = s.template.elements.map((el) =>
+          el.id === "address" && s.designId === "address-label" ? { ...el, x: 3, y: 2, w: card.widthMm - 6, h: card.heightMm - 4 } : el,
+        );
+        return { card, sheet: { ...s.sheet, ...applied.sheet }, template: { ...s.template, elements }, skip: 0, page: 0 };
+      }),
 
     // Bookkeeping, not an edit: nobody undoes having printed something.
     notePrinted: (pieceId, artefacts, partial, basis) => {
@@ -472,18 +491,20 @@ export const useStationery = create<StationeryState>()((set, get) => {
         if (patch.fold && patch.fold !== s.card.fold) {
           card.foldPositionMm = defaultFoldPosition(card);
         }
-        return { card };
+        // Another size of card is another sheet of paper: nothing on it is used yet.
+        return { card, skip: 0 };
       }),
 
-    setSheet: (patch) => commit("the sheet", (s) => ({ sheet: { ...s.sheet, ...patch }, page: 0 })),
+    setSheet: (patch) => commit("the sheet", (s) => ({ sheet: { ...s.sheet, ...patch }, skip: 0, page: 0 })),
 
     applySuggestion: (suggestion) =>
-      commit("a sheet layout", (s) => ({ sheet: { ...s.sheet, ...suggestion.patch }, page: 0 })),
+      commit("a sheet layout", (s) => ({ sheet: { ...s.sheet, ...suggestion.patch }, skip: 0, page: 0 })),
 
     setBooklet: (booklet) =>
       commit("how the booklet is printed", (s) =>
         booklet.output === "shop"
           ? {
+              skip: 0,
               booklet,
               card: { ...s.card, bleedMm: s.card.bleedMm || 3 },
               sheet: { ...s.sheet, page: "FIT", marginTopMm: 10, marginRightMm: 10, marginBottomMm: 10, marginLeftMm: 10, cropMarks: true },
@@ -887,7 +908,7 @@ function follow(wedding: Wedding): void {
     // and its cards are not the ones that were picked.
     ...(pieceId === s.pieceId
       ? {}
-      : { printOnly: null, editingSide: "front" as const, page: 0, previewGuestIndex: 0, selectedId: null, cropId: null }),
+      : { printOnly: null, skip: 0, editingSide: "front" as const, page: 0, previewGuestIndex: 0, selectedId: null, cropId: null }),
   }));
 }
 

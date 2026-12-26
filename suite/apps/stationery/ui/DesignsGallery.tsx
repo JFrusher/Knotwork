@@ -16,7 +16,7 @@ import styles from "./DesignsGallery.module.css";
 
 /** The gallery's shelves, in the order a couple comes to need them. */
 export const SHELVES: { title: string; kinds: string[] }[] = [
-  { title: "Before the day", kinds: ["save-the-date", "invitation", "household-invitation"] },
+  { title: "Before the day", kinds: ["save-the-date", "invitation", "household-invitation", "address-label"] },
   { title: "The order of service", kinds: ["order-of-service"] },
   { title: "On the table", kinds: ["place-card", "table-card", "table-menu"] },
   { title: "Finding a seat", kinds: ["escort-card", "seating-board", "finder", "floor-plan"] },

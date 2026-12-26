@@ -182,6 +182,8 @@ function TableShape({
   const shape = (extra: object) =>
     geometry.shape === "circle" ? (
       <circle r={geometry.radius} {...extra} />
+    ) : geometry.shape === "half-circle" ? (
+      <path d={`M ${-geometry.radius} ${geometry.cy} A ${geometry.radius} ${geometry.radius} 0 0 1 ${geometry.radius} ${geometry.cy} Z`} {...extra} />
     ) : (
       <rect x={-geometry.width / 2} y={-geometry.height / 2} width={geometry.width} height={geometry.height} rx={geometry.rounded ? 12 : 3} {...extra} />
     );

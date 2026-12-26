@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newGuest, newTable } from "@/lib/model/factories";
 import { planOf } from "./fixtures";
-import { solve } from "./solve";
-import { whyAt } from "./why";
+import { solve, whyAt } from "@jfrusher/knotwork/seating";
 import type { Constraint } from "@/lib/model/types";
 
 const g = (id: string, over = {}) => newGuest({ id, rsvpStatus: "confirmed", ...over });

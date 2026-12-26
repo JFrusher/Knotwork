@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { mergeSlice, migrate, SLICE_NAMES, type Knotwork, type SliceName } from "@jfrusher/knotwork";
 import { planAction, type ActionId, type Steer } from "@/lib/assistant/actions";
+import { seatGuests, type GuestSlices } from "@/lib/guests/edit";
 import { readSeating } from "@/lib/model/slices";
 import type { AccountsStore } from "@/lib/accounts/store";
 import type { DocumentStore } from "@/lib/documents/store";
@@ -116,7 +117,7 @@ type Name = keyof typeof schemas;
 const DESCRIPTIONS: Record<Name, string> = {
   list_weddings: "The weddings this person is on, with each one's id, names and date.",
   read_wedding:
-    "Read a wedding, or one part of it, with its version. Emails and phone numbers are never shown; text that holds one shows as hidden.",
+    "Read a wedding, or one part of it, with its version. Emails, phone numbers and postal addresses are never shown; text that holds an email or number shows as hidden.",
   edit_wedding:
     "Replace one part of a wedding with a changed copy of what read_wedding showed. Hidden contact details are kept as they are; new ones cannot be added here, the couple adds them in Knotwork. The rsvp part holds the settings of the reply links, and the couple's events and questions; a link itself is made in Knotwork, so change settings but never claim to have made or sent one. A guest carries what they answered through a link in rsvpAt, rsvpEvents (per event), rsvpAnswers (per question) and invitedTo (the event ids they are invited to); the couple's own words in a reply are theirs, so never change a guest's answer for them.",
   draft_message:
@@ -179,7 +180,8 @@ export async function callTool(ctx: Context, name: string, args: unknown): Promi
 
   if (name === "edit_wedding") {
     const { part, value, version } = input.value as z.infer<typeof schemas.edit_wedding>;
-    const next = { ...current.document, [part]: restore(value, current.document[part]) };
+    let next = { ...current.document, [part]: restore(value, current.document[part]) };
+    if (part === "guests") next = freeDeclined(current.document, next);
     return save(ctx, a.wedding_id, next, version);
   }
 
@@ -205,6 +207,19 @@ export async function callTool(ctx: Context, name: string, args: unknown): Promi
   const outbox = withDrafts(current.document["outbox"], [{ to, subject, body, from: "claude" }], ctx.now);
   const reply = await save(ctx, a.wedding_id, { ...current.document, outbox }, current.version);
   return reply.isError ? reply : ok({ inToSend: true, note: "Not sent. One of the couple will read it and press Send in Knotwork." });
+}
+
+/** Whoever this edit marked as not coming gives up their chair, as the same reply does in Knotwork. */
+function freeDeclined(before: Record<string, unknown>, after: Record<string, unknown>): Record<string, unknown> {
+  // Read as stored: `value` is unchecked, and parsing it here would throw on a shape the save accepts.
+  type Held = Record<string, { rsvpStatus?: unknown; assignedTableId?: unknown } | null>;
+  const was = (before["guests"] ?? {}) as Held;
+  const ids = Object.entries((after["guests"] ?? {}) as Held)
+    .filter(([id, guest]) => guest?.rsvpStatus === "declined" && was[id]?.rsvpStatus !== "declined" && guest.assignedTableId)
+    .map(([id]) => id);
+  if (ids.length === 0) return after;
+  const slices = { guests: after["guests"], seating: after["seating"] } as GuestSlices;
+  return { ...after, ...seatGuests(slices, ids, null) };
 }
 
 /** What Claude asked for, in the terms Charis's planners take. A table named that does not exist is an error, not a guess. */

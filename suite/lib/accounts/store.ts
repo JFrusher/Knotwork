@@ -63,9 +63,11 @@ export const ROLE_CAP: Record<Role, number> = { partner: 2, planner: 1, assistan
 
 /**
  * Who may invite whom, as `create_invite` decides it: an assistant invites
- * nobody, and only the planner invites an assistant.
+ * nobody, only the planner invites an assistant, and once one of the couple
+ * has joined the planner no longer invites the other.
  */
-export function mayInvite(mine: Role, role: Role): boolean {
+export function mayInvite(mine: Role, role: Role, partners: number): boolean {
+  if (mine === "planner" && role === "partner") return partners === 0;
   return mine !== "assistant" && (role !== "assistant" || mine === "planner");
 }
 
@@ -105,7 +107,8 @@ export interface AccountsStore {
    */
   acceptInvite(token: string, userId: string): Promise<AcceptResult>;
   /** Yourself from any wedding, or its planner by one of the couple. Throws otherwise. */
-  removeMember(weddingId: string, byUserId: string, userId: string): Promise<void>;
+  /** `renewLinks` also gives the wedding's private links new addresses. */
+  removeMember(weddingId: string, byUserId: string, userId: string, renewLinks: boolean): Promise<void>;
   deleteAccount(userId: string): Promise<void>;
 }
 
@@ -158,7 +161,7 @@ export function memoryStore(): AccountsStore {
     async createInvite(weddingId, byUserId, invitedEmail, role) {
       const by = onWedding(weddingId, byUserId);
       if (!by) throw new Error("not a member of that wedding");
-      if (!mayInvite(by.role, role)) throw new Error(`a ${by.role} cannot invite a ${role}`);
+      if (!mayInvite(by.role, role, count(weddingId, "partner"))) throw new Error(`a ${by.role} cannot invite a ${role}`);
       if (count(weddingId, role) >= ROLE_CAP[role]) throw new Error(`no ${role} place left`);
       const invite: InviteRecord = {
         id: crypto.randomUUID(),

@@ -259,8 +259,8 @@ describe("every design in every style", () => {
     return inStyle(putOn({ ...fromGallery(entry, defaultCard(), defaultSheet(), [...(entry.booklet ? BOOKLET_COLUMNS : ROOM_COLUMNS)]), currentLook: null }), style);
   };
 
-  it("is all of them but the kitchen's", () => {
-    expect(GALLERY.filter((entry) => !takesStyle(entry)).map((entry) => entry.id)).toEqual(["service-dockets"]);
+  it("is all of them but the kitchen's and the envelope labels, which stay black on white", () => {
+    expect(GALLERY.filter((entry) => !takesStyle(entry)).map((entry) => entry.id)).toEqual(["address-label", "service-dockets"]);
   });
 
   it("leaves no colour or font of the design's own", () => {

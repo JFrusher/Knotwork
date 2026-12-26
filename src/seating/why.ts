@@ -1,4 +1,4 @@
-import type { Plan } from "./score";
+import type { Plan } from "./score.js";
 
 /**
  * The strongest tie a guest has at their table, in a few words: the guest they

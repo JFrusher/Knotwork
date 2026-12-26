@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { longDate, todayIso } from "@/lib/dates";
 import { changeGuests, type GuestChange } from "@/lib/guests/edit";
+import { householdAddress } from "@/lib/guests/households";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { stored } from "./GuestsPage";
@@ -31,6 +33,13 @@ export function ThankYous() {
         Thank-yous <span className="text-sm text-slate">· {thanked} of {came.length} thanked</span>
       </summary>
       <p className="mt-1 text-sm text-slate">Everyone who said yes. Write down what they gave, and tick them off as each note goes.</p>
+      {came.some((guest) => householdAddress(guest, guests)) ? (
+        <p className="mt-1 text-sm">
+          <Link href="/stationery" className="text-charcoal underline">
+            Print address labels in Stationery
+          </Link>
+        </p>
+      ) : null}
       {families.length > 0 ? (
         <fieldset className="mt-3 text-sm text-slate">
           <legend>One note for a whole household</legend>
@@ -52,9 +61,14 @@ export function ThankYous() {
       <ul className="mt-3 divide-y divide-charcoal/5">
         {came.map((guest) => {
           const name = guestName(guest);
+          // For the envelope, the same address the labels print.
+          const address = householdAddress(guest, guests);
           return (
             <li key={guest.id} className="flex flex-wrap items-center gap-3 py-2">
-              <span className="w-48 min-w-0 truncate text-charcoal">{name}</span>
+              <span className="w-48 min-w-0 text-charcoal">
+                <span className="block truncate">{name}</span>
+                {address ? <span className="block text-xs text-slate">{address.split("\n").join(", ")}</span> : null}
+              </span>
               <input
                 aria-label={`What ${name} gave`}
                 placeholder="What they gave"

@@ -3,7 +3,7 @@ import { cached, guestName, isComing, readGuests, readSeating } from "@/lib/mode
 import { readSeats } from "@/lib/model/seats";
 import { dietaryText } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
-import { householdId, householdNames, type HouseholdNames } from "@/lib/guests/households";
+import { householdAddress, householdId, householdNames, type HouseholdNames } from "@/lib/guests/households";
 import { idColumn, type RowIssue, type GuestRow } from "../core/data/rows";
 import { bookletFacts } from "./weddingFacts";
 import { chairName } from "../core/template/chairs";
@@ -64,6 +64,9 @@ export const ROOM_COLUMNS = [
   "Household Family",
   "Household in Full",
   "Household RSVP Link",
+  // For envelope labels: where the household lives, and its name only when that is known.
+  "Address",
+  "Addressee",
   // The wedding's own facts, the same on every card: a save the date or an invitation prints them.
   "Couple",
   "Date",
@@ -102,6 +105,7 @@ function build(doc: Knotwork): RoomRows {
   const rows: GuestRow[] = people.map((guest) => {
     const at = seats.get(guest.id);
     const home = householdId(guest, all);
+    const address = householdAddress(guest, all);
     return {
       "First Name": guest.firstName,
       "Last Name": guest.lastName,
@@ -136,6 +140,10 @@ function build(doc: Knotwork): RoomRows {
       ...Object.fromEntries(Object.entries(HOUSEHOLD_NAMES).map(([column, way]) => [column, names.get(home)![way]])),
       [HOME]: home,
       "Household RSVP Link": "",
+      Address: address,
+      // A design grouped by this prints nothing for a household with no address.
+      Addressee: address && names.get(home)!.family,
+      [idColumn("Addressee")]: home,
       Couple: facts["Couple"],
       Date: facts["Date"],
       Venue: facts["Venue"],
@@ -204,7 +212,7 @@ export function withMerges(
     placed.add(cardId);
     const members = merged[cardId]!.map((member) => rowAt.get(member)).filter((row): row is GuestRow => Boolean(row));
     const combined: GuestRow = {};
-    for (const header of [...room.headers, ...["Group", "Subgroup", "Family", "Household"].map(idColumn)]) {
+    for (const header of [...room.headers, ...["Group", "Subgroup", "Family", "Household", "Addressee"].map(idColumn)]) {
       combined[header] = [...new Set(members.map((row) => row[header]).filter(Boolean))].join(" & ");
     }
     // One of them known by a name of their own: name each of them as the
@@ -216,6 +224,8 @@ export function withMerges(
     // Two lines each: the families on the first, their people on the second.
     const full = members.map((row) => row["Household in Full"]!.split("\n"));
     combined["Household in Full"] = [...new Set([full.map((lines) => lines[0]!), full.map((lines) => lines.at(-1)!)].map((line) => [...new Set(line)].join(" & ")))].join("\n");
+    // Two people on one card live at one address: the first of theirs, never both run together.
+    combined["Address"] = members.map((row) => row["Address"]).find(Boolean) ?? "";
     rows.push(combined);
     rowIds.push(cardId);
   });
@@ -228,7 +238,7 @@ export function withMerges(
       if (home) invitation.set(home, rows[index]!);
     }
   });
-  const shared = [...Object.keys(HOUSEHOLD_NAMES), HOME];
+  const shared = [...Object.keys(HOUSEHOLD_NAMES), HOME, "Address", "Addressee", idColumn("Addressee")];
   return {
     rows: rows.map((row) => {
       const card = invitation.get(row[HOME]!);

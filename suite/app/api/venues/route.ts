@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { accountsConfigured } from "@/lib/env";
+import { currentUser, serverClient } from "@/lib/accounts/serverClient";
+import { check } from "@/lib/server/check";
+import { allow, LIBRARY_LIMIT } from "@/lib/server/rateLimit";
+import { requestLog } from "@/lib/server/log";
+import { venuePageSchema } from "@/lib/venues/page";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const failed = (request: Request, where: string, error: unknown) => {
+  requestLog(request).error({ err: error }, `[venues] ${where}`);
+  return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+};
+
+async function owner() {
+  if (!accountsConfigured()) return NextResponse.json({ error: "Accounts are not set up on this deployment." }, { status: 501 });
+  const user = await currentUser();
+  const client = await serverClient();
+  if (!user || !client) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  return { id: user.id, client };
+}
+
+/** This account's venue page, or null. */
+export async function GET(request: Request) {
+  try {
+    const who = await owner();
+    if (who instanceof NextResponse) return who;
+    const { data, error } = await who.client.from("venue_pages").select("token, content").eq("owner", who.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return NextResponse.json({ page: data });
+  } catch (error) {
+    return failed(request, "GET /api/venues", error);
+  }
+}
+
+/** Publish the page, or replace what its link shows. */
+export async function PUT(request: Request) {
+  try {
+    const who = await owner();
+    if (who instanceof NextResponse) return who;
+    if (!allow(`venues:publish:${who.id}`, LIBRARY_LIMIT)) {
+      return NextResponse.json({ error: "Too many saves. Wait a while and try again." }, { status: 429 });
+    }
+    const content = check(venuePageSchema, await request.json().catch(() => null));
+    if (!content.ok) return NextResponse.json({ error: content.error }, { status: 400 });
+    // Not an upsert: that would need the right to write `owner` on a row already there.
+    const row = { content: content.value, updated_at: new Date().toISOString() };
+    const updated = await who.client.from("venue_pages").update(row).eq("owner", who.id).select("token");
+    if (updated.error) throw new Error(updated.error.message);
+    if (updated.data.length > 0) return NextResponse.json({ token: updated.data[0]!.token });
+    const inserted = await who.client.from("venue_pages").insert({ owner: who.id, ...row }).select("token").single();
+    if (inserted.error) throw new Error(inserted.error.message);
+    return NextResponse.json({ token: inserted.data.token });
+  } catch (error) {
+    return failed(request, "PUT /api/venues", error);
+  }
+}
+
+/** Take the page down: the link stops working at once. */
+export async function DELETE(request: Request) {
+  try {
+    const who = await owner();
+    if (who instanceof NextResponse) return who;
+    const { error } = await who.client.from("venue_pages").delete().eq("owner", who.id);
+    if (error) throw new Error(error.message);
+    return NextResponse.json({ removed: true });
+  } catch (error) {
+    return failed(request, "DELETE /api/venues", error);
+  }
+}

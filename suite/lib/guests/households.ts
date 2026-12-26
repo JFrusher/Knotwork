@@ -11,6 +11,16 @@ export function householdId(guest: Guest, all: Record<string, Guest>): string {
   return host.familyId ?? host.id;
 }
 
+/**
+ * The household's address: a post goes to all of them, so anyone's counts.
+ * The guest's own first, so someone moved in from elsewhere reads as they were typed.
+ */
+export function householdAddress(guest: Guest, all: Record<string, Guest>): string {
+  if (guest.postalAddress) return guest.postalAddress;
+  const home = householdId(guest, all);
+  return Object.values(all).find((other) => other.postalAddress && householdId(other, all) === home)?.postalAddress ?? "";
+}
+
 export interface HouseholdNames {
   /** "Ada, Grace and Tom Byron". */
   everyone: string;

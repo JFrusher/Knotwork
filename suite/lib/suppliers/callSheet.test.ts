@@ -84,3 +84,56 @@ it("carries the planner's name only when they have given one", () => {
   expect(callSheet(doc, team("photographer"), brand)?.plannedBy).toEqual(brand);
   expect(callSheet(doc, team("photographer"), null)).not.toHaveProperty("plannedBy");
 });
+
+describe("what the couple tick for a supplier", () => {
+  const shared = (shares: string[]) =>
+    migrate({
+      ...raw,
+      guests: {
+        a: { id: "a", firstName: "Ada", rsvpStatus: "confirmed", entree: "Chicken" },
+        b: { id: "b", firstName: "Bo", rsvpStatus: "pending", entree: "", child: true },
+        c: { id: "c", firstName: "Cy", rsvpStatus: "declined", entree: "Chicken", child: true },
+      },
+      crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, shares })) },
+    });
+
+  it("is nothing until ticked", () => {
+    const sheet = callSheet(shared([]), team("photographer"), null)!;
+    expect(sheet.numbers).toBeUndefined();
+    expect(sheet.wholeDay).toBeUndefined();
+  });
+
+  it("counts those not declined, without naming anyone", () => {
+    const sheet = callSheet(shared(["numbers", "day"]), team("photographer"), null)!;
+    expect(sheet.numbers).toEqual({
+      coming: 2,
+      toReply: 1,
+      children: 1,
+      courses: [{ course: "Chicken", count: 1 }, { course: "Not chosen yet", count: 1 }],
+    });
+    expect(sheet.wholeDay!.length).toBeGreaterThan(sheet.calendar.events.length);
+    expect(JSON.stringify(sheet)).not.toMatch(/Ada|Bo\b|Cy\b/);
+  });
+});
+
+describe("diets and the room, where ticked", () => {
+  const doc = migrate({
+    ...raw,
+    guests: {
+      a: { id: "a", firstName: "Ada", dietary: "vegan", dietaryRaw: "Vegan, carries an epipen" },
+      b: { id: "b", firstName: "Bo", dietary: "something typed by hand" },
+    },
+    seating: { ...raw.seating, tables: { t: { ...Object.values<Raw>(raw.seating.tables)[0], id: "t", label: "Table 1", assignedGuestIds: ["a"] } } },
+    crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, shares: ["diets", "room"] })) },
+  });
+
+  it("counts by table, with no name and nothing a guest said", () => {
+    const sheet = callSheet(doc, team("photographer"), null)!;
+    expect(sheet.diets).toEqual([
+      { table: "Table 1", counts: [{ diet: "Vegan", count: 1 }] },
+      { table: "Not seated yet", counts: [{ diet: "Other", count: 1 }] },
+    ]);
+    expect(sheet.room!.tables.map((table) => table.label)).toEqual(["Table 1"]);
+    expect(JSON.stringify(sheet)).not.toMatch(/Ada|epipen|typed by hand|assignedGuestIds/);
+  });
+});

@@ -1,7 +1,7 @@
 {
   "name": "@jfrusher/knotwork",
   "version": "0.1.0",
-  "description": "The shared data contract behind Tableaux, Plaque, Cadence and Brigade.",
+  "description": "Knotwork's wedding file format (zod schemas for the one document every tool shares) and its seating engine.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -14,10 +14,15 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./seating": {
+      "types": "./dist/seating/index.d.ts",
+      "default": "./dist/seating/index.js"
     }
   },
   "files": [
     "dist",
+    "sbom.cdx.json",
     "README.md",
     "LICENSE-MIT",
     "LICENSE-AGPL"
@@ -31,7 +36,7 @@
     "lint": "oxlint suite src",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "npm run build && tsc -p verify/tsconfig.json && node -e \"import('./dist/index.js')\"",
+    "verify": "npm run build && tsc -p verify/tsconfig.json && node -e \"import('./dist/index.js').then(() => import('./dist/seating/index.js'))\"",
     "prepublishOnly": "npm run test && npm run verify",
     "clean": "git clean -Xdf node_modules dist .next coverage"
   },
@@ -39,8 +44,8 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "oxlint": "^1.97.0",
-    "typescript": "^7.0.2",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "workspaces": [

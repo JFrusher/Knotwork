@@ -72,10 +72,14 @@ export interface Guest {
   rsvpEvents?: Record<string, "yes" | "no" | "maybe">;
   /** The events this guest is invited to, by id. Absent or empty: the whole day. */
   invitedTo?: string[];
+  /** Ticked by the couple, so a caterer can be told how many there are. */
+  child?: boolean;
   /** How many guests this one may bring, when that differs from the link's rule. */
   plusOneAllowed?: number;
   /** What the invitation calls the household, "The Okafors". Used for greetings and envelopes. */
   partyName?: string;
+  /** Where their post goes, one line per line of the envelope. Read it with `householdAddress`. */
+  postalAddress?: string;
 }
 
 /** A pair of guests who must, or must not, share a table. */
@@ -287,6 +291,8 @@ export interface Team {
   balancePaidOn: string;
   /** ISO date this team confirmed their jobs and times, or "". */
   confirmedOn: string;
+  /** What their link shows beyond their own times and jobs: "numbers", "diets", "room", "day". Absent for nothing. */
+  shares?: string[];
 }
 
 export interface Person {

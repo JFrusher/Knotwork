@@ -75,7 +75,7 @@ test("a No on the list empties the chair, and one undo puts them back", async ()
 
 test("lets a surname and email be put right on the Guests page", async () => {
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Edit Ada’s name and email" }));
+  await user.click(screen.getByRole("button", { name: "Edit Ada’s name, email and address" }));
   await user.type(screen.getByLabelText("Last name"), "Hart");
   await user.type(screen.getByLabelText("Email"), "ada@example.test");
   await user.click(screen.getByRole("button", { name: "Save", hidden: true }));

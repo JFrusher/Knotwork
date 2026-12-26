@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { defaultFoldPosition } from "../../core/geometry/fold";
 import { computeLayout } from "../../core/geometry/pageLayout";
 import { suggestLayouts } from "../../core/geometry/suggestLayouts";
-import { STOCK_PRESETS, applyPreset } from "../../core/data/stockPresets";
+import { STOCK_PRESETS } from "../../core/data/stockPresets";
 import { CARD_PRESETS, applyCardPreset } from "../../core/data/cardPresets";
 import type { Booklet, FoldAxis, Mm, Orientation, PageSizeName, PaperName } from "../../core/types";
 import { MARK_LENGTH_MM } from "../../core/geometry/cropMarks";
@@ -139,22 +139,23 @@ export function CardPanel() {
 
 /** FR-STA-02, the sheet half: what the press does with the card. */
 export function SheetPanel() {
-  const { card, sheet, setCard, setSheet, applySuggestion, booklet } = useStationery(
+  const { card, sheet, setSheet, applySuggestion, booklet } = useStationery(
     useShallow((s) => ({
       card: s.card,
       sheet: s.sheet,
-      setCard: s.setCard,
       setSheet: s.setSheet,
       applySuggestion: s.applySuggestion,
       booklet: s.booklet,
     })),
   );
+  const { applyStock, skip, setSkip } = useStationery(useShallow((s) => ({ applyStock: s.applyStock, skip: s.skip, setSkip: s.setSkip })));
 
   const suggestions = useMemo(
     () => suggestLayouts(card, { printerMarginMm: sheet.printerMarginMm, maxResults: 4 }),
     [card, sheet.printerMarginMm],
   );
   const layout = useMemo(() => computeLayout(card, sheet), [card, sheet]);
+  const onStock = STOCK_PRESETS.some((p) => p.widthMm === card.widthMm && p.heightMm === card.heightMm);
 
   if (booklet) return <BookletSetup booklet={booklet} />;
 
@@ -169,10 +170,7 @@ export function SheetPanel() {
         ]}
         onChange={(id) => {
           const preset = STOCK_PRESETS.find((p) => p.id === id);
-          if (!preset) return;
-          const applied = applyPreset(preset);
-          setCard(applied.card);
-          setSheet(applied.sheet);
+          if (preset) applyStock(preset);
         }}
       />
       <Hint>
@@ -180,6 +178,16 @@ export function SheetPanel() {
         happened. Prove it with "Two test cards" on plain paper held against the real sheet before
         feeding stock you paid for.
       </Hint>
+
+      {onStock && (
+        <NumberField
+          label="Start at label"
+          value={skip + 1}
+          min={1}
+          max={layout.perSheet}
+          onChange={(at) => setSkip(Math.min(layout.perSheet, Math.max(1, Math.round(at))) - 1)}
+        />
+      )}
 
       {sheet.page !== "FIT" && suggestions.length > 0 && (
         <SubGroup title="Fits best">

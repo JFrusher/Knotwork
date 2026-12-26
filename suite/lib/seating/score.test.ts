@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { newGuest, newTable } from "@/lib/model/factories";
 import type { Guest, Table, Zone } from "@/lib/model/types";
 import { emptySeatingBrief, type SeatingBrief } from "./brief";
-import { pairAffinity, score, violations, WEIGHTS, type Plan } from "./score";
+import { pairAffinity, score, violations, WEIGHTS } from "@jfrusher/knotwork/seating";
+import type { Plan } from "./fixtures";
 
 const g = (id: string, over: Partial<Guest> = {}) => newGuest({ id, rsvpStatus: "confirmed", ...over });
 const t = (id: string, x: number, over: Partial<Table> = {}) => newTable({ id, label: id, capacity: 8, x, y: 0, ...over });

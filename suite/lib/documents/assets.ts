@@ -20,6 +20,19 @@ export async function uploadAsset(weddingId: string, id: string, bytes: Uint8Arr
   if (error) throw new Error("That picture could not be saved to your account. Check your connection and try again.", { cause: error });
 }
 
+/** Sends what is waiting, then says whether the account has every font and picture this device holds. */
+export async function allAssetsSent(weddingId: string | null): Promise<boolean> {
+  const held = await heldAssetIds();
+  if (held.length === 0) return true;
+  const client = browserClient();
+  if (!client || weddingId === null) return false;
+  await syncAssets(weddingId);
+  const { data, error } = await client.storage.from(BUCKET).list(weddingId);
+  if (error) return false;
+  const onServer = new Set(data.map((entry) => entry.name));
+  return held.every((id) => onServer.has(id));
+}
+
 export async function syncAssets(weddingId: string): Promise<AssetSyncResult> {
   const client = browserClient();
   if (!client) return { uploaded: 0, downloaded: 0 };
