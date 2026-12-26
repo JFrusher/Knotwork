@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/venues" },
 };
 
-const START = `/login?next=${encodeURIComponent("/your-venue")}`;
+const START = `/login?next=${encodeURIComponent("/your-venue?from=venues")}`;
 const NAVY = "bg-[#1f315c]";
 const GREEN = "bg-[#183c33]";
 const PLUM = "bg-[#5e2a44]";

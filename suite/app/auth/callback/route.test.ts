@@ -84,6 +84,11 @@ describe("startsAWedding", () => {
     firstSignInHandler.mockClear();
     updateUser.mockClear();
     await GET(new Request(`${origin}/auth/callback?next=%2Fyour-venue`));
+    owned.add("wedding_members");
+    await GET(new Request(`${origin}/auth/callback?next=%2Fyour-venue%3Ffrom%3Dvenues`));
+    owned.clear();
+    expect(updateUser).not.toHaveBeenCalled();
+    await GET(new Request(`${origin}/auth/callback?next=%2Fyour-venue%3Ffrom%3Dvenues`));
     expect(updateUser).toHaveBeenCalledWith({ data: { venue: true } });
     getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { venue: true } } } });
     await GET(new Request(`${origin}/auth/callback?next=%2F`));

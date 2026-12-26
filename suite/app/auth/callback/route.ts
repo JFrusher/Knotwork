@@ -30,6 +30,12 @@ export function startsAWedding(destination: string): boolean {
   return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue");
 }
 
+async function hasWedding(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {
+  const { data, error } = await client.from("wedding_members").select("wedding_id").eq("user_id", userId).limit(1);
+  if (error) throw new Error(error.message);
+  return data.length > 0;
+}
+
 /** A venue or planner signing in by any other way is still not a couple. */
 async function hasBusiness(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {
   for (const table of ["venue_pages", "planner_clients", "planner_pages"]) {
@@ -82,9 +88,16 @@ export async function GET(request: Request) {
   }
 
   // Remembered on the account, so a venue with nothing published yet is still not handed a wedding.
-  if (client && userId && !failed && !venue && destination.startsWith("/your-venue")) {
-    const { error } = await client.auth.updateUser({ data: { venue: true } });
-    if (error) requestLog(request).error({ err: error }, "[accounts] GET /auth/callback: marking a venue");
+  // Only from the venues page, and never an account that already has a wedding: a couple can open "Your venue" too.
+  if (client && userId && !failed && !venue && destination === "/your-venue?from=venues") {
+    try {
+      if (!(await hasWedding(client, userId))) {
+        const { error } = await client.auth.updateUser({ data: { venue: true } });
+        if (error) throw error;
+      }
+    } catch (error) {
+      requestLog(request).error({ err: error }, "[accounts] GET /auth/callback: marking a venue");
+    }
   }
 
   if (client && userId && !failed && !venue && startsAWedding(destination)) {
