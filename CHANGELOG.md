@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.81.0
+
+- Venues and planners can download Knotwork badges and buttons for their own website.
+
 ## 0.80.0
 
 - A venue signing up is no longer asked for a couple's names, and can find its page again from the menu.

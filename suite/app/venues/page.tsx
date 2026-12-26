@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Answer, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
+import { Answer, Badges, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
 
 export const metadata: Metadata = {
   title: "Free floor plans for wedding venues",
@@ -92,6 +92,7 @@ export default function VenuesPage() {
             says what is kept.
           </Answer>
         </PlainAnswers>
+        <Badges who="venue">Link whichever you use to your venue page. There are four colours, and a picture for your socials.</Badges>
       </div>
 
       <Closing colour={NAVY} title="Put your room on one link." lead="Sign in, draw the room, publish the page.">

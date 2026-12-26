@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { PRIMARY_ACTION } from "@/components/ui/actions";
 import { KO_FI_URL } from "@/lib/support";
 
 /** The pieces the pages for planners, venues, suppliers and couples share. */
@@ -82,6 +84,30 @@ export function PlainAnswers({ children }: { children: React.ReactNode }) {
         {children}
       </dl>
     </>
+  );
+}
+
+const BADGES = {
+  venue: { button: 775, words: "Plan your tables in our room" },
+  planner: { button: 748, words: "Plan your wedding with us" },
+} as const;
+
+/** Pictures a business can put on its own site. It hosts the files, so its visitors never call Knotwork. */
+export function Badges({ who, children }: { who: keyof typeof BADGES; children: React.ReactNode }) {
+  const { button, words } = BADGES[who];
+  return (
+    <section className="mt-14">
+      <h2 className="mb-4 font-display text-3xl text-charcoal">Put us on your website</h2>
+      <p className="mb-6">{children}</p>
+      <div className="flex flex-wrap items-center gap-6">
+        <Image src={`/badges/${who}-seal.png`} width={600} height={600} sizes="200px" alt={`Table badge: ${words}, on Knotwork`} className="size-48" />
+        <Image src={`/badges/${who}-place-card.png`} width={640} height={380} sizes="260px" alt={`Place card badge: ${words}, on Knotwork`} className="h-auto w-64 border border-charcoal/10" />
+      </div>
+      <Image src={`/badges/${who}-button.png`} width={button} height={96} sizes="400px" alt={`Button: ${words} on Knotwork`} className="mt-6 h-auto w-full max-w-sm" />
+      <a href={`/badges/knotwork-${who}-badges.zip`} download className={`${PRIMARY_ACTION} mt-6`}>
+        Download the badges
+      </a>
+    </section>
   );
 }
 
