@@ -32,7 +32,7 @@ export interface CallSheet {
   /** The parts of the day with their tag: the file the Timeline downloads for them. */
   calendar: CalendarDay;
   /** Where ticked: everyone who has not said no, and how many chose each main course. */
-  numbers?: { coming: number; toReply: number; courses: Array<{ course: string; count: number }> };
+  numbers?: { coming: number; toReply: number; children?: number; courses: Array<{ course: string; count: number }> };
   /** Where ticked: how many of each diet at each table. Counts and table names only. */
   diets?: Array<{ table: string; counts: Array<{ diet: string; count: number }> }>;
   /** Where ticked: the floor and its tables, never who sits where. */
@@ -93,6 +93,7 @@ function headCounts(doc: Knotwork): NonNullable<CallSheet["numbers"]> {
   return {
     coming: coming.length,
     toReply: coming.filter((guest) => guest.rsvpStatus !== "confirmed").length,
+    children: coming.filter((guest) => guest.child).length,
     courses: courses.length > 0 && unchosen > 0 ? [...courses, { course: "Not chosen yet", count: unchosen }] : courses,
   };
 }

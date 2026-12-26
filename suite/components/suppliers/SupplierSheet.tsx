@@ -197,6 +197,7 @@ export function SupplierSheet({ token }: { token: string }) {
           </h2>
           <p className="text-2xl text-charcoal tabular-nums">{sheet.numbers.coming} {sheet.numbers.coming === 1 ? "guest" : "guests"}</p>
           <p className="text-sm text-slate">Everyone on the guest list who has not said no.</p>
+          {sheet.numbers.children ? <p className="text-sm text-slate">Including {sheet.numbers.children} {sheet.numbers.children === 1 ? "child" : "children"}.</p> : null}
           {sheet.numbers.toReply > 0 ? <p className="text-sm text-slate">Including {sheet.numbers.toReply} still to reply.</p> : null}
           <ul className="divide-y divide-charcoal/10">
             {sheet.numbers.courses.map(({ course, count }) => (

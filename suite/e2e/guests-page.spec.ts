@@ -209,3 +209,23 @@ test("a postal address typed once is the whole household's", async ({ page }) =>
   await open.first().press("Enter");
   await expect(dialog.getByLabel("Postal address")).toHaveValue("14 Mill Lane\nLudlow SY8 1AA");
 });
+
+test("a guest is ticked as a child by keyboard, and unticked", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+
+  const dialog = page.getByRole("dialog");
+  const open = page.getByRole("button", { name: /name, email and address$/ }).first();
+  const children = async () => Object.values((await storedDocument(page))["guests"] as Record<string, { child?: boolean }>).filter((guest) => guest.child).length;
+  await open.press("Enter");
+  await dialog.getByLabel("Child").press("Space");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole("button", { name: "Save" }).press("Enter");
+  await expect.poll(children).toBe(1);
+  await expect(page.getByRole("rowheader").first()).toContainText("Child");
+
+  await open.press("Enter");
+  await dialog.getByLabel("Child").press("Space");
+  await dialog.getByRole("button", { name: "Save" }).press("Enter");
+  await expect.poll(children).toBe(0);
+});

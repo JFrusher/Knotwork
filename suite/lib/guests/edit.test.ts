@@ -318,3 +318,8 @@ describe("changing a whole group, subgroup or family", () => {
     expect(at(movePlace(stale, fam, "gr"), "g1")).toEqual({ groupId: "gr", subgroupId: null, familyId: fam });
   });
 });
+
+it("keeps the child tick on a guest being added", () => {
+  const next = addOneGuest(slices(), { firstName: "Joan", child: true }, null);
+  expect((Object.values(next.guests) as Array<{ firstName: string }>).find((guest) => guest.firstName === "Joan")).toMatchObject({ child: true });
+});
