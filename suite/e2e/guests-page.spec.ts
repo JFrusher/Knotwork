@@ -195,3 +195,17 @@ test("a household typed into the Add guest box is made once, and the next guests
   await expect(page.getByLabel("Testf’s group").locator("option:checked")).toHaveText("Work");
   await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["Teste Testington", "Testf"]);
 });
+
+test("a postal address typed once is the whole household's", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+
+  const dialog = page.getByRole("dialog");
+  const open = page.getByRole("button", { name: /name, email and address$/ });
+  await open.first().press("Enter");
+  await dialog.getByLabel("Postal address").fill("14 Mill Lane\nLudlow SY8 1AA");
+  await dialog.getByRole("button", { name: "Save" }).press("Enter");
+
+  await open.first().press("Enter");
+  await expect(dialog.getByLabel("Postal address")).toHaveValue("14 Mill Lane\nLudlow SY8 1AA");
+});

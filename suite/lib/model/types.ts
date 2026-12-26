@@ -76,6 +76,8 @@ export interface Guest {
   plusOneAllowed?: number;
   /** What the invitation calls the household, "The Okafors". Used for greetings and envelopes. */
   partyName?: string;
+  /** Where their post goes, one line per line of the envelope. Read it with `householdAddress`. */
+  postalAddress?: string;
 }
 
 /** A pair of guests who must, or must not, share a table. */

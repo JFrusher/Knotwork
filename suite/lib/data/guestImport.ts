@@ -5,6 +5,8 @@ import { dietaryText, normaliseDietary } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { changeGuests, dropGuests, makePlace, placeGuests, type GuestSlices } from "@/lib/guests/edit";
 import type { PlaceKind } from "@/lib/guests/places";
+import { householdId } from "@/lib/guests/households";
+import { coerceGuests } from "@/lib/model/slices";
 import type { CsvTable } from "./csv";
 
 /**
@@ -31,6 +33,7 @@ export interface FieldMapping {
   lastName: string | null;
   fullName: string | null;
   email: string | null;
+  address: string | null;
   rsvp: string | null;
   dietary: string | null;
   entree: string | null;
@@ -49,6 +52,7 @@ export const MAPPABLE_FIELDS: Array<{ key: keyof FieldMapping; label: string }> 
   { key: "lastName", label: "Last name" },
   { key: "fullName", label: "Full name" },
   { key: "email", label: "Email" },
+  { key: "address", label: "Postal address" },
   { key: "rsvp", label: "RSVP" },
   { key: "dietary", label: "Dietary" },
   { key: "entree", label: "Main course" },
@@ -68,6 +72,7 @@ const PATTERNS: Array<[keyof FieldMapping, RegExp]> = [
   ["lastName", /^(guest)?(last|lastname|surname|familyname|lname)$/],
   ["fullName", /^(name|fullname|guest|guestname|displayname)$/],
   ["email", /^(email|e-?mail|mail|emailaddress)$/],
+  ["address", /^(address|postaladdress|mailingaddress|homeaddress)$/],
   ["rsvp", /^(rsvp|reply|replied|attending|attend|coming|response|status|rsvpstatus)$/],
   [
     "dietary",
@@ -92,6 +97,7 @@ export function guessMapping(headers: string[]): FieldMapping {
     lastName: null,
     fullName: null,
     email: null,
+    address: null,
     rsvp: null,
     dietary: null,
     entree: null,
@@ -240,13 +246,15 @@ interface ImportPlan {
    */
   ambiguous: Guest[];
   /** Who the file puts in a family or group. Only guests who are in none: the couple's own sorting stands. */
+  /** Guest id to the address a row gave them that they did not already have. */
+  addresses: Map<string, string>;
   places: Array<{ guestId: string; family: string; group: string }>;
   /** Rows with no name at all. */
   skipped: number;
 }
 
 /** The fields an import may change on someone already on the list. */
-const UPDATABLE = ["email", "rsvpStatus", "dietary", "dietaryRaw", "entree", "notes", "side", "knownAs", "tags"] as const;
+const UPDATABLE = ["email", "postalAddress", "rsvpStatus", "dietary", "dietaryRaw", "entree", "notes", "side", "knownAs", "tags"] as const;
 
 /**
  * What importing this file would do, without doing it.
@@ -277,6 +285,7 @@ export function planImport(
 
   const guests: Record<string, Guest> = { ...existing };
   const used = new Set<string>();
+  const addresses = new Map<string, string>();
   const added: Guest[] = [];
   const updated: Guest[] = [];
   const ambiguous: Guest[] = [];
@@ -286,7 +295,7 @@ export function planImport(
 
   const cell = (row: Record<string, string>, header: string | null): string =>
     // `toCsv` puts a quote before a cell a spreadsheet could run as a formula.
-    header === null ? "" : (row[header] ?? "").trim().replace(/^'(?=[=+\-@])/, "");
+    header === null ? "" : (row[header] ?? "").trim().replace(/^'(?=[=+\-@])/, "").replace(/\r\n?/g, "\n");
 
   // An address a household shares does not say which of them a row is.
   const shared = new Set<string>();
@@ -306,6 +315,7 @@ export function planImport(
     }
 
     const email = cell(row, mapping.email);
+    const address = cell(row, mapping.address);
     const answer = cell(row, mapping.rsvp);
     const diet = cell(row, mapping.dietary);
     const side = cell(row, mapping.side);
@@ -323,12 +333,14 @@ export function planImport(
 
     if (match) {
       used.add(match.id);
+      if (address && address !== match.postalAddress) addresses.set(match.id, address);
       const newTags = tags.filter((tag) => !match.tags.includes(tag));
       // The label of a requirement with no words of its own is not new words.
       const newDiet = diet !== "" && diet !== dietaryText(match);
       const next: Guest = {
         ...match,
         email: email || match.email,
+        ...(address ? { postalAddress: address } : {}),
         rsvpStatus: answer ? (meanings.rsvp[answer] ?? "pending") : match.rsvpStatus,
         dietary: newDiet ? normaliseDietary(diet) : match.dietary,
         dietaryRaw: newDiet ? diet : match.dietaryRaw,
@@ -350,6 +362,7 @@ export function planImport(
       firstName,
       lastName,
       email,
+      ...(address ? { postalAddress: address } : {}),
       rsvpStatus: answer ? (meanings.rsvp[answer] ?? "pending") : "pending",
       dietary: normaliseDietary(diet),
       dietaryRaw: diet,
@@ -360,6 +373,7 @@ export function planImport(
       tags,
     });
     if (family || group) places.push({ guestId: guest.id, family, group });
+    if (address) addresses.set(guest.id, address);
     if (sameName.length > 1) {
       ambiguous.push(guest);
       continue;
@@ -369,7 +383,7 @@ export function planImport(
   }
 
   const missing = Object.values(existing).filter((guest) => !used.has(guest.id));
-  return { guests, added, updated, unchanged, missing, ambiguous, places, skipped };
+  return { guests, added, updated, unchanged, missing, ambiguous, places, addresses, skipped };
 }
 
 function nameKey(firstName: string, lastName: string): string {
@@ -399,6 +413,14 @@ export function applyImport(
   // Rows that name a group first, so a family's other rows find it there.
   for (const place of [...plan.places].sort((a, b) => Number(a.group === "") - Number(b.group === ""))) {
     if (place.guestId in next.guests) next = joinPlace(next, place);
+  }
+  // A new address is the whole household's, except anyone the file gave their own.
+  const people = coerceGuests(next.guests);
+  for (const [guestId, postalAddress] of plan.addresses) {
+    const guest = people[guestId];
+    if (!guest) continue;
+    const others = Object.values(people).filter((other) => !plan.addresses.has(other.id) && householdId(other, people) === householdId(guest, people));
+    if (others.length > 0) next = changeGuests(next, others.map((other) => other.id), { postalAddress });
   }
   return { guests: next.guests, seating: next.seating === stored ? null : next.seating };
 }

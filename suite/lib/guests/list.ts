@@ -3,6 +3,7 @@ import { toCsv } from "@/lib/data/csv";
 import { dietaryText, type DietaryKey } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
+import { householdAddress } from "./households";
 import { readEvents, readQuestions } from "@/lib/rsvp/settings";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 
@@ -58,12 +59,14 @@ export function guestRows(doc: Knotwork): GuestRow[] {
 export function guestsCsv(rows: GuestRow[], doc: Knotwork): string {
   const events = readEvents(doc);
   const questions = readQuestions(doc);
+  const everyone = readGuests(doc);
   return toCsv(
-    ["Name", "Known as", "Email", "Reply", "Side", "Table", "Diet", "Main course", "Plus-one", "Group", "Household", "Tags", "Notes", ...events.map((e) => e.name), ...questions.map((q) => q.text)],
+    ["Name", "Known as", "Email", "Address", "Reply", "Side", "Table", "Diet", "Main course", "Plus-one", "Group", "Household", "Tags", "Notes", ...events.map((e) => e.name), ...questions.map((q) => q.text)],
     rows.map((row) => [
       row.name,
       row.guest.knownAs,
       row.guest.email,
+      householdAddress(row.guest, everyone),
       row.guest.rsvpStatus,
       sideLabel(row.guest.side, doc.event),
       row.table,

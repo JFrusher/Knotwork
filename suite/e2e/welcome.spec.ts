@@ -61,6 +61,8 @@ test("someone who is not a planner can say so, and change their mind", async ({ 
   await expect(page.getByText("Plan weddings for other people?")).toHaveCount(0);
   await page.reload();
   await expect(page.getByText("Planning for other people after all?")).toBeVisible();
+  // Disabled, at half opacity, until the stored wedding has loaded: axe must not catch it turning on.
+  for (const name of ["Try the seating plan", "Explore the example wedding"]) await expect(page.getByRole("button", { name })).toHaveCSS("opacity", "1");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await door.press("Enter");

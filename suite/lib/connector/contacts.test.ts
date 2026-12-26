@@ -32,3 +32,10 @@ describe("contacts through the connector", () => {
     expect(restore(HIDDEN, "no number here")).toBe("");
   });
 });
+
+it("never shows a postal address, and keeps it through an edit", () => {
+  const stored = { guests: { g1: { id: "g1", firstName: "Ana", postalAddress: "14 Mill Lane\nLudlow SY8 1AA" } } };
+  const shown = hide(stored);
+  expect(JSON.stringify(shown)).not.toContain("Mill Lane");
+  expect(restore(shown, stored)).toEqual(stored);
+});

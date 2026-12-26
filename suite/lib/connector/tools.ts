@@ -117,7 +117,7 @@ type Name = keyof typeof schemas;
 const DESCRIPTIONS: Record<Name, string> = {
   list_weddings: "The weddings this person is on, with each one's id, names and date.",
   read_wedding:
-    "Read a wedding, or one part of it, with its version. Emails and phone numbers are never shown; text that holds one shows as hidden.",
+    "Read a wedding, or one part of it, with its version. Emails, phone numbers and postal addresses are never shown; text that holds an email or number shows as hidden.",
   edit_wedding:
     "Replace one part of a wedding with a changed copy of what read_wedding showed. Hidden contact details are kept as they are; new ones cannot be added here, the couple adds them in Knotwork. The rsvp part holds the settings of the reply links, and the couple's events and questions; a link itself is made in Knotwork, so change settings but never claim to have made or sent one. A guest carries what they answered through a link in rsvpAt, rsvpEvents (per event), rsvpAnswers (per question) and invitedTo (the event ids they are invited to); the couple's own words in a reply are theirs, so never change a guest's answer for them.",
   draft_message:
