@@ -6,7 +6,7 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { sameOriginPath } from "@/lib/accounts/sameOriginPath";
 import { clearHandover, handedOver } from "@/lib/accounts/enquiryHandover";
 import { eventChange } from "@/lib/model/useSuite";
-import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { confirmSaved, useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
 import { StartFrom, useStartFrom } from "@/components/library/StartFrom";
 
@@ -95,6 +95,8 @@ function Names({ client, onDone }: { client: boolean; onDone: () => void }) {
     setSlices(eventChange(doc, { partners: [a.trim(), b.trim()], date }), { label: "naming the wedding" });
     // After the date, which a kept checklist counts back from.
     if (!(await startFrom.apply())) return;
+    // Leaving this page reloads it, which drops a save still being written.
+    await confirmSaved();
     clearHandover();
     onDone();
   }

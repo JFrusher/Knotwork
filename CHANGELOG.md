@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.72.1
+
+- A new client's wedding no longer sometimes opens without what you picked from your library.
+
 ## 0.72.0
 
 - A venue's link can put its layout into your wedding, and Seating warns you if your plan needs more tables than the venue has.

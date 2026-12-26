@@ -251,6 +251,8 @@ test("a new client's wedding can start from the planner's library", async ({ pag
   await page.route("**/api/library", (route) => route.fulfill({ json: { items: [{ id: "k1", kind: "checklist", name: "Barn wedding jobs", createdAt: "2026-12-01T00:00:00Z" }] } }));
   await page.route("**/api/library/k1", (route) => route.fulfill({ json: { content: { tasks: [{ label: "Book the marquee", daysBefore: 90 }] } } }));
 
+  // A slow machine: leaving the page at once used to cut the save off.
+  await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.goto("/welcome?new=1&client=1&next=%2Fchecklist");
   await page.getByLabel("One of the couple").fill("Eve");
   await page.getByLabel("Checklist").selectOption({ label: "Barn wedding jobs" });
