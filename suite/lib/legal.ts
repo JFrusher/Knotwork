@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-26",
-  digest: "113e314b1ce1af20",
+  digest: "0df8a712bf5b00f4",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -227,7 +227,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Error reporting",
       paragraphs: [
-        "When something breaks, or a save, a download or a link fails, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of six services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; Resend delivers countdown emails, only if you turn them on; GitHub makes and keeps the encrypted nightly backup, as above; and Sentry receives these reports. If you connect Gmail or Outlook, Google or Microsoft delivers the email you send, as above.",
+        "When something breaks, or a save, a download or a link fails, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of seven services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; Resend delivers countdown emails, only if you turn them on; GitHub makes and keeps the encrypted nightly backup, as above; Sentry receives these reports; and ntfy sends short alerts to my phone, described under “Feedback you send”. If you connect Gmail or Outlook, Google or Microsoft delivers the email you send, as above.",
         "It is configured narrowly and on purpose. No session recording, no personal data, and no console output — the tools log parts of the document while they work, and that is the guest list. A report says which part of Knotwork failed, where in its code and what the error said, and a refused save is reported by the kind of problem only. Before the wording of an error is sent, every word that is not on a fixed list of technical words is cut out of it, along with long numbers, so that names, addresses and keys in links do not go with it. A name that is also one of those words could get through. The labels of the buttons you pressed are left out, because they can hold a guest's name. Web addresses have their fragment removed before anything is sent, so the key in a guest link can never reach it.",
         "This is done on the basis of legitimate interest: keeping the application working. It sets no cookies and reads nothing from your device.",
       ],
@@ -242,7 +242,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Feedback you send",
       paragraphs: [
-        "The feedback box keeps your star rating, what you say it is about, anything you type, the address of the page you were on and when you sent it, in the database behind accounts. You do not need an account to use it; if you are signed in, what you send is stored with your account. To stop the box being flooded, messages are counted against your IP address, in the server's memory, for an hour.",
+        "The feedback box keeps your star rating, what you say it is about, anything you type, the address of the page you were on and when you sent it, in the database behind accounts. You do not need an account to use it; if you are signed in, what you send is stored with your account. To stop the box being flooded, messages are counted against your IP address, in the server's memory, for an hour. So that I see it quickly, the star rating and what it is about are also sent to my phone through ntfy.sh, a notification service that keeps a message for about twelve hours. What you typed, and who you are, are not sent. The same service carries my own alerts about releases, errors and how many accounts and weddings are new, none of which names anyone.",
         "I read it to fix and improve Knotwork, so please leave your guests out of it. I keep it until I delete it. Deleting your account removes its link to you, but the words stay: write to me if you want them gone.",
       ],
     },

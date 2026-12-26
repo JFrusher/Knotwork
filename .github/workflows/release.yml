@@ -43,7 +43,8 @@ jobs:
             # Releases run at night, so this one arrives without a sound.
             if [ -n "$NTFY_TOPIC" ]; then
               curl -fsS -m 30 -H "Title: Knotwork $tag is live" -H "Priority: low" \
-                -d "Released and answering." "https://ntfy.sh/$NTFY_TOPIC"
+                -d "Released and answering." "https://ntfy.sh/$NTFY_TOPIC" \
+                || echo "::warning::The phone alert failed."
             else
               echo "::warning::The NTFY_TOPIC secret is not set, so no phone alert."
             fi
