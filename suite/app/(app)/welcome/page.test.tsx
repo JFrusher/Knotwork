@@ -6,11 +6,12 @@ const registerPasskey = vi.fn(async (): Promise<{ error: { message: string } | n
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({ auth: { passkey: { list }, registerPasskey } }) }));
 
 const setSlices = vi.fn();
+const confirmSaved = vi.fn(async (): Promise<void> => {});
 const state = { status: "ready", cloudStatus: "idle", doc: { event: { partners: ["", ""], date: "" } }, setSlices };
 vi.mock("@/lib/store/useKnotworkStore", () => {
   const useKnotworkStore = (pick: (s: typeof state) => unknown) => pick(state);
   useKnotworkStore.getState = () => state;
-  return { useKnotworkStore };
+  return { useKnotworkStore, confirmSaved: () => confirmSaved() };
 });
 vi.mock("@/lib/model/useSuite", () => ({ eventChange: (_: unknown, patch: object) => [["event", patch]] }));
 
@@ -42,6 +43,16 @@ test("a new couple names the wedding, is offered a passkey, then goes in", async
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add a passkey" })));
   expect(registerPasskey).toHaveBeenCalled();
   expect(window.location.replace).toHaveBeenCalledWith("/");
+});
+
+test("a save that fails is said, and the page is not left", async () => {
+  confirmSaved.mockRejectedValueOnce(new Error("quota"));
+  at("?next=%2F&new=1");
+  await act(async () => render(<WelcomePage />));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /into our wedding/i })));
+  expect(screen.getByRole("alert").textContent).toContain("could not be saved");
+  expect(screen.queryByRole("button", { name: "Add a passkey" })).toBeNull();
+  expect(window.location.replace).not.toHaveBeenCalled();
 });
 
 test("a planner starting a client's wedding is asked about the couple, not themselves", async () => {
