@@ -425,3 +425,16 @@ describe("the first steps, from what the wedding contains", () => {
     expect(at(BEFORE, { guests: seatedGuests(10), ...room(10), ...hidden("place-cards") })).not.toContain("cards-undesigned");
   });
 });
+
+describe("postal addresses", () => {
+  const home = (more: object) => ({ g1: { ...GUESTS.g1, ...more }, g2: { id: "g2", firstName: "Jo", assignedTableId: "t1" } });
+
+  it("says nothing to a couple who post nothing", () => {
+    expect(ids({ guests: home({}), ...TABLES, ...STARTED })).toEqual([]);
+  });
+
+  it("counts the households left without one, once any has one", () => {
+    const found = wedding({ guests: home({ postalAddress: "14 Mill Lane" }), ...TABLES, ...STARTED });
+    expect(found.map((item) => [item.id, item.message])).toEqual([["unaddressed", "One household has no postal address."]]);
+  });
+});

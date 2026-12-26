@@ -5,6 +5,7 @@ import { longDate } from "@/lib/dates";
 import { GUESTS, TOOLBOX_HREF, WEDDING_PAGES } from "@/lib/tools";
 import { shownTools } from "@/lib/model/toolbox";
 import { placesIn } from "@/lib/guests/places";
+import { householdAddress } from "@/lib/guests/households";
 
 /**
  * Everything in the wedding that can be gone to by name — a page, a guest, a
@@ -20,6 +21,8 @@ export interface Entry {
   /** A second line: a guest's table, a block's time, who does a job. */
   detail: string;
   href: string;
+  /** Matched by a search as well as the name, and never shown: a guest's household address. */
+  also?: string;
 }
 
 const KIND_ORDER: EntryKind[] = ["Page", "Guest", "Group", "Household", "Table", "Block", "Job", "Task"];
@@ -39,7 +42,7 @@ export function entries(doc: Knotwork): Entry[] {
       const name = guestName(guest);
       const table = guest.assignedTableId ? tables[guest.assignedTableId]?.label : "";
       // By id, never by name: an address is logged, and a guest's name is not ours to spread.
-      return { kind: "Guest" as const, name, detail: table || "No table yet", href: `/guests?select=${encodeURIComponent(guest.id)}` };
+      return { kind: "Guest" as const, name, detail: table || "No table yet", href: `/guests?select=${encodeURIComponent(guest.id)}`, also: householdAddress(guest, guests) };
     }),
     ...placesIn(seating, guests).map((place) => {
       const count = Object.values(guests).filter((guest) => [guest.groupId, guest.subgroupId, guest.familyId].includes(place.id)).length;
@@ -82,14 +85,15 @@ export function entries(doc: Knotwork): Entry[] {
 export function search(all: readonly Entry[], query: string, limit = 12): Entry[] {
   const q = query.trim().toLowerCase();
   if (q === "") return all.filter((entry) => entry.kind === "Page");
-  const rank = (name: string) => {
+  const rank = ({ name, also }: Entry) => {
     const lower = name.toLowerCase();
     if (lower.startsWith(q)) return 0;
     if (lower.split(/[\s\-–—&,.']+/).some((word) => word.startsWith(q))) return 1;
-    return lower.includes(q) ? 2 : null;
+    if (lower.includes(q)) return 2;
+    return also?.toLowerCase().includes(q) ? 3 : null;
   };
   return all
-    .map((entry) => ({ entry, rank: rank(entry.name) }))
+    .map((entry) => ({ entry, rank: rank(entry) }))
     .filter((found): found is { entry: Entry; rank: number } => found.rank !== null)
     .sort(
       (a, b) =>

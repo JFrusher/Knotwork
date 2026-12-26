@@ -55,6 +55,12 @@ describe("finding anything by name", () => {
     expect(zainab!.href).not.toContain("Zainab");
   });
 
+  it("finds a household by its address or postcode, without showing it", () => {
+    const posted = entries(migrate({ ...raw, guests: { a: { id: "a", firstName: "Ann", postalAddress: "14 Mill Lane\nLudlow SY8 1AA" } } }));
+    const [found] = search(posted, "sy8 1aa");
+    expect(found).toMatchObject({ kind: "Guest", name: "Ann", detail: "No table yet" });
+  });
+
   it("finds a table, a block, a job and a task, each opening where it lives", () => {
     const kinds = (query: string) => search(all, query).map((entry) => `${entry.kind}: ${entry.name} → ${entry.href.replace(/=.*/, "=…")}`);
     expect(kinds("table 13")).toEqual(["Table: Table 13 → /seating?select=…"]);
