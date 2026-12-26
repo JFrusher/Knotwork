@@ -214,7 +214,11 @@ export function SupplierSheet({ token }: { token: string }) {
           <h2 id="diets" className="text-lg text-charcoal">
             Diets by table
           </h2>
-          {sheet.diets.length === 0 ? <p className="text-sm text-slate">None recorded.</p> : null}
+          <p className="text-sm text-slate">
+            {sheet.diets.length === 0
+              ? "None recorded."
+              : "Each guest is counted once, by their main need. Some have more than one: check allergies with whoever sent this."}
+          </p>
           <ul className="divide-y divide-charcoal/10">
             {sheet.diets.map(({ table, counts }, index) => (
               <li key={index} className="flex justify-between gap-4 py-2">
@@ -227,12 +231,9 @@ export function SupplierSheet({ token }: { token: string }) {
       ) : null}
 
       {sheet.room ? (
-        <section aria-labelledby="room" className="mb-6">
-          <h2 id="room" className="text-lg text-charcoal">
-            Room
-          </h2>
-          <GuestRoom snapshot={sheet.room} highlight={null} heading="h3" label="The room plan" zoomLabel="Zoom in" />
-        </section>
+        <div className="mb-6">
+          <GuestRoom snapshot={sheet.room} highlight={null} label="The room plan" zoomLabel="Zoom in" />
+        </div>
       ) : null}
 
       {sheet.wholeDay && sheet.wholeDay.length > 0 ? (

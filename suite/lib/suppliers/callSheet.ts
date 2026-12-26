@@ -59,7 +59,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
   return {
     ...(shares.includes("numbers") ? { numbers: headCounts(doc) } : {}),
     ...(shares.includes("diets") ? { diets: dietsByTable(doc) } : {}),
-    ...(shares.includes("room") ? { room: { tables: sharedTables(readSeating(doc)), room: sharedRoom(readSeating(doc)) } } : {}),
+    ...(shares.includes("room") ? floorPlan(doc) : {}),
     ...(shares.includes("day") ? { wholeDay: calendarDay(timeline).events } : {}),
     ...(brand ? { plannedBy: brand } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
@@ -101,7 +101,7 @@ function dietsByTable(doc: Knotwork): NonNullable<CallSheet["diets"]> {
   const eating = Object.values(readGuests(doc)).filter((guest) => guest.dietary && isComing(guest));
   const seated = new Set<string>();
   const tables = Object.values(readSeating(doc).tables)
-    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.id.localeCompare(b.id))
     .map((table) => {
       const here = eating.filter((guest) => table.assignedGuestIds.includes(guest.id));
       for (const guest of here) seated.add(guest.id);
@@ -117,6 +117,17 @@ function dietsByTable(doc: Knotwork): NonNullable<CallSheet["diets"]> {
         const diet = (dietaryMeta(dietary) ?? DIETARY_META.other).label;
         counts.set(diet, (counts.get(diet) ?? 0) + 1);
       }
-      return { table, counts: [...counts].map(([diet, count]) => ({ diet, count })) };
+      // Sorted, here and in the plan: an order that differed between devices would read as a change.
+      return { table, counts: [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([diet, count]) => ({ diet, count })) };
     });
+}
+
+/** The floor plan, once there is a table on it. The guests' page settings are fixed: nothing here uses them. */
+function floorPlan(doc: Knotwork): Pick<CallSheet, "room"> {
+  const seating = readSeating(doc);
+  const tables = sharedTables(seating).sort((a, b) => a.id.localeCompare(b.id));
+  if (tables.length === 0) return {};
+  const room = sharedRoom(seating);
+  const zones = [...room.zones].sort((a, b) => a.x - b.x || a.y - b.y || a.label.localeCompare(b.label));
+  return { room: { tables, room: { ...room, zones, animate: false, markSeat: false } } };
 }
