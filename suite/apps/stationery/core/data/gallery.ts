@@ -1,6 +1,7 @@
 import { rebindTemplate } from "../template/rebind";
 import type { Look } from "@/lib/site/site";
 import type { Booklet, CardElement, CardSpec, SheetSpec, Template } from "../types";
+import addressLabel from "../../templates/address-label.json";
 import escortCard from "../../templates/escort-card.json";
 import finder from "../../templates/finder.json";
 import floorPlan from "../../templates/floor-plan.json";
@@ -74,6 +75,7 @@ export interface GalleryTemplate {
  * where a glob cannot.
  */
 const FILES: Record<string, unknown> = {
+  "address-label.json": addressLabel,
   "escort-card.json": escortCard,
   "finder.json": finder,
   "floor-plan.json": floorPlan,

@@ -69,11 +69,12 @@ export function Preflight({
   onChoose,
   onCancel,
 }: PreflightProps) {
-  const { card, sheet, template, fonts, images, uploadedIcons, assetNames, room, printer } =
+  const { card, sheet, skip, template, fonts, images, uploadedIcons, assetNames, room, printer } =
     useStationery(
       useShallow((s) => ({
         card: s.card,
         sheet: s.sheet,
+        skip: s.skip,
         template: s.template,
         fonts: s.fonts,
         images: s.images,
@@ -93,9 +94,9 @@ export function Preflight({
   const thumbnails = useMemo(() => {
     const to = Math.min(sheetCount, THUMBNAILS) - 1;
     if (to < 0) return [];
-    return paginate(template, artefacts, card, sheet, resolveOptions, { pages: { from: 0, to } })
+    return paginate(template, artefacts, card, sheet, resolveOptions, { pages: { from: 0, to }, skip })
       .sheets;
-  }, [template, artefacts, card, sheet, resolveOptions, sheetCount]);
+  }, [template, artefacts, card, sheet, skip, resolveOptions, sheetCount]);
 
   const amberRows = new Set(warnings.filter((w) => w.kind === "overflow").map((w) => w.artefactIndex));
   const redRows = new Set(

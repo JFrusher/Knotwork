@@ -82,6 +82,7 @@ export function App() {
     designProblem,
     printed,
     printOnly,
+    skip,
     service,
     booklet,
   } = useStationery(
@@ -103,6 +104,7 @@ export function App() {
       snapEnabled: s.snapEnabled,
       sheetCollapsed: s.sheetCollapsed,
       printOnly: s.printOnly,
+      skip: s.skip,
       previewGuestIndex: s.previewGuestIndex,
       editingSide: s.editingSide,
       printers: s.printers,
@@ -237,8 +239,8 @@ export function App() {
 
   // How many sheets the job needs, without building any of them.
   const sheetCount = useMemo(
-    () => (booklet?.output === "home" ? onPaper.length / 2 : sheetCountFor(onPaper.length, deferredCard, sheet)),
-    [booklet, onPaper.length, deferredCard, sheet],
+    () => (booklet?.output === "home" ? onPaper.length / 2 : sheetCountFor(onPaper.length, deferredCard, sheet, skip)),
+    [booklet, onPaper.length, deferredCard, sheet, skip],
   );
   const pageIndex = Math.min(page, Math.max(0, sheetCount - 1));
 
@@ -251,8 +253,8 @@ export function App() {
     if (foldedSides) return foldedSides[pageIndex];
     const range = { from: pageIndex, to: pageIndex };
     const front = templateForSide(deferredTemplate, "front");
-    return paginate(front, onPaper, deferredCard, sheet, resolveOptions, { pages: range }).sheets[0];
-  }, [deferredTemplate, onPaper, deferredCard, sheet, resolveOptions, pageIndex, sheetCollapsed, foldedSides]);
+    return paginate(front, onPaper, deferredCard, sheet, resolveOptions, { pages: range, skip }).sheets[0];
+  }, [deferredTemplate, onPaper, deferredCard, sheet, skip, resolveOptions, pageIndex, sheetCollapsed, foldedSides]);
 
   const analysis = useMemo(
     () => analyseArtefacts(deferredTemplate, deferredArtefacts, deferredCard, resolveOptions),

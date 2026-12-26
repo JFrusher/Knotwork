@@ -82,6 +82,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
     pieceId,
     pieceName,
     printOnly,
+    skip,
     room,
     assetNames,
     printer,
@@ -102,6 +103,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
         pieceId: s.pieceId,
         pieceName: s.pieces.find((p) => p.id === s.pieceId)?.name ?? "",
         printOnly: s.printOnly,
+        skip: s.skip,
         room: s.room,
         assetNames: s.assetNames,
         printer: s.printers.find((p) => p.id === s.activePrinterId) ?? null,
@@ -212,6 +214,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
         ...(variant === "all" || tiles ? {} : { pages: { from: 0, to: 0 } }),
         ...(test ? { limit: TEST_CARDS } : {}),
         ...(printOnly ? { only: new Set(printOnly) } : {}),
+        skip,
       });
 
       const { bytes, notSubset } = await renderPdf({

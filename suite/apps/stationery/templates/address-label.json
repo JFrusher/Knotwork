@@ -1,0 +1,61 @@
+{
+  "format": "plaque-template",
+  "version": 1,
+  "id": "address-label",
+  "kind": "address-label",
+  "layout": "classic",
+  "name": "Address labels — Avery L7160",
+  "description": "One label for each household with a postal address, ready for envelopes. Households without one are left off.",
+  "card": {
+    "widthMm": 63.5,
+    "heightMm": 38.1,
+    "fold": "none",
+    "foldPositionMm": 19,
+    "bleedMm": 0
+  },
+  "sheet": {
+    "page": "A4",
+    "orientation": "portrait",
+    "marginTopMm": 15.15,
+    "marginBottomMm": 15.15,
+    "marginLeftMm": 7.25,
+    "marginRightMm": 7.25,
+    "gapXMm": 2.5,
+    "gapYMm": 0,
+    "cardRotationDeg": 0,
+    "cropMarks": false,
+    "cutLines": false
+  },
+  "template": {
+    "backgroundHex": "#ffffff",
+    "rowScope": {
+      "kind": "per-group",
+      "byColumn": "Addressee"
+    },
+    "elements": [
+      {
+        "kind": "text",
+        "id": "address",
+        "x": 3,
+        "y": 2,
+        "w": 57.5,
+        "h": 34.1,
+        "z": 0,
+        "template": "{{Household Family}}\n{{Address}}",
+        "fontId": "lato",
+        "fontSizePt": 10,
+        "align": "left",
+        "vAlign": "middle",
+        "lineHeight": 1.2,
+        "colorHex": "#000000",
+        "letterSpacingMm": 0,
+        "fit": {
+          "mode": "shrink-then-wrap",
+          "minFontSizePt": 6,
+          "maxLines": 8,
+          "anchor": "align"
+        }
+      }
+    ]
+  }
+}
