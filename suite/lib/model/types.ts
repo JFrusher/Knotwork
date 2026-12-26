@@ -72,6 +72,8 @@ export interface Guest {
   rsvpEvents?: Record<string, "yes" | "no" | "maybe">;
   /** The events this guest is invited to, by id. Absent or empty: the whole day. */
   invitedTo?: string[];
+  /** Ticked by the couple, so a caterer can be told how many there are. */
+  child?: boolean;
   /** How many guests this one may bring, when that differs from the link's rule. */
   plusOneAllowed?: number;
   /** What the invitation calls the household, "The Okafors". Used for greetings and envelopes. */

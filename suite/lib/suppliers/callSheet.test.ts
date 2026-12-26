@@ -91,8 +91,8 @@ describe("what the couple tick for a supplier", () => {
       ...raw,
       guests: {
         a: { id: "a", firstName: "Ada", rsvpStatus: "confirmed", entree: "Chicken" },
-        b: { id: "b", firstName: "Bo", rsvpStatus: "pending", entree: "" },
-        c: { id: "c", firstName: "Cy", rsvpStatus: "declined", entree: "Chicken" },
+        b: { id: "b", firstName: "Bo", rsvpStatus: "pending", entree: "", child: true },
+        c: { id: "c", firstName: "Cy", rsvpStatus: "declined", entree: "Chicken", child: true },
       },
       crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, shares })) },
     });
@@ -108,6 +108,7 @@ describe("what the couple tick for a supplier", () => {
     expect(sheet.numbers).toEqual({
       coming: 2,
       toReply: 1,
+      children: 1,
       courses: [{ course: "Chicken", count: 1 }, { course: "Not chosen yet", count: 1 }],
     });
     expect(sheet.wholeDay!.length).toBeGreaterThan(sheet.calendar.events.length);

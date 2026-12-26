@@ -115,6 +115,7 @@ export function coerceGuests(source: unknown): Record<string, Guest> {
       tags: list(raw["tags"], (t) => (typeof t === "string" ? t : null)),
       // Imported from any file, so only a list of words gets through.
       ...(raw["invitedTo"] !== undefined ? { invitedTo: list(raw["invitedTo"], (t) => (typeof t === "string" ? t : null)) } : {}),
+      ...(raw["child"] !== undefined ? { child: raw["child"] === true } : {}),
       ...(raw["postalAddress"] !== undefined ? { postalAddress: str(raw["postalAddress"]) } : {}),
       plusOneOf: typeof raw["plusOneOf"] === "string" ? raw["plusOneOf"] : null,
       gift: str(raw["gift"]),

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.73.0
+
+- You can tick a guest as a child, and a supplier who gets your guest numbers sees how many are coming.
+
 ## 0.72.1
 
 - A new client's wedding no longer sometimes opens without what you picked from your library.

@@ -535,7 +535,7 @@ export function GuestsPage() {
                   // Against what the box opened with, so saving a name never rewrites the household's address.
                   const box = event.currentTarget.elements.namedItem("postalAddress") as HTMLTextAreaElement;
                   const moved: [string[], GuestChange] | undefined = box.value === box.defaultValue ? undefined : [household(renaming), { postalAddress: box.value.trim() }];
-                  change([renaming.id], { firstName, lastName, email }, "a name", moved);
+                  change([renaming.id], { firstName, lastName, email, child: typed.has("child") }, "a name", moved);
                   setRenaming(null);
                 }}
               >
@@ -554,6 +554,10 @@ export function GuestsPage() {
                     <input name={key} type={type} required={key === "firstName"} defaultValue={renaming[key]} className={`${CONTROL} mt-1 w-full`} />
                   </label>
                 ))}
+                <label className="mt-3 flex items-center gap-2 text-sm text-charcoal">
+                  <input type="checkbox" name="child" defaultChecked={renaming.child ?? false} />
+                  Child
+                </label>
                 <label className="mt-3 block text-xs">
                   Postal address
                   <textarea name="postalAddress" rows={4} defaultValue={householdAddress(renaming, everyone)} className={`${CONTROL} mt-1 w-full`} />
@@ -687,6 +691,7 @@ function GuestLine({
           {name}
           <IconButton icon={Pencil} label={`Edit ${name}’s name, email and address`} onClick={onRename} />
         </span>
+        {guest.child ? <span className="block text-xs text-slate">Child</span> : null}
         {row.plusOne ? <span className="block text-xs text-slate">{row.plusOne}</span> : null}
       </th>
       <td className="px-3 py-1.5">

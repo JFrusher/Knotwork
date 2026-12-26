@@ -48,7 +48,7 @@ function run(slices: GuestSlices, actions: Action[]): GuestSlices {
 
 /** What can be set on many guests at once, and on one. */
 export type GuestChange =
-  | { firstName: string; lastName: string; email: string }
+  | { firstName: string; lastName: string; email: string; child: boolean }
   /** Given to everyone in the household, so one edit corrects it for all. */
   | { postalAddress: string }
   | { rsvpStatus: RsvpStatus }

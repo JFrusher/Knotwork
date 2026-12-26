@@ -87,6 +87,7 @@ const FIELD: Record<string, string> = {
   plusOneAllowed: "Plus-ones allowed",
   partyName: "Household name",
   postalAddress: "Postal address",
+  child: "Child",
   dietaryRaw: "Food",
   dietary: "Dietary requirement",
   assignedTableId: "Table",

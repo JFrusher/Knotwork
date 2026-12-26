@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-26",
-  digest: "2beb28693ba4d82b",
+  digest: "113e314b1ce1af20",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -139,7 +139,7 @@ export const PRIVACY: Policy = {
     {
       heading: "What a supplier's link contains",
       paragraphs: [
-        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It never carries the guest list, and nothing of any other supplier's; but what you type into the running order, a job, a main course or a table's label is shown as you typed it, names included. For each supplier you can also tick extras, all off to begin with: how many guests on your list have not said no, how many of those have yet to reply and how many chose each main course; how many of each diet sit at each table, with no names, though one vegan at a small table may still be recognisable to someone who knows your guests; the floor plan, with its tables, their labels and the labelled areas, never who sits where; and the whole running order, with its times and places.",
+        "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It never carries the guest list, and nothing of any other supplier's; but what you type into the running order, a job, a main course or a table's label is shown as you typed it, names included. For each supplier you can also tick extras, all off to begin with: how many guests on your list have not said no, how many of those have yet to reply, how many are ticked as children and how many chose each main course; how many of each diet sit at each table, with no names, though one vegan at a small table may still be recognisable to someone who knows your guests; the floor plan, with its tables, their labels and the labelled areas, never who sits where; and the whole running order, with its times and places.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as what it shows changes.",
         "It has one button, Confirm. Pressing it records when, against that link and nothing else, and that date shows on your wedding as the day they confirmed. Taking the link down deletes it outright, and it goes by itself if that supplier is removed from your wedding.",
       ],
