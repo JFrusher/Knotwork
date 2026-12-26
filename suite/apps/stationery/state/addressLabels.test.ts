@@ -53,4 +53,17 @@ describe("address labels", () => {
     expect(sheets.map((s) => s.cards.length)).toEqual([0, 1]);
     expect(sheetCountFor(1, card, sheet, 21)).toBe(2);
   });
+
+  it("gives two families of one name a label each, when each has two people on one card", () => {
+    const smith = (id: string, familyId: string, postalAddress: string) => guest(id, id, { familyId, lastName: "Smith", postalAddress });
+    const two = {
+      event: { partners: ["Ada", "Ben"] },
+      guests: { a: smith("a", "f", "1 High Street"), b: smith("b", "f", "1 High Street"), c: smith("c", "g", "2 Low Road"), d: smith("d", "g", "2 Low Road") },
+      seating: { families: { f: { id: "f", name: "Smith", memberIds: ["a", "b"] }, g: { id: "g", name: "Smith", memberIds: ["c", "d"] } } },
+    } as unknown as Knotwork;
+    const room = roomRows(two);
+    const merges = withMerges(room, { one: ["a", "b"], two: ["c", "d"] }, {});
+    const labels = artefactsOf(design.template, merges.rows, room.headers, merges.rowIds);
+    expect(labels.map((label) => label.row["Address"])).toEqual(["1 High Street", "2 Low Road"]);
+  });
 });

@@ -212,7 +212,7 @@ export function withMerges(
     placed.add(cardId);
     const members = merged[cardId]!.map((member) => rowAt.get(member)).filter((row): row is GuestRow => Boolean(row));
     const combined: GuestRow = {};
-    for (const header of [...room.headers, ...["Group", "Subgroup", "Family", "Household"].map(idColumn)]) {
+    for (const header of [...room.headers, ...["Group", "Subgroup", "Family", "Household", "Addressee"].map(idColumn)]) {
       combined[header] = [...new Set(members.map((row) => row[header]).filter(Boolean))].join(" & ");
     }
     // One of them known by a name of their own: name each of them as the

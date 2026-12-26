@@ -491,18 +491,20 @@ export const useStationery = create<StationeryState>()((set, get) => {
         if (patch.fold && patch.fold !== s.card.fold) {
           card.foldPositionMm = defaultFoldPosition(card);
         }
-        return { card };
+        // Another size of card is another sheet of paper: nothing on it is used yet.
+        return { card, skip: 0 };
       }),
 
-    setSheet: (patch) => commit("the sheet", (s) => ({ sheet: { ...s.sheet, ...patch }, page: 0 })),
+    setSheet: (patch) => commit("the sheet", (s) => ({ sheet: { ...s.sheet, ...patch }, skip: 0, page: 0 })),
 
     applySuggestion: (suggestion) =>
-      commit("a sheet layout", (s) => ({ sheet: { ...s.sheet, ...suggestion.patch }, page: 0 })),
+      commit("a sheet layout", (s) => ({ sheet: { ...s.sheet, ...suggestion.patch }, skip: 0, page: 0 })),
 
     setBooklet: (booklet) =>
       commit("how the booklet is printed", (s) =>
         booklet.output === "shop"
           ? {
+              skip: 0,
               booklet,
               card: { ...s.card, bleedMm: s.card.bleedMm || 3 },
               sheet: { ...s.sheet, page: "FIT", marginTopMm: 10, marginRightMm: 10, marginBottomMm: 10, marginLeftMm: 10, cropMarks: true },
