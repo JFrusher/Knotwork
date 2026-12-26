@@ -21,7 +21,7 @@ async function aSealedForm(page: Page) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const form = {
       v: 1, linkId: "l", names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary", intro: "We cannot wait to celebrate with you.",
-      mode: "named", fields: { diet: true, message: true, cantSay: true }, plusOnes: { allowed: 1 }, adultsOnly: false,
+      mode: "named", fields: { diet: true, message: true, cantSay: true, address: true }, plusOnes: { allowed: 1 }, adultsOnly: false,
       closesAt: null, acceptsLate: false,
       people: [{ name: "Rafferty Sørensen", key: "aaaaaaaaaaaaaaaaaaaaaa" }, { name: "Eleanor Vane", key: "bbbbbbbbbbbbbbbbbbbbbb" }, { name: "Ada Example", key: "cccccccccccccccccccccc", household: "f1" }, { name: "Bo Example", key: "dddddddddddddddddddddd", household: "f1" }],
     };
@@ -57,6 +57,7 @@ test("a guest finds their name, answers, and what is sent is sealed", async ({ p
   await expect(page.locator(":focus")).toContainText("Answering as");
   await page.getByLabel("Yes, I will be there").check();
   await page.getByLabel(/what you eat/).fill("Vegetarian");
+  await page.getByLabel("Your postal address").fill("14 Mill Lane");
   await page.getByRole("button", { name: "Add a guest" }).click();
   await page.getByLabel("Their name").fill("Sam Guest");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -69,7 +70,7 @@ test("a guest finds their name, answers, and what is sent is sealed", async ({ p
 
   expect(sent).not.toBeNull();
   expect(sent!.responseKey).toBe("aaaaaaaaaaaaaaaaaaaaaa");
-  expect(JSON.stringify(sent)).not.toMatch(/Rafferty|Vegetarian|Sam Guest/);
+  expect(JSON.stringify(sent)).not.toMatch(/Rafferty|Vegetarian|Sam Guest|Mill Lane/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.68.0
+
+- Your reply link can ask guests for their postal address. Turn it on where you set the link up, and each answer fills in that household's address.
+
 ## 0.67.0
 
 - Postal addresses now show beside thank-yous, can be searched for by street or postcode, and What is left says which households still need one.
