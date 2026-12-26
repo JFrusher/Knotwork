@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.64.3
+
+- When Claude or ChatGPT marks a guest as not coming, their seat is now freed.
+
 ## 0.64.2
 
 - The "Not synced" warning now clears itself once your account can be reached again.

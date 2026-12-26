@@ -64,6 +64,18 @@ describe("the connector's tools", () => {
     expect((await call("edit_wedding", { wedding_id: weddingId, part: "outbox", version: 2, value: {} })).isError).toBe(true);
   });
 
+  it("empties the chair of a guest it marks as not coming", async () => {
+    const seated = { g1: { ...guests.g1, rsvpStatus: "confirmed", assignedTableId: "t1" } };
+    const seating = { tables: { t1: { id: "t1", label: "Table 1", capacity: 8, assignedGuestIds: ["g1"] } } };
+    await ctx.documents.saveDocument(weddingId, { guests: seated, seating }, 1);
+    const edit = await call("edit_wedding", { wedding_id: weddingId, part: "guests", version: 2, value: { g1: { ...seated.g1, email: HIDDEN, rsvpStatus: "declined" } } });
+    expect(edit.value).toMatchObject({ saved: true });
+    const saved = (await ctx.documents.getDocument(weddingId))!.document;
+    expect(saved).toMatchObject({ guests: { g1: { rsvpStatus: "declined", assignedTableId: null, email: "ana@example.com", last: "Lee" } } });
+    expect(JSON.stringify(saved)).not.toContain("undefined");
+    expect((saved as { seating: typeof seating }).seating.tables.t1.assignedGuestIds).toEqual([]);
+  });
+
   it("drafts into To send for someone in the wedding, from Claude, never sent", async () => {
     const draft = await call("draft_message", { wedding_id: weddingId, to: { kind: "guest", id: "g1" }, subject: "Hi", body: "Can you come at two?" });
     expect(draft.value).toMatchObject({ inToSend: true });
