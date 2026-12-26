@@ -5,12 +5,24 @@ import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import type { LibraryListing } from "@/lib/library/store";
+import { reportError } from "@/lib/sentry/report";
 import { TABLE_KINDS, TABLE_KIND_NAMES, type VenuePage } from "@/lib/venues/page";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 const EMPTY: VenuePage = { name: "", maxGuests: null, stock: [], layouts: [] };
 
 type Row = VenuePage["stock"][number];
+
+/** A request and its answer. One that never arrives reads as a failed one, so each caller says so. */
+async function ask<Body>(url: string, init?: RequestInit): Promise<{ ok: boolean; body: (Body & { error?: string }) | null }> {
+  try {
+    const response = await fetch(url, init);
+    return { ok: response.ok, body: (await response.json().catch(() => null)) as (Body & { error?: string }) | null };
+  } catch (cause) {
+    reportError(cause, "saving a venue page");
+    return { ok: false, body: null };
+  }
+}
 
 /** For a venue: the page couples can open, made from the rooms kept in this library. */
 export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
@@ -21,9 +33,8 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
 
   useEffect(() => {
     void (async () => {
-      const response = await fetch("/api/venues");
-      const body = (await response.json().catch(() => null)) as { page?: { token: string; content: VenuePage } | null; error?: string } | null;
-      if (!response.ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
+      const { ok, body } = await ask<{ page?: { token: string; content: VenuePage } | null }>("/api/venues");
+      if (!ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
       setToken(body.page?.token ?? null);
       setDraft(body.page?.content ?? EMPTY);
     })();
@@ -37,16 +48,16 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const addLayout = async (id: string) => {
     const item = rooms.find((room) => room.id === id);
     if (!item) return;
-    const response = await fetch(`/api/library/${item.id}`);
-    const body = (await response.json().catch(() => null)) as { content?: VenuePage["layouts"][number]["room"]; error?: string } | null;
-    if (!response.ok || !body?.content) return setNotice(body?.error ?? "That room could not be loaded.");
-    change({ layouts: [...draft.layouts, { name: item.name, room: body.content }] });
+    const { ok, body } = await ask<{ content?: VenuePage["layouts"][number]["room"] }>(`/api/library/${item.id}`);
+    if (!ok || !body?.content) return setNotice(body?.error ?? "That room could not be loaded.");
+    const room = body.content;
+    // Onto the draft as it is now: typing goes on while the room loads.
+    setDraft((now) => now && { ...now, layouts: [...now.layouts, { name: item.name, room }] });
   };
 
   const publish = async () => {
-    const response = await fetch("/api/venues", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
-    const body = (await response.json().catch(() => null)) as { token?: string; error?: string } | null;
-    if (!response.ok || !body?.token) return setNotice(body?.error ?? "It could not be published.");
+    const { ok, body } = await ask<{ token?: string }>("/api/venues", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
+    if (!ok || !body?.token) return setNotice(body?.error ?? "It could not be published.");
     setToken(body.token);
     setNotice("Published. Anyone with the link sees it as it is now.");
   };
@@ -54,8 +65,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const takeDown = async () => {
     const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working. Publishing again makes a new one.</p>, action: "Take it down", tone: "danger" });
     if (!ok) return;
-    const response = await fetch("/api/venues", { method: "DELETE" });
-    if (!response.ok) return setNotice("It could not be taken down.");
+    if (!(await ask("/api/venues", { method: "DELETE" })).ok) return setNotice("It could not be taken down.");
     setToken(null);
     setNotice("Taken down.");
   };
