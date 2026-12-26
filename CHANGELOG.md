@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.66.1
+
+- When Claude or ChatGPT marks a guest as not coming, their seat is now freed.
+
 ## 0.66.0
 
 - Stationery prints address labels for your invitations: one for each household with an address, on common Avery sheets, starting part way down a used one.
