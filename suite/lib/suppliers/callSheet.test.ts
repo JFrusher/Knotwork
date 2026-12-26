@@ -84,3 +84,33 @@ it("carries the planner's name only when they have given one", () => {
   expect(callSheet(doc, team("photographer"), brand)?.plannedBy).toEqual(brand);
   expect(callSheet(doc, team("photographer"), null)).not.toHaveProperty("plannedBy");
 });
+
+describe("what the couple tick for a supplier", () => {
+  const shared = (shares: string[]) =>
+    migrate({
+      ...raw,
+      guests: {
+        a: { id: "a", firstName: "Ada", rsvpStatus: "confirmed", entree: "Chicken" },
+        b: { id: "b", firstName: "Bo", rsvpStatus: "pending", entree: "" },
+        c: { id: "c", firstName: "Cy", rsvpStatus: "declined", entree: "Chicken" },
+      },
+      crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, shares })) },
+    });
+
+  it("is nothing until ticked", () => {
+    const sheet = callSheet(shared([]), team("photographer"), null)!;
+    expect(sheet.numbers).toBeUndefined();
+    expect(sheet.wholeDay).toBeUndefined();
+  });
+
+  it("counts those not declined, without naming anyone", () => {
+    const sheet = callSheet(shared(["numbers", "day"]), team("photographer"), null)!;
+    expect(sheet.numbers).toEqual({
+      coming: 2,
+      toReply: 1,
+      courses: [{ course: "Chicken", count: 1 }, { course: "Not chosen yet", count: 1 }],
+    });
+    expect(sheet.wholeDay!.length).toBeGreaterThan(sheet.calendar.events.length);
+    expect(JSON.stringify(sheet)).not.toMatch(/Ada|Bo\b|Cy\b/);
+  });
+});

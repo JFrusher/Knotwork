@@ -56,6 +56,8 @@ export interface Team {
   balanceDueOn: string;
   balancePaidOn: string;
   confirmedOn: string;
+  /** What their link also shows. See the wedding's `Team`. */
+  shares?: string[];
 }
 
 export interface Person {

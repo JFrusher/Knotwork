@@ -2,18 +2,19 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import type { Brand } from "@/lib/brand/brand";
 import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
-import { readCrew, readTimeline, resolvedDay } from "@/lib/model/slices";
+import { isComing, readCrew, readGuests, readTimeline, resolvedDay } from "@/lib/model/slices";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
-import { calendarDay, type CalendarDay } from "@/apps/timeline/render/ics/calendar";
+import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
 
 /**
  * One supplier's own call sheet: when to arrive, who of theirs is named, and
  * what they are doing, when and where. What a supplier's link shows.
  *
- * Only theirs. No guest is on it, and nothing of any other supplier's: the
- * wedding's names, date and venue, the jobs that are this supplier's —
+ * Only theirs. No guest is named on it, and nothing of any other supplier's:
+ * the wedding's names, date and venue, the jobs that are this supplier's —
  * given to the team, or to someone in it — and the parts of the day carrying
- * their tag, for their calendar.
+ * their tag, for their calendar. The couple can also tick, per supplier, head
+ * counts and the whole running order (`Team.shares`).
  */
 export interface CallSheet {
   wedding: { names: string; date: string; venue: string };
@@ -27,6 +28,10 @@ export interface CallSheet {
   before: Array<{ label: string; by: string }>;
   /** The parts of the day with their tag: the file the Timeline downloads for them. */
   calendar: CalendarDay;
+  /** Where ticked: everyone who has not said no, and how many chose each main course. */
+  numbers?: { coming: number; toReply: number; courses: Array<{ course: string; count: number }> };
+  /** Where ticked: every part of the day, soonest first. */
+  wholeDay?: CalendarEvent[];
   /** The planner, where the wedding has one who has given their name. */
   plannedBy?: Brand;
 }
@@ -42,7 +47,11 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
   const jobs = crew.jobs.filter((job) => job.teamId === teamId || job.personIds.some((id) => theirs.has(id)));
   const arrival = timeline.tagDetails.find((detail) => detail.tag === team.tag)?.arrivalMin;
 
+  const shares = Array.isArray(team.shares) ? team.shares : [];
+
   return {
+    ...(shares.includes("numbers") ? { numbers: headCounts(doc) } : {}),
+    ...(shares.includes("day") ? { wholeDay: calendarDay(timeline).events } : {}),
     ...(brand ? { plannedBy: brand } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
     supplier: team.name,
@@ -63,5 +72,18 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
       .map((job) => ({ label: job.label, by: job.dueOn ? longDate(job.dueOn) : "" })),
     // No tag, no blocks of theirs: the same nothing the Timeline has for them.
     calendar: team.tag === null ? { couple: "", tagLabel: "", events: [] } : calendarDay(timeline, team.tag),
+  };
+}
+
+function headCounts(doc: Knotwork): NonNullable<CallSheet["numbers"]> {
+  const coming = Object.values(readGuests(doc)).filter(isComing);
+  const counts = new Map<string, number>();
+  for (const { entree } of coming) if (entree) counts.set(entree, (counts.get(entree) ?? 0) + 1);
+  const courses = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([course, count]) => ({ course, count }));
+  const unchosen = coming.length - coming.filter((guest) => guest.entree).length;
+  return {
+    coming: coming.length,
+    toReply: coming.filter((guest) => guest.rsvpStatus !== "confirmed").length,
+    courses: courses.length > 0 && unchosen > 0 ? [...courses, { course: "Not chosen yet", count: unchosen }] : courses,
   };
 }

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.69.0
+
+- A supplier's link can also show how many guests are coming and their main courses, and the whole running order. You tick it for each supplier; both start off.
+
 ## 0.68.0
 
 - Your reply link can ask guests for their postal address. Turn it on where you set the link up, and each answer fills in that household's address.
