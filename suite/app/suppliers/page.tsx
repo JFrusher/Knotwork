@@ -78,7 +78,7 @@ export default function SuppliersPage() {
       <Hero colour={GREEN} level={2} title="From booked to the last dance." lead="Nothing to install and nothing to pay." />
 
       <Overlap>
-        <Story steps={STORY} />
+        <Story ink="text-[#183c33]" steps={STORY} />
       </Overlap>
 
       <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-8">

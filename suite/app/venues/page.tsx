@@ -76,7 +76,7 @@ export default function VenuesPage() {
       <Hero colour={PLUM} level={2} title="Draw it once. Send it to everyone." lead="No paid tier, no ads, nothing locked." />
 
       <Overlap>
-        <Story steps={STORY} />
+        <Story ink="text-[#5e2a44]" steps={STORY} />
       </Overlap>
 
       <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-8">

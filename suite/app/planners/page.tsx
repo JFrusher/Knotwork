@@ -95,7 +95,7 @@ export default function PlannersPage() {
       <Hero colour={NAVY} level={2} title="From first enquiry to thank-you note." lead="One client, start to finish. No paid tier, no ads, nothing locked." />
 
       <Overlap>
-        <Story steps={STORY} />
+        <Story ink="text-[#1f315c]" steps={STORY} />
       </Overlap>
 
       <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-8">

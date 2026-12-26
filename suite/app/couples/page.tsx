@@ -78,7 +78,7 @@ export default function CouplesPage() {
       <Hero colour={NAVY} level={2} title="From first name to last thank-you." lead="Free for good: no ads, no paid tier, no upsell." />
 
       <Overlap>
-        <Story steps={STORY} />
+        <Story ink="text-[#1f315c]" steps={STORY} />
       </Overlap>
 
       <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-8">

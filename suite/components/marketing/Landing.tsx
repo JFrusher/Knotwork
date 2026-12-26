@@ -40,14 +40,14 @@ export function List({ title, items }: { title: string; items: string[] }) {
 }
 
 /** Steps down a line, in the colour of the band above it. */
-export function Story({ steps }: { steps: readonly (readonly [string, string])[] }) {
+export function Story({ ink, steps }: { ink: string; steps: readonly (readonly [string, string])[] }) {
   return (
-    <ol className="rounded-lg bg-white p-6 shadow-2xl sm:p-8">
+    <ol className={`${ink} rounded-lg bg-white p-6 shadow-2xl sm:p-8`}>
       {steps.map(([when, what]) => (
-        <li key={when} className="relative grid gap-1 border-l-2 border-[#1f315c] pb-6 pl-6 last:pb-0 sm:grid-cols-[11rem_1fr]">
-          <span aria-hidden className="absolute -left-[9px] top-1 size-4 rounded-full border-[3px] border-[#1f315c] bg-white" />
-          <h3 className="font-display text-xl text-[#1f315c]">{when}</h3>
-          <p>{what}</p>
+        <li key={when} className="relative grid gap-1 border-l-2 border-current pb-6 pl-6 last:pb-0 sm:grid-cols-[11rem_1fr]">
+          <span aria-hidden className="absolute -left-[9px] top-1 size-4 rounded-full border-[3px] border-current bg-white" />
+          <h3 className="font-display text-xl text-current">{when}</h3>
+          <p className="text-slate">{what}</p>
         </li>
       ))}
     </ol>
