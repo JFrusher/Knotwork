@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import type { Crew, Quote } from "@/lib/model/types";
-import { quoteJobId, type QuoteChoice } from "@/lib/money/edit";
+import type { QuoteChoice } from "@/lib/money/edit";
 import { quoteSum } from "@/lib/money/quotes";
 import { pounds } from "@/lib/money/pounds";
 import { longDate } from "@/lib/dates";
@@ -64,7 +64,7 @@ export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: 
   // A supplier taken away since the panel opened (undo, another device) is a new one again.
   const team = crew.teams.find((t) => t.id === choice.teamId);
   const paidInFull = Boolean(team?.balancePaidOn);
-  const job = crew.jobs.find((j) => j.id === quoteJobId(quote.id));
+  const job = crew.jobs.find((j) => j.id === quote.jobId);
   const set = (edit: Partial<QuoteChoice>) => setChoice({ ...choice, ...edit });
   const was = (value: string | null) => (value ? ` (now ${value})` : "");
   return (
