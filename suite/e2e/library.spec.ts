@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { seedExampleWedding, storedDocument } from "./wedding";
 
@@ -49,4 +50,29 @@ test("signed out, the library says it is kept on an account", async ({ page }) =
   await page.goto("/library");
   await expect(page.getByText("The library is kept on your account.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in" }).last()).toHaveAttribute("href", "/login?next=%2Flibrary");
+});
+
+test("a venue publishes its tables and a kept room as a page with a link", async ({ page }) => {
+  const item = { id: ID, kind: "room", name: "Dinner", createdAt: "2026-09-28T10:00:00Z" };
+  let sent: { name: string; stock: unknown[]; layouts: unknown[] } | null = null;
+  await page.route("**/api/library", (route) => route.fulfill({ json: { items: [item] } }));
+  await page.route(`**/api/library/${ID}`, (route) => route.fulfill({ json: { content: { tables: { a: { id: "a", label: "Table 1", capacity: 8 } } } } }));
+  await page.route("**/api/venues", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { page: null } });
+    sent = route.request().postDataJSON();
+    return route.fulfill({ json: { token: "0123456789abcdef0123456789abcdef" } });
+  });
+  await page.goto("/library");
+
+  const venue = page.getByRole("region", { name: "Your venue page" });
+  await venue.getByLabel("Venue name").fill("The Old Granary");
+  await venue.getByRole("button", { name: "Add a table size" }).click();
+  await venue.getByLabel("Size", { exact: true }).fill("1.5 m");
+  await venue.getByLabel("Add a layout from your kept rooms").selectOption(ID);
+  await expect(venue.getByText("Layout: Dinner")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await venue.getByRole("button", { name: "Publish the page" }).click();
+  await expect(venue.getByLabel("Link for couples")).toHaveValue(/\/venue\/0123456789abcdef0123456789abcdef$/);
+  expect(sent).toMatchObject({ name: "The Old Granary", stock: [{ type: "round", size: "1.5 m", seats: 8, quantity: 10 }], layouts: [{ name: "Dinner" }] });
 });
