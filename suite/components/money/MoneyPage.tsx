@@ -57,7 +57,7 @@ export function MoneyPage() {
   const applyToBudget = (quote: Quote, choice: QuoteChoice) => {
     const { raw, setSlices } = useKnotworkStore.getState();
     const used = applyQuote(storedCrew(), quote, choice);
-    const quotes = readQuotes(doc).map((q) => (q.id === quote.id ? { ...q, teamId: used.teamId } : q));
+    const quotes = readQuotes(doc).map((q) => (q.id === quote.id ? { ...q, teamId: used.teamId, ...(used.jobId ? { jobId: used.jobId } : {}) } : q));
     setSlices([["crew", used.crew], ["quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes)]], { label: "using a quote" });
   };
   const change = (teamId: string, what: TeamMoney) => write(changeTeam(storedCrew(), teamId, what), "money");

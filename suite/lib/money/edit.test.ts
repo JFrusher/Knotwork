@@ -33,6 +33,15 @@ describe("changing money", () => {
   });
 });
 
+it("a job deleted and asked for again does not take the old one's id", () => {
+  const quote: Quote = { id: "q1", supplier: "Fern", what: "", lines: [], servicePercent: null, vat: "", vatPercent: null, deposit: null, depositIsPercent: true, goodUntil: "", balanceDueOn: "" };
+  const choice = { teamId: "", job: "Send numbers", jobDueOn: "", note: "" };
+  const first = applyQuote({ teams: [] }, quote, choice);
+  const again = applyQuote({ ...first.crew, jobs: [] }, { ...quote, jobId: first.jobId! }, { ...choice, teamId: first.teamId });
+  expect(again.jobId).not.toBe(first.jobId);
+  expect(again.crew["jobs"]).toMatchObject([{ id: again.jobId, label: "Send numbers" }]);
+});
+
 it("a note of two lines is not added again by a second use", () => {
   const quote: Quote = { id: "q1", supplier: "Fern", what: "", lines: [{ id: "l1", text: "", qty: 1, each: 10, service: false }], servicePercent: null, vat: "", vatPercent: null, deposit: null, depositIsPercent: true, goodUntil: "", balanceDueOn: "" };
   const choice = { teamId: "", job: "", jobDueOn: "", note: "Arrives 9am\nNeeds power." };

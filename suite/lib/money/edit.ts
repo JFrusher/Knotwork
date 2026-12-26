@@ -42,15 +42,12 @@ export interface QuoteChoice {
   note: string;
 }
 
-/** The Checklist job a quote made, if it has made one. */
-export const quoteJobId = (quoteId: string) => `job_quote_${quoteId}`;
-
 /**
  * The crew with a chosen quote in it: the supplier's cost, deposit and balance
  * date, and the job and note asked for. One change, so one undo takes it all back.
  * What the quote does not say, and a deposit already paid, are left as they were.
  */
-export function applyQuote(crew: Raw, quote: Quote, choice: QuoteChoice): { crew: Raw; teamId: string } {
+export function applyQuote(crew: Raw, quote: Quote, choice: QuoteChoice): { crew: Raw; teamId: string; jobId?: string } {
   const { total, deposit } = quoteSum(quote);
   const teams = Array.isArray(crew["teams"]) ? (crew["teams"] as Raw[]) : [];
   const teamId = choice.teamId || newId("team");
@@ -78,12 +75,14 @@ export function applyQuote(crew: Raw, quote: Quote, choice: QuoteChoice): { crew
 
   const label = choice.job.trim();
   const jobs = Array.isArray(next["jobs"]) ? (next["jobs"] as Raw[]) : [];
-  const id = quoteJobId(quote.id);
+  let jobId = quote.jobId;
   // A job already made is the Checklist's to change: it may have been ticked, or given to someone.
-  if (label && !jobs.some((j) => j["id"] === id)) {
+  if (label && !jobs.some((j) => j["id"] === jobId)) {
+    // A new id each time: helpers' ticks are kept by job id, and an old one must not land on a new job.
+    jobId = newId("j");
     // The couple's own job: given to the supplier it would show on the supplier's link.
-    const job: Job = { id, blockId: null, label, notes: "", teamId: null, personIds: [], status: "todo", dueOn: choice.jobDueOn };
+    const job: Job = { id: jobId, blockId: null, label, notes: "", teamId: null, personIds: [], status: "todo", dueOn: choice.jobDueOn };
     next = { ...next, jobs: [...jobs, job] };
   }
-  return { crew: next, teamId };
+  return { crew: next, teamId, ...(jobId ? { jobId } : {}) };
 }

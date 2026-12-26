@@ -382,6 +382,8 @@ export interface Quote {
   balanceDueOn: string;
   /** The supplier this quote was last used for. */
   teamId?: string;
+  /** The Checklist job it made, if it made one. */
+  jobId?: string;
 }
 
 export interface BudgetLine {
