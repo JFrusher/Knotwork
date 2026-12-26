@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.73.1
+
+- If a save on your device fails, closing the tab now asks before the change is lost.
+
 ## 0.73.0
 
 - You can tick a guest as a child, and a supplier who gets your guest numbers sees how many are coming.
