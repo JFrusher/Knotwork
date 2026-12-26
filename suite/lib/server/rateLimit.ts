@@ -100,6 +100,12 @@ export const VISITOR_LIMIT: Limit = { max: 8, windowMs: 24 * 60 * 60 * 1000 };
 /** Every visitor together, so strangers can never spend the whole free quota: about 90 answers a day, and accounts need the rest. */
 export const VISITORS_LIMIT: Limit = { max: 60, windowMs: 24 * 60 * 60 * 1000 };
 
+/** Whether the window is used up, without counting anything. */
+export function spent(key: string, limit: Limit): boolean {
+  const found = windows.get(key);
+  return found !== undefined && found.resetAt > Date.now() && found.count >= limit.max;
+}
+
 export function allow(key: string, limit: Limit): boolean {
   const now = Date.now();
   sweep(now);
@@ -114,6 +120,9 @@ export function allow(key: string, limit: Limit): boolean {
   found.count += 1;
   return true;
 }
+
+/** Pages of quote read from a picture on the shared key, per person or address: its provider allows 100 a day between everyone. */
+export const PHOTO_LIMIT: Limit = { max: 5, windowMs: 24 * 60 * 60 * 1000 };
 
 /** Email sent from a connected Gmail or Outlook, per person: a wedding's worth in a day, not a mailing list. */
 export const MAIL_LIMIT: Limit = { max: 200, windowMs: 24 * 60 * 60 * 1000 };

@@ -5,18 +5,22 @@ import { FileText } from "lucide-react";
 import type { Quote } from "@/lib/model/types";
 import { assistantContext } from "@/lib/assistant/context";
 import { currentOwnKey } from "@/lib/assistant/useOwnKey";
-import { MAX_QUOTE_CHARS, namedAgain, quoteFrom, toSend, type Read } from "@/lib/money/readQuote";
-import { pdfText } from "@/lib/money/pdfText";
+import { asOne, MAX_PAGES, MAX_QUOTE_CHARS, namedAgain, quoteFrom, toSend, type Read } from "@/lib/money/readQuote";
+import { pdfContents, photoPage } from "@/lib/money/quoteFile";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { Button } from "@/components/ui/controls";
 
 const CONTROL = "w-full rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 const TYPE_IT = "You can still type it in with Add a quote.";
 
-/** `sent` is set once they have been shown it: what is in that box is exactly what goes. */
-type Draft = { original: string; sent: string | null; names: string[] };
+/**
+ * Words: `sent` is set once they have been shown them, and what is in that box is exactly what goes.
+ * Pictures: `pages` are shown as they will go, and `reads` keeps those already read, so a failure loses none.
+ */
+type Draft = { original: string; sent: string | null; names: string[]; pages: string[]; reads: Read[] };
+const EMPTY: Draft = { original: "", sent: null, names: [], pages: [], reads: [] };
 
-/** A supplier's email or typed PDF, read into a new quote. Nothing leaves until they have seen it and pressed send. */
+/** A supplier's email, PDF or photo, read into a new quote. Nothing leaves until they have seen it and pressed send. */
 export function ReadQuote({ add }: { add: (quote: Quote) => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,43 +38,76 @@ export function ReadQuote({ add }: { add: (quote: Quote) => void }) {
   const show = (original: string) => {
     const { doc, raw } = useKnotworkStore.getState();
     const { text, names } = toSend(original, assistantContext(doc, raw).people);
-    setDraft({ original, sent: text, names });
+    setDraft({ ...EMPTY, original, sent: text, names });
   };
 
-  const fromFile = async (file: File) => {
+  const fromFiles = async (files: File[]) => {
     setError("");
     setBusy(true);
     try {
-      const text = await pdfText(file);
-      if (text) setDraft({ original: text, sent: null, names: [] });
-      else setError(`That PDF has no words in it, so it is probably a scan. ${TYPE_IT}`);
-    } catch {
-      setError(`That PDF could not be opened. ${TYPE_IT}`);
+      if (files.some((file) => file.type === "application/pdf")) {
+        if (files.length > 1) return setError("Choose one PDF, or photos, not both.");
+        const found = await pdfContents(files[0]!);
+        setDraft({ ...EMPTY, ...("text" in found ? { original: found.text } : { pages: found.pages }) });
+        if ("text" in found && found.wordless.length > 0) {
+          setError(`Page ${found.wordless.join(", ")} has no words in it, only pictures, so it is left out. Photograph it if it has prices on.`);
+        }
+      } else if (files.length > MAX_PAGES) {
+        setError(`${MAX_PAGES} pictures is the most that can be read at once.`);
+      } else {
+        setDraft({ ...EMPTY, pages: await Promise.all(files.map(photoPage)) });
+      }
+    } catch (failure) {
+      setError(`${failure instanceof Error ? failure.message : "That file could not be opened."} ${TYPE_IT}`);
     } finally {
       setBusy(false);
     }
+  };
+
+  /** One request: the fields read, or null with the reason shown. */
+  const ask = async (body: { text: string } | { image: string }, where = ""): Promise<Read | null> => {
+    try {
+      const response = await fetch("/api/quotes/read", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...body, ownKey: currentOwnKey() ?? undefined }),
+      });
+      const answer = (await response.json()) as Read & { error?: string };
+      if (response.ok) return answer;
+      setError(`${where}${answer.error} ${TYPE_IT}`);
+    } catch {
+      setError(`${where}That could not be sent. Check your connection and try again. ${TYPE_IT}`);
+    }
+    return null;
+  };
+
+  const finish = (read: Read) => {
+    add(quoteFrom(read));
+    setDraft(null);
+    setToCheck(read.check);
   };
 
   const send = async (text: string, names: string[]) => {
     setError("");
     setBusy(true);
-    try {
-      const response = await fetch("/api/quotes/read", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text, ownKey: currentOwnKey() ?? undefined }),
-      });
-      const body = (await response.json()) as Read & { error?: string };
-      if (!response.ok) return setError(`${body.error} ${TYPE_IT}`);
-      const read = namedAgain(body, names);
-      add(quoteFrom(read));
-      setDraft(null);
-      setToCheck(read.check);
-    } catch {
-      setError(`That could not be sent. Check your connection and try again. ${TYPE_IT}`);
-    } finally {
-      setBusy(false);
+    const read = await ask({ text });
+    if (read) finish(namedAgain(read, names));
+    setBusy(false);
+  };
+
+  const sendPages = async (from: Draft) => {
+    setError("");
+    setBusy(true);
+    const reads = [...from.reads];
+    while (reads.length < from.pages.length) {
+      // Kept as each arrives, so the button can say where it is and a failure keeps them.
+      setDraft({ ...from, reads: [...reads] });
+      const read = await ask({ image: from.pages[reads.length]! }, from.pages.length > 1 ? `Page ${reads.length + 1}: ` : "");
+      if (!read) break;
+      reads.push(read);
     }
+    if (reads.length === from.pages.length) finish(asOne(reads));
+    setBusy(false);
   };
 
   const over = draft?.sent ? draft.sent.length - MAX_QUOTE_CHARS : 0;
@@ -83,28 +120,58 @@ export function ReadQuote({ add }: { add: (quote: Quote) => void }) {
           onClick={() => {
             setError("");
             setToCheck(null);
-            setDraft({ original: "", sent: null, names: [] });
+            setDraft(EMPTY);
           }}
         >
-          Read an email or PDF
+          Read an email, PDF or photo
         </Button>
       ) : (
         <div role="group" aria-label="Read a supplier's quote" className="flex flex-col gap-3 rounded-lg border border-gold p-3 text-sm text-slate">
-          {draft.sent === null ? (
+          {draft.pages.length > 0 ? (
+            <>
+              <p>
+                These pictures go to Groq, or to your own AI service if you added a key, just as you see them. Names, addresses and bank details on them cannot be taken out, so cover them and
+                take the photo again if you would rather not send them.
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {draft.pages.map((page, i) => (
+                  <li key={i}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a data URL already at the size it is sent */}
+                    <img src={page} alt={`Page ${i + 1} as it will be sent`} className="max-h-80 rounded border border-charcoal/15" />
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                <Button tone="primary" disabled={busy} onClick={() => void sendPages(draft)}>
+                  {busy ? `Reading page ${draft.reads.length + 1} of ${draft.pages.length}…` : "Send and fill in a quote"}
+                </Button>
+                {!busy && draft.reads.length > 0 ? (
+                  <Button onClick={() => finish(asOne(draft.reads, `Only ${draft.reads.length} of ${draft.pages.length} pages were read.`))}>Use the pages already read</Button>
+                ) : null}
+                <Button disabled={busy} onClick={() => setDraft(EMPTY)}>
+                  Back
+                </Button>
+                <Button disabled={busy} onClick={() => setDraft(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </>
+          ) : draft.sent === null ? (
             <>
               <label className="flex flex-col gap-1">
                 Paste their email
                 <textarea autoFocus readOnly={busy} rows={8} value={draft.original} onChange={(event) => setDraft({ ...draft, original: event.target.value })} className={CONTROL} />
               </label>
               <label className="flex flex-col gap-1">
-                Or choose a typed PDF
+                Or choose a PDF, or photos of it
                 <input
                   type="file"
-                  accept="application/pdf"
+                  accept="application/pdf,image/*"
+                  multiple
                   disabled={busy}
                   onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void fromFile(file);
+                    const files = [...(event.target.files ?? [])];
+                    if (files.length) void fromFiles(files);
                   }}
                 />
               </label>

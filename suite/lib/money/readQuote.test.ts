@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { contactDetails } from "@/lib/assistant/guard";
 import { matcher, type Matcher } from "@/lib/assistant/mentions";
-import { namedAgain, quoteFrom, toSend, type Read } from "./readQuote";
+import { asOne, namedAgain, quoteFrom, toSend, withoutBank, type Read } from "./readQuote";
 
 const people: Matcher = matcher([{ code: "G1", full: "Rose Smith", first: "Rose", last: "Smith" }]);
 const sent = (text: string) => toSend(text, people).text;
@@ -20,6 +20,8 @@ describe("what is sent", () => {
     "LS1 4AB",
     "Acc No: 12345678",
     "Account number is 12345678",
+    "Account number is 1234 5678",
+    "Acc No: 1234 5678",
     "SC: 12-34-56",
     "Sort code 12 34 56",
     "GB29 NWBK 6016 1331 9268 19",
@@ -66,4 +68,44 @@ it("puts back exactly the words each stand-in replaced, and leaves the supplier'
   expect(quote.id).toBeTruthy();
   expect(quote.lines[0]!.id).toBeTruthy();
   expect(quote).not.toHaveProperty("check");
+});
+
+const page = (part: Partial<Read>): Read => ({
+  supplier: "",
+  what: "",
+  lines: [],
+  servicePercent: null,
+  vat: "",
+  vatPercent: null,
+  deposit: null,
+  depositIsPercent: true,
+  goodUntil: "",
+  balanceDueOn: "",
+  check: [],
+  ...part,
+});
+
+it("makes several pages one quote: every line, and each fact from the first page that gives it", () => {
+  const line = (text: string) => ({ text, qty: 1, each: 1, service: false });
+  const one = asOne([page({ supplier: "Fern", lines: [line("a")], check: ["x"] }), page({ supplier: "Other", vat: "added", deposit: 100, depositIsPercent: false, lines: [line("b")], check: ["y"] })]);
+  expect(one).toMatchObject({ supplier: "Fern", vat: "added", deposit: 100, depositIsPercent: false, check: ["x", "y"] });
+  expect(one.lines.map((l) => l.text)).toEqual(["a", "b"]);
+});
+
+it("takes bank details out of what was read from a picture", () => {
+  const out = withoutBank(page({ check: ["Pay to 12-34-56, account 12345678", "IBAN GB29 NWBK 6016 1331 9268 19"] }));
+  expect(out.check.join()).not.toMatch(/12-34-56|12345678|9268/);
+});
+
+it("takes out an account number written in two halves, but no other pair of figures", () => {
+  const out = withoutBank(page({ check: ["Account number is 1234 5678", "Acc: 1234 5678", "Deposit 1250 1400"] }));
+  expect(out.check).toEqual(["Account number is (removed)", "Acc: (removed)", "Deposit 1250 1400"]);
+});
+
+it.each([
+  [{ vat: "added" as const }, { vat: "included" as const }, "VAT"],
+  [{ vatPercent: 20 }, { vatPercent: 13.5 }, "VAT"],
+  [{ servicePercent: 10 }, { servicePercent: 12.5 }, "service charge"],
+])("says so when pages disagree: %o and %o", (first, second, about) => {
+  expect(asOne([page(first), page(second)]).check.join()).toContain(`disagree about the ${about}`);
 });

@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.78.0
+
+- Photograph a supplier's quote, or add a scanned PDF, and it fills in the quote for you to check.
+
 ## 0.77.1
 
 - If the couple change a priced choice after it went into the budget, the planner is told the old one is still a supplier.
