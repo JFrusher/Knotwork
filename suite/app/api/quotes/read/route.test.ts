@@ -13,7 +13,10 @@ vi.mock("@/lib/assistant/provider", async (original) => ({
   ...(await original<typeof import("@/lib/assistant/provider")>()),
   complete: (...args: unknown[]) => complete(...args),
 }));
-vi.mock("@/lib/documents/supabaseStore", () => ({ adminDocumentsClient: () => null }));
+// The shared count in Postgres, when a test has one: it is waited for.
+let counted: object | null = null;
+vi.mock("@/lib/documents/supabaseStore", () => ({ adminDocumentsClient: () => counted }));
+vi.mock("@/lib/assistant/usage", () => ({ roomToday: async () => true, recordUsage: vi.fn() }));
 
 const { POST } = await import("./route");
 
@@ -22,6 +25,7 @@ const READ = { supplier: "Fern", what: "Flowers", lines: [], servicePercent: nul
 
 beforeEach(() => {
   user = { id: `user-${Math.random()}` };
+  counted = null;
   complete.mockReset().mockResolvedValue(READ);
 });
 
@@ -95,6 +99,14 @@ test("keeps the provider's words, which may quote the page, out of the log", asy
   complete.mockRejectedValue(new ProviderError(400, false, "could not read 'Bouquet for Niamh'", "bad_request"));
   await picture();
   expect(String(logError.mock.lastCall![0].err)).toBe("Error: Assistant provider answered 400 bad_request");
+});
+
+test("two pictures at once for the last of the five cost one question between them", async () => {
+  counted = {};
+  for (let page = 0; page < 4; page += 1) await picture();
+  const both = await Promise.all([picture(), picture()]);
+  expect(both.map((r) => r.status).sort()).toEqual([200, 429]);
+  for (let asked = 5; asked < 50; asked += 1) expect((await send("Bouquet £120")).status).toBe(200);
 });
 
 test("says so when a page holds more than one answer can", async () => {

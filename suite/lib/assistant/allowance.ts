@@ -38,6 +38,12 @@ export async function allowanceFor(
     if (!charisAvailable()) {
       return NextResponse.json({ error: "The assistant is not set up on this deployment." }, { status: 501 });
     }
+    // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
+    admin = adminDocumentsClient();
+    if (admin && !(await roomToday(admin, model))) {
+      return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
+    }
+    // Nothing is waited for from here, so two requests cannot both pass a check and then one be refused having paid.
     const noPictures = () => NextResponse.json({ error: "That is today's five pages from pictures used up. Try again tomorrow." }, { status: 429 });
     // Looked at before the day's questions are counted, so a refused page costs none.
     if (picture && spent(`photo:${caller}`, PHOTO_LIMIT)) return noPictures();
@@ -51,11 +57,6 @@ export async function allowanceFor(
     }
     if (!user && !allow("assistant:visitors", VISITORS_LIMIT)) {
       return NextResponse.json({ error: "Charis has had a busy day of demos. Sign in, or try again tomorrow.", signIn: true }, { status: 429 });
-    }
-    // The provider's free allowance is per deployment, not per instance: the count in Postgres is the one that knows.
-    admin = adminDocumentsClient();
-    if (admin && !(await roomToday(admin, model))) {
-      return NextResponse.json({ error: "Charis has answered all she can today. She is back after midnight UTC, or add your own AI key in Settings, under Charis." }, { status: 429 });
     }
     // Counted last, so a page refused above is not one of the five.
     if (picture && !allow(`photo:${caller}`, PHOTO_LIMIT)) return noPictures();
