@@ -1,13 +1,13 @@
 import { contactDetails } from "@/lib/assistant/guard";
 
 /**
- * Contact details, and the secret RSVP answer keys are made from, never leave
+ * Contact details and postal addresses, and the secret RSVP answer keys are made from, never leave
  * Knotwork through the connector. Fields named
  * for them are dropped, and any text with one in it is shown as HIDDEN. An
  * edit coming back puts them all back from what is stored: Claude can change
  * the wedding around them, never see, set or wipe them.
  */
-const KEYS = new Set(["email", "phone", "secret"]);
+const KEYS = new Set(["email", "phone", "postalAddress", "secret"]);
 export const HIDDEN = "[hidden: has contact details]";
 
 type Raw = Record<string, unknown>;

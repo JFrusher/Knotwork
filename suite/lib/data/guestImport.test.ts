@@ -312,3 +312,19 @@ test("a household is matched on where its people sit, whichever row comes first"
     expect(Object.keys(written.seating!["families"] as object)).toHaveLength(2);
   }
 });
+
+test("an address column is kept as the postal address, and is not an email address", () => {
+  const table = parseCsv('Name,Email address,Address\nAda Byron,ada@example.com,"14 Mill Lane\nLudlow"');
+  const mapping = guessMapping(table.headers);
+  expect(mapping).toMatchObject({ email: "Email address", address: "Address" });
+  const plan = planImport(table, mapping, { rsvp: {}, side: {} }, {});
+  expect(plan.added[0]!.postalAddress).toBe("14 Mill Lane\nLudlow");
+});
+
+test("a new address from a file is the whole household's, and one export line each", () => {
+  const before = Object.fromEntries(["ada", "tom"].map((id) => [id, newGuest({ id, firstName: id, familyId: "f", postalAddress: "1 The Green" })]));
+  const table = parseCsv('First name,Address\nada,"14 Mill Lane\r\nLudlow"');
+  const plan = planImport(table, guessMapping(table.headers), { rsvp: {}, side: {} }, before);
+  const { guests } = applyImport(plan, { add: new Set(), remove: new Set() }, {});
+  expect(Object.values(readGuests(migrate({ guests }))).map((guest) => guest.postalAddress)).toEqual(["14 Mill Lane\nLudlow", "14 Mill Lane\nLudlow"]);
+});

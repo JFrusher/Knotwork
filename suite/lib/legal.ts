@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-25",
-  digest: "9125a597518e4c49",
+  digest: "99026e692368f753",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -65,6 +65,7 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "The guests, suppliers and wedding party you add are your information about them. On your own device that is entirely your business. On an account I hold it on your behalf and act only on your instructions: storing it, syncing it between the people you invite, publishing the links you choose, and deleting it as this page describes. I do not use it for anything else, and I will help you answer anyone who asks what you hold about them.",
         "Dietary requirements can reveal someone's health or religion, which the law treats as more sensitive. Write what the kitchen needs — 'no nuts', 'vegetarian' — rather than a diagnosis. They are never put in a guest link or a supplier's link.",
+        "You can keep a postal address for each household, to send invitations. It is kept with the guest list, so everyone on the wedding can see it, including your planner and their assistants, and it is in the files you download. It is never put in a link you publish, and it is not sent to Charis or to a connected app as an address.",
       ],
     },
     {
@@ -121,7 +122,7 @@ export const PRIVACY: Policy = {
       heading: "Claude, if you connect it",
       paragraphs: [
         "You can let Claude, Anthropic's assistant, into your wedding from Claude's own app. You sign in to Knotwork and approve it on a page that says what it may do; you can remove it on your account page at any time, and it stops at once.",
-        "Once connected, Claude can read your wedding, change it, and put messages in To send. It cannot send anything: one of you presses Send. It never sees email addresses or phone numbers, in their own fields or written into notes, and it cannot change them.",
+        "Once connected, Claude can read your wedding, change it, and put messages in To send. It cannot send anything: one of you presses Send. It never sees email addresses or phone numbers, in their own fields or written into notes, nor a guest's postal address field, and it cannot change them.",
         "What Claude reads passes from Knotwork to Anthropic, under your agreement with Anthropic, not this policy. A change Claude saves shows in your wedding's history as yours.",
       ],
     },

@@ -52,7 +52,7 @@ const restoreAnEmptyFile = () => {
 test("restoring a file asks first, saying what is in it", async () => {
   restoreAnEmptyFile();
   expect((await screen.findByText(/replaces the wedding open now/)).textContent).toContain("A wedding with no names yet");
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(names()).toBe("Alex & Sam");
   expect(useCopies.getState().copies).toHaveLength(0);

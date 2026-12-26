@@ -2,7 +2,7 @@ import { migrate } from "@jfrusher/knotwork";
 import { expect, test } from "vitest";
 import { newGuest } from "@/lib/model/factories";
 import { readGuests } from "@/lib/model/slices";
-import { householdId, householdNames } from "./households";
+import { householdAddress, householdId, householdNames } from "./households";
 
 const guest = (id: string, firstName: string, lastName: string, more = {}) => [id, newGuest({ id, firstName, lastName, ...more })] as const;
 const doc = migrate({
@@ -45,4 +45,13 @@ test("a family nobody has named, and a guest with no name yet, leave nothing odd
 test("a family the couple named in words of their own is named as they wrote it", () => {
   const own = migrate({ ...doc, seating: { families: { f: { id: "f", name: "The Byrons of Kent", memberIds: [] } } } });
   expect(householdNames(own, [all["ada"]!, all["tom"]!]).family).toBe("The Byrons of Kent");
+});
+
+test("anyone's address is the household's, their own first", () => {
+  const at = (more: Record<string, string>) =>
+    readGuests(migrate({ guests: Object.fromEntries(["ada", "tom", "cy"].map((id) => [id, newGuest({ id, familyId: id === "cy" ? null : "f", ...(more[id] ? { postalAddress: more[id] } : {}) })])) }));
+  const some = at({ tom: "14 Mill Lane" });
+  expect(["ada", "tom", "cy"].map((id) => householdAddress(some[id]!, some))).toEqual(["14 Mill Lane", "14 Mill Lane", ""]);
+  const both = at({ ada: "1 The Green", tom: "14 Mill Lane" });
+  expect(householdAddress(both["ada"]!, both)).toBe("1 The Green");
 });
