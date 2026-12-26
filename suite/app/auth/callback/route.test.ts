@@ -5,7 +5,9 @@ const firstSignInHandler = vi.fn(async (): Promise<{ status: number; body: { wed
   status: 200,
   body: { weddingId: "w1" },
 }));
-vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser } }) }));
+const owned = new Set<string>();
+const from = (table: string) => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: owned.has(table) ? [{}] : [], error: null }) }) }) });
+vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser }, from }) }));
 vi.mock("@/lib/accounts/handlers", () => ({ firstSignInHandler }));
 vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({}) }));
 
@@ -57,6 +59,23 @@ describe("startsAWedding", () => {
 
   it("does not on the way to an invite, which would block joining it", () => {
     expect(startsAWedding("/invite/abc123")).toBe(false);
+  });
+
+  it("does not for a venue arriving from the venues page", () => {
+    expect(startsAWedding("/library?for=venue")).toBe(false);
+    expect(startsAWedding("/library")).toBe(true);
+  });
+
+  it("does not for an account with a venue page or planner records, however it signed in", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    firstSignInHandler.mockClear();
+    for (const table of ["venue_pages", "planner_clients", "planner_pages"]) {
+      owned.clear();
+      owned.add(table);
+      await GET(new Request(`${origin}/auth/callback?next=%2F`));
+    }
+    owned.clear();
+    expect(firstSignInHandler).not.toHaveBeenCalled();
   });
 
   it("does not for a planner arriving at their clients' weddings", () => {

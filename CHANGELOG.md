@@ -10,6 +10,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Venues and planners can download Knotwork badges and buttons for their own website.
 
+## 0.80.0
+
+- A venue signing up is no longer asked for a couple's names, and can find its page again from the menu.
+- A venue can hide its page and show it again on the same link.
+- On a venue's page, “Check my plan” now comes before the layouts, and is offered even when there are layouts.
+
 ## 0.79.0
 
 - Keep a supplier's quote file with them: add it from their quote, and open or delete it on the Money page.

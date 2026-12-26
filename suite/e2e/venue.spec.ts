@@ -33,10 +33,10 @@ test("a venue's link shows its tables and each suggested layout", async ({ page 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test("a link that was taken down says so", async ({ page }) => {
+test("a link that was hidden or taken down says so", async ({ page }) => {
   await page.route("**/api/venues/*", (route) => route.fulfill({ status: 404, json: { error: "This link is not live." } }));
   await page.goto(`/venue/${TOKEN}`);
-  await expect(page.getByText("This link is not live. Ask the venue for a new one.")).toBeVisible();
+  await expect(page.getByText("This page is not showing just now. Check with the venue.")).toBeVisible();
 });
 
 test("a couple takes a venue's layout, and Seating warns past its stock", async ({ page }) => {
@@ -61,6 +61,20 @@ test("a couple takes a venue's layout, and Seating warns past its stock", async 
   // Seating has written the plan by now and the venue's numbers are still in it.
   await page.getByRole("button", { name: "Stop checking" }).click();
   await expect.poll(async () => (await seating()).venueStock).toBeUndefined();
+});
+
+test("a couple checks their own plan against the tables, and keeps it", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
+  await page.goto(`/venue/${TOKEN}`);
+  const before = Object.keys(((await storedDocument(page))["seating"] as { tables: object }).tables);
+  await page.getByRole("link", { name: "Check my plan against these tables" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Check my plan against these tables" }).click();
+
+  const seating = async () => (await storedDocument(page))["seating"] as { tables: object; venueStock?: unknown };
+  await expect.poll(async () => (await seating()).venueStock).toEqual({ venue: "The Old Granary", stock: PAGE.stock, maxGuests: 110 });
+  expect(Object.keys((await seating()).tables)).toEqual(before);
 });
 
 test("an address for a layout the venue has removed changes nothing", async ({ page }) => {

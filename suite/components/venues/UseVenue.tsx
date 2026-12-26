@@ -14,7 +14,7 @@ import { drawLayout, useVenuePage } from "./useVenuePage";
 const record = (value: unknown) => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
 
 /** A couple taking a venue's layout, or only its table numbers, into their wedding. */
-export function UseVenue({ token, index }: { token: string; index: number }) {
+export function UseVenue({ token, index }: { token: string; index: number | null }) {
   const { page, problem } = useVenuePage(token);
   const status = useKnotworkStore((state) => state.status);
   const doc = useKnotworkStore((state) => state.doc);
@@ -22,12 +22,13 @@ export function UseVenue({ token, index }: { token: string; index: number }) {
 
   if (!page) return <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">{problem ?? "Opening…"}</p>;
 
-  const layout = page.layouts[index];
+  // No index: only checking their plan against the tables, which replaces nothing.
+  const layout = index === null ? undefined : page.layouts[index];
   // An old address: the layout has gone, and what is left must not be taken in its place.
-  if (!layout && (page.layouts.length > 0 || page.stock.length === 0)) {
+  if (!layout && (index !== null || page.stock.length === 0)) {
     return (
       <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">
-        That layout is no longer there.{" "}
+        {index === null ? "The venue has no table numbers to check against." : "That layout is no longer there."}{" "}
         <Link href={`/venue/${token}`} className="underline">
           See what {page.name} has now
         </Link>

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/venues" },
 };
 
-const START = `/login?next=${encodeURIComponent("/library")}`;
+const START = `/login?next=${encodeURIComponent("/library?for=venue")}`;
 const NAVY = "bg-[#1f315c]";
 const GREEN = "bg-[#183c33]";
 const PLUM = "bg-[#5e2a44]";
@@ -85,7 +85,7 @@ export default function VenuesPage() {
             No. Your page shows your own words and rooms, and nothing comes back to you from a couple’s plan.
           </Answer>
           <Answer question="Can I take it down?">
-            Yes, at any time, and the link stops working. The{" "}
+            Yes, at any time, and the link stops working. Or hide it, and the same link works when you show it again. The{" "}
             <Link href="/privacy" className={LINK}>
               privacy policy
             </Link>{" "}
