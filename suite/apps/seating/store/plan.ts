@@ -57,6 +57,7 @@ export const SEATING_KEYS = [
   'snapshots',
   'constraints',
   'settings',
+  'venueStock',
 ] as const satisfies ReadonlyArray<keyof Plan>
 
 /** Everything in a plan: the seating, and the guests. */
@@ -97,6 +98,8 @@ export function emptyPlan(): Plan {
       spaces: [],
       joins: [],
     },
+    // Named, so a wedding that has dropped it clears it from Seating's store.
+    venueStock: undefined,
     snapshots: [],
     constraints: [],
     settings: {

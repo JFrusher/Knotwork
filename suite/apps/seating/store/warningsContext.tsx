@@ -18,11 +18,12 @@ export function WarningsProvider({ children }: { children: ReactNode }) {
   const constraints = useStore((s) => s.constraints)
   const families = useStore((s) => s.families)
   const settings = useStore((s) => s.settings)
+  const venueStock = useStore((s) => s.venueStock)
 
   const value = useMemo(() => {
-    const list = computeWarnings({ guests, tables, constraints, families, settings })
+    const list = computeWarnings({ guests, tables, constraints, families, settings, venueStock })
     return { list, ...buildWarningIndex(list) }
-  }, [guests, tables, constraints, families, settings])
+  }, [guests, tables, constraints, families, settings, venueStock])
 
   return <WarningsContext.Provider value={value}>{children}</WarningsContext.Provider>
 }

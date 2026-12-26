@@ -52,6 +52,8 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
       ...seating,
       // An old copy of the names, the venue and the date.
       meta: {},
+      // Names the venue.
+      venueStock: undefined,
       tables: Object.fromEntries(
         Object.entries(tables).map(([id, table]) => {
           const t = isRecord(table) ? table : {};
