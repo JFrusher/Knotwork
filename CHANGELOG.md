@@ -6,9 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.77.0
+## 0.78.0
 
 - Photograph a supplier's quote, or add a scanned PDF, and it fills in the quote for you to check.
+
+## 0.77.0
+
+- New pages for couples, venues and suppliers, showing what Knotwork does for each of them.
+- The faint labels in Charis's panel, such as “Ask” and the privacy line, are easier to read.
 
 ## 0.76.1
 
