@@ -24,10 +24,11 @@ export const dynamic = "force-dynamic";
  * partner's wedding who was handed one of their own first could never join,
  * a partner being on one wedding at a time — and except for a planner
  * arriving at their weddings, who has clients rather than a wedding of their
- * own, and a venue arriving from the venues page, which has a page instead.
+ * own, a venue arriving from the venues page, which has a page instead, and a
+ * supplier arriving to make their card.
  */
 export function startsAWedding(destination: string): boolean {
-  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue");
+  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue") && destination !== "/supplier/card";
 }
 
 async function hasWedding(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {
@@ -38,7 +39,7 @@ async function hasWedding(client: NonNullable<Awaited<ReturnType<typeof serverCl
 
 /** A venue or planner signing in by any other way is still not a couple. */
 async function hasBusiness(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {
-  for (const table of ["venue_pages", "planner_clients", "planner_pages"]) {
+  for (const table of ["venue_pages", "supplier_cards", "planner_clients", "planner_pages"]) {
     const { data, error } = await client.from(table).select("owner").eq("owner", userId).limit(1);
     if (error) throw new Error(error.message);
     if (data.length > 0) return true;

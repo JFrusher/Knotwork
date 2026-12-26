@@ -64,6 +64,7 @@ describe("startsAWedding", () => {
 
   it("does not for a venue arriving from the venues page", () => {
     expect(startsAWedding("/your-venue")).toBe(false);
+    expect(startsAWedding("/supplier/card")).toBe(false);
     expect(startsAWedding("/library")).toBe(true);
   });
 
