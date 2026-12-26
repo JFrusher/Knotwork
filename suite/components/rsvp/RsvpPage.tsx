@@ -509,7 +509,7 @@ function AnswerForm({ token, form, linkKey, household, person, practice }: { tok
       {form.fields.address ? (
         <label className="block text-sm text-slate">
           Your postal address (optional)
-          <textarea rows={3} autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} className={`${FIELD} mt-1`} />
+          <textarea rows={3} maxLength={500} value={address} onChange={(e) => setAddress(e.target.value)} className={`${FIELD} mt-1`} />
         </label>
       ) : null}
       {form.fields.message ? (

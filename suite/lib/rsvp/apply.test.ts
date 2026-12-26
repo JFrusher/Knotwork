@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newGuest } from "@/lib/model/factories";
 import type { GuestSlices } from "@/lib/guests/edit";
 import { applyItem, guestsByKey, sortAnswers, type Item, type Opened } from "./apply";
-import { newLink, withSecret, type RsvpQuestion } from "./settings";
+import { newLink, withSecret, type RsvpLinkSettings, type RsvpQuestion } from "./settings";
 import { migrate } from "@jfrusher/knotwork";
 
 const ada = newGuest({ id: "ada", firstName: "Ada", lastName: "Example", assignedTableId: "t1", side: "a" });
@@ -151,8 +151,33 @@ describe("a postal address in an answer", () => {
       jo: newGuest({ id: "jo", firstName: "Jo" }),
     } as unknown as GuestSlices["guests"];
     const item = sort(opened({ address: "14 Mill Lane\nLudlow" }));
-    const after = applyItem({ guests, seating: {} }, item, undefined);
+    const asks = { fields: { address: true } } as unknown as RsvpLinkSettings;
+    const after = applyItem({ guests, seating: {} }, item, asks);
     expect(guestsOf(after).map((g) => g["postalAddress"])).toEqual(["14 Mill Lane\nLudlow", "14 Mill Lane\nLudlow", undefined]);
+  });
+
+  const posted = (over: object = {}) =>
+    ({
+      ada: { ...ada, familyId: "f", postalAddress: "1 Old Road", ...over },
+      kit: newGuest({ id: "kit", firstName: "Kit", familyId: "f", postalAddress: "9 Own Flat" }),
+    }) as unknown as GuestSlices["guests"];
+  const asks = { fields: { address: true } } as unknown as RsvpLinkSettings;
+
+  it("leaves a relative their own flat", () => {
+    const item = sort(opened({ address: "2 New Road" }));
+    const after = applyItem({ guests: posted(), seating: {} }, item, asks);
+    expect(guestsOf(after).map((g) => g["postalAddress"])).toEqual(["2 New Road", "9 Own Flat"]);
+  });
+
+  it("waits for the couple before writing over an address they have", () => {
+    const item = sort(opened({ address: "2 New Road" }), "straight", (posted() as unknown as Record<string, typeof ada>)["ada"]!);
+    expect([item.kind, item.straight]).toEqual(["changed", false]);
+  });
+
+  it("is ignored from a link that does not ask", () => {
+    const item = sort(opened({ address: "2 New Road" }));
+    const after = applyItem({ guests: posted(), seating: {} }, item, { fields: { address: false } } as unknown as RsvpLinkSettings);
+    expect(guestsOf(after)[0]!["postalAddress"]).toBe("1 Old Road");
   });
 });
 
