@@ -29,6 +29,8 @@ import { reportError } from "@/lib/sentry/report";
  */
 export function DataTab() {
   const status = useKnotworkStore((s) => s.status);
+  // Until then there is nothing to save: a press this early wrote an empty file.
+  const opening = status === "idle" || status === "loading";
   const error = useKnotworkStore((s) => s.error);
   const saveError = useKnotworkStore((s) => s.saveError);
   const savedAt = useKnotworkStore((s) => s.savedAt);
@@ -122,10 +124,10 @@ export function DataTab() {
           stationery. It never leaves this machine unless you send it somewhere.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={exportJson} icon={Download} tone="primary">
+          <Button onClick={exportJson} disabled={opening} icon={Download} tone="primary">
             Export backup
           </Button>
-          <Button onClick={() => jsonInput.current?.click()} icon={Upload}>
+          <Button onClick={() => jsonInput.current?.click()} disabled={opening} icon={Upload}>
             Restore from file
           </Button>
           <input
@@ -151,6 +153,7 @@ export function DataTab() {
         </p>
         <Button
           icon={Share2}
+          disabled={opening}
           onClick={() => {
             download("wedding-template.knotwork.json", serialise(toTemplate(useKnotworkStore.getState().raw)));
             setNotice("Template written to your downloads.");
