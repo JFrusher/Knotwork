@@ -105,6 +105,8 @@ function PageForm({ onClose, onLock }: { onClose: () => void; onLock: (locked: b
       </div>
       <p>Your name, logo and contact details come from “Your name and logo”. Fill that in first.</p>
       <form onSubmit={(event) => void save(event)} className="space-y-3">
+        {/* Shut until the kept page arrives, which would replace what was typed. */}
+        <fieldset disabled={!kept} className="space-y-3">
         <TextField label="Page address (after /p/)" value={slug} onChange={(v) => setSlug(v.toLowerCase())} />
         <TextArea label="About you" value={page.about} onChange={(about) => setPage({ ...page, about })} />
         <fieldset className="space-y-2">
@@ -141,6 +143,7 @@ function PageForm({ onClose, onLock }: { onClose: () => void; onLock: (locked: b
         <button type="submit" disabled={busy || !dirty} className="rounded border border-gold bg-gold/15 px-3 py-1.5 disabled:opacity-40">
           {dirty ? "Save page" : "Saved"}
         </button>
+        </fieldset>
       </form>
       {kept?.published ? (
         <p>

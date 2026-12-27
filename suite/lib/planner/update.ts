@@ -10,8 +10,8 @@ function shift(iso: string, days: number): string {
   return when.toISOString().slice(0, 10);
 }
 
-/** This week's news to a couple, ready to read over and send from the planner's own mail. */
-export function weeklyUpdate({ contact, todos, deposit, balance }: Client["content"], today: string): string {
+/** This week's news to a couple, ready to read over and send from the planner's own mail. `joined` is who to send to when the record gives no address. */
+export function weeklyUpdate({ contact, todos, deposit, balance }: Client["content"], today: string, joined = ""): string {
   const done = todos.filter((t) => t.done && t.doneOn > shift(today, -7));
   const soon = shift(today, 14);
   const next = todos.filter((t) => !t.theirs && !t.done && t.due && t.due <= soon).sort((a, b) => a.due.localeCompare(b.due));
@@ -26,11 +26,11 @@ export function weeklyUpdate({ contact, todos, deposit, balance }: Client["conte
     // Theirs are all asked for, dated or not; the planner adds anything else below.
     ["What I need from you:", ...todos.filter((t) => t.theirs && !t.done).map((t) => `- ${t.text}${t.due ? ` (by ${longDate(t.due)})` : ""}`)].join("\r\n"),
   ].join("\r\n\r\n");
-  return `mailto:${emailIn(contact)}?subject=${encodeURIComponent("Your wedding this week")}&body=${encodeURIComponent(body)}`;
+  return `mailto:${emailIn(contact) || joined}?subject=${encodeURIComponent("Your wedding this week")}&body=${encodeURIComponent(body)}`;
 }
 
 /** After the day: thanks, and the ask for a review. */
-export const thankYou = ({ contact }: Client["content"]) =>
-  `mailto:${emailIn(contact)}?subject=${encodeURIComponent("Thank you")}&body=${encodeURIComponent(
+export const thankYou = ({ contact }: Client["content"], joined = "") =>
+  `mailto:${emailIn(contact) || joined}?subject=${encodeURIComponent("Thank you")}&body=${encodeURIComponent(
     ["Hello,", "Thank you for letting me be part of your wedding. I hope the day was everything you wanted.", "If you were happy with how it went, would you leave me a short review? It helps other couples find me."].join("\r\n\r\n"),
   )}`;

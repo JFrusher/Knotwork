@@ -6,6 +6,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { GuestLinkKeeper } from "./GuestLinkKeeper";
 import { HelperLinkKeeper } from "./HelperLinkKeeper";
 import { SupplierLinkKeeper } from "./SupplierLinkKeeper";
+import { useHelperLinks } from "@/lib/helpers/links";
 import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { RsvpLinkKeeper } from "./RsvpLinkKeeper";
@@ -22,7 +23,7 @@ beforeEach(() => {
     return Response.json(url.startsWith("/api/share") ? { link: null } : { links: [], answers: [] });
   }));
   const doc = emptyKnotwork();
-  useKnotworkStore.setState({ status: "ready", weddingId: "w1", doc, raw: doc as unknown as Record<string, unknown> });
+  useKnotworkStore.setState({ status: "ready", cloudStatus: "idle", weddingId: "w1", doc, raw: doc as unknown as Record<string, unknown> });
 });
 afterEach(() => {
   cleanup();
@@ -67,4 +68,22 @@ test("a look that finds no supplier link does not hide one published while it wa
   answer(Response.json({ links: [] }));
   await looking;
   expect(useSupplierLinks.getState().links).toEqual([published]);
+});
+
+test.each([
+  ["supplier", SupplierLinkKeeper, useSupplierLinks],
+  ["helper", HelperLinkKeeper, useHelperLinks],
+])("opening the app brings the %s links up to date without waiting for an edit", async (_, Keeper, links) => {
+  const keepCurrent = vi.spyOn(links.getState(), "keepCurrent");
+  render(<Keeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(keepCurrent).toHaveBeenCalledTimes(1);
+
+  // An old copy, while the account is out of reach, may lack a supplier or helper a partner has added.
+  cleanup();
+  keepCurrent.mockClear();
+  useKnotworkStore.setState({ cloudStatus: "error" });
+  render(<Keeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(keepCurrent).not.toHaveBeenCalled();
 });

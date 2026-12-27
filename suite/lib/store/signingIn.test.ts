@@ -338,6 +338,28 @@ test("a new, empty client wedding does not silently take the planner's own unlin
   expect(server.document).toBeNull();
 });
 
+test("someone taken off their only wedding no longer has it on the screen", async () => {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  server.weddings = [{ weddingId: "w1", role: "planner" }];
+  server.document = wedding("Ann & Al", { a1: { id: "a1", firstName: "Ann" } });
+  server.version = 1;
+  await openWedding("w1");
+  await reload();
+  expect(guestsOnDevice()).toEqual(["a1"]);
+
+  server.weddings = [];
+  await reload();
+  expect(assign).toHaveBeenCalledWith("/open/none?next=/weddings");
+
+  // What `/open` then does, and the next page load.
+  await openWedding("none");
+  await reload();
+  expect(guestsOnDevice()).toEqual([]);
+  expect(assign).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
+});
+
 test("a client who removes their planner is never offered to the next client's wedding", async () => {
   const assign = vi.fn();
   vi.stubGlobal("location", { ...window.location, assign });

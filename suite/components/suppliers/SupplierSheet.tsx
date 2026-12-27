@@ -49,6 +49,7 @@ export function SupplierSheet({ token }: { token: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [notConfirmed, setNotConfirmed] = useState<string | null>(null);
+  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -87,15 +88,21 @@ export function SupplierSheet({ token }: { token: string }) {
     return () => {
       live = false;
     };
-  }, [token]);
+  }, [token, reads]);
 
   const confirm = async () => {
     setConfirming(true);
     try {
-      const response = await fetch(`/api/suppliers/${token}`, { method: "POST" });
+      const response = await fetch(`/api/suppliers/${token}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ publishedAt }),
+      });
       const body = (await response.json().catch(() => null)) as { confirmedAt?: string; error?: string } | null;
       if (!response.ok || !body?.confirmedAt) {
         setNotConfirmed(body?.error ?? "That did not go through. Try again in a moment.");
+        // Changed since this page was opened: show what it says now.
+        if (response.status === 409) setReads((times) => times + 1);
         return;
       }
       setNotConfirmed(null);

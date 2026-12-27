@@ -6,6 +6,20 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.81.1
+
+- A planner or assistant you remove no longer has your guest list on their screen, even if yours was their only wedding.
+- A change made just before you close Knotwork, or as soon as you open it, now reaches your suppliers' and helpers' links. So does removing someone.
+- When a supplier confirms, it counts for the plan they were looking at. If it has changed since, they are shown the new one first.
+- “Use this layout” waits until your wedding has opened, so you always see how many guests it unseats.
+- Seating on a phone shows when your plan needs more than your venue has.
+- A venue page with only a guest limit lets a couple check their numbers.
+- A venue sees when a layout uses more tables than it says it has, and which box is wrong when a page can't be published.
+- A venue publishing from an old window is told the page has changed, instead of undoing the change.
+- Couples see the pillars a venue has drawn, and an old link to a layout never offers a different one.
+- A planner's weekly update and thank-you go to the couple's own address when they have joined.
+- Your planner page keeps what you type while it opens, and a long link in an enquiry no longer stretches the page.
+
 ## 0.81.0
 
 - Venues and planners can download Knotwork badges and buttons for their own website.

@@ -17,7 +17,13 @@ export function SupplierLinkKeeper() {
   const load = useSupplierLinks((s) => s.load);
 
   useEffect(() => {
-    if (weddingId) void load(weddingId);
+    // Then once on opening: a change made just before the last page closed, or before the links were read, is still to be sent.
+    // Not from an old copy the account could not bring up to date: it would take down links for people a partner has added since.
+    if (!weddingId) return;
+    void load(weddingId).then(() => {
+      const links = useSupplierLinks.getState();
+      if (links.weddingId && useKnotworkStore.getState().cloudStatus !== "error") void links.keepCurrent();
+    });
   }, [weddingId, load]);
 
   useEffect(() => {

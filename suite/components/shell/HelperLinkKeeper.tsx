@@ -21,7 +21,11 @@ export function HelperLinkKeeper() {
 
   useEffect(() => {
     if (!weddingId) return;
-    void load(weddingId);
+    // Then once on opening: a change made just before the last page closed, or before the links were read, is still to be sent.
+    // Not from an old copy the account could not bring up to date: it would take down links for people a partner has added since.
+    void load(weddingId).then(() => {
+      if (useKnotworkStore.getState().cloudStatus !== "error") void useHelperLinks.getState().keepCurrent();
+    });
     const timer = setInterval(() => {
       if (document.visibilityState === "visible" && useHelperLinks.getState().links?.length) void load(weddingId);
     }, TICKS_MS);

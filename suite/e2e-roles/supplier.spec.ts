@@ -104,7 +104,7 @@ test("When the couple change my timings, the link I already have shows the new o
   await shot(page, "s2", { fullPage: true });
 });
 
-test.fail("A change the couple made just before closing the app still reaches my link", async ({ couple, anyone }) => {
+test("A change the couple made just before closing the app still reaches my link", async ({ couple, anyone }) => {
   const us = await couple();
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);
@@ -125,7 +125,7 @@ test.fail("A change the couple made just before closing the app still reaches my
   await expect(arrive(page)).toContainText("06:15", { timeout: 2000 });
 });
 
-test.fail("A change the couple make as soon as a page opens reaches my link, even on a slow connection", async ({ couple, anyone }) => {
+test("A change the couple make as soon as a page opens reaches my link, even on a slow connection", async ({ couple, anyone }) => {
   const us = await couple();
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);
@@ -178,7 +178,7 @@ test("If plans change after I confirmed, my link says so and asks me again, and 
   await expect((await teamOf(app, FLORIST)).getByText(/their sheet has changed since/)).toBeVisible({ timeout: 20_000 });
 });
 
-test.fail("My Confirm only counts for the plan I was looking at, not a change I have never seen", async ({ couple, anyone }) => {
+test("My Confirm only counts for the plan I was looking at, not a change I have never seen", async ({ couple, anyone }) => {
   const us = await couple();
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);
@@ -362,7 +362,7 @@ test("A supplier the couple remove loses their link", async ({ couple, anyone })
   await shot(page, "s16", { fullPage: true });
 });
 
-test.fail("A removed supplier loses their link even if the couple close the app straight after", async ({ couple, anyone }) => {
+test("A removed supplier loses their link even if the couple close the app straight after", async ({ couple, anyone }) => {
   const us = await couple();
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);

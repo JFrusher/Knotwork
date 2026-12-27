@@ -1,5 +1,5 @@
 import { isComing } from '@/lib/model/slices'
-import { TABLE_KINDS, TABLE_KIND_NAMES, type VenueStock } from '@/lib/venues/page'
+import { venueProblems, type VenueStock } from '@/lib/venues/page'
 import type { Constraint, Family, Guest, Table } from '../store/types'
 import { getTableType } from './tableTypes'
 import { overlappingTables, type PlacedTable } from './tableOverlap'
@@ -45,31 +45,9 @@ export function computeWarnings(state: {
   const out: SeatingWarning[] = []
 
   const coming = guestList.filter(isComing)
-  if (venueStock?.maxGuests && coming.length > venueStock.maxGuests) {
-    out.push({
-      id: 'venue_guests',
-      level: 'warn',
-      kind: 'venue-stock',
-      tableIds: [],
-      guestIds: [],
-      message: `You have ${coming.length} coming, ${venueStock.venue} seats ${venueStock.maxGuests}.`,
-    })
-  }
-
-  // Only the shapes the venue listed: one it says nothing about is not "none".
-  for (const kind of TABLE_KINDS) {
-    const rows = venueStock?.stock.filter((row) => row.type === kind) ?? []
-    const has = rows.reduce((sum, row) => sum + row.quantity, 0)
-    const uses = tableList.filter((t) => t.type === kind).length
-    if (rows.length > 0 && uses > has) {
-      out.push({
-        id: `venue_${kind}`,
-        level: 'warn',
-        kind: 'venue-stock',
-        tableIds: [],
-        guestIds: [],
-        message: `${TABLE_KIND_NAMES[kind]} tables: your plan has ${uses}, ${venueStock!.venue} has ${has}.`,
-      })
+  if (venueStock) {
+    for (const { id, message } of venueProblems(coming.length, tableList, venueStock)) {
+      out.push({ id, level: 'warn', kind: 'venue-stock', tableIds: [], guestIds: [], message })
     }
   }
 

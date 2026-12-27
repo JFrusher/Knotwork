@@ -17,7 +17,7 @@ export interface Person {
   context: BrowserContext;
   email: string;
   /** An API call as this person. Throws unless it succeeds. */
-  call: <T = any>(method: string, path: string, data?: unknown) => Promise<T>;
+  call: <T = any>(method: string, path: string, data?: unknown, headers?: Record<string, string>) => Promise<T>;
 }
 
 export interface Couple extends Person {
@@ -59,8 +59,8 @@ export const test = base.extend<{ person: (role: string) => Promise<Person>; cou
       if (signIn.error) throw signIn.error;
       const context = await anyone();
       await context.addCookies([...jar].map(([name, value]) => ({ name, value, url: APP })));
-      const call: Person["call"] = async (method, path, data) => {
-        const response = await context.request.fetch(path, { method, data });
+      const call: Person["call"] = async (method, path, data, headers) => {
+        const response = await context.request.fetch(path, { method, data, headers });
         if (!response.ok()) throw new Error(`${method} ${path}: ${response.status()} ${await response.text()}`);
         return response.json();
       };

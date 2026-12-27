@@ -384,17 +384,18 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     useWeddings.getState().listed(listed.weddings);
 
     const target = weddingToOpen(listed.weddings, chosen, link);
+    // This device holds a wedding the account is no longer on (the couple removed
+    // their planner). It is not this device's own work, so it must never be
+    // offered to another wedding, nor stay on the screen: `/open` puts it aside
+    // and loads the next one, or none when there is no next one ("none" is no wedding's id).
+    if (link && !listed.weddings.some((w) => w.weddingId === link.weddingId)) {
+      window.location.assign(target === null ? "/open/none?next=/weddings" : `/open/${target}`);
+      return;
+    }
     // No wedding yet, or a planner with several and none of them open here:
     // the switcher offers them, and opening one starts this again.
     if (target === null) {
       set({ cloudStatus: "disabled", cloudUnstarted: false });
-      return;
-    }
-    // This device holds a wedding the account is no longer on (the couple removed
-    // their planner). It is not this device's own work, so it must never be
-    // offered to another wedding: `/open` puts it aside and loads the next one.
-    if (link && !listed.weddings.some((w) => w.weddingId === link.weddingId)) {
-      window.location.assign(`/open/${target}`);
       return;
     }
 
