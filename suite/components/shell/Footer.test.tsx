@@ -37,3 +37,12 @@ test("groups the links, with the legal ones always there", () => {
     expect(within(nav).getByRole("link", { name })).toBeTruthy();
   }
 });
+
+test("inside a tool the footer is one short row, still with the legal links and the source", () => {
+  render(<Footer tool />);
+  const nav = screen.getByRole("navigation", { name: "Footer" });
+  for (const name of ["Guides", "What's new", "Privacy", "Terms", "Source code"]) {
+    expect(within(nav).getByRole("link", { name })).toBeTruthy();
+  }
+  expect(within(nav).queryByRole("link", { name: "Seating chart maker" })).toBeNull();
+});
