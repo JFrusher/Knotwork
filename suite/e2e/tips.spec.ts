@@ -7,6 +7,9 @@ const DEFAULT_TOOLS = ["seating", "place-cards", "timeline", "delegation", "grou
 
 /** The day's tip is Charis's to say, so it is read by opening her. */
 async function openCharis(page: Page) {
+  // A fixed clock also fakes performance.now(), which runs on across page loads while animations are
+  // timed from this load: lines would stay invisible for as long as the page before was open.
+  await page.addInitScript(() => void (performance.now = () => Number(document.timeline.currentTime)));
   await page.goto("/");
   await page.getByRole("button", { name: /^Ask Charis/ }).click();
   // Her panel and what is in it fade in; contrast read halfway through a fade is not what anyone sees.

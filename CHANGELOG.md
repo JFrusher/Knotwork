@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.84.0
 
+- If Charis cannot do something or gets it wrong, tell us from under her answer.
 - Venues can print a small card for show-rounds that opens their page.
 
 ## 0.83.0
