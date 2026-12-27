@@ -102,7 +102,7 @@ test("a planner switches between clients, and each comes back as it was", async 
   const weddings = page.getByRole("navigation", { name: "Your weddings" });
   await expect(heading("Knotwork")).toBeVisible();
   await menu.click();
-  await expect(weddings.getByRole("link")).toHaveText(["Alex & Sam · client", "Robin & Kit · client", "All weddings", "Library and venue page"]);
+  await expect(weddings.getByRole("link")).toHaveText(["Alex & Sam · client", "Robin & Kit · client", "All weddings", "Library", "Your venue"]);
   await expect(weddings.locator("[aria-current]")).toHaveCount(0);
   await page.keyboard.press("Escape");
 

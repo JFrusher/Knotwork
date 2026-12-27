@@ -134,6 +134,14 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
           Most guests seated
           <input type="number" min={1} className={`${CONTROL} w-32`} value={draft.maxGuests ?? ""} onChange={(event) => change({ maxGuests: event.target.value ? Number(event.target.value) : null })} />
         </label>
+        <label className="grid gap-1">
+          Email for couples (optional)
+          <input type="email" className={CONTROL} value={draft.email ?? ""} maxLength={200} onChange={(event) => change({ email: event.target.value || undefined })} />
+        </label>
+        <label className="grid gap-1">
+          Phone for couples (optional)
+          <input type="tel" className={CONTROL} value={draft.phone ?? ""} maxLength={40} onChange={(event) => change({ phone: event.target.value || undefined })} />
+        </label>
 
         {draft.stock.map((held, index) => (
           <div key={index} role="group" aria-label={`Table size ${index + 1}`} className="flex flex-wrap items-end gap-2">
@@ -190,7 +198,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
             </select>
           </label>
         ) : (
-          <p className="text-slate">To suggest a layout, lay a room out in Seating and keep it above.</p>
+          <p className="text-slate">To suggest a layout, lay a room out in Seating and keep it in your library.</p>
         )}
 
         <div className="flex flex-wrap gap-2">

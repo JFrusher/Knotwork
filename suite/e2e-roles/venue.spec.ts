@@ -33,7 +33,7 @@ async function open(context: BrowserContext, path: string): Promise<Page> {
 }
 
 async function editor(venue: Person): Promise<Page> {
-  const page = await open(venue.context, "/library?for=venue");
+  const page = await open(venue.context, "/your-venue");
   await expect(page.getByRole("button", { name: /^(Publish|Update) the page$/ })).toBeVisible();
   return page;
 }
@@ -53,15 +53,16 @@ async function useLayout(page: Page) {
 
 test("A venue can draw its room in Seating, keep it, publish it and get one link, without being asked for a couple's names", async ({ person, anyone }) => {
   const venue = await person("venue");
-  await venue.context.request.get("/auth/callback?next=/library%3Ffor%3Dvenue");
+  await venue.context.request.get("/auth/callback?next=/your-venue%3Ffrom%3Dvenues");
   const page = await open(venue.context, "/seating");
   await page.getByTitle("Add a round table, or drag it where you want it").click();
   await page.getByTitle("Add a round table, or drag it where you want it").click();
   await expect(page.getByText("Saved on this device").first()).toBeVisible();
-  await page.goto("/library?for=venue");
+  await page.goto("/library");
   await page.getByRole("textbox", { name: "Name for this room" }).fill("Barn dinner");
   await page.getByRole("listitem").filter({ has: page.getByRole("textbox", { name: "Name for this room" }) }).getByRole("button", { name: "Keep" }).click();
   await expect(page.getByText("Kept “Barn dinner”.")).toBeVisible();
+  await page.goto("/your-venue");
   await page.getByLabel("Venue name").fill("The Long Barn");
   await page.getByLabel("Most guests seated").fill("80");
   await page.getByRole("button", { name: "Add a table size" }).click();
@@ -115,6 +116,7 @@ test("A venue's page carries no guest names and every chair is empty, even from 
   await first.getByRole("textbox", { name: "Name for this room" }).fill("Our room");
   await first.getByRole("listitem").filter({ has: first.getByRole("textbox", { name: "Name for this room" }) }).getByRole("button", { name: "Keep" }).click();
   await expect(first.getByText("Kept “Our room”.")).toBeVisible();
+  await first.goto("/your-venue");
   await first.getByLabel("Venue name").fill("The Old Granary");
   await first.getByLabel("Add a layout from your kept rooms").selectOption({ label: "Our room" });
   await expect(first.getByText("Layout: Our room")).toBeVisible();

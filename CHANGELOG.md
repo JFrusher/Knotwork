@@ -6,6 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.83.0
+
+- Venues have a screen of their own, “Your venue”, moved out of the Library.
+- A venue can put an email and phone number on its page.
+- A venue that has not published yet is no longer given a wedding when it signs in again.
+- A planner's own things, such as suppliers, messages and their page, are together at the top of Your weddings.
+
 ## 0.82.0
 
 - Thank your suppliers by name on your wedding website: tick who to list under Who made our day.
