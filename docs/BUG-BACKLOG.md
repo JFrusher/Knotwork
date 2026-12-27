@@ -32,13 +32,6 @@ Only "What happened" is required — leave the rest blank if you don't know it.
 - **Expected:** the check and the record are one update in the database (a new function taking the published time).
 - **Severity:** annoying, and rare: the gap is one database call long
 
-### Two weddings open in several tabs still have gaps a moment wide
-- **Reported:** 2026-12-27
-- **App/area:** accounts
-- **What happened:** the tabs of one browser share a stored document without a lock. Three gaps are left. With two tabs on one wedding and unsent edits in one, a tab that had fallen behind can put its older copy aside over the newer. Opening another wedding in the instant a leave finishes can remove that wedding's copy. A tab that hears of the switch after a leave can put the left wedding's copy back in this browser.
-- **Expected:** opening, leaving and putting aside take one Web Lock, so none runs in the middle of another.
-- **Severity:** annoying, and rare: edits already sent to the account are never at risk
-
 ### A removed planner keeps what their browser already had
 - **Reported:** 2026-12-27
 - **App/area:** accounts

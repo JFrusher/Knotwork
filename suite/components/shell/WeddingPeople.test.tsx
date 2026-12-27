@@ -159,18 +159,22 @@ test("while leaving, the page hears nothing that could move it on before its cop
   expect(useKnotworkStore.getState()).toMatchObject({ away: false, cloudStatus: "idle" });
 });
 
-test("a wedding left whose copy here can't be removed says so, instead of stopping without a word", async () => {
+test("a wedding left whose copy here can't be removed says so, and trying again removes it and moves on", async () => {
   del.mockRejectedValueOnce(new Error("storage is gone"));
+  const assign = vi.fn();
+  vi.stubGlobal("location", { pathname: "/", assign });
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => Response.json(init?.method ? {} : { people: PEOPLE })));
-  const onNotice = vi.fn();
   render(
     <ConfirmProvider>
-      <WeddingPeople weddingId="w1" me="pat" onNotice={onNotice} />
+      <WeddingPeople weddingId="w1" me="pat" onNotice={() => {}} />
     </ConfirmProvider>,
   );
   fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Leave", hidden: true }).at(-1)!);
-  await waitFor(() => expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("could not be removed"), "error"));
+  const again = await screen.findByRole("button", { name: "Try again", hidden: true });
+  expect(assign).not.toHaveBeenCalled();
   expect(useKnotworkStore.getState().away).toBe("leaving");
+  fireEvent.click(again);
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
   useKnotworkStore.setState({ away: false });
 });

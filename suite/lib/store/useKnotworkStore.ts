@@ -778,7 +778,8 @@ function persist(raw: Record<string, unknown>, push = true): void {
       if (weddingId === null) return;
       void putAside(raw, { weddingId, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(() => {
         useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
-        goOn(raw);
+        // After the page has caught up: the "leave site?" question of a failed save is still up until then.
+        setTimeout(() => goOn(raw));
       }).catch(noted);
       return;
     }
@@ -820,7 +821,8 @@ async function heard(said: string | null): Promise<void> {
   const here = weddingId ?? readAs;
   const held = link?.weddingId ?? open;
   if (here && [said, held].some((theirs) => theirs && theirs !== here)) {
-    if (here !== open) return handOver(open ?? held ?? said!);
+    // Told of an edit here only once the other wedding was open: that edit is in the copy put aside, not in this tab.
+    if (here !== open) return handOver(open ?? held ?? said!, said === here);
     persist(mine, false);
     if (weddingId && cloudVersion !== null) void writeLink({ weddingId, version: cloudVersion, agreed: cloudAgreed });
     return;
@@ -839,12 +841,12 @@ let goingTo: string | null = null;
  * own name, and only then does the page go to that one. A write that fails
  * leaves it here saying so, and the next edit tries again.
  */
-function handOver(open: string): void {
+function handOver(open: string, behind = false): void {
   goingTo = open;
   useKnotworkStore.setState({ away: "aside" });
   const { weddingId, raw } = useKnotworkStore.getState();
   // Still starting: it holds only what it read, which was put aside when the other was opened.
-  if (weddingId === null) goOn(raw);
+  if (behind || weddingId === null) goOn(raw);
   else persist(raw);
 }
 
