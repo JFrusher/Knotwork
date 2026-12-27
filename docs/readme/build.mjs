@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import * as fontkit from "fontkit";
 
 const here = new URL(".", import.meta.url);
-const app = "https://knotwork-suite.vercel.app";
+const app = "https://knotwork.frusher.co.uk";
 const W = 440;
 const INK = "#1c1a18";
 const SOFT = "#5c5650";
