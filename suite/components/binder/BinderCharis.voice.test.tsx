@@ -5,6 +5,7 @@ import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   stop: vi.fn(),
+  cancel: vi.fn(),
   hush: vi.fn(),
   onFinal: (_text: string) => {},
   /** What she is saying, and the function to call when she has finished. */
@@ -18,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/components/charis/useVoice", () => ({
   useVoice: (onFinal: (text: string) => void) => {
     mocks.onFinal = onFinal;
-    return { supported: mocks.supported, listening: mocks.listening, transcript: mocks.transcript, level: 0.5, start: mocks.start, stop: mocks.stop };
+    return { supported: mocks.supported, listening: mocks.listening, transcript: mocks.transcript, level: 0.5, start: mocks.start, stop: mocks.stop, cancel: mocks.cancel };
   },
 }));
 vi.mock("@/components/charis/useSpeech", () => ({
@@ -40,6 +41,7 @@ afterEach(() => {
   useCharis.setState({ turns: [], status: "idle" });
   mocks.start.mockClear();
   mocks.stop.mockClear();
+  mocks.cancel.mockClear();
   mocks.said.length = 0;
   mocks.finish = null;
   mocks.supported = true;
@@ -147,4 +149,18 @@ test("a long press cannot select the mic icon or open a menu", () => {
   const mic = screen.getByRole("button", { name: "Talk to Charis" });
   expect(mic.className).toContain("select-none");
   expect(fireEvent.contextMenu(mic)).toBe(false);
+});
+
+test("opening the report box closes the mic without sending what it heard, and she stays quiet", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  open();
+  await act(async () => mocks.onFinal("Where is Box 3?"));
+  mocks.hush.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "Not what you wanted? Tell us" }));
+  expect(mocks.cancel).toHaveBeenCalled();
+  expect(mocks.hush).toHaveBeenCalled();
+  act(() => mocks.finish?.());
+  expect(mocks.start).not.toHaveBeenCalled();
 });

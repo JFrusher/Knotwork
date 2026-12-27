@@ -393,6 +393,10 @@ function CharisPanel() {
                   onPick={pickSkill}
                   onRehearse={setRehearsing}
                   onGo={() => (docked ? undefined : hide())}
+                  onReport={() => {
+                    speech.hush();
+                    voice.cancel();
+                  }}
                 />
               )}
 
@@ -579,6 +583,7 @@ function Conversation({
   onPick,
   onRehearse,
   onGo,
+  onReport,
 }: {
   turns: Turn[];
   status: string;
@@ -588,6 +593,8 @@ function Conversation({
   /** Open the speech coach, with the words to rehearse if there are some. */
   onRehearse: (script: string) => void;
   onGo: () => void;
+  /** The report box is opening. */
+  onReport: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -747,7 +754,7 @@ function Conversation({
             <AssistantTurn key={turn.id} turn={turn} live={i === turns.length - 1 && status !== "idle"} onGo={onGo} onRehearse={onRehearse} onNext={(task) => onAsk(`Let's do "${task}"`, "do")} />
           ),
         )}
-        {status === "idle" && last?.role === "assistant" ? <CharisReport key={last.id} /> : null}
+        {status === "idle" && last?.role === "assistant" ? <CharisReport key={last.id} onOpen={onReport} /> : null}
         {/* Each answer read out once it is whole, not word by word as it streams. */}
         <p className="sr-only" aria-live="polite">
           {status === "idle" && last?.role === "assistant" ? (last.error ?? answerText(last)) : ""}

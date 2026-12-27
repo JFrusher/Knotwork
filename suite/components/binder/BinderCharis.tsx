@@ -123,7 +123,14 @@ function Bar() {
               )}
             </>
           )}
-          {live ? null : <CharisReport key={answer.id} />}
+          {live ? null : <CharisReport
+              key={answer.id}
+              onOpen={() => {
+                conversation.current++;
+                speech.hush();
+                voice.cancel();
+              }}
+            />}
           <p className="sr-only" role="status">
             {!live && answer.text ? answerText(answer) : ""}
           </p>
