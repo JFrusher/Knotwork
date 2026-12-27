@@ -6,13 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.84.1
-
-- Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.
-
 ## 0.84.0
 
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
+- Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.
 
 ## 0.83.0
 
