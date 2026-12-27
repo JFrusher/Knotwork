@@ -71,7 +71,7 @@ describe("startsAWedding", () => {
   it("does not for an account with a venue page or planner records, however it signed in", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     firstSignInHandler.mockClear();
-    for (const table of ["venue_pages", "planner_clients", "planner_pages"]) {
+    for (const table of ["venue_pages", "supplier_cards", "planner_clients", "planner_pages"]) {
       owned.clear();
       owned.add(table);
       await GET(new Request(`${origin}/auth/callback?next=%2F`));
