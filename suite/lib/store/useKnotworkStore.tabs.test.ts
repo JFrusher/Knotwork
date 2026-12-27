@@ -2,6 +2,14 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 const disk = new Map<string, unknown>();
 let write: () => Promise<void> = async () => {};
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => {
+    const next = settle(disk.get(key), ...besides.map((other) => disk.get(other)));
+    await write();
+    disk.set(key, next);
+  },
+}));
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => disk.get(key),
   set: async (key: string, value: unknown) => {

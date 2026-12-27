@@ -6,16 +6,20 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.85.0
+
 - Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.
+- A couple can name a supplier's email, and the wedding is waiting under Your bookings when the supplier signs in with it.
+- With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
+- The front page asks you to invite your partner once, not twice, and “Not now” puts it away.
+- With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.
+- If your copy of a wedding you left can't be removed from this device, you can try again there and then.
+- A supplier can keep the wedding you sent them in an account of their own, and find it under Your bookings.
 
 ## 0.84.0
 
-- A couple can name a supplier's email, and the wedding is waiting under Your bookings when the supplier signs in with it.
 - The Privacy Policy says the same things in about half the words.
-- With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
-- If your copy of a wedding you left can't be removed from this device, you can try again there and then.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
-- A supplier can keep the wedding you sent them in an account of their own, and find it under Your bookings.
 - Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.
 - A supplier's arrival time is set on their card in Delegation, next to their name, phone and link. It works for suppliers you added yourself too, and the Timeline shows it.
 - Venues can print a small card for show-rounds that opens their page.
