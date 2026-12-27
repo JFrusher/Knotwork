@@ -4,6 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { emptyKnotwork } from "@jfrusher/knotwork";
 
 const stored = new Map<string, unknown>();
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => void stored.set(key, settle(stored.get(key), ...besides.map((other) => stored.get(other)))),
+}));
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => stored.get(key),
   set: async (key: string, value: unknown) => void stored.set(key, value),

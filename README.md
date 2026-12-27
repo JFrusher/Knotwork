@@ -35,7 +35,7 @@ paid tier, no ads, no sign-up to start. <sub>Formerly Trousseau.</sub>
   stores the page encrypted and serves only ciphertext. The key travels after
   the `#` in the link, which browsers never send to a server. Members of the
   wedding hold the key so they can republish as seats change.
-- **You can always take it out.** *Download my wedding* gives you the whole
+- **You can always take it out.** *Export backup* gives you the whole
   thing as one `.knotwork.json` file. That is the same format the app uses,
   so it opens straight back into Knotwork, hosted or on your own copy.
 - **Deleting your account deletes your data.** If your partner is still on the

@@ -214,9 +214,9 @@ Then, in the browser:
    *(Accounts, email and providers work.)*
 3. Add a guest, then reload. It is still there.
    *(Cloud sync works.)*
-4. From `/account`, choose **Download my wedding**. You get a
+4. From `/account`, choose **Export backup**. You get a
    `.knotwork.json` file.
-   *(The document store and the export path work.)*
+   *(Backups work.)*
 
 If step 2 says accounts are not set up, go back to section 3 — it is almost
 always `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` missing.
