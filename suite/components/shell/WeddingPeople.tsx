@@ -7,6 +7,7 @@ import { mayInvite, mayRemove, ROLE_CAP } from "@/lib/accounts/store";
 import { createInviteLink } from "@/lib/accounts/inviteLink";
 import { CopyButton } from "@/components/guests/CopyButton";
 import { closeWedding } from "@/lib/store/openWedding";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { useSiteLink } from "@/lib/site/link";
 import { useRsvpLinks } from "@/lib/rsvp/links";
@@ -71,7 +72,7 @@ export function WeddingPeople({
 
   async function remove(person: PersonRecord) {
     const leaving = person.userId === me;
-    const takesAssistants = !leaving && person.role === "planner" && listed.some((p) => p.role === "assistant");
+    const takesAssistants = !leaving && person.role === "planner" && listed.some((p) => p.role === "assistant" && p.joinedAt >= person.joinedAt);
     const yes = await confirm(
       leaving
         ? {
@@ -90,13 +91,21 @@ export function WeddingPeople({
     );
     if (!yes) return;
     const renewLinks = !leaving && yes === true;
+    // Hearing of it before the answer arrives must not move this page on with the copy still here to be removed.
+    const { cloudStatus } = useKnotworkStore.getState();
+    const stay = () => leaving && useKnotworkStore.setState({ cloudStatus });
+    if (leaving) useKnotworkStore.setState({ cloudStatus: "disabled" });
     const response = await fetch("/api/accounts/members", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ weddingId, userId: person.userId, renewLinks }),
+    }).catch((cause: unknown) => {
+      stay();
+      throw cause;
     });
     const body = await readJson<{ error?: string }>(response);
     if (!response.ok) {
+      stay();
       onNotice(body?.error ?? "That could not be done.", "error");
       return;
     }

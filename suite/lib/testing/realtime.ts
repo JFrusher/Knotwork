@@ -29,7 +29,7 @@ export function fakeClient(email: string | null = "alex@example.com") {
     client: client as unknown as SupabaseClient & typeof client,
     channel,
     joined: () => on.status!("SUBSCRIBED"),
-    moved: (version: number) => on.moved!({ payload: { version } }),
+    moved: (version: number | null) => on.moved!({ payload: { version } }),
     present: (state: Record<string, Here[]>) => {
       present = state;
       on.sync!();

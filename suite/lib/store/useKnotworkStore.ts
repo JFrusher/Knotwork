@@ -391,10 +391,11 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // their planner). It is not this device's own work, so it must never be
     // offered to another wedding, nor stay on the screen: `/open` puts it aside
     // and loads the next one, or none when there is no next one ("none" is no wedding's id).
-    // Nor is one wedding's page ever synced with another.
-    const held = mine ?? link?.weddingId;
+    // Nor is one wedding's page ever synced with another: both this page's and the device's are
+    // checked, since a save in another tab puts that tab's document on this page.
+    const gone = [mine, link?.weddingId].some((held) => held && !listed.weddings.some((w) => w.weddingId === held));
     const moved = mine !== null && target !== null && target !== mine;
-    if (moved || (held && !listed.weddings.some((w) => w.weddingId === held))) {
+    if (moved || gone) {
       window.location.assign(target === null ? "/open/none?next=/weddings" : `/open/${target}`);
       return;
     }
@@ -438,6 +439,11 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       set({ weddingId: result.weddingId });
       if (hasContent(summarise(local))) {
         applyCloudResult(await pushDocument(result.weddingId, local, result.version), local);
+        // Something was announced while that was out, such as this account being taken off the wedding.
+        if (pullAfterPush) {
+          pullAfterPush = false;
+          void get().pullFromCloud();
+        }
       } else {
         agreeOn(local, result.version);
       }
@@ -568,8 +574,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // every other slice. `startCloudSync` leaves exactly that state
     // (`cloudVersion: null`) when its first fetch was unreachable, so the
     // next successful poll would otherwise turn a transient network failure
-    // into a document-wide conflict. Wait for a full sync to set a baseline.
-    if (before.cloudVersion === null || before.weddingId === null) return;
+    // into a document-wide conflict. A full start sets a baseline, or leaves
+    // a wedding this account is no longer on.
+    if (before.weddingId === null) return;
+    if (before.cloudVersion === null) return startAgain();
 
     const result = await fetchCloudDocument(before.weddingId, before.cloudVersion);
     if (!result.ok) {

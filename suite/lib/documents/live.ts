@@ -56,7 +56,7 @@ export function followWedding(
   client: SupabaseClient,
   weddingId: string,
   me: Here,
-  { onMoved, onJoined }: { onMoved: (version: number) => void; onJoined: () => void },
+  { onMoved, onJoined }: { onMoved: (version: number | null) => void; onJoined: () => void },
 ): Following {
   let here = me;
   let channel: RealtimeChannel | null = null;
@@ -68,7 +68,7 @@ export function followWedding(
     if (stopped) return;
     channel = client
       .channel(`wedding:${weddingId}`, { config: { private: true, presence: { key: crypto.randomUUID(), enabled: true } } })
-      .on("broadcast", { event: "moved" }, ({ payload }) => onMoved((payload as { version: number }).version))
+      .on("broadcast", { event: "moved" }, ({ payload }) => onMoved((payload as { version: number | null }).version))
       .on("presence", { event: "sync" }, () => {
         usePresence.setState({ others: othersIn(channel!.presenceState<Here>(), me.email) });
       })

@@ -8,6 +8,7 @@ vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => unde
 
 const { ConfirmProvider } = await import("@/components/ui/Confirm");
 const { WeddingPeople } = await import("./WeddingPeople");
+const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { useGuestLink } = await import("@/lib/share/guestLink");
 
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -120,4 +121,36 @@ test("each view has no accessibility violations", async () => {
     expect(violations.map((v) => v.id)).toEqual([]);
     cleanup();
   }
+});
+
+test("only assistants who came with this planner are said to go with them", async () => {
+  const earlier = PEOPLE.map((p) => (p.userId === "ash" ? { ...p, joinedAt: "2026-10-01" } : p));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: earlier })));
+  render(
+    <ConfirmProvider>
+      <WeddingPeople weddingId="w1" me="alice" onNotice={() => {}} />
+    </ConfirmProvider>,
+  );
+  await screen.findByText("ash@planners.example");
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+  expect(screen.getByText(/They lose access at once/).textContent).not.toContain("assistants");
+});
+
+test("while leaving, the page hears nothing that could move it on before its copy is removed; a refusal puts that back", async () => {
+  useKnotworkStore.setState({ cloudStatus: "idle" });
+  const during: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    if (!init?.method) return Response.json({ people: PEOPLE });
+    during.push(useKnotworkStore.getState().cloudStatus);
+    return Response.json({ error: "Not now." }, { status: 500 });
+  }));
+  render(
+    <ConfirmProvider>
+      <WeddingPeople weddingId="w1" me="pat" onNotice={() => {}} />
+    </ConfirmProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Leave", hidden: true }).at(-1)!);
+  await waitFor(() => expect(during).toEqual(["disabled"]));
+  await waitFor(() => expect(useKnotworkStore.getState().cloudStatus).toBe("idle"));
 });
