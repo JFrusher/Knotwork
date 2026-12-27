@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Fingerprint, Mail } from "lucide-react";
 import { callbackUrl } from "@/lib/accounts/callbackUrl";
+import { captchaToken } from "@/lib/accounts/captcha";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { enabledProviders, type Provider } from "@/lib/accounts/providers";
 import { AuthCard, BIG, BIG_FIELD, Problem } from "@/components/auth/AuthCard";
@@ -112,15 +113,20 @@ export default function LoginPage() {
       // The challenge lapses after five minutes while autofill waits on: ask again.
       while (!stopped) {
         autofill.current = new AbortController();
+        const { signal } = autofill.current;
+        const token = await captchaToken({ quiet: true });
+        // Cloudflare wants a tap, and nobody asked for autofill: leave it to the buttons.
+        if (token === null) return;
         const { data, error } = await client.auth.signInWithPasskey({
-          options: { mediation: "conditional", signal: autofill.current.signal },
+          options: { mediation: "conditional", signal, captchaToken: token },
         });
         if (stopped) return;
         if (data?.session) return finishRef.current();
         if (error && "code" in error && error.code === "webauthn_challenge_expired") continue;
         return;
       }
-    })();
+      // Autofill is offered, never asked for: nothing to show the person, but not silent either.
+    })().catch((cause: unknown) => reportError(cause, "offering a saved passkey"));
     return () => {
       stopped = true;
       autofill.current?.abort();
@@ -142,11 +148,25 @@ export default function LoginPage() {
   }
   const auth = client.auth;
 
+  /** A fresh token for one sign-in call. A check that fails is said on the page, and there is no call. */
+  async function checked(): Promise<{ captchaToken: string | undefined } | null> {
+    try {
+      // Only a quiet call answers null.
+      return { captchaToken: (await captchaToken()) ?? undefined };
+    } catch (cause) {
+      reportError(cause, "checking the visitor is a person");
+      setError(cause instanceof Error ? cause.message : String(cause));
+      return null;
+    }
+  }
+
   async function withPasskey() {
     setError(null);
     autofill.current?.abort();
     setBusy(true);
-    const { data, error: passkeyError } = await auth.signInWithPasskey();
+    const options = await checked();
+    if (!options) return setBusy(false);
+    const { data, error: passkeyError } = await auth.signInWithPasskey({ options });
     setBusy(false);
     if (data?.session) return finish();
     if (passkeyError && !cancelled(passkeyError)) setError("That passkey did not sign you in. Try again, or use your email.");
@@ -166,7 +186,9 @@ export default function LoginPage() {
   async function sendCode() {
     setError(null);
     setBusy(true);
-    const { error: sendError } = await fromServer(auth.signInWithOtp({ email, options: { emailRedirectTo: callbackUrl(next) } }));
+    const check = await checked();
+    if (!check) return setBusy(false);
+    const { error: sendError } = await fromServer(auth.signInWithOtp({ email, options: { emailRedirectTo: callbackUrl(next), ...check } }));
     setBusy(false);
     if (sendError) return setError(sendError.message);
     setSent(true);

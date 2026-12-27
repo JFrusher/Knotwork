@@ -2,6 +2,7 @@
 
 import type { Confirm } from "@/components/ui/Confirm";
 import { browserClient } from "./browserClient";
+import { captchaToken } from "./captcha";
 
 /**
  * Put this device's wedding on an account with no email, so a link has
@@ -23,7 +24,7 @@ export async function startWithoutSigningUp(confirm: Confirm): Promise<"started"
   });
   if (!yes) return "cancelled";
 
-  const { error } = await client.auth.signInAnonymously();
+  const { error } = await client.auth.signInAnonymously({ options: { captchaToken: (await captchaToken()) ?? undefined } });
   if (error) throw new Error(`The account could not be made: ${error.message}`);
   const response = await fetch("/api/accounts/weddings", {
     method: "POST",
