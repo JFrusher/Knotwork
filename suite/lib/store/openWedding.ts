@@ -1,4 +1,4 @@
-import { del as idbDel, get as idbGet, set as idbSet, setMany as idbSetMany } from "idb-keyval";
+import { del as idbDel, get as idbGet, set as idbSet, setMany as idbSetMany, update as idbUpdate } from "idb-keyval";
 import { hasContent, summarise } from "@/lib/model/content";
 import { forgetLink, LINK_KEY, readLink, type CloudLink } from "@/lib/documents/cloudSync";
 import { migrateLegacyKeys } from "./migrateKeys";
@@ -13,7 +13,7 @@ interface Stash {
   link: CloudLink;
 }
 
-/** One tab at a time: opening, leaving and putting aside each read, then write what they read about. */
+/** One tab at a time: opening and leaving each read, then write what they read about. */
 function alone<T>(work: () => Promise<T>): Promise<T> {
   // Tests run without locks; every browser the app supports has them.
   return typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(STORAGE_KEY, work) : work();
@@ -27,12 +27,20 @@ export async function isAside(weddingId: string): Promise<boolean> {
 /**
  * What a tab still on that wedding holds, once another is open on this device:
  * newer than the copy the swap put aside. With no copy there, the wedding was
- * left meanwhile, and is not put back.
+ * left meanwhile, and is not put back. One write, begun at once: this may be
+ * the last edit of a page that is closing, which cannot wait its turn.
  */
-export function putAside(document: unknown, link: CloudLink): Promise<void> {
-  return alone(async () => {
-    if (await isAside(link.weddingId)) await idbSet(stashKey(link.weddingId), { document, link } satisfies Stash);
-  });
+export async function putAside(document: unknown, link: CloudLink): Promise<void> {
+  const left = new Error("left meanwhile");
+  try {
+    await idbUpdate<Stash>(stashKey(link.weddingId), (aside) => {
+      // Refusing here writes nothing, where returning nothing would leave an empty copy behind.
+      if (!aside) throw left;
+      return { document, link };
+    });
+  } catch (cause) {
+    if (cause !== left) throw cause;
+  }
 }
 
 export async function readOpenChoice(): Promise<string | null> {

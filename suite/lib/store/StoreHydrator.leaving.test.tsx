@@ -10,6 +10,10 @@ vi.mock("idb-keyval", () => ({
     if (broken) throw new Error("disk full");
     disk.set(key, value);
   },
+  update: async (key: string, change: (old: unknown) => unknown) => {
+    if (broken) throw new Error("disk full");
+    disk.set(key, change(disk.get(key)));
+  },
   del: async (key: string) => void disk.delete(key),
   keys: async () => [...disk.keys()],
 }));

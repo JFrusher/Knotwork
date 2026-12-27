@@ -4,6 +4,7 @@ const db = new Map<string, unknown>();
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => db.get(key),
   set: async (key: string, value: unknown) => void db.set(key, value),
+  update: async (key: string, change: (old: unknown) => unknown) => void db.set(key, change(db.get(key))),
   // Slower than the reads, so work running beside it gets in between.
   del: async (key: string) => {
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -13,7 +14,7 @@ vi.mock("idb-keyval", () => ({
   keys: async () => [...db.keys()],
 }));
 
-const { closeWedding, openWedding } = await import("./openWedding");
+const { closeWedding, openWedding, putAside } = await import("./openWedding");
 
 beforeEach(() => {
   db.clear();
@@ -64,5 +65,20 @@ test("a wedding opened in another tab while one is being left keeps its copy", a
 
   expect(db.get("knotwork.document")).toEqual({ event: { coupleNames: "B" } });
   expect(db.get("knotwork.cloud.link")).toEqual(linkTo("B"));
+  expect(db.has("knotwork.wedding.A")).toBe(false);
+});
+
+test("the last edit of a closing tab is put aside at once, not after another tab has finished", async () => {
+  vi.stubGlobal("navigator", { locks: { request: () => new Promise(() => {}) } });
+  db.set("knotwork.wedding.A", { document: { event: { coupleNames: "old" } }, link: linkTo("A") });
+
+  void putAside({ event: { coupleNames: "last" } }, linkTo("A"));
+  vi.unstubAllGlobals();
+
+  expect(db.get("knotwork.wedding.A")).toEqual({ document: { event: { coupleNames: "last" } }, link: linkTo("A") });
+});
+
+test("a wedding left meanwhile leaves nothing at all behind when a tab still on it puts it aside", async () => {
+  await putAside({ event: { coupleNames: "A" } }, linkTo("A"));
   expect(db.has("knotwork.wedding.A")).toBe(false);
 });

@@ -8,6 +8,11 @@ vi.mock("idb-keyval", () => ({
     await write();
     disk.set(key, value);
   },
+  update: async (key: string, change: (old: unknown) => unknown) => {
+    const next = change(disk.get(key));
+    await write();
+    disk.set(key, next);
+  },
   del: async (key: string) => void disk.delete(key),
   keys: async () => [...disk.keys()],
 }));
