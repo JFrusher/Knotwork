@@ -235,6 +235,8 @@ test("A planner you remove loses your guest list on their device too", async ({ 
   const victim = nameOf(guestsOf((await stored(us, us.weddingId)).document)[3]);
   await expect(food(page, victim)).toBeVisible();
   await removePlanner(us, planner);
+  // Their page leaves the wedding by itself: a reload before it has would collide with that.
+  await page.waitForURL((url) => url.pathname === "/weddings");
   await page.reload();
   await page.waitForTimeout(8000);
   await shot(page, "a4");
@@ -488,7 +490,12 @@ test("When two of you change different things at once, both changes are kept", a
   const us = await couple();
   const { mine, theirs, names } = await two(us, person);
   await Promise.all([setFood(mine, names[2]!, "ZZ-MINE"), setFood(theirs, names[7]!, "ZZ-THEIRS")]);
-  await expect.poll(async () => JSON.stringify((await stored(us, us.weddingId)).document), { timeout: 25_000 }).toMatch(/(?=[\s\S]*ZZ-MINE)(?=[\s\S]*ZZ-THEIRS)/);
+  // Looked for one by one: a single pattern for both takes half a minute on a whole wedding holding only one.
+  const kept = async () => {
+    const saved = JSON.stringify((await stored(us, us.weddingId)).document);
+    return ["ZZ-MINE", "ZZ-THEIRS"].filter((food) => saved.includes(food));
+  };
+  await expect.poll(kept, { timeout: 25_000 }).toEqual(["ZZ-MINE", "ZZ-THEIRS"]);
   await expect(food(mine, names[7]!)).toHaveValue("ZZ-THEIRS", { timeout: 20_000 });
   await expect(food(theirs, names[2]!)).toHaveValue("ZZ-MINE", { timeout: 20_000 });
   await shot(mine, "d3");
