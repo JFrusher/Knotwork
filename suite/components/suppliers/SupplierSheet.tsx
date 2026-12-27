@@ -53,6 +53,9 @@ export function SupplierSheet({ token }: { token: string }) {
 
   useEffect(() => {
     let live = true;
+    // Read again after a change: the sheet already on the screen stays there if that fails.
+    const failed = (said: string) =>
+      reads > 0 ? setNotConfirmed("This has changed, but the new details could not be opened. Press Confirm to try again.") : setProblem(said);
 
     void (async () => {
       // Read before anything else touches the URL. `location.hash` is the only
@@ -66,11 +69,8 @@ export function SupplierSheet({ token }: { token: string }) {
         const response = await fetch(`/api/suppliers/${token}`);
         if (!response.ok) {
           reportProblem(`supplier link not live: ${response.status}`);
-          setProblem(
-            response.status === 404
-              ? "This link is not live. Ask whoever sent it for a new one."
-              : "This link could not be opened just now. Try again in a moment.",
-          );
+          if (response.status === 404) setProblem("This link is not live. Ask whoever sent it for a new one.");
+          else failed("This link could not be opened just now. Try again in a moment.");
           return;
         }
         const sealed = (await response.json()) as SealedSheet;
@@ -81,7 +81,7 @@ export function SupplierSheet({ token }: { token: string }) {
         setConfirmedAt(sealed.confirmedAt);
       } catch (cause) {
         reportError(cause, "opening a supplier link");
-        if (live) setProblem("This link could not be opened. Copy the whole link and try again.");
+        if (live) failed("This link could not be opened. Copy the whole link and try again.");
       }
     })();
 

@@ -27,7 +27,7 @@ import { syncAssets } from "@/lib/documents/assets";
 import { hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "./copies";
 import { useWeddings } from "./weddings";
-import { readOpenChoice } from "./openWedding";
+import { isAside, readOpenChoice } from "./openWedding";
 import { noteEdit, noteUndo } from "@/lib/tally/tracker";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 
@@ -396,6 +396,11 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // the switcher offers them, and opening one starts this again.
     if (target === null) {
       set({ cloudStatus: "disabled", cloudUnstarted: false });
+      return;
+    }
+    // Put aside when another account signed in: it may hold edits the account's copy lacks, so it is merged, not passed over.
+    if (link === null && !hasContent(summarise(get().raw)) && (await isAside(target))) {
+      window.location.assign(`/open/${target}`);
       return;
     }
 

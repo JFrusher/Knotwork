@@ -171,3 +171,14 @@ test("when another device published first, this one seals with that device's key
   expect(useSupplierLinks.getState().problem).toBeNull();
   expect(useSupplierLinks.getState().links![0]!.key).toBe("k".repeat(43));
 });
+
+test("a link taken down while the links are being brought up to date stays down", async () => {
+  open(example);
+  await useSupplierLinks.getState().publish(PHOTO);
+  open(relabelled("Photograph the vows"));
+  const updating = useSupplierLinks.getState().keepCurrent();
+  await useSupplierLinks.getState().takeDown(PHOTO);
+  await updating;
+  expect(await server.linksOf(WEDDING)).toEqual([]);
+  expect(useSupplierLinks.getState().links).toEqual([]);
+});

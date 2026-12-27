@@ -15,16 +15,17 @@ const REPUBLISH_DELAY_MS = 3000;
 export function SupplierLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useSupplierLinks((s) => s.load);
+  const unstarted = useKnotworkStore((s) => s.cloudUnstarted);
 
   useEffect(() => {
     // Then once on opening: a change made just before the last page closed, or before the links were read, is still to be sent.
-    // Not from an old copy the account could not bring up to date: it would take down links for people a partner has added since.
+    // And again once an account that was out of reach answers: until then `keepCurrent` does nothing.
     if (!weddingId) return;
     void load(weddingId).then(() => {
       const links = useSupplierLinks.getState();
-      if (links.weddingId && useKnotworkStore.getState().cloudStatus !== "error") void links.keepCurrent();
+      if (links.weddingId) void links.keepCurrent();
     });
-  }, [weddingId, load]);
+  }, [weddingId, load, unstarted]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

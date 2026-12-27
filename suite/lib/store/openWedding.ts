@@ -1,4 +1,5 @@
 import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
+import { hasContent, summarise } from "@/lib/model/content";
 import { forgetLink, readLink, writeLink, type CloudLink } from "@/lib/documents/cloudSync";
 import { migrateLegacyKeys } from "./migrateKeys";
 import { STORAGE_KEY } from "./useKnotworkStore";
@@ -10,6 +11,11 @@ const stashKey = (weddingId: string) => `knotwork.wedding.${weddingId}`;
 interface Stash {
   document: unknown;
   link: CloudLink;
+}
+
+/** Whether this device put a copy of that wedding aside, which may hold edits the account never got. */
+export async function isAside(weddingId: string): Promise<boolean> {
+  return (await idbGet(stashKey(weddingId))) !== undefined;
 }
 
 export async function readOpenChoice(): Promise<string | null> {
@@ -47,6 +53,12 @@ export async function openWedding(weddingId: string): Promise<void> {
       await idbDel(STORAGE_KEY);
       await forgetLink();
     }
+  } else if (!link && (await isAside(weddingId)) && !hasContent(summarise((await idbGet(STORAGE_KEY)) ?? {}))) {
+    // Nothing is open here, as after another account signed in: the copy put aside comes back.
+    const stash = (await idbGet(stashKey(weddingId))) as Stash;
+    await idbSet(STORAGE_KEY, stash.document);
+    await writeLink(stash.link);
+    await idbDel(stashKey(weddingId));
   }
   await idbSet(OPEN_KEY, weddingId);
 }

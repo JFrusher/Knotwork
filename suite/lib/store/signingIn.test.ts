@@ -384,3 +384,33 @@ test("a client who removes their planner is never offered to the next client's w
   expect(server.others["w2"]?.document?.["guests"]).not.toHaveProperty("a1");
   vi.unstubAllGlobals();
 });
+
+test("changes not yet sent come back after someone else signs in here and out again", async () => {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  server.document = wedding("Ann & Al", { a1: { id: "a1", firstName: "Ann" } });
+  server.version = 1;
+  await reload();
+  // Signed out with a change the account never got.
+  const link = idb.get("knotwork.cloud.link");
+  idb.set(STORAGE_KEY, wedding("Ann & Al", { a1: { id: "a1", firstName: "Ann" }, a2: { id: "a2", firstName: "Bo" } }));
+  idb.set("knotwork.cloud.link", link);
+
+  // The wrong account, with no wedding.
+  server.weddings = [];
+  await reload();
+  expect(assign).toHaveBeenLastCalledWith("/open/none?next=/weddings");
+  await openWedding("none");
+  await reload();
+  expect(guestsOnDevice()).toEqual([]);
+
+  // The right one again.
+  server.weddings = [{ weddingId: "w1", role: "partner" }];
+  await reload();
+  expect(assign).toHaveBeenLastCalledWith("/open/w1");
+  await openWedding("w1");
+  await reload();
+  expect(guestsOnDevice()).toEqual(["a1", "a2"]);
+  expect(server.document?.["guests"]).toHaveProperty("a2");
+  vi.unstubAllGlobals();
+});

@@ -153,6 +153,8 @@ export const useHelperLinks = create<HelperLinksState>()((set, get) => {
         // Read again first: a partner's device may already have republished this very change.
         const { links: current, ticks } = await fetchLinks(weddingId);
         assertCurrent();
+        // This device's copy may be old until the account answers: it would take down links for people a partner has added since.
+        if (useKnotworkStore.getState().cloudUnstarted) return {};
         const { doc } = useKnotworkStore.getState();
         // Removals first: nothing that goes wrong with the planner's details may leave one of them live.
         const kept: HelperLink[] = [];

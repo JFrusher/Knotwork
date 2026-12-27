@@ -7,6 +7,7 @@ import { GuestRoom } from "@/components/share/GuestRoom";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button } from "@/components/ui/controls";
 import { changesFor } from "@/lib/library/items";
+import { hasContent, summarise } from "@/lib/model/content";
 import { isComing, readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { drawLayout, useVenuePage } from "./useVenuePage";
@@ -18,6 +19,8 @@ export function UseVenue({ token, index, name }: { token: string; index: number 
   const { page, problem } = useVenuePage(token);
   // Until this device has the account's wedding, "nobody is seated" may only mean "not here yet".
   const waiting = useKnotworkStore((state) => state.status !== "ready" || (state.weddingId === null && (state.cloudStatus === "syncing" || state.cloudStatus === "choosing")));
+  // The account did not answer, and nothing is here: there may be a wedding this page cannot see.
+  const unreachable = useKnotworkStore((state) => state.weddingId === null && state.cloudUnstarted && !hasContent(summarise(state.raw)));
   const doc = useKnotworkStore((state) => state.doc);
   const [done, setDone] = useState(false);
 
@@ -64,7 +67,7 @@ export function UseVenue({ token, index, name }: { token: string; index: number 
     <div className="mx-auto max-w-xl px-4 py-8">
       <ToolUndo />
       <h1 className="font-display text-3xl text-charcoal">{layout ? `“${layout.name}” from ${page.name}` : page.stock.length > 0 ? `${page.name}’s tables` : `Seats at ${page.name}`}</h1>
-      {page.maxGuests && !waiting ? (
+      {page.maxGuests && !waiting && !unreachable ? (
         <p className="mt-2 text-charcoal">
           You have {coming} coming. {page.name} seats {page.maxGuests}.
         </p>
@@ -73,6 +76,8 @@ export function UseVenue({ token, index, name }: { token: string; index: number 
       <p className="mb-4 mt-2 text-sm text-slate">
         {waiting
           ? "Opening your wedding…"
+          : unreachable
+          ? "Your wedding could not be opened just now. Check your connection, then reload this page."
           : layout
           ? `This replaces your current tables${seated > 0 ? `, and ${seated} seated ${seated === 1 ? "guest becomes" : "guests become"} unseated` : ""}.`
           : page.stock.length > 0
@@ -87,7 +92,7 @@ export function UseVenue({ token, index, name }: { token: string; index: number 
           </Link>
         </p>
       ) : (
-        <Button tone="primary" disabled={waiting} onClick={apply}>
+        <Button tone="primary" disabled={waiting || unreachable} onClick={apply}>
           {layout ? "Use this layout" : page.stock.length > 0 ? "Check my plan against these tables" : "Check my plan against this limit"}
         </Button>
       )}

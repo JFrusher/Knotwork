@@ -25,7 +25,12 @@ Only "What happened" is required — leave the rest blank if you don't know it.
 
 ## Open
 
-*(nothing yet)*
+### A supplier's Confirm can land on a plan republished in the same instant
+- **Reported:** 2026-12-27
+- **App/area:** Delegation
+- **What happened:** the confirm route compares the published time, then records the confirmation in a second call. A republish between the two counts as confirmed.
+- **Expected:** the check and the record are one update in the database (a new function taking the published time).
+- **Severity:** annoying, and rare: the gap is one database call long
 
 ---
 
