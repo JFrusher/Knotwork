@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.84.0
 
+- The Privacy Policy says the same things in about half the words.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
 - A supplier can keep the wedding you sent them in an account of their own, and find it under Your bookings.
 - A supplier's arrival time is set on their card in Delegation, next to their name, phone and link. It works for suppliers you added yourself too, and the Timeline shows it.
