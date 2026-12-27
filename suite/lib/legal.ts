@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "f1f19c949a94fddd",
+  digest: "db361e271a828fbb",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -93,6 +93,7 @@ export const PRIVACY: Policy = {
         "Pressing Confirm records the date against that link, and your wedding shows it. Removing the supplier deletes the link.",
         "A business you send a link to can keep it in their account. We record which account kept which link, and they can open it until you take the link down.",
         "If you choose to share a supplier's link by their email, we keep that address with the link, and an account signed in with it can open the link until you take it down.",
+        "If you press Connect on a venue's page, that venue's account can open the sheet of the numbers you chose to share, until you stop sharing. We record that the two are connected.",
       ],
     },
     {

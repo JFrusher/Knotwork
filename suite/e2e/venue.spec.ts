@@ -102,3 +102,12 @@ test("a venue prints a show-round card with its name and code", async ({ page })
   const sheets = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g);
   expect(sheets).toHaveLength(1);
 });
+
+test("a couple with no account is offered one from the venue's Connect button", async ({ page }) => {
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
+  await page.goto(`/venue/${TOKEN}`);
+  await page.getByRole("link", { name: "Connect with The Old Granary" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "go on without signing up" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

@@ -45,6 +45,11 @@ export function VenueView({ token }: { token: string }) {
             ) : null}
           </p>
         ) : null}
+        <p className="mt-4">
+          <Link href={`/venue/${token}/connect`} className="inline-flex min-h-11 items-center rounded border border-charcoal bg-charcoal px-4 text-parchment">
+            Connect with {page.name}
+          </Link>
+        </p>
       </header>
 
       {page.stock.length > 0 ? (

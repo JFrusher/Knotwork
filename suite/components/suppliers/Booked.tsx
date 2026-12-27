@@ -19,7 +19,8 @@ async function open(link: KeptSheet): Promise<Booking> {
   const changed = link.confirmedAt !== null && Date.parse(link.publishedAt) > Date.parse(link.confirmedAt);
   try {
     const sheet = (await unseal(await importShareKey(link.key), link)) as CallSheet;
-    if (typeof sheet?.wedding?.date !== "string") throw new Error("not a call sheet");
+    // Sealed by whoever shared it: anything that is not text where text is drawn would take the whole list down.
+    if (![sheet?.wedding?.date, sheet?.wedding?.names, sheet?.wedding?.venue, sheet?.supplier].every((part) => typeof part === "string")) throw new Error("not a call sheet");
     return { token: link.token, key: link.key, sheet, changed };
   } catch (cause) {
     reportError(cause, "opening a kept supplier link");
@@ -62,7 +63,7 @@ export function Booked() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="font-display text-3xl text-charcoal">Your bookings</h1>
-      <p className="mt-1 max-w-2xl text-sm text-slate">The weddings you have kept from a couple's link. Each one stays up to date.</p>
+      <p className="mt-1 max-w-2xl text-sm text-slate">The weddings couples have shared with you. Each one stays up to date.</p>
       {state.status === "loading" ? (
         <p className="mt-8 text-sm text-slate">Loading…</p>
       ) : state.status === "failed" ? (

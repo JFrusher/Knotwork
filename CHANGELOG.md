@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.84.0
 
+- A couple can press Connect on a venue's page, and the venue has their numbers under its bookings, with no link to send.
 - A couple can name a supplier's email, and the wedding is waiting under Your bookings when the supplier signs in with it.
 - The Privacy Policy says the same things in about half the words.
 - With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
