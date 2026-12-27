@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.84.0
 
+- The Privacy Policy says the same things in about half the words.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
 - Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.
 - A supplier's arrival time is set on their card in Delegation, next to their name, phone and link. It works for suppliers you added yourself too, and the Timeline shows it.
