@@ -28,6 +28,7 @@ import { resolve } from "@/apps/timeline/core/schedule/resolve";
 import { resolvedDay as resolveDaySlice } from "@/apps/timeline/core/project/day";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { DEFAULT_LANES, DEFAULT_OUTPUTS, defaultDay, defaultStyles, emptyDoc } from "@/apps/timeline/core/model/defaults";
+import { withArrivals } from "@/lib/suppliers/arrivals";
 import type {
   Constraint,
   Crew,
@@ -648,6 +649,8 @@ export function dayPlaces(doc: Knotwork): ReadonlyMap<string, Place> {
 export function publishDay(doc: Knotwork, timeline: Timeline): Record<string, unknown> {
   return resolveDaySlice({
     ...timeline,
+    // shortcut: a card's new arrival reaches here when the day is next published, not at once; publish on it if an outside reader needs it sooner
+    tagDetails: withArrivals(timeline.tagDetails, readCrew(doc).teams),
     day: {
       ...timeline.day,
       date: doc.event.date,
@@ -729,6 +732,7 @@ export function readCrew(doc: Knotwork): Crew {
           balanceDueOn: str(t["balanceDueOn"]),
           balancePaidOn: str(t["balancePaidOn"]),
           confirmedOn: str(t["confirmedOn"]),
+          ...(t["arrivalMin"] === undefined ? {} : { arrivalMin: typeof t["arrivalMin"] === "number" ? t["arrivalMin"] : null }),
         };
       }),
       people: list(raw["people"], (p) => {

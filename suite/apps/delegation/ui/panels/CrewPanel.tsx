@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { useState } from "react";
-import { guestName, readGuests } from "@/lib/model/slices";
+import { guestName, readGuests, readTimeline } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { arrivalOf } from "@/lib/suppliers/arrivals";
 import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useHelperLinks } from "@/lib/helpers/links";
 import { assigneeNames, type Person } from "../../core/model/types";
 import { useDelegationDoc, useStore } from "../../state/store";
-import { Button, Panel, TextArea, TextField } from "@/components/ui/fields";
+import { Button, Panel, TextArea, TextField, TimeField } from "@/components/ui/fields";
 import { useConfirm } from "@/components/ui/Confirm";
 import { SupplierLinkField } from "./SupplierLinkField";
 import { HelperLinkField } from "./HelperLinkField";
@@ -42,6 +43,8 @@ export function CrewPanel() {
   const addable = Object.values(guests)
     .filter((guest) => !linked.has(guest.id) && guestName(guest))
     .sort((a, b) => guestName(a).localeCompare(guestName(b), "en"));
+
+  const tagDetails = useKnotworkStore((state) => readTimeline(state.doc).tagDetails);
 
   const onAccount = useKnotworkStore((state) => state.weddingId !== null);
   const links = useSupplierLinks((state) => state.links);
@@ -179,12 +182,18 @@ export function CrewPanel() {
               email and nothing to confirm. */}
           <details
             className={styles.contract}
-            open={noted.has(team.id) || team.notes !== "" || team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || withLink.has(team.id)}
+            open={noted.has(team.id) || team.notes !== "" || team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || typeof team.arrivalMin === "number" || withLink.has(team.id)}
           >
             <summary>
               Contact
               {team.confirmedOn !== "" && " · confirmed"}
             </summary>
+            <TimeField
+              label="Arrives"
+              value={arrivalOf(team, tagDetails)}
+              onChange={(arrivalMin) => updateTeam(team.id, { arrivalMin })}
+              onClear={() => updateTeam(team.id, { arrivalMin: null })}
+            />
             <TextField
               label="Phone"
               type="tel"

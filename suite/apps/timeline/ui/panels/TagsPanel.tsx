@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { allTags } from "../../core/model/tags";
-import { formatClock, parseClock } from "@/lib/minutes";
+import Link from "next/link";
+import { formatClock } from "@/lib/minutes";
+import { readCrew } from "@/lib/model/slices";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { arrivalOf } from "@/lib/suppliers/arrivals";
 import { useStore, useTimelineDoc } from "../../state/store";
-import { Button, Panel, TextArea, TextField } from "@/components/ui/fields";
+import { Button, Panel, TextArea, TextField, TimeField } from "@/components/ui/fields";
 import styles from "./TagsPanel.module.css";
 
 export function TagsPanel() {
   const doc = useTimelineDoc();
+  const wedding = useKnotworkStore((state) => state.doc);
+  const { teams } = readCrew(wedding);
   const setTagDetail = useStore((state) => state.setTagDetail);
   const removeTagDetail = useStore((state) => state.removeTagDetail);
   const [open, setOpen] = useState<string | null>(null);
@@ -17,6 +23,8 @@ export function TagsPanel() {
 
   const editor = (tag: string) => {
     const detail = doc.tagDetails.find((entry) => entry.tag === tag) ?? { tag };
+    const card = teams.find((team) => team.tag === tag);
+    const arrivalMin = card ? arrivalOf(card, doc.tagDetails) : (detail.arrivalMin ?? null);
     return (
       <div className={styles.detail}>
         <TextField
@@ -30,14 +38,22 @@ export function TagsPanel() {
           value={detail.phone ?? ""}
           onChange={(phone) => setTagDetail({ ...detail, phone })}
         />
-        <TextField
-          label="Arrives"
-          value={detail.arrivalMin == null ? "" : formatClock(detail.arrivalMin)}
-          placeholder="09:00"
-          onChange={(value) =>
-            setTagDetail({ ...detail, arrivalMin: value.trim() === "" ? null : parseClock(value) })
-          }
-        />
+        {card ? (
+          <p className={styles.empty}>
+            {arrivalMin === null ? "No arrival time yet." : `Arrives ${formatClock(arrivalMin)}.`} Set it on their card in{" "}
+            <Link href="/delegation" className="underline">
+              Delegation
+            </Link>
+            .
+          </p>
+        ) : (
+          <TimeField
+            label="Arrives"
+            value={arrivalMin}
+            onChange={(min) => setTagDetail({ ...detail, arrivalMin: min })}
+            onClear={() => setTagDetail({ ...detail, arrivalMin: null })}
+          />
+        )}
         <TextArea
           label="Notes"
           rows={2}
