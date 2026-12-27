@@ -10,6 +10,7 @@ import { useVoice } from "@/components/charis/useVoice";
 import { useSpeech } from "@/components/charis/useSpeech";
 import { CharisMark } from "@/components/charis/CharisMark";
 import { AnswerText } from "@/components/charis/Answer";
+import { CharisReport } from "@/components/charis/CharisReport";
 import { answerText } from "@/components/charis/Charis";
 import { Shows, StayHere } from "@/components/charis/Show";
 import { ListeningOrb } from "./ListeningOrb";
@@ -71,7 +72,7 @@ function Bar() {
     const turn = ++conversation.current;
     speech.say(answer.error ?? answerText(answer), () => {
       // A new question, or a tap on the mic, has moved on from this answer.
-      if (conversation.current === turn) void voice.start();
+      if (conversation.current === turn && !document.querySelector("dialog[open]")) void voice.start();
     });
   }, [status, answer, speech, voice]);
   useEffect(() => {
@@ -122,6 +123,14 @@ function Bar() {
               )}
             </>
           )}
+          {live ? null : <CharisReport
+              key={answer.id}
+              onOpen={() => {
+                conversation.current++;
+                speech.hush();
+                voice.cancel();
+              }}
+            />}
           <p className="sr-only" role="status">
             {!live && answer.text ? answerText(answer) : ""}
           </p>
