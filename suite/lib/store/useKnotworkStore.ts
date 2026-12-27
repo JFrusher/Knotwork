@@ -415,6 +415,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     }
     // Put aside when another account signed in: it may hold edits the account's copy lacks, so it is merged, not passed over.
     if (link === null && !hasContent(summarise(get().raw)) && (await isAside(target))) {
+      if (get().leaving) return;
       window.location.assign(`/open/${target}`);
       return;
     }
@@ -753,7 +754,8 @@ export const selectGuestCount = (s: KnotworkState): number => Object.keys(s.doc.
  * write always lands last.
  */
 function persist(raw: Record<string, unknown>, push = true): void {
-  if (typeof window === "undefined") return;
+  // Its copy here is being removed: an answer or a last edit arriving now must not put it back.
+  if (typeof window === "undefined" || useKnotworkStore.getState().leaving) return;
   const noted = (reason: unknown) => {
     // idb-keyval rejects with null when the browser aborts a write without saying why.
     const cause = reason ?? new Error("the browser stopped the save");
@@ -794,8 +796,8 @@ const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChann
 tabs?.addEventListener("message", (event: MessageEvent<string | null>) => {
   // The document first: if it is already another wedding's, the two read after it say so.
   void Promise.all([idbGet(STORAGE_KEY), readLink(), readOpenChoice()]).then(async ([stored, link, open]) => {
-    const { status, raw: mine, weddingId, syncToCloud } = useKnotworkStore.getState();
-    if (status !== "ready" || stored === undefined) return;
+    const { status, raw: mine, weddingId, leaving, syncToCloud } = useKnotworkStore.getState();
+    if (status !== "ready" || leaving || stored === undefined) return;
     // A tab still starting does not know its wedding yet, only which was asked for.
     const here = weddingId ?? open;
     const theirs = event.data ?? open;
@@ -877,7 +879,7 @@ function agreeOn(raw: Record<string, unknown>, version: number): void {
 // so no path can move the baseline without storing it.
 useKnotworkStore.subscribe((state, prev) => {
   if (typeof window === "undefined") return;
-  if (state.weddingId === null || state.cloudVersion === null) return;
+  if (state.leaving || state.weddingId === null || state.cloudVersion === null) return;
   if (
     state.weddingId === prev.weddingId &&
     state.cloudVersion === prev.cloudVersion &&
@@ -886,6 +888,11 @@ useKnotworkStore.subscribe((state, prev) => {
     return;
   }
   void writeLink({ weddingId: state.weddingId, version: state.cloudVersion, agreed: state.cloudAgreed });
+});
+
+// Leaving was refused, so what `persist` held back is kept after all.
+useKnotworkStore.subscribe((state, prev) => {
+  if (prev.leaving && !state.leaving) persist(state.raw, false);
 });
 
 // Nothing reaches the account while either waits for an answer, so a wedding left there is one not being saved.

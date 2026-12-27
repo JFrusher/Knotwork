@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+const idbSetMock = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
-  set: async () => undefined,
+  set: (...args: unknown[]) => idbSetMock(...args),
   del: async () => undefined,
 }));
 
@@ -17,8 +18,9 @@ vi.mock("@/lib/documents/cloudSync", () => ({
   readLink: () => linkMock(),
   writeLink: async () => undefined,
 }));
+const isAsideMock = vi.fn(async () => false);
 const openChoiceMock = vi.fn(async () => null as string | null);
-vi.mock("./openWedding", () => ({ isAside: async () => false, readOpenChoice: () => openChoiceMock() }));
+vi.mock("./openWedding", () => ({ isAside: () => isAsideMock(), readOpenChoice: () => openChoiceMock() }));
 
 // Mocked rather than left to run: the real module reaches for browserClient
 // and IndexedDB, and *when* it is called is the assertion in two tests below.
@@ -592,6 +594,34 @@ test.each(["list", "document"])("a start already out when leaving begins neither
   vi.unstubAllGlobals();
   expect(assign).not.toHaveBeenCalled();
   expect(pushDocumentMock).not.toHaveBeenCalled();
+});
+
+test("a start waiting on a copy put aside does not move a leaving page on", async () => {
+  isAsideMock.mockImplementationOnce(async () => {
+    useKnotworkStore.setState({ leaving: true });
+    return true;
+  });
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  await useKnotworkStore.getState().startCloudSync();
+  vi.unstubAllGlobals();
+  expect(assign).not.toHaveBeenCalled();
+});
+
+test("a pull answered while leaving never puts the wedding back on this device, unless leaving is refused", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
+  const theirs = { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } };
+  fetchCloudDocumentMock.mockImplementation(async () => {
+    useKnotworkStore.setState({ leaving: true });
+    return { ok: true, weddingId: "w1", document: theirs, version: 2 };
+  });
+  idbSetMock.mockClear();
+  await useKnotworkStore.getState().pullFromCloud();
+  expect(idbSetMock).not.toHaveBeenCalled();
+
+  useKnotworkStore.setState({ leaving: false });
+  expect(idbSetMock).toHaveBeenCalledWith("knotwork.document", expect.objectContaining({ guests: theirs.guests }));
 });
 
 test("after a refused leave, a start sends what was typed meanwhile and takes in what was announced", async () => {
