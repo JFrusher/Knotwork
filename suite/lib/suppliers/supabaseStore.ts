@@ -22,15 +22,12 @@ export function supplierStore(client: SupabaseClient): SupplierStore {
     },
 
     async publish(weddingId, input) {
+      const sheet = { p_wedding_id: weddingId, p_share_key: input.key, p_ciphertext: input.ciphertext, p_iv: input.iv, p_fingerprint: input.fingerprint };
       const { data, error } = await client
-        .rpc("publish_supplier_link", {
-          p_wedding_id: weddingId,
-          p_team_id: input.teamId,
-          p_share_key: input.key,
-          p_ciphertext: input.ciphertext,
-          p_iv: input.iv,
-          p_fingerprint: input.fingerprint,
-        })
+        .rpc(
+          input.token === undefined ? "publish_supplier_link" : "republish_supplier_link",
+          input.token === undefined ? { ...sheet, p_team_id: input.teamId } : { ...sheet, p_token: input.token },
+        )
         .maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) return null;

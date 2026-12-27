@@ -10,8 +10,8 @@ import { publishSchema, tokenSchema } from "@/lib/suppliers/schemas";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** The couple's own sheet link: its key too, since the token alone opens nothing. */
-const connectSchema = z.strictObject({ token: tokenSchema, key: publishSchema.shape.key });
+/** The couple's own sheet link: its key too, since the token alone opens nothing, and the sheet they just sent. */
+const connectSchema = z.strictObject({ token: tokenSchema, key: publishSchema.shape.key, fingerprint: publishSchema.shape.fingerprint });
 
 /** Put a wedding's sheet on the bookings of the venue whose page this is. */
 export async function PUT(request: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -27,9 +27,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ toke
     const input = check(connectSchema, await request.json().catch(() => null));
     if (!venue.ok) return NextResponse.json({ error: "This link is not live." }, { status: 404 });
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
-    const { data, error } = await client.rpc("connect_venue", { p_venue: venue.value, p_token: input.value.token, p_key: input.value.key });
+    const { data, error } = await client.rpc("connect_venue", { p_venue: venue.value, p_token: input.value.token, p_key: input.value.key, p_fingerprint: input.value.fingerprint });
     if (error) throw new Error(error.message);
-    if (!data) return NextResponse.json({ error: "This venue could not be connected. Its page may have been taken down." }, { status: 404 });
+    if (!data) return NextResponse.json({ error: "This did not connect: your sheet changed on another device, or the venue’s page was taken down. Press Connect again." }, { status: 404 });
     return NextResponse.json({});
   } catch (error) {
     requestLog(request).error({ err: error }, "[venues] PUT /api/venues/[token]/connect");

@@ -26,6 +26,8 @@ export interface PublishSheet {
   ciphertext: string;
   iv: string;
   fingerprint: string;
+  /** The link being republished. Absent to make one: a republish never does, so a link taken down stays down. */
+  token?: string | undefined;
 }
 
 /** What a supplier's link fetches: the sealed sheet, and when it was published and confirmed. */
@@ -38,7 +40,7 @@ export interface SealedSheet {
 
 export interface SupplierStore {
   linksOf(weddingId: string): Promise<SupplierLink[]>;
-  /** Null when this supplier's link is already published under a different key. */
+  /** Null when this supplier's link is already published under a different key, or the one named by `token` is gone. */
   publish(weddingId: string, input: PublishSheet): Promise<{ token: string; publishedAt: string } | null>;
   takeDown(weddingId: string, teamId: string): Promise<void>;
   /** Null stops sharing by email. */
@@ -59,6 +61,7 @@ export function memoryStore(): SupplierStore {
     },
     async publish(weddingId, input) {
       const held = links.get(id(weddingId, input.teamId));
+      if (input.token !== undefined && held?.token !== input.token) return null;
       if (held && held.key !== input.key) return null;
       const publishedAt = new Date().toISOString();
       const token = held?.token ?? crypto.randomUUID().replace(/-/g, "");

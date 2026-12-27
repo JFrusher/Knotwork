@@ -51,7 +51,11 @@ export async function PUT(request: Request) {
     const { weddingId, ...publish } = input.value;
     if (!(await isOnWedding(client, user.id, weddingId))) return notYours();
     const published = await supplierStore(client).publish(weddingId, publish);
-    if (!published) return NextResponse.json({ error: "The link was published from elsewhere." }, { status: 409 });
+    if (!published) {
+      return publish.token === undefined
+        ? NextResponse.json({ error: "The link was published from elsewhere." }, { status: 409 })
+        : NextResponse.json({ error: "That link has been taken down." }, { status: 410 });
+    }
     return NextResponse.json(published);
   } catch (error) {
     return failed(request, "PUT /api/suppliers", error);
