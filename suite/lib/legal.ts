@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "b52a87f76ee6871c",
+  digest: "72a2358d46f42501",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -91,6 +91,7 @@ export const PRIVACY: Policy = {
         "The supplier's own call sheet: arrival time, their named people, their jobs and parts of the day with times, places and dates, the couple's names, date and venue, and your planner's name, contacts and logo. Never the guest list or another supplier's details, but anything you type into the running order, a job, a main course or a table label shows as typed, names included.",
         "You can tick extras, all off at first: numbers of guests not declined, yet to reply, marked as children and choosing each main course; diets counted per table without names (one vegan at a small table may still be recognisable); the floor plan without who sits where; and the whole running order.",
         "Pressing Confirm records the date against that link, and your wedding shows it. Removing the supplier deletes the link.",
+        "A business you send a link to can keep it in their account. We record which account kept which link, and they can open it until you take the link down.",
       ],
     },
     {

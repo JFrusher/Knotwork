@@ -1,0 +1,73 @@
+// @vitest-environment node
+import type { PGlite } from "@electric-sql/pglite";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { actAs, everyMigration, userExists } from "@/lib/testing/database";
+
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
+let db: PGlite;
+beforeEach(async () => {
+  db = await everyMigration();
+});
+afterEach(async () => {
+  await db.close();
+});
+
+const keep = (token: string, key: string) => db.query<{ ok: boolean }>("select keep_supplier_link($1, $2) as ok", [token, key]);
+const kept = async () => (await db.query<{ token: string }>("select * from read_kept_supplier_links()")).rows.map((row) => row.token);
+
+test("a business keeps a link only with its key, sees only its own, and loses it when the couple take it down", async () => {
+  const couple = await userExists(db, "couple@example.com");
+  const florist = await userExists(db, "florist@example.com");
+  const other = await userExists(db, "other@example.com");
+
+  await actAs(db, couple);
+  const wedding = (await db.query<{ id: string }>("select create_wedding() as id")).rows[0]!.id;
+  const { token } = (
+    await db.query<{ token: string }>("select * from publish_supplier_link($1, 't1', 'the-key', 'sealed', 'iv', 'print')", [wedding])
+  ).rows[0]!;
+
+  await actAs(db, florist);
+  expect((await keep(token, "wrong")).rows[0]!.ok).toBe(false);
+  await expect(db.query("insert into kept_supplier_links (token) values ($1)", [token])).rejects.toThrow(/permission denied/);
+  expect((await keep(token, "the-key")).rows[0]!.ok).toBe(true);
+  expect((await keep(token, "the-key")).rows[0]!.ok).toBe(true);
+  expect(await kept()).toEqual([token]);
+
+  await actAs(db, other);
+  expect(await kept()).toEqual([]);
+  expect((await db.query("delete from kept_supplier_links")).affectedRows).toBe(0);
+
+  await actAs(db, null);
+  await expect(keep(token, "the-key")).rejects.toThrow(/permission denied/);
+  await expect(db.query("select * from read_kept_supplier_links()")).rejects.toThrow(/permission denied/);
+
+  await actAs(db, couple);
+  await db.query("select take_down_supplier_link($1, 't1')", [wedding]);
+  await actAs(db, florist);
+  expect(await kept()).toEqual([]);
+  expect((await db.query("select * from kept_supplier_links")).rows).toEqual([]);
+});
+
+test("removing someone from the wedding still works once a link is kept, and the keeper lets go of it", async () => {
+  const couple = await userExists(db, "couple@example.com");
+  const planner = await userExists(db, "planner@example.com");
+  const florist = await userExists(db, "florist@example.com");
+
+  await actAs(db, couple);
+  const wedding = (await db.query<{ id: string }>("select create_wedding() as id")).rows[0]!.id;
+  const { token } = (
+    await db.query<{ token: string }>("select * from publish_supplier_link($1, 't1', 'the-key', 'sealed', 'iv', 'print')", [wedding])
+  ).rows[0]!;
+  await db.exec("reset role;");
+  await db.query("insert into wedding_members (user_id, wedding_id, role) values ($1, $2, 'planner')", [planner, wedding]);
+
+  await actAs(db, florist);
+  await keep(token, "the-key");
+
+  await actAs(db, couple);
+  await db.query("select remove_member_and_renew_links($1, $2)", [wedding, planner]);
+
+  await actAs(db, florist);
+  expect(await kept()).toEqual([]);
+});

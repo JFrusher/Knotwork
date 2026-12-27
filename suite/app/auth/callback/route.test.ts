@@ -67,16 +67,20 @@ describe("startsAWedding", () => {
     expect(startsAWedding("/library")).toBe(true);
   });
 
-  it("does not for an account with a venue page or planner records, however it signed in", async () => {
+  it("does not for an account with a venue page, planner records or a kept link, however it signed in", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     firstSignInHandler.mockClear();
-    for (const table of ["venue_pages", "planner_clients", "planner_pages"]) {
+    for (const table of ["venue_pages", "planner_clients", "planner_pages", "kept_supplier_links"]) {
       owned.clear();
       owned.add(table);
       await GET(new Request(`${origin}/auth/callback?next=%2F`));
     }
     owned.clear();
     expect(firstSignInHandler).not.toHaveBeenCalled();
+  });
+
+  it("does not for a business arriving at its bookings", () => {
+    expect(startsAWedding("/booked")).toBe(false);
   });
 
   it("marks a venue at sign-up, and starts it no wedding however it signs in later", async () => {

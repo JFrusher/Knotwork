@@ -76,3 +76,6 @@ export function memoryStore(): SupplierStore {
     },
   };
 }
+
+/** A link a business kept in its account: the sheet, still sealed, and the key that opens it. */
+export type KeptSheet = SealedSheet & { token: string; key: string };
