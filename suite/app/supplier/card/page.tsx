@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/shell/Footer";
 import { CardEditor } from "@/components/suppliers/CardEditor";
+import { ConfirmProvider } from "@/components/ui/Confirm";
 
 export const metadata: Metadata = { title: "Your supplier card", robots: { index: false, follow: false } };
 
@@ -12,7 +13,9 @@ export default function SupplierCardEditorRoute() {
         <p className="mb-6 text-slate">
           Your details and what you need on the day, on one link. A couple adds it to their wedding in one tap. Free. Anyone with the link can read it.
         </p>
-        <CardEditor />
+        <ConfirmProvider>
+          <CardEditor />
+        </ConfirmProvider>
       </main>
       <Footer guest />
     </>
