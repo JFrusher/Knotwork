@@ -1,6 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { readSeatingBrief } from "./brief";
+import { dining } from "@/lib/rsvp/dining";
 
 export type SeatingFacts = {
   tables: Array<{ label: string; fill: string; groups: string[]; note: string | null }>;
@@ -18,7 +19,7 @@ export type SeatingFacts = {
  */
 export function seatingFacts(doc: Knotwork, codeOf: Map<string, string>, clean: (text: string) => string): SeatingFacts {
   const seating = readSeating(doc);
-  const coming = Object.values(readGuests(doc)).filter(isComing);
+  const coming = dining(doc);
   const pins = readSeatingBrief(doc).pins;
   const groupName = (id: string) => clean(seating.groups[id]?.name ?? "A group");
   const spans = new Map<string, Set<string>>();

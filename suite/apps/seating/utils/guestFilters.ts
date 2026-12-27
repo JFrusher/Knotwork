@@ -53,8 +53,9 @@ const CATEGORY: Record<FilterKey, string> = {
   family: 'family',
 }
 
-export function matchesFilters(guest: Guest, filters: readonly string[] | null | undefined): boolean {
+export function matchesFilters(guest: Guest, filters: readonly string[] | null | undefined, evening: ReadonlySet<string> = new Set()): boolean {
   if (!filters || filters.length === 0) return true
+  if (filters.includes('unassigned') && evening.has(guest.id)) return false
   const byCategory = new Map<string, FilterKey[]>()
   for (const f of filters) {
     if (!(f in PREDICATES)) continue

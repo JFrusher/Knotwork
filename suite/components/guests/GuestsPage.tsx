@@ -9,7 +9,8 @@ import { DIETARY_KEYS, dietaryLabel, type DietaryKey } from "@/lib/model/dietary
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { householdAddress, householdId } from "@/lib/guests/households";
-import { readRsvp } from "@/lib/rsvp/settings";
+import { readEvents, readRsvp, type RsvpEvent } from "@/lib/rsvp/settings";
+import { invitedEvents } from "@/lib/rsvp/form";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 import { addOneGuest, NO_GROUP, NO_HOUSEHOLD, changeGuests, dropGuests, editPlace, joinPlaces, makePlace, movePlace, placeGuests, removePlace, seatGuests, type GuestChange, type GuestSlices, type NewPlace } from "@/lib/guests/edit";
@@ -82,6 +83,7 @@ export function GuestsPage() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
   const rows = useMemo(() => guestRows(doc), [doc]);
+  const events = useMemo(() => readEvents(doc), [doc]);
   const progress = useMemo(() => replyProgress(rows), [rows]);
   const places = useMemo(() => placesIn(readSeating(doc), readGuests(doc)), [doc]);
   // Filtered to a place that has since been removed or joined is filtered to nothing, not to nobody.
@@ -364,6 +366,31 @@ export function GuestsPage() {
                   </option>
                 ))}
               </select>
+              {events.length > 0 ? (
+                <select
+                  aria-label="Invite them to"
+                  value="-"
+                  onChange={(event) => {
+                    const [how, id] = event.target.value.split(":") as ["only" | "also", string];
+                    change(chosen, how === "only" ? { invitedTo: [id] } : { alsoInvite: id, events }, "invitations");
+                  }}
+                  className={CONTROL}
+                >
+                  <option value="-" disabled>
+                    Invite to…
+                  </option>
+                  {events.map((e) => (
+                    <option key={`only:${e.id}`} value={`only:${e.id}`}>
+                      Only {e.name}
+                    </option>
+                  ))}
+                  {events.map((e) => (
+                    <option key={`also:${e.id}`} value={`also:${e.id}`}>
+                      Also {e.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
               <select aria-label="Set their side" value="-" onChange={(event) => change(chosen, { side: event.target.value as Side }, "sides")} className={CONTROL}>
                 <option value="-" disabled>
                   Side…
@@ -506,6 +533,7 @@ export function GuestsPage() {
                         ticked={selected.has(row.guest.id)}
                         onTick={() => toggle(row.guest.id)}
                         sides={sides}
+                        events={events}
                         tables={tables}
                         places={places}
                         onChange={(what, label) => change([row.guest.id], what, label)}
@@ -663,6 +691,7 @@ function GuestLine({
   ticked,
   onTick,
   sides,
+  events,
   tables,
   places,
   onChange,
@@ -674,6 +703,7 @@ function GuestLine({
   ticked: boolean;
   onTick: () => void;
   sides: Array<{ value: Side; label: string }>;
+  events: RsvpEvent[];
   tables: Array<{ id: string; label: string; free: number }>;
   onChange: (what: GuestChange, label: string) => void;
   onSeat: (tableId: string | null) => void;
@@ -682,6 +712,7 @@ function GuestLine({
   onRename: () => void;
 }) {
   const { guest, name } = row;
+  const invited = events.length > 0 ? invitedEvents(guest, events).map((e) => e.id) : [];
   const at = { group: placeOf({ ...guest, familyId: null }, places), household: guest.familyId ?? "" };
   return (
     <tr data-charis={`guest:${guest.id}`} className={`max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:py-2 max-sm:[&>td]:order-2 border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
@@ -727,6 +758,22 @@ function GuestLine({
           <ReplyTick status={guest.rsvpStatus} />
           {row.online ? <span className="text-xs text-slate" title="Answered through the RSVP link">online</span> : null}
         </span>
+        {events.length > 0 ? (
+          <span role="group" aria-label={`What ${name} is invited to`} className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+            {events.map((e) => (
+              <label key={e.id} className="flex items-center gap-1 text-xs text-charcoal">
+                <input
+                  type="checkbox"
+                  checked={invited.includes(e.id)}
+                  // None ticked means "the usual" to every reader, so the last tick stays.
+                  disabled={invited.length === 1 && invited[0] === e.id}
+                  onChange={(event) => onChange({ invitedTo: event.target.checked ? [...invited, e.id] : invited.filter((id) => id !== e.id) }, "an invitation")}
+                />
+                {e.name}
+              </label>
+            ))}
+          </span>
+        ) : null}
       </td>
       <td className="px-3 py-1.5">
         <CardLabel>Side</CardLabel>

@@ -8,6 +8,8 @@ import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types
 import { normaliseDietary } from "@/lib/model/dietary";
 import type { RsvpStatus, Side } from "@/lib/model/types";
 import { sitsIn, type PlaceKind } from "./places";
+import { invitedEvents } from "@/lib/rsvp/form";
+import type { RsvpEvent } from "@/lib/rsvp/settings";
 
 /**
  * Changes the Guests page makes, as Seating makes them.
@@ -61,10 +63,15 @@ export type GuestChange =
   | { addTag: string }
   | { removeTag: string }
   | { gift: string }
-  | { thankedOn: string };
+  | { thankedOn: string }
+  /** The parts of the day they are invited to, ticked on them. */
+  | { invitedTo: string[] }
+  /** One more part, on top of what each is already invited to. */
+  | { alsoInvite: string; events: RsvpEvent[] };
 
 function patchFor(change: GuestChange, guest: Raw): Raw {
   if ("dietaryRaw" in change) return { dietaryRaw: change.dietaryRaw, dietary: normaliseDietary(change.dietaryRaw) };
+  if ("alsoInvite" in change) return { invitedTo: [...new Set([...invitedEvents(guest as unknown as Guest, change.events).map((e) => e.id), change.alsoInvite])] };
   const tags = Array.isArray(guest["tags"]) ? (guest["tags"] as string[]) : [];
   if ("addTag" in change) return { tags: tags.includes(change.addTag) ? tags : [...tags, change.addTag] };
   if ("removeTag" in change) return { tags: tags.filter((tag) => tag !== change.removeTag) };

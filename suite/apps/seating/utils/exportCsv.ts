@@ -6,7 +6,7 @@ import { downloadFile, slug } from './download'
 type Cell = string | number | null | undefined
 
 /** What the exports read: the plan, or as much of it as they need. */
-export type PlanSource = Partial<Plan> & Pick<Plan, 'meta'>
+export type PlanSource = Partial<Plan> & Pick<Plan, 'meta'> & { eveningOnly?: ReadonlySet<string> }
 
 // Cells beginning with these characters can be executed as formulas by Excel /
 // Google Sheets; prefix with a quote to neutralise spreadsheet injection.
@@ -60,7 +60,7 @@ function buildAssignmentTable(state: PlanSource): { headers: string[]; rows: Cel
   }
 
   Object.values(guests)
-    .filter((g) => !seated.has(g.id) && isComing(g))
+    .filter((g) => !seated.has(g.id) && isComing(g) && !state.eveningOnly?.has(g.id))
     .sort((a, b) => String(a.fullName).localeCompare(b.fullName))
     .forEach((g) => {
       rows.push([

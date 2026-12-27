@@ -19,7 +19,7 @@ export function buildDietaryTotals(state: PlanSource): { headers: string[]; rows
   let standard = 0
   let total = 0
   for (const g of Object.values(guests)) {
-    if (!isComing(g)) continue
+    if (!isComing(g) || state.eveningOnly?.has(g.id)) continue
     total++
     const key = g.dietary || ''
     if (!key) standard++

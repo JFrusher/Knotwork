@@ -4,18 +4,20 @@ import { dietaryLabel, dietaryMeta } from '@/lib/model/dietary'
 import { isComing } from '@/lib/model/slices'
 import { fillColour } from '../../utils/seatPositions'
 import styles from './StatsPanel.module.css'
+import { useEveningOnly } from '@/lib/rsvp/useEveningOnly'
 
 export default function StatsPanel() {
   const guests = useStore((s) => s.guests)
   const tables = useStore((s) => s.tables)
   const select = useStore((s) => s.select)
+  const evening = useEveningOnly()
 
   const stats = useMemo(() => {
     const list = Object.values(guests)
     const total = list.length
     const seated = list.filter((g) => g.assignedTableId).length
     // Someone who declined needs neither a seat nor a meal.
-    const coming = list.filter(isComing)
+    const coming = list.filter((g) => isComing(g) && !evening.has(g.id))
     const diet: Record<string, number> = {}
     coming.forEach((g) => {
       if (g.dietary) diet[g.dietary] = (diet[g.dietary] || 0) + 1
@@ -33,7 +35,7 @@ export default function StatsPanel() {
       maxDiet: Math.max(1, ...dietEntries.map((e) => e[1])),
       tableList,
     }
-  }, [guests, tables])
+  }, [guests, tables, evening])
 
   return (
     <div data-tour="seating.overview" className={styles.panel}>

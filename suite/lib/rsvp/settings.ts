@@ -83,6 +83,8 @@ const eventSchema = z.looseObject({
   /** Time and place in the couple's words: "2pm, St Mary's". */
   when: z.string().max(200).catch(""),
   invited: scope.catch({ kind: "all" }),
+  /** Whether those at it sit down to eat. A guest invited only to parts without is an evening guest. */
+  meal: z.boolean().catch(true),
 });
 
 export type RsvpEvent = z.infer<typeof eventSchema>;

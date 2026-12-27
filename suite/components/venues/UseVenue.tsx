@@ -13,6 +13,7 @@ import { eventChange } from "@/lib/model/useSuite";
 import { countPartner } from "@/lib/partners/count";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { drawLayout, useVenuePage } from "./useVenuePage";
+import { dining } from "@/lib/rsvp/dining";
 
 const record = (value: unknown) => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
 
@@ -47,7 +48,7 @@ export function UseVenue({ token, index, name }: { token: string; index: number 
   }
   const drawn = layout ? drawLayout(layout.room) : null;
   const guests = Object.values(readGuests(doc));
-  const coming = guests.filter(isComing).length;
+  const coming = dining(doc).length;
   const seated = guests.filter((guest) => guest.assignedTableId).length;
 
   const venueName = useName ?? !doc.event.venueName;
