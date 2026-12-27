@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { emptyKnotwork } from "@jfrusher/knotwork";
 
@@ -67,4 +67,20 @@ test("the wedding a restore replaces is kept as a copy", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Restore it" }));
   await waitFor(() => expect(names()).toBe(""));
   expect(useCopies.getState().copies[0]?.document["event"]).toMatchObject({ coupleNames: "Alex & Sam" });
+});
+
+test("nothing can be exported or restored until the wedding has opened, and an unreadable one still can", () => {
+  const buttons = ["Export backup", "Restore from file", "Export as a template"];
+  const disabled = () => buttons.map((name) => (screen.getByRole("button", { name }) as HTMLButtonElement).disabled);
+  useKnotworkStore.setState({ status: "loading" });
+  render(
+    <ConfirmProvider>
+      <DataTab />
+    </ConfirmProvider>,
+  );
+  expect(disabled()).toEqual([true, true, true]);
+  act(() => useKnotworkStore.setState({ status: "error", error: "It could not be read." }));
+  expect(disabled()).toEqual([false, false, false]);
+  act(() => useKnotworkStore.setState({ status: "ready", error: null }));
+  expect(disabled()).toEqual([false, false, false]);
 });

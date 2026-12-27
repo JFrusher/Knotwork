@@ -20,6 +20,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - For planners, the button that opens a client's private notes, fee and to-dos is called “Client record” everywhere on Your weddings.
 - After you sign out and remove your wedding from a shared computer, the page being left can no longer save it there again.
 - On a slow phone, a change made just before you reload or close Knotwork is there when you come back.
+- “Export backup” and “Export as a template” wait until your wedding has opened, so a quick press can no longer save an empty file.
 - The front page asks you to invite your partner once, not twice, and “Not now” puts it away.
 - With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.
 - If your copy of a wedding you left can't be removed from this device, you can try again there and then.
