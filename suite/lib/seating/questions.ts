@@ -1,5 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { isComing, readGuests, readSeating } from "@/lib/model/slices";
+import { readSeating } from "@/lib/model/slices";
 import { readSeatingBrief, type NewRule, type SeatingBrief } from "./brief";
 import { dining } from "@/lib/rsvp/dining";
 

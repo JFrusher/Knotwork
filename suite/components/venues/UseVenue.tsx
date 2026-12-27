@@ -8,7 +8,7 @@ import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button, Check } from "@/components/ui/controls";
 import { changesFor } from "@/lib/library/items";
 import { hasContent, summarise } from "@/lib/model/content";
-import { isComing, readGuests } from "@/lib/model/slices";
+import { readGuests } from "@/lib/model/slices";
 import { eventChange } from "@/lib/model/useSuite";
 import { countPartner } from "@/lib/partners/count";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";

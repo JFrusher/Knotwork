@@ -229,3 +229,18 @@ test("a guest is ticked as a child by keyboard, and unticked", async ({ page }) 
   await dialog.getByRole("button", { name: "Save" }).press("Enter");
   await expect.poll(children).toBe(0);
 });
+
+test("an evening guest is ticked by keyboard and no longer needs a seat", async ({ page }) => {
+  await seedExampleWedding(page, undefined, {
+    rsvp: { events: [{ id: "meal", name: "Meal", invited: { kind: "all" } }, { id: "eve", name: "Evening", invited: { kind: "all" }, meal: false }] },
+  });
+  await page.goto("/guests");
+
+  const invited = page.getByRole("group", { name: "What Charis Smith is invited to" });
+  await invited.getByRole("checkbox", { name: "Meal" }).press("Space");
+  await expect(invited.getByRole("checkbox", { name: "Meal" })).not.toBeChecked();
+  await expect(invited.getByRole("checkbox", { name: "Evening" })).toBeDisabled();
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+});

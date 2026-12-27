@@ -1,5 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { isComing, readGuests, readSeating } from "@/lib/model/slices";
+import { readSeating } from "@/lib/model/slices";
 import { dining } from "@/lib/rsvp/dining";
 
 /** What is left to do before Charis can seat well. */
