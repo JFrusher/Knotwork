@@ -3,6 +3,7 @@
 import { PlannedBy } from "@/components/brand/PlannedBy";
 import { GuestRoom } from "@/components/share/GuestRoom";
 import { useEffect, useState } from "react";
+import { StayConnected } from "./StayConnected";
 import { CalendarPlus, Check } from "lucide-react";
 import { calendarFile, slug, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
 import { Button } from "@/components/ui/controls";
@@ -299,6 +300,8 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
           )}
         </div>
       </section>
+
+      <StayConnected token={token} />
 
       <footer className="mt-12 text-center text-xs text-slate">
         This page holds what you have been sent for this wedding, and not the guest list. It was updated{" "}

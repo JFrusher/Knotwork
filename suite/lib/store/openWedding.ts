@@ -1,4 +1,4 @@
-import { del as idbDel, get as idbGet, set as idbSet, setMany as idbSetMany } from "idb-keyval";
+import { del as idbDel, get as idbGet, set as idbSet, setMany as idbSetMany, update as idbUpdate } from "idb-keyval";
 import { hasContent, summarise } from "@/lib/model/content";
 import { forgetLink, LINK_KEY, readLink, type CloudLink } from "@/lib/documents/cloudSync";
 import { migrateLegacyKeys } from "./migrateKeys";
@@ -13,14 +13,34 @@ interface Stash {
   link: CloudLink;
 }
 
+/** One tab at a time: opening and leaving each read, then write what they read about. */
+function alone<T>(work: () => Promise<T>): Promise<T> {
+  // Tests run without locks; every browser the app supports has them.
+  return typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(STORAGE_KEY, work) : work();
+}
+
 /** Whether this device put a copy of that wedding aside, which may hold edits the account never got. */
 export async function isAside(weddingId: string): Promise<boolean> {
   return (await idbGet(stashKey(weddingId))) !== undefined;
 }
 
-/** What a tab still on that wedding holds, once another is open on this device: newer than the copy the swap put aside. */
-export function putAside(document: unknown, link: CloudLink): Promise<void> {
-  return idbSet(stashKey(link.weddingId), { document, link } satisfies Stash);
+/**
+ * What a tab still on that wedding holds, once another is open on this device:
+ * newer than the copy the swap put aside. With no copy there, the wedding was
+ * left meanwhile, and is not put back. One write, begun at once: this may be
+ * the last edit of a page that is closing, which cannot wait its turn.
+ */
+export async function putAside(document: unknown, link: CloudLink): Promise<void> {
+  const left = new Error("left meanwhile");
+  try {
+    await idbUpdate<Stash>(stashKey(link.weddingId), (aside) => {
+      // Refusing here writes nothing, where returning nothing would leave an empty copy behind.
+      if (!aside) throw left;
+      return { document, link };
+    });
+  } catch (cause) {
+    if (cause !== left) throw cause;
+  }
 }
 
 export async function readOpenChoice(): Promise<string | null> {
@@ -39,7 +59,11 @@ export async function readOpenChoice(): Promise<string | null> {
  * where it is, and the start asks how it and the opened one meet — the same
  * question as any first sign-in, since both may have work in them.
  */
-export async function openWedding(weddingId: string): Promise<void> {
+export function openWedding(weddingId: string): Promise<void> {
+  return alone(() => open(weddingId));
+}
+
+async function open(weddingId: string): Promise<void> {
   // `/open` runs before the store has started, so before the store's own
   // migration: without this, a device still holding the old keys reads no
   // link, skips the swap, and the next start brings the wedding being left
@@ -78,17 +102,19 @@ async function swapTo(weddingId: string, stash: Stash | undefined): Promise<void
  * choosing not to have it; a planner in particular should not keep a client's
  * plans after walking away from them.
  */
-export async function closeWedding(weddingId: string): Promise<void> {
-  await forgetAside(weddingId);
-  // Another tab may have opened a different one, which is not this one's to remove.
-  const open = (await readLink())?.weddingId ?? (await readOpenChoice());
-  if (open && open !== weddingId) return;
-  await idbDel(STORAGE_KEY);
-  await forgetLink();
-  await idbDel(OPEN_KEY);
+export function closeWedding(weddingId: string): Promise<void> {
+  return alone(async () => {
+    await idbDel(stashKey(weddingId));
+    // Another tab may have opened a different one, which is not this one's to remove.
+    const now = (await readLink())?.weddingId ?? (await readOpenChoice());
+    if (now && now !== weddingId) return;
+    await idbDel(STORAGE_KEY);
+    await forgetLink();
+    await idbDel(OPEN_KEY);
+  });
 }
 
 /** A client wedding left from the list: if it was put aside on this device, that copy goes too. */
-export async function forgetAside(weddingId: string): Promise<void> {
-  await idbDel(stashKey(weddingId));
+export function forgetAside(weddingId: string): Promise<void> {
+  return alone(() => idbDel(stashKey(weddingId)));
 }
