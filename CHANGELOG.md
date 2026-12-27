@@ -6,11 +6,15 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.
+
 ## 0.84.0
 
-- Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.
 - The Privacy Policy says the same things in about half the words.
+- With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
+- If your copy of a wedding you left can't be removed from this device, you can try again there and then.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
+- A supplier can keep the wedding you sent them in an account of their own, and find it under Your bookings.
 - Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.
 - A supplier's arrival time is set on their card in Delegation, next to their name, phone and link. It works for suppliers you added yourself too, and the Timeline shows it.
 - Venues can print a small card for show-rounds that opens their page.

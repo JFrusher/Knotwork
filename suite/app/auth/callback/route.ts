@@ -25,10 +25,10 @@ export const dynamic = "force-dynamic";
  * a partner being on one wedding at a time — and except for a planner
  * arriving at their weddings, who has clients rather than a wedding of their
  * own, a venue arriving from the venues page, which has a page instead, and a
- * supplier arriving to make their card.
+ * supplier arriving to make their card or at their bookings.
  */
 export function startsAWedding(destination: string): boolean {
-  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue") && destination !== "/supplier/card";
+  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue") && destination !== "/supplier/card" && destination !== "/booked";
 }
 
 async function hasWedding(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {
@@ -37,9 +37,9 @@ async function hasWedding(client: NonNullable<Awaited<ReturnType<typeof serverCl
   return data.length > 0;
 }
 
-/** A venue or planner signing in by any other way is still not a couple. */
+/** A venue, planner or supplier signing in by any other way is still not a couple. */
 async function hasBusiness(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {
-  for (const table of ["venue_pages", "supplier_cards", "planner_clients", "planner_pages"]) {
+  for (const table of ["venue_pages", "supplier_cards", "planner_clients", "planner_pages", "kept_supplier_links"]) {
     const { data, error } = await client.from(table).select("owner").eq("owner", userId).limit(1);
     if (error) throw new Error(error.message);
     if (data.length > 0) return true;
