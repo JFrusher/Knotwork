@@ -770,7 +770,7 @@ function persist(raw: Record<string, unknown>, push = true): void {
   try {
     if (away === "aside") {
       const { weddingId, cloudVersion, cloudAgreed } = useKnotworkStore.getState();
-      void putAside(raw, { weddingId: weddingId!, version: cloudVersion ?? 0, agreed: cloudAgreed }).catch(noted);
+      void putAside(raw, { weddingId: weddingId!, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(goOn).catch(noted);
       return;
     }
     // `idbSet` opens the database synchronously, so a browser that refuses
@@ -823,12 +823,24 @@ async function heard(said: string | null): Promise<void> {
   useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
 }
 
-/** Another wedding is open on this device now: this one's work is kept under its own name, and the page goes to that one. */
+/** Where a page that put its wedding aside is headed. */
+let goingTo: string | null = null;
+
+/**
+ * Another wedding is open on this device now: this one's work is kept under its
+ * own name, and only then does the page go to that one. A write that fails
+ * leaves it here saying so, and the next edit tries again.
+ */
 function handOver(open: string): void {
+  goingTo = open;
   useKnotworkStore.setState({ away: "aside" });
-  // The tools' last edits, handed over as the page goes, are put aside the same way.
   persist(useKnotworkStore.getState().raw);
-  window.location.assign(`/open/${open}?next=${encodeURIComponent(window.location.pathname)}`);
+}
+
+function goOn(): void {
+  if (goingTo === null) return;
+  window.location.assign(`/open/${goingTo}?next=${encodeURIComponent(window.location.pathname)}`);
+  goingTo = null;
 }
 
 /** One retried start at a time: every edit and look asks while one is out. */

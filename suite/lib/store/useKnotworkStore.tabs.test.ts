@@ -1,9 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const disk = new Map<string, unknown>();
+let write: () => Promise<void> = async () => {};
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => disk.get(key),
-  set: async (key: string, value: unknown) => void disk.set(key, value),
+  set: async (key: string, value: unknown) => {
+    await write();
+    disk.set(key, value);
+  },
   del: async (key: string) => void disk.delete(key),
   keys: async () => [...disk.keys()],
 }));
@@ -93,6 +97,7 @@ test("a tab giving way keeps its last edits with its own wedding, and leaves the
   vi.stubGlobal("location", { pathname: "/", assign: vi.fn() });
   const w2Link = { weddingId: "w2", version: 3, agreed: {} };
   useKnotworkStore.setState({ weddingId: "w1", cloudVersion: 5, cloudAgreed: { event: "x" }, raw: withGuest("mine") });
+  await settle();
   disk.set("knotwork.cloud.open", "w2");
   disk.set("knotwork.cloud.link", w2Link);
   disk.set(STORAGE_KEY, withGuest("theirs"));
@@ -140,4 +145,32 @@ test("leaving refused after another wedding was opened puts this one aside, not 
 
   expect(disk.get(STORAGE_KEY)).toEqual(withGuest("theirs"));
   expect(disk.get("knotwork.wedding.w1")).toMatchObject({ document: withGuest("mine") });
+});
+
+test("a tab giving way goes only once its work is kept: a write that fails says so and stays", async () => {
+  const other = new BroadcastChannel("knotwork.document");
+  const assign = vi.fn();
+  vi.stubGlobal("location", { pathname: "/", assign });
+  useKnotworkStore.setState({ weddingId: "w1", raw: withGuest("mine") });
+  disk.set("knotwork.cloud.open", "w2");
+  disk.set(STORAGE_KEY, withGuest("theirs"));
+  write = () => Promise.reject(new Error("disk full"));
+  other.postMessage("w2");
+  await settle();
+  expect(assign).not.toHaveBeenCalled();
+  expect(useKnotworkStore.getState().saveError).toContain("disk full");
+
+  let finish = () => {};
+  write = () => new Promise((resolve) => (finish = resolve));
+  useKnotworkStore.getState().setSlice("event", { coupleNames: "A" });
+  await settle();
+  expect(assign).not.toHaveBeenCalled();
+  finish();
+  await settle();
+  write = async () => {};
+  vi.unstubAllGlobals();
+
+  expect(assign).toHaveBeenCalledTimes(1);
+  expect(disk.get("knotwork.wedding.w1")).toMatchObject({ document: { guests: { mine: { id: "mine" } }, event: { coupleNames: "A" } } });
+  other.close();
 });
