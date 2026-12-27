@@ -49,3 +49,15 @@ test("nothing is published while the wedding is still syncing", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("still syncing");
   expect(fetching).not.toHaveBeenCalled();
 });
+
+test("nothing extra is shared until they tick it", () => {
+  open({});
+  for (const name of [/coming/, /table plan/, /diet/]) expect(box(name).checked).toBe(false);
+});
+
+test("the boxes cannot change while Connect is sending", () => {
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  open({ event: { ...emptyKnotwork().event, coupleNames: "Ann & Bo" } });
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+  expect(box(/table plan/).closest("fieldset")!.disabled).toBe(true);
+});

@@ -12,11 +12,11 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useVenuePage } from "./useVenuePage";
 
-/** What a venue can be given beyond the names and date, and whether it starts ticked. */
+/** What a venue can be given beyond the names and date. All start unticked: the Privacy Policy says extras are off at first. */
 const SHARES = [
-  { key: "numbers", label: "How many are coming, and each main course", on: true },
-  { key: "room", label: "Your table plan, without any names", on: true },
-  { key: "diets", label: "How many of each diet at each table", on: false },
+  { key: "numbers", label: "How many are coming, and each main course" },
+  { key: "room", label: "Your table plan, without any names" },
+  { key: "diets", label: "How many of each diet at each table" },
 ];
 
 /** A couple putting their wedding on a venue's bookings, with no link to send. */
@@ -31,9 +31,9 @@ export function ConnectVenue({ token }: { token: string }) {
   // A card of its own, never one found by name: a venue chooses its name, and must not be handed another supplier's sheet.
   const id = `venue-${token}`;
   const card = readCrew(doc).teams.find((team) => team.id === id);
-  // Null until they touch a box: until then, what the venue's card already shows, or the defaults.
+  // Null until they touch a box: until then, what the venue's card already shows.
   const [chosen, setTicked] = useState<string[] | null>(null);
-  const ticked = chosen ?? SHARES.filter((share) => (card ? card.shares?.includes(share.key) : share.on)).map((share) => share.key);
+  const ticked = chosen ?? SHARES.filter((share) => card?.shares?.includes(share.key)).map((share) => share.key);
   // Null until they choose: ticked for them only where it would replace nothing.
   const [useName, setUseName] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,7 +124,7 @@ export function ConnectVenue({ token }: { token: string }) {
               <TextField label="Wedding date" type="date" value={date} onChange={setDate} />
             </>
           ) : null}
-          <fieldset className="space-y-2">
+          <fieldset className="space-y-2" disabled={busy}>
             <legend className="text-charcoal">They also see</legend>
             {SHARES.map((share) => (
               <Check
