@@ -3,6 +3,7 @@ import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { StoreHydrator } from "@/lib/store/StoreHydrator";
 import { LiveWedding } from "@/components/shell/LiveWedding";
+import { MovedNotice } from "@/components/shell/MovedNotice";
 import { GuestLinkKeeper } from "@/components/shell/GuestLinkKeeper";
 import { SupplierLinkKeeper } from "@/components/shell/SupplierLinkKeeper";
 import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
@@ -56,7 +57,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {/* The page's one main landmark. The tools and pages inside render into
               it rather than each bringing their own, which put two mains, or
               none, on a page. */}
-          <main id="main">{children}</main>
+          <main id="main">
+            <MovedNotice />
+            {children}
+          </main>
           <Footer />
           <TourOverlay />
           <FeedbackPrompt />
