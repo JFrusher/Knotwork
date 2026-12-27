@@ -442,7 +442,8 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
         // Something was announced while that was out, such as this account being taken off the wedding.
         if (pullAfterPush) {
           pullAfterPush = false;
-          void get().pullFromCloud();
+          // Once this start is over: asked during a retried one, it would only be handed that same start.
+          void Promise.resolve(starting).then(() => get().pullFromCloud());
         }
       } else {
         agreeOn(local, result.version);

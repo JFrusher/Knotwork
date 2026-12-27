@@ -525,10 +525,10 @@ test("a page holding another tab's wedding never saves it into its own, once tha
   expect(pushDocumentMock).not.toHaveBeenCalled();
 });
 
-test("taken off the wedding while its first save is out, the page leaves it", async () => {
+test.each(["first", "retried"])("taken off the wedding while its first save is out, on a %s start, the page leaves it", async (start) => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   linkMock.mockResolvedValue(null);
-  useKnotworkStore.setState({ weddingId: null, cloudVersion: null, raw: { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } } });
+  useKnotworkStore.setState({ weddingId: null, cloudVersion: null, cloudUnstarted: start === "retried", raw: { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } } });
   fetchWeddingsMock.mockResolvedValueOnce({ ok: true, weddings: [{ weddingId: "w1", role: "partner" }] });
   fetchWeddingsMock.mockResolvedValue({ ok: true, weddings: [] });
   fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: null, version: 0 });
@@ -538,7 +538,7 @@ test("taken off the wedding while its first save is out, the page leaves it", as
   });
   const assign = vi.fn();
   vi.stubGlobal("location", { ...window.location, assign });
-  await useKnotworkStore.getState().startCloudSync();
+  await (start === "first" ? useKnotworkStore.getState().startCloudSync() : useKnotworkStore.getState().pullFromCloud());
   await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/open/none?next=/weddings"));
   vi.unstubAllGlobals();
 });
