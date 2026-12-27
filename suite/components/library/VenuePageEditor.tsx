@@ -1,5 +1,7 @@
 "use client";
 
+import { PartnerCounts } from "@/components/partners/PartnerCounts";
+import type { Counts } from "@/lib/partners/counts";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
@@ -23,9 +25,6 @@ async function ask<Body>(url: string, init?: RequestInit): Promise<{ ok: boolean
     return { ok: false, body: null };
   }
 }
-
-import { PartnerCounts } from "@/components/partners/PartnerCounts";
-import type { Counts } from "@/lib/partners/counts";
 
 /** For a venue: the page couples can open, made from the rooms kept in this library. */
 export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {

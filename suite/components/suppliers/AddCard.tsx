@@ -27,7 +27,7 @@ export function AddCard({ token }: { token: string }) {
     const crew = readCrew(state.doc);
     const raw = state.raw["crew"];
     state.setSlices([["crew", { ...(typeof raw === "object" && raw !== null ? raw : {}), teams: teamsWithCard(crew, card) }]], { label: `adding ${card.name}` });
-    countPartner(`/api/suppliers/card/${token}`, true);
+    if (!held) countPartner(`/api/suppliers/card/${token}`, true);
   };
 
   return (

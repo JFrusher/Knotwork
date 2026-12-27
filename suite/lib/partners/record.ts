@@ -20,9 +20,8 @@ export async function recordCount(request: Request, page: PartnerPage, token: st
     if (!found.ok) return NextResponse.json({ error: "This link is not live." }, { status: 404 });
     const body = check(bodySchema, await request.json().catch(() => null));
     if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 });
-    // shortcut: trusts x-forwarded-for, which Vercel sets itself; behind another proxy, read that proxy's header instead.
-    const caller = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (!allow(`counts:${caller}`, SITE_READ_LIMIT)) return NextResponse.json({ error: "Too many openings. Wait a while and try again." }, { status: 429 });
+    // Per page, not per visitor: nothing about them is held, not even in memory.
+    if (!allow(`counts:${page}:${found.value}`, SITE_READ_LIMIT)) return NextResponse.json({ error: "Too many openings. Wait a while and try again." }, { status: 429 });
     // Read only to leave out the owner looking at their own page.
     const viewer = (await currentUser())?.id ?? null;
     const { error } = await client.rpc("count_partner", { p_page: page, p_token: found.value, p_used: body.value.used, p_viewer: viewer });
