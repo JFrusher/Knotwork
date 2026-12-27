@@ -235,6 +235,8 @@ test("A planner you remove loses your guest list on their device too", async ({ 
   const victim = nameOf(guestsOf((await stored(us, us.weddingId)).document)[3]);
   await expect(food(page, victim)).toBeVisible();
   await removePlanner(us, planner);
+  // Their page leaves the wedding by itself: a reload before it has would collide with that.
+  await page.waitForURL((url) => url.pathname === "/weddings");
   await page.reload();
   await page.waitForTimeout(8000);
   await shot(page, "a4");
