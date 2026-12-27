@@ -1,6 +1,5 @@
 import { proofPath, shot, expect as base, test, type Person, type Couple } from "./people";
 import type { Page } from "@playwright/test";
-import { countedUrl } from "../lib/pageCounts";
 
 /* Promises made to a wedding planner, one test each. */
 
@@ -563,16 +562,6 @@ test("A long link in a couple's enquiry does not stretch the planner's weddings 
   await expect(page.getByRole("region", { name: "New from your page" })).toContainText("Cleo and Dan");
   await page.screenshot({ path: proofPath("p25") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-});
-
-test.fail("The referral link a planner sends couples is counted under the planner's business name", async ({ page }) => {
-  await page.goto("/planners");
-  const link = await page.locator("code").innerText();
-  expect(link).toContain("utm_campaign=your-business-name");
-  await page.locator("code").screenshot({ path: proofPath("p24") });
-  // Visit counting only runs on the hosted site, so this applies the exact function
-  // the page hands to the counter before an address leaves the browser.
-  expect(countedUrl(link)).toContain("your-business-name");
 });
 
 test("What a planner types into their public page is not wiped while the page is still loading", async ({ person }) => {

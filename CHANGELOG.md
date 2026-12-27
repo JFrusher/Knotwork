@@ -19,6 +19,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Couples see the pillars a venue has drawn, and an old link to a layout never offers a different one.
 - A planner's weekly update and thank-you go to the couple's own address when they have joined.
 - Your planner page keeps what you type while it opens, and a long link in an enquiry no longer stretches the page.
+- The planners' page no longer says visits from your link are counted as yours. They never were.
 
 ## 0.81.0
 
