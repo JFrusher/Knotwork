@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "b5906e9a77670ff7",
+  digest: "12add7d6127df00b",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -203,8 +203,8 @@ export const PRIVACY: Policy = {
     {
       heading: "Who handles the data, and where",
       paragraphs: [
-        "Vercel hosts the site; Supabase holds the database and sends sign-in emails; Cloudflare checks that whoever signs in is a person; Groq answers Charis and reads quotes; Resend sends countdown emails; GitHub makes and keeps backups; Sentry receives error reports; Google or Microsoft deliver mail you send if you connect them.",
-        "The database is in Ireland, in the EU, which UK law treats as adequate. These companies, and Apple for speech, are US companies and may process data in the United States, under the UK–US data bridge or the UK's approved contract terms.",
+        "Vercel hosts the site; Supabase holds the database; 20i (StackMail), a UK email host, delivers sign-in emails; Cloudflare checks that whoever signs in is a person; Groq answers Charis and reads quotes; Resend sends countdown emails; GitHub makes and keeps backups; Sentry receives error reports; Google or Microsoft deliver mail you send if you connect them.",
+        "The database is in Ireland, in the EU, which UK law treats as adequate. Apart from 20i, these companies, and Apple for speech, are US companies and may process data in the United States, under the UK–US data bridge or the UK's approved contract terms.",
       ],
     },
     {

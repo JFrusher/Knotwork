@@ -10,6 +10,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Venues and suppliers can see how often their page or card was opened and used in the last 30 days, never by whom.
 - Knotwork has a new address, knotwork.frusher.co.uk. The old one says so, and how to bring your wedding across.
+- The Privacy Policy now names the email host that delivers sign-in codes.
 - Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.
 - A couple can name a supplier's email, and the wedding is waiting under Your bookings when the supplier signs in with it.
 - With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
