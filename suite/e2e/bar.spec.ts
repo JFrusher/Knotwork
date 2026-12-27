@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { seedExampleWedding, storedDocument } from "./wedding";
@@ -92,4 +93,24 @@ test("the reception's hours can be read from the Timeline's block, instead of ty
   await page.getByRole("combobox", { name: "Hours of the reception from" }).selectOption("blk-drinks");
   await expect(page.getByRole("status").filter({ hasText: "1h 15m at the reception, from the Timeline." })).toBeVisible();
   await expect(each).not.toHaveText(before ?? "");
+});
+
+test("on a phone what to buy comes first, and the figures and a line's price open by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page);
+  await page.goto("/bar");
+  const fizz = page.getByRole("button", { name: /^Fizz/ });
+  expect((await fizz.boundingBox())!.y).toBeLessThan(844);
+
+  const coming = page.getByRole("spinbutton", { name: "How many are coming" });
+  await expect(coming).toBeHidden();
+  await page.getByRole("button", { name: "Change" }).press("Enter");
+  await expect(coming).toBeVisible();
+  await expect(page.getByRole("button", { name: "Done" })).toHaveAttribute("aria-expanded", "true");
+
+  const price = page.getByRole("spinbutton", { name: /^Price of fizz/ });
+  await expect(price).toBeHidden();
+  await fizz.press("Enter");
+  await expect(price).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
