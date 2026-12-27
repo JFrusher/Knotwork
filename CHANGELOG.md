@@ -23,6 +23,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - “Export backup” and “Export as a template” wait until your wedding has opened, so a quick press can no longer save an empty file.
 - Using a venue’s layout or checking your plan against it says whose wedding it is for, so a planner cannot change the wrong one unknowingly.
 - The front page asks you to invite your partner once, not twice, and “Not now” puts it away.
+- The link that lets guests find their seat is made in Settings under Links, beside the list of all your links.
 - With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.
 - If your copy of a wedding you left can't be removed from this device, you can try again there and then.
 - Charis knows she is helping a venue: she reads your venue page and no longer talks to you as if you were getting married.

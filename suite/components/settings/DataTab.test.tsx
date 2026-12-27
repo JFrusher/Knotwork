@@ -14,7 +14,6 @@ vi.mock("idb-keyval", () => ({
   del: async (key: string) => void stored.delete(key),
 }));
 // The other panels on the tab have their own tests.
-vi.mock("@/components/shell/GuestLinkPanel", () => ({ GuestLinkPanel: () => null }));
 vi.mock("@/components/shell/KeptCopies", () => ({ KeptCopies: () => null }));
 
 const { ConfirmProvider } = await import("@/components/ui/Confirm");

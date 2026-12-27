@@ -46,7 +46,7 @@ export function GuestLinkNudge() {
       </p>
       <div className="flex shrink-0 items-center gap-3">
         <Link
-          href="/settings?tab=account#guest-link"
+          href="/settings?tab=links#guest-link"
           className="inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25"
         >
           Make a guest link

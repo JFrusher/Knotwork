@@ -106,7 +106,7 @@ async function plant(us: Couple) {
 }
 
 async function guestLink(context: BrowserContext) {
-  const page = await open(context, "/settings?tab=account");
+  const page = await open(context, "/settings?tab=links");
   await synced(page);
   await page.getByRole("button", { name: "Publish a link" }).click();
   const field = page.locator("#guest-link input[readonly]");

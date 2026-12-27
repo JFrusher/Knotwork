@@ -8,6 +8,7 @@ import { useGuestLink } from "@/lib/share/guestLink";
 import { useSiteLink } from "@/lib/site/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useSupplierLinks } from "@/lib/suppliers/links";
+import { GuestLinkPanel } from "@/components/shell/GuestLinkPanel";
 import { NoSignUp } from "@/components/shell/NoSignUp";
 
 /** How one kind of link stands. Undefined count: not read yet. */
@@ -27,7 +28,7 @@ const single = (link: object | null | undefined) => (link === undefined ? undefi
 
 /**
  * Every private link in one place: who each is for, and whether it is on.
- * Each is still made and taken down where it always was; this only reads.
+ * The seat finder has no page of its own, so it is made here; the list only reads.
  */
 export function LinksTab() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
@@ -46,8 +47,8 @@ export function LinksTab() {
       count: single(seat.link),
       on: () => "On",
       problem: seat.problem,
-      href: "/settings?tab=account#guest-link",
-      where: "Account, sharing & data",
+      href: "/settings?tab=links#guest-link",
+      where: "Further down",
     },
     {
       name: "Reply links",
@@ -90,7 +91,7 @@ export function LinksTab() {
   return (
     <div>
       <p className="text-sm text-slate">
-        Anyone holding one of these links can open it, without signing in. Each is made and taken down on its own page.
+        Anyone holding one of these links can open it, without signing in. The seat finder is made on this page, and each of the others on its own.
       </p>
       {weddingId === null ? <NoSignUp className="mt-3 text-sm text-slate" to="make any of these links" /> : null}
       <ul className="mt-4 divide-y divide-charcoal/10">
@@ -114,6 +115,11 @@ export function LinksTab() {
           </li>
         ))}
       </ul>
+      {weddingId === null ? null : (
+        <div className="mt-8">
+          <GuestLinkPanel />
+        </div>
+      )}
     </div>
   );
 }

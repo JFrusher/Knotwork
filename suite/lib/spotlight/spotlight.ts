@@ -32,9 +32,9 @@ export const SPOTLIGHTS: readonly Spotlight[] = [
   {
     id: "guest-link",
     title: "Let guests find their own seat",
-    body: "Publish one link and guests type a few letters of their name to see their table, with the room flying to it. It updates itself as seats change. You make it in Settings, under account.",
+    body: "Publish one link and guests type a few letters of their name to see their table, with the room flying to it. It updates itself as seats change. You make it in Settings, under Links.",
     clip: "guest-link",
-    href: "/settings?tab=account",
+    href: "/settings?tab=links",
   },
   {
     id: "helper-link",

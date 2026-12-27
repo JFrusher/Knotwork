@@ -52,7 +52,7 @@ export default function ShareModal() {
         style={{ width: '100%', marginTop: 16, border: '1px solid var(--border)' }}
       />
       <p style={{ marginTop: 16, opacity: 0.7 }}>
-        Want guests to find their own table and seat? <Link href="/settings?tab=account#guest-link">Make a guest link</Link>.
+        Want guests to find their own table and seat? <Link href="/settings?tab=links#guest-link">Make a guest link</Link>.
       </p>
       {failed && <p role="alert">The picture could not be made. Try again.</p>}
       <button type="button" onClick={download} style={{ marginTop: 16 }}>
