@@ -473,9 +473,13 @@ test("A room kept from one client's wedding can be put into another's", async ({
   await startClient(page, "Priya", "Tom");
   await page.goto("/library");
   await page.getByRole("listitem").filter({ hasText: "Barn room" }).getByRole("button", { name: "Use in this wedding" }).click();
+  // A slow phone, reloaded at once: the page went before the save had read the wedding, and most rooms were lost.
+  const browser = await planner.context.newCDPSession(page);
+  await browser.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   await page.getByRole("button", { name: "Use it" }).click();
   await expect(page.getByText("is in this wedding now")).toBeVisible();
   await page.reload();
+  await browser.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   await expect(page.getByLabel(/Name for this room/)).toBeVisible();
   await shot(page, "p20", { fullPage: true });
 });

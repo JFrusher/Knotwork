@@ -2,6 +2,7 @@ import { del as idbDel, get as idbGet, set as idbSet, setMany as idbSetMany, upd
 import { hasContent, summarise } from "@/lib/model/content";
 import { forgetLink, LINK_KEY, readLink, type CloudLink } from "@/lib/documents/cloudSync";
 import { migrateLegacyKeys } from "./migrateKeys";
+import { forgetSpares } from "./spare";
 import { STORAGE_KEY } from "./useKnotworkStore";
 
 /** The wedding this device was last asked to open — read by the next start. */
@@ -107,14 +108,20 @@ export function closeWedding(weddingId: string): Promise<void> {
     await idbDel(stashKey(weddingId));
     // Another tab may have opened a different one, which is not this one's to remove.
     const now = (await readLink())?.weddingId ?? (await readOpenChoice());
-    if (now && now !== weddingId) return;
-    await idbDel(STORAGE_KEY);
-    await forgetLink();
-    await idbDel(OPEN_KEY);
+    if (!now || now === weddingId) {
+      await idbDel(STORAGE_KEY);
+      await forgetLink();
+      await idbDel(OPEN_KEY);
+      await forgetSpares(null);
+    }
+    await forgetSpares(weddingId);
   });
 }
 
 /** A client wedding left from the list: if it was put aside on this device, that copy goes too. */
 export function forgetAside(weddingId: string): Promise<void> {
-  return alone(() => idbDel(stashKey(weddingId)));
+  return alone(async () => {
+    await idbDel(stashKey(weddingId));
+    await forgetSpares(weddingId);
+  });
 }

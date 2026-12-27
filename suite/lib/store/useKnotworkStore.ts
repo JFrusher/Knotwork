@@ -1,5 +1,6 @@
-import { get as idbGet } from "idb-keyval";
+import { delMany as idbDelMany, get as idbGet } from "idb-keyval";
 import { device, saveSettled } from "./device";
+import { dropSpares, heldSpares, keepSpare, landedKey, readSpares, takeSpare, type Spare } from "./spare";
 import { promoteSources } from "@/lib/model/promote";
 import { carried } from "./unhistoried";
 import { migrateLegacyKeys } from "./migrateKeys";
@@ -225,31 +226,40 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     }
 
     let stored: unknown;
+    let spares: Array<[string, Spare]>;
+    let agreedAt = -1;
     try {
+      // Before the wedding: a change whose spare is gone by now is in what is read next.
+      const left = await sparesLeft();
       const [document, link, open] = await Promise.all([idbGet(STORAGE_KEY, device), readLink(), readOpenChoice()]);
       stored = document;
+      agreedAt = link?.version ?? -1;
       set({ readAs: link?.weddingId ?? open });
+      spares = await sparesOf(left, link?.weddingId ?? open, link ? undefined : stored);
     } catch (cause) {
       reportError(cause, "reading this device's storage");
       set({ status: "error", error: `Local storage could not be read: ${message(cause)}` });
       return;
     }
 
-    if (stored === undefined) {
-      onDevice = get().raw;
+    if (stored === undefined && spares.length === 0) {
+      landed = onDevice = get().raw;
       set({ status: "ready", error: null, past: [], future: [] });
       return;
     }
 
     // Through the same door as a restore, so a wedding saved before the stale
     // `sources.tableaux` copy was dropped sheds it on its next save.
-    const raw = promoteSources(asRecord(stored)).raw;
-    onDevice = asRecord(stored);
+    const raw = promoteSources(asRecord(stored ?? get().raw)).raw;
+    landed = onDevice = asRecord(stored ?? get().raw);
     try {
       // A load is where history begins; there is nothing before it to undo to.
       set({ status: "ready", error: null, raw, doc: migrate(raw), past: [], future: [] });
+      if (spares.length > 0) finish(spares, agreedAt);
     } catch (cause) {
       reportError(cause, "reading the saved wedding");
+      // A backup restored over it replaces these too.
+      for (const [key] of spares) takeSpare(key);
       // The bytes stay exactly where they are. Refusing to read is recoverable;
       // writing over an unreadable document is not.
       set({
@@ -782,13 +792,14 @@ function persist(raw: Record<string, unknown>, push = true, whole = false): void
     const { weddingId, cloudVersion, cloudAgreed } = useKnotworkStore.getState();
     if (weddingId === null) return;
     void putAside(raw, { weddingId, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(() => {
+      clearSpares(heldSpares());
       useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
       // After the page has caught up: the "leave site?" question of a failed save is still up until then.
       setTimeout(() => goOn(raw));
     }).catch(noted);
     return;
   }
-  void saveMerged(whole).then((kept) => {
+  void saveMerged(whole, push && !whole).then((kept) => {
     // Another wedding was opened here meanwhile: this one is put aside instead.
     if (!kept) return heard(null);
     // Whether a failed save clears itself on the next edit is what a fix for it would rest on.
@@ -803,6 +814,10 @@ function persist(raw: Record<string, unknown>, push = true, whole = false): void
 
 /** The stored document as this tab last read or wrote it: what differs from it here was changed here. */
 let onDevice: Record<string, unknown> = {};
+/** The same, but only once a write is known to have landed: `onDevice` runs ahead of one the page may not live to finish. */
+let landed: Record<string, unknown> = {};
+/** What saves not yet heard of were sent with. */
+let underWay: Array<Record<string, unknown>> = [];
 
 /** Take what another tab stored into this one, keeping what was changed here since. */
 function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
@@ -828,6 +843,63 @@ function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
   return raw;
 }
 
+/** Spares that cannot be read cost a last change, never the wedding. */
+function sparesLeft(): Promise<Array<[string, Spare]>> {
+  return readSpares().catch((cause: unknown) => {
+    reportError(cause, "reading the last change kept here");
+    return [];
+  });
+}
+
+/** Those of the wedding opening here. */
+async function sparesOf(left: Array<[string, Spare]>, weddingId: string | null, unaccounted: unknown): Promise<Array<[string, Spare]>> {
+  const ours: Array<[string, Spare]> = [];
+  // The latest first: where two changed one thing, the first put in stands.
+  for (const [key, spare] of left.sort(([, a], [, b]) => b.at - a.at)) {
+    // Its save did land, and what was changed since is not to be undone by it.
+    if (await idbGet(landedKey(key))) clearSpares([key]);
+    else if (spare.weddingId === weddingId) ours.push([key, spare]);
+    // One put aside gets its change when it is opened again.
+    else if (spare.weddingId !== null && (await isAside(spare.weddingId))) continue;
+    // Another wedding was chosen before any account held this one, which is still the one stored here: the very one, or it is somebody else's.
+    else if (unaccounted !== undefined && spare.link === null && [spare.base, ...spare.underWay].some((each) => same(unaccounted, each))) ours.push([key, spare]);
+    else clearSpares([key]);
+  }
+  return ours;
+}
+
+/** The spares, and only then the marks that say they are not needed. */
+function clearSpares(keys: readonly string[]): void {
+  void dropSpares(keys)
+    .then(() => idbDelMany(keys.map(landedKey)))
+    .catch((cause: unknown) => reportError(cause, "clearing the spare of a change"));
+}
+
+/** Put in the changes that pages here were closed before they could store. */
+function finish(spares: Array<[string, Spare]>, agreedAt: number): void {
+  const stored = landed;
+  let agreement: CloudLink | null = null;
+  for (const [key, { document, base: before, underWay, link }] of spares) {
+    try {
+      const base = underWay.find((each) => same(stored, each)) ?? before;
+      onDevice = base;
+      // What is stored wins where both changed one thing: it may be the newer.
+      takeIn(document);
+      takeSpare(key);
+      // Else what a partner had sent, which came with it, would look like a change made here. Only where nobody
+      // stored since: over another tab's work it would let that replace the partner's without asking.
+      if (link && link.version > (agreement?.version ?? agreedAt) && same(stored, base)) agreement = link;
+    } catch (cause) {
+      reportError(cause, "putting back the last change kept here");
+    }
+  }
+  onDevice = stored;
+  // The start decides how this device and the account meet, so nothing is sent before it has.
+  persist(useKnotworkStore.getState().raw, false);
+  // After the wedding, as ever: agreed to more than is stored would read as deleted here.
+  if (agreement) void writeLink(agreement).catch((cause: unknown) => reportError(cause, "storing what the account last agreed"));
+}
+
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -836,12 +908,18 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * replaces what is stored instead. False when another wedding is open here
  * now, whose document is left alone.
  */
-async function saveMerged(whole = false): Promise<boolean> {
+async function saveMerged(whole = false, changedHere = false): Promise<boolean> {
   let kept = true;
   let written: Record<string, unknown> | null = null;
   let last = onDevice;
   let settled = false;
-  const sent = useKnotworkStore.getState().raw;
+  const { raw: sent, weddingId: under, readAs: read, cloudVersion, cloudAgreed } = useKnotworkStore.getState();
+  // Only a spare: what matters is whether the save itself fails, which is said.
+  // None for what came from the account, which has it, nor for a whole replacement, which is not a change to what is stored.
+  const link = under !== null && cloudVersion !== null ? { weddingId: under, version: cloudVersion, agreed: cloudAgreed } : null;
+  const spare = changedHere ? keepSpare({ document: sent, base: landed, underWay: [onDevice, ...underWay], weddingId: under ?? read, link, at: Date.now() }) : { covers: [...heldSpares()] };
+  if ("kept" in spare) spare.kept.catch((cause: unknown) => reportError(cause, "keeping a spare of the last change"));
+  underWay = [...underWay, sent];
   await saveSettled(STORAGE_KEY, sent, [LINK_KEY, OPEN_KEY], (stored, link, open) => {
     settled = true;
     const { raw: mine, weddingId, readAs, away } = useKnotworkStore.getState();
@@ -858,12 +936,15 @@ async function saveMerged(whole = false): Promise<boolean> {
     written = whole || others || stored === undefined ? mine : takeIn(asRecord(stored));
     onDevice = written;
     return written;
-  }).catch((cause: unknown) => {
+  }, () => (kept ? spare.covers.map(landedKey) : [])).catch((cause: unknown) => {
     if (written && onDevice === written) onDevice = last;
     throw cause;
-  });
+  }).finally(() => (underWay = underWay.filter((each) => each !== sent)));
   // Written as the page was closing, which it then did not.
   if (!settled) onDevice = sent;
+  landed = written ?? (settled ? landed : sent);
+  // One not stored here is still to be put aside, unless the wedding was left.
+  if (kept || useKnotworkStore.getState().away === "leaving") clearSpares(spare.covers);
   return kept;
 }
 
@@ -896,7 +977,7 @@ async function heard(said: string | null): Promise<void> {
   // This tab saved or read since: what was read above may be older than that, and would look like a deletion.
   if (onDevice !== before) return heard(said);
   takeIn(asRecord(stored));
-  onDevice = asRecord(stored);
+  landed = onDevice = asRecord(stored);
 }
 
 /** Where a page that put its wedding aside is headed. */

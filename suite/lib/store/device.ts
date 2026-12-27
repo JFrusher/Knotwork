@@ -19,9 +19,11 @@ if (typeof window !== "undefined")
  * is under the `besides` keys, and say what to keep. `mine` is queued before the
  * answer comes back, so a page reloaded a moment later still kept it;
  * idb-keyval's `update` queues nothing until then, and lost half of those edits.
+ * What `marks` names once that is settled is marked in the same step: there if, and only if, this landed.
  */
-export async function saveSettled(key: string, mine: unknown, besides: string[], settle: (stored: unknown, ...besides: unknown[]) => unknown): Promise<void> {
+export async function saveSettled(key: string, mine: unknown, besides: string[], settle: (stored: unknown, ...besides: unknown[]) => unknown, marks: () => string[] = () => []): Promise<void> {
   await device("readwrite", (store) => {
+    const mark = () => marks().forEach((each) => store.put(true, each));
     if (!closing) {
       const others = besides.map((other) => store.get(other));
       const read = store.get(key);
@@ -29,9 +31,11 @@ export async function saveSettled(key: string, mine: unknown, besides: string[],
       read.onsuccess = () => {
         const kept = settle(read.result, ...others.map((other) => other.result));
         if (kept !== mine) store.put(kept, key);
+        mark();
       };
     }
     store.put(mine, key);
+    if (closing) mark();
     return promisifyRequest(store.transaction);
   });
 }
