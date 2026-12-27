@@ -65,18 +65,30 @@ describe("startsAWedding", () => {
 
   it("does not for a venue arriving from the venues page", () => {
     expect(startsAWedding("/your-venue")).toBe(false);
+    expect(startsAWedding("/supplier/card")).toBe(false);
     expect(startsAWedding("/library")).toBe(true);
   });
 
   it("does not for an account with a venue page, planner records or a kept link, however it signed in", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     firstSignInHandler.mockClear();
-    for (const table of ["venue_pages", "planner_clients", "planner_pages", "kept_supplier_links"]) {
+    for (const table of ["venue_pages", "supplier_cards", "planner_clients", "planner_pages", "kept_supplier_links"]) {
       owned.clear();
       owned.add(table);
       await GET(new Request(`${origin}/auth/callback?next=%2F`));
     }
     owned.clear();
+    expect(firstSignInHandler).not.toHaveBeenCalled();
+  });
+
+  it("marks a supplier who came to make a card, and starts them no wedding later", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: {} } } });
+    firstSignInHandler.mockClear();
+    updateUser.mockClear();
+    await GET(new Request(`${origin}/auth/callback?next=%2Fsupplier%2Fcard`));
+    expect(updateUser).toHaveBeenCalledWith({ data: { supplier: true } });
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { supplier: true } } } });
+    await GET(new Request(`${origin}/auth/callback?next=%2F`));
     expect(firstSignInHandler).not.toHaveBeenCalled();
   });
 
