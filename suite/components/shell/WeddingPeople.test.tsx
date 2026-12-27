@@ -4,7 +4,8 @@ import axe from "axe-core";
 import { afterEach, expect, test, vi } from "vitest";
 import type { PersonRecord } from "@/lib/accounts/store";
 
-vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
+const del = vi.fn(async () => {});
+vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: () => del() }));
 
 const { ConfirmProvider } = await import("@/components/ui/Confirm");
 const { WeddingPeople } = await import("./WeddingPeople");
@@ -156,4 +157,20 @@ test("while leaving, the page hears nothing that could move it on before its cop
   await waitFor(() => expect(during).toEqual(["leaving"]));
   await waitFor(() => expect(startCloudSync).toHaveBeenCalled());
   expect(useKnotworkStore.getState()).toMatchObject({ away: false, cloudStatus: "idle" });
+});
+
+test("a wedding left whose copy here can't be removed says so, instead of stopping without a word", async () => {
+  del.mockRejectedValueOnce(new Error("storage is gone"));
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => Response.json(init?.method ? {} : { people: PEOPLE })));
+  const onNotice = vi.fn();
+  render(
+    <ConfirmProvider>
+      <WeddingPeople weddingId="w1" me="pat" onNotice={onNotice} />
+    </ConfirmProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Leave", hidden: true }).at(-1)!);
+  await waitFor(() => expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("could not be removed"), "error"));
+  expect(useKnotworkStore.getState().away).toBe("leaving");
+  useKnotworkStore.setState({ away: false });
 });

@@ -20,7 +20,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 beforeEach(() => {
   disk.clear();
   const doc = emptyKnotwork();
-  useKnotworkStore.setState({ status: "ready", error: null, weddingId: null, cloudVersion: null, cloudAgreed: {}, away: false, raw: doc as unknown as Record<string, unknown>, doc, past: [], future: [] });
+  useKnotworkStore.setState({ status: "ready", error: null, weddingId: null, cloudVersion: null, cloudAgreed: {}, away: false, readAs: null, saveError: null, raw: doc as unknown as Record<string, unknown>, doc, past: [], future: [] });
 });
 
 test("an edit made in another tab shows up here instead of being overwritten by the next edit", async () => {
@@ -177,6 +177,38 @@ test("a tab giving way goes only once its work is kept: a write that fails says 
   vi.unstubAllGlobals();
 
   expect(assign).toHaveBeenCalledTimes(1);
+  // Or the browser would ask "leave site?" about work that is saved.
+  expect(useKnotworkStore.getState().saveError).toBeNull();
   expect(disk.get("knotwork.wedding.w1")).toMatchObject({ document: { guests: { mine: { id: "mine" } }, event: { coupleNames: "A" } } });
   other.close();
+});
+
+test("a tab still starting on another wedding goes to the one now open, and never writes over it", async () => {
+  const other = new BroadcastChannel("knotwork.document");
+  const assign = vi.fn();
+  vi.stubGlobal("location", { pathname: "/", assign });
+  disk.set("knotwork.cloud.open", "w1");
+  disk.set(STORAGE_KEY, withGuest("mine"));
+  useKnotworkStore.setState({ status: "idle" });
+  await useKnotworkStore.getState().hydrate();
+  disk.set("knotwork.cloud.open", "w2");
+  disk.set(STORAGE_KEY, withGuest("theirs"));
+  other.postMessage("w1");
+  await settle();
+  vi.unstubAllGlobals();
+
+  expect(disk.get(STORAGE_KEY)).toEqual(withGuest("theirs"));
+  expect([...disk.keys()].filter((key) => key.startsWith("knotwork.wedding."))).toEqual([]);
+  expect(assign).toHaveBeenCalledWith("/open/w2?next=%2F");
+  other.close();
+});
+
+test("leaving refused: what is typed while the open wedding is looked up is not written over by the older copy", async () => {
+  useKnotworkStore.setState({ weddingId: "w1", away: "leaving", raw: withGuest("mine") });
+  disk.set("knotwork.cloud.open", "w1");
+  useKnotworkStore.setState({ away: false });
+  useKnotworkStore.setState({ raw: withGuest("newer") });
+  await settle();
+
+  expect(disk.get(STORAGE_KEY)).toEqual(withGuest("newer"));
 });

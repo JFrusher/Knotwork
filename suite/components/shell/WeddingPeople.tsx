@@ -8,6 +8,7 @@ import { createInviteLink } from "@/lib/accounts/inviteLink";
 import { CopyButton } from "@/components/guests/CopyButton";
 import { closeWedding } from "@/lib/store/openWedding";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { reportError } from "@/lib/sentry/report";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { useSiteLink } from "@/lib/site/link";
 import { useRsvpLinks } from "@/lib/rsvp/links";
@@ -115,7 +116,13 @@ export function WeddingPeople({
       return;
     }
     if (leaving) {
-      await closeWedding(weddingId);
+      try {
+        await closeWedding(weddingId);
+      } catch (cause) {
+        reportError(cause, "removing a left wedding from this device");
+        onNotice("You have left the wedding, but its copy on this device could not be removed. Clearing this site's data in your browser removes it.", "error");
+        return;
+      }
       window.location.assign("/");
       return;
     }

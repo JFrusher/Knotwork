@@ -154,6 +154,8 @@ export interface KnotworkState {
    * the answer to a save already out writes.
    */
   away: false | "leaving" | "aside";
+  /** The wedding this device had open when this page read its copy: whose it is, until a start says so in `weddingId`. */
+  readAs: string | null;
   /** The version this device last confirmed the cloud holds, or null before the first sync. */
   cloudVersion: number | null;
   /** Fingerprint of each part as last agreed with the server — the merge baseline. See `lib/documents/parts`. */
@@ -221,7 +223,9 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
     let stored: unknown;
     try {
-      stored = await idbGet(STORAGE_KEY);
+      const [document, link, open] = await Promise.all([idbGet(STORAGE_KEY), readLink(), readOpenChoice()]);
+      stored = document;
+      set({ readAs: link?.weddingId ?? open });
     } catch (cause) {
       reportError(cause, "reading this device's storage");
       set({ status: "error", error: `Local storage could not be read: ${message(cause)}` });
@@ -357,6 +361,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
   cloudError: null,
   cloudUnstarted: false,
   away: false,
+  readAs: null,
   cloudVersion: null,
   cloudAgreed: {},
   cloudConflicts: [],
@@ -770,7 +775,11 @@ function persist(raw: Record<string, unknown>, push = true): void {
   try {
     if (away === "aside") {
       const { weddingId, cloudVersion, cloudAgreed } = useKnotworkStore.getState();
-      void putAside(raw, { weddingId: weddingId!, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(() => goOn(raw)).catch(noted);
+      if (weddingId === null) return;
+      void putAside(raw, { weddingId, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(() => {
+        useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
+        goOn(raw);
+      }).catch(noted);
       return;
     }
     // `idbSet` opens the database synchronously, so a browser that refuses
@@ -806,10 +815,9 @@ tabs?.addEventListener("message", (event: MessageEvent<string | null>) => void h
 async function heard(said: string | null): Promise<void> {
   // The document first: if it is already another wedding's, the two read after it say so.
   const [stored, link, open] = await Promise.all([idbGet(STORAGE_KEY), readLink(), readOpenChoice()]);
-  const { status, raw: mine, weddingId, cloudVersion, cloudAgreed, away } = useKnotworkStore.getState();
+  const { status, raw: mine, weddingId, readAs, cloudVersion, cloudAgreed, away } = useKnotworkStore.getState();
   if (status !== "ready" || away) return;
-  // A tab still starting does not know its wedding yet, only which was asked for.
-  const here = weddingId ?? open;
+  const here = weddingId ?? readAs;
   const held = link?.weddingId ?? open;
   if (here && [said, held].some((theirs) => theirs && theirs !== here)) {
     if (here !== open) return handOver(open ?? held ?? said!);
@@ -834,7 +842,10 @@ let goingTo: string | null = null;
 function handOver(open: string): void {
   goingTo = open;
   useKnotworkStore.setState({ away: "aside" });
-  persist(useKnotworkStore.getState().raw);
+  const { weddingId, raw } = useKnotworkStore.getState();
+  // Still starting: it holds only what it read, which was put aside when the other was opened.
+  if (weddingId === null) goOn(raw);
+  else persist(raw);
 }
 
 function goOn(kept: Record<string, unknown>): void {
@@ -924,7 +935,12 @@ useKnotworkStore.subscribe((state, prev) => {
 useKnotworkStore.subscribe((state, prev) => {
   if (prev.away !== "leaving" || state.away) return;
   // Another tab may have opened a different wedding meanwhile.
-  void readOpenChoice().then((open) => (open && open !== state.weddingId ? handOver(open) : persist(state.raw, false)));
+  void readOpenChoice().then((open) => {
+    const { away, weddingId, raw } = useKnotworkStore.getState();
+    if (away) return;
+    if (open && open !== weddingId) handOver(open);
+    else persist(raw, false);
+  });
 });
 
 // Nothing reaches the account while either waits for an answer, so a wedding left there is one not being saved.
