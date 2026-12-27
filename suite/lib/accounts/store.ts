@@ -208,6 +208,9 @@ export function memoryStore(): AccountsStore {
         throw new Error("only the couple can remove their planner, and only the couple or the planner an assistant");
       }
       leave(weddingId, userId);
+      if (target.role === "planner" && by?.role === "partner") {
+        for (const m of members.filter((m) => m.weddingId === weddingId && m.role === "assistant" && m.joinedAt >= target.joinedAt)) leave(weddingId, m.userId);
+      }
     },
 
     async deleteAccount(userId) {

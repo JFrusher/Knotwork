@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { accountsConfigured } from "@/lib/env";
 import { serverClient } from "@/lib/accounts/serverClient";
 import { check } from "@/lib/server/check";
@@ -33,7 +34,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   }
 }
 
-/** The supplier says they have it: when, recorded against their link and nothing else. */
+const confirmSchema = z.strictObject({ publishedAt: z.string() });
+
+/** The supplier says they have the sheet they were looking at: when, recorded against their link and nothing else. */
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     if (!accountsConfigured()) return unconfigured();
@@ -42,8 +45,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     if (!allow(`suppliers:confirm:${token.value}`, CONFIRM_LIMIT)) {
       return NextResponse.json({ error: "Confirmed already. Wait a while to confirm again." }, { status: 429 });
     }
+    const seen = check(confirmSchema, await request.json().catch(() => ({})));
+    if (!seen.ok) return NextResponse.json({ error: "This page is out of date. Reload it, then confirm." }, { status: 400 });
     const client = await serverClient();
     if (!client) return unconfigured();
+    const now = await supplierStore(client).read(token.value);
+    if (!now) return gone();
+    if (now.publishedAt !== seen.value.publishedAt) {
+      return NextResponse.json({ error: "This has just changed. Check the new details, then confirm." }, { status: 409 });
+    }
     const confirmedAt = await supplierStore(client).confirm(token.value);
     if (!confirmedAt) return gone();
     return NextResponse.json({ confirmedAt });

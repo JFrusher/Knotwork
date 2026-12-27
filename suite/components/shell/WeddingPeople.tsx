@@ -7,6 +7,8 @@ import { mayInvite, mayRemove, ROLE_CAP } from "@/lib/accounts/store";
 import { createInviteLink } from "@/lib/accounts/inviteLink";
 import { CopyButton } from "@/components/guests/CopyButton";
 import { closeWedding } from "@/lib/store/openWedding";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { reportError } from "@/lib/sentry/report";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { useSiteLink } from "@/lib/site/link";
 import { useRsvpLinks } from "@/lib/rsvp/links";
@@ -71,6 +73,8 @@ export function WeddingPeople({
 
   async function remove(person: PersonRecord) {
     const leaving = person.userId === me;
+    // Said as the rule, not from this list: one may have joined since it was read.
+    const takesAssistants = !leaving && person.role === "planner";
     const yes = await confirm(
       leaving
         ? {
@@ -81,7 +85,7 @@ export function WeddingPeople({
           }
         : {
             title: `Remove ${person.email}?`,
-            body: "They lose access at once, on every device. They may still have your private links. New links stop the old ones, and any printed QR codes, from working.",
+            body: `They lose access at once, on every device.${takesAssistants ? " So do any assistants who joined after them." : ""} They may still have your private links. New links stop the old ones, and any printed QR codes, from working.`,
             action: "Remove and make new links",
             alternative: "Remove, keep links",
             tone: "danger",
@@ -89,24 +93,42 @@ export function WeddingPeople({
     );
     if (!yes) return;
     const renewLinks = !leaving && yes === true;
+    // Hearing of it before the answer arrives must not move this page on with the copy still here to be removed.
+    const stay = () => {
+      if (!leaving) return;
+      useKnotworkStore.setState({ away: false });
+      // Whatever was typed or announced meanwhile was held back: a start sends the one and fetches the other.
+      void useKnotworkStore.getState().startCloudSync();
+    };
+    if (leaving) useKnotworkStore.setState({ away: "leaving" });
     const response = await fetch("/api/accounts/members", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ weddingId, userId: person.userId, renewLinks }),
+    }).catch((cause: unknown) => {
+      stay();
+      throw cause;
     });
     const body = await readJson<{ error?: string }>(response);
     if (!response.ok) {
+      stay();
       onNotice(body?.error ?? "That could not be done.", "error");
       return;
     }
     if (leaving) {
-      await closeWedding();
+      try {
+        await closeWedding(weddingId);
+      } catch (cause) {
+        reportError(cause, "removing a left wedding from this device");
+        onNotice("You have left the wedding, but its copy on this device could not be removed. Clearing this site's data in your browser removes it.", "error");
+        return;
+      }
       window.location.assign("/");
       return;
     }
     // Any link already read on this device still has its old address.
     if (renewLinks) for (const links of [useGuestLink, useSiteLink, useRsvpLinks, useHelperLinks, useSupplierLinks]) void links.getState().load(weddingId);
-    onNotice(`${person.email} no longer has access.${renewLinks ? " Your private links are new: send or print them again." : ""}`, "ok");
+    onNotice(`${person.email} no longer has access.${takesAssistants ? " Nor do any assistants who joined after them." : ""}${renewLinks ? " Your private links are new: send or print them again." : ""}`, "ok");
     await load();
   }
 

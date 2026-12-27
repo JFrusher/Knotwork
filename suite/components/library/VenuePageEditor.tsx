@@ -6,7 +6,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import type { LibraryListing } from "@/lib/library/store";
 import { reportError } from "@/lib/sentry/report";
-import { TABLE_KINDS, TABLE_KIND_NAMES, venuePageSchema, type VenuePage } from "@/lib/venues/page";
+import { TABLE_KINDS, TABLE_KIND_NAMES, tooMany, venuePageSchema, type VenuePage } from "@/lib/venues/page";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 const EMPTY: VenuePage = { name: "", maxGuests: null, stock: [], layouts: [] };
@@ -29,6 +29,8 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<VenuePage | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  // When the page this draft was read from, or last saved as, was saved.
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // Publishing and taking down wait for each other, so what is shown is what is live.
@@ -36,10 +38,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
 
   useEffect(() => {
     void (async () => {
-      const { ok, body } = await ask<{ page?: { token: string; content: VenuePage; hidden: boolean } | null }>("/api/venues");
+      const { ok, body } = await ask<{ page?: { token: string; content: VenuePage; hidden: boolean; updated_at: string } | null }>("/api/venues");
       if (!ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
       if (!body.page) return setDraft(EMPTY);
       setToken(body.page.token);
+      setSavedAt(body.page.updated_at);
       setHidden(body.page.hidden);
       const held = venuePageSchema.safeParse(body.page.content);
       if (!held.success) return setNotice("Your saved venue page cannot be read. Take it down to start again.");
@@ -55,6 +58,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
     setBusy(false);
     if (!removed) return setNotice("It could not be taken down.");
     setToken(null);
+    setSavedAt(null);
     setHidden(false);
     setDraft((now) => now ?? EMPTY);
     setNotice("Taken down.");
@@ -97,11 +101,14 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   };
 
   const publish = async () => {
+    const wrong = venuePageSchema.safeParse(draft).error?.issues[0];
+    if (wrong) return setNotice(wrong.message);
     setBusy(true);
-    const { ok, body } = await ask<{ token?: string; hidden?: boolean }>("/api/venues", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
+    const { ok, body } = await ask<{ token?: string; hidden?: boolean; updated_at?: string }>("/api/venues", { method: "PUT", headers: { "content-type": "application/json", ...(savedAt ? { "if-match": savedAt } : {}) }, body: JSON.stringify(draft) });
     setBusy(false);
     if (!ok || !body?.token) return setNotice(body?.error ?? "It could not be published.");
     setToken(body.token);
+    setSavedAt(body.updated_at ?? null);
     // From the row, not this tab: it may have been hidden or taken down elsewhere since.
     setHidden(body.hidden === true);
     setNotice(body.hidden ? "Saved. The page is still hidden." : "Published. Anyone with the link sees it as it is now.");
@@ -171,6 +178,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
           <div key={index} className="flex flex-wrap items-center gap-2">
             <span className="min-w-48 flex-1">Layout: {layout.name}</span>
             <Button onClick={() => change({ layouts: draft.layouts.filter((_, i) => i !== index) })}>Remove</Button>
+            {tooMany(Object.values(layout.room.tables), draft.stock).map(({ kind, uses, has }) => (
+              <p key={kind} className="w-full text-warn">
+                {TABLE_KIND_NAMES[kind]} tables: this layout has {uses}, and you say you have {has}.
+              </p>
+            ))}
           </div>
         ))}
         {rooms.length > 0 ? (

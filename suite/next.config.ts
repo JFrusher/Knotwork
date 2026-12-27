@@ -81,7 +81,8 @@ export function supabaseOrigin(url: string | undefined): string | null {
  */
 export function supabaseSocketOrigin(url: string | undefined): string | null {
   const origin = supabaseOrigin(url);
-  return origin && origin.replace(/^https:/, "wss:");
+  // http to ws as well as https to wss: a local project is plain http.
+  return origin && origin.replace(/^http/, "ws");
 }
 
 /**

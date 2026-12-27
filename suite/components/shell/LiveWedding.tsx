@@ -33,9 +33,9 @@ export function LiveWedding() {
       const email = data.user?.email;
       if (cancelled || !email) return;
       live = followWedding(client, weddingId, { email, where: where.current }, {
-        // Its own saves come back too, already agreed on.
+        // Its own saves come back too, already agreed on. No version: somebody was taken off the wedding.
         onMoved: (version) => {
-          if (version !== useKnotworkStore.getState().cloudVersion) pull();
+          if (version === null || version !== useKnotworkStore.getState().cloudVersion) pull();
         },
         onJoined: pull,
       });

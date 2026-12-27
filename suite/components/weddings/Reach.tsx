@@ -19,11 +19,11 @@ export function Reach({ contact, name }: { contact: string; name: string }) {
 }
 
 /** A saved message, ready to send from the planner's own apps. */
-export function WriteLinks({ contact, message }: { contact: string; message: Message }) {
+export function WriteLinks({ contact, joined, message }: { contact: string; /** Who to email when `contact` gives no address. */ joined: string; message: Message }) {
   const phone = phoneIn(contact);
   return (
     <span className="flex gap-2">
-      <a href={`mailto:${emailIn(contact)}?subject=${encodeURIComponent(message.title)}&body=${encodeURIComponent(message.text.replace(/\r?\n/g, "\r\n"))}`} className={LINK}>
+      <a href={`mailto:${emailIn(contact) || joined}?subject=${encodeURIComponent(message.title)}&body=${encodeURIComponent(message.text.replace(/\r?\n/g, "\r\n"))}`} className={LINK}>
         Email it
       </a>
       {phone ? (

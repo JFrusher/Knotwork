@@ -18,15 +18,18 @@ const TICKS_MS = 60_000;
 export function HelperLinkKeeper() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useHelperLinks((s) => s.load);
+  const unstarted = useKnotworkStore((s) => s.cloudUnstarted);
 
   useEffect(() => {
     if (!weddingId) return;
-    void load(weddingId);
+    // Then once on opening: a change made just before the last page closed, or before the links were read, is still to be sent.
+    // And again once an account that was out of reach answers: until then `keepCurrent` does nothing.
+    void load(weddingId).then(() => useHelperLinks.getState().keepCurrent());
     const timer = setInterval(() => {
       if (document.visibilityState === "visible" && useHelperLinks.getState().links?.length) void load(weddingId);
     }, TICKS_MS);
     return () => clearInterval(timer);
-  }, [weddingId, load]);
+  }, [weddingId, load, unstarted]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

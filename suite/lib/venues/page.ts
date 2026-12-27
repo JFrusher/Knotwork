@@ -85,7 +85,7 @@ const layoutSchema = z.object({
 
 export const venuePageSchema = z.strictObject({
   name: z.string().trim().min(1, "Give the venue a name.").max(120, "That name is too long."),
-  maxGuests: z.number().int().min(1).max(5000).nullable(),
+  maxGuests: z.number().int("Most guests seated must be a whole number.").min(1, "Most guests seated must be 1 or more.").max(5000, "Most guests seated can be 5,000 at most.").nullable(),
   /** How a couple reaches the venue. Public, like the rest of the page. */
   email: z.email("Give a full email address.").max(200).optional(),
   phone: z.string().trim().max(40).optional(),
@@ -94,8 +94,8 @@ export const venuePageSchema = z.strictObject({
       z.strictObject({
         type: z.enum(TABLE_KINDS),
         size: z.string().trim().max(40),
-        seats: z.number().int().min(1).max(40),
-        quantity: z.number().int().min(1).max(500),
+        seats: z.number().int("Seats must be a whole number.").min(1, "Say how many seats each table size has.").max(40, "A table size can have 40 seats at most."),
+        quantity: z.number().int("How many must be a whole number.").min(1, "Say how many you have of each table size.").max(500, "How many can be 500 at most."),
       }),
     )
     .max(30, "That is more table sizes than a page holds."),
@@ -107,10 +107,28 @@ export const venuePageSchema = z.strictObject({
 
 export type VenuePage = z.infer<typeof venuePageSchema>;
 
+/** The kinds of table a room has more of than the venue lists. Only the shapes listed: one nothing is said about is not "none". */
+export function tooMany(tables: ReadonlyArray<{ type?: string }>, stock: VenuePage["stock"]) {
+  return TABLE_KINDS.flatMap((kind) => {
+    const rows = stock.filter((row) => row.type === kind);
+    const has = rows.reduce((sum, row) => sum + row.quantity, 0);
+    const uses = tables.filter((table) => table.type === kind).length;
+    return rows.length > 0 && uses > has ? [{ kind, uses, has }] : [];
+  });
+}
+
 /** What a couple's plan is checked against, kept in their `seating` slice. */
 export interface VenueStock {
   venue: string;
   stock: VenuePage["stock"];
   /** The most guests the venue seats, when its page says. */
   maxGuests?: number;
+}
+
+/** Where a couple's plan asks for more than the venue has. */
+export function venueProblems(coming: number, tables: ReadonlyArray<{ type?: string }>, { venue, stock, maxGuests }: VenueStock): Array<{ id: string; message: string }> {
+  return [
+    ...(maxGuests && coming > maxGuests ? [{ id: "venue_guests", message: `You have ${coming} coming, ${venue} seats ${maxGuests}.` }] : []),
+    ...tooMany(tables, stock).map(({ kind, uses, has }) => ({ id: `venue_${kind}`, message: `${TABLE_KIND_NAMES[kind]} tables: your plan has ${uses}, ${venue} has ${has}.` })),
+  ];
 }

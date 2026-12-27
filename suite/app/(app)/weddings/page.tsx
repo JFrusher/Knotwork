@@ -26,7 +26,7 @@ import { ClientPanel, STAGES } from "@/components/weddings/ClientPanel";
 import { newClient, type Client } from "@/lib/planner/clients";
 import { coupleMailto } from "@/lib/planner/coupleMailto";
 import { clearHandover, handOver } from "@/lib/accounts/enquiryHandover";
-import type { PersonRecord } from "@/lib/accounts/store";
+import { membersOf } from "@/lib/accounts/membersOf";
 import { fortnight } from "@/lib/planner/fortnight";
 import { longDate, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
@@ -175,10 +175,7 @@ export default function WeddingsPage() {
 
   async function emailCouple(wedding: WeddingListingWithState) {
     await attempt(async () => {
-      const response = await fetch(`/api/accounts/members?wedding=${encodeURIComponent(wedding.weddingId)}`);
-      const reply = (await response.json().catch(() => null)) as { people?: PersonRecord[]; error?: string } | null;
-      if (!response.ok || !reply?.people) throw new Error(reply?.error ?? "Their email addresses could not be read.");
-      const href = coupleMailto(reply.people, wedding.names);
+      const href = coupleMailto(await membersOf(wedding.weddingId), wedding.names);
       if (!href) throw new Error(`Neither of the couple has joined ${wedding.names || "that wedding"} yet. Invite them from their wedding's home page.`);
       window.location.assign(href);
     });

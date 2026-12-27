@@ -58,7 +58,7 @@ export function Enquiries({ taken, onAdd }: { taken: (date: string) => string[];
               <p>
                 {one.date ? `${longDate(one.date)}: ${busyWith.length > 0 ? `you already have ${busyWith.join(" and ")}` : "you are free"}` : "No date yet"}
               </p>
-              <p className="whitespace-pre-line text-slate">{[one.contact, one.venue, one.message].filter(Boolean).join("\n")}</p>
+              <p className="whitespace-pre-line text-slate [overflow-wrap:anywhere]">{[one.contact, one.venue, one.message].filter(Boolean).join("\n")}</p>
               <div className="flex gap-2">
                 <Button disabled={busy} onClick={() => void deal(one, true)}>
                   Add to your list

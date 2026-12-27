@@ -34,3 +34,37 @@ test("removing a member is refused to anyone remove_member does not name", async
   await db.exec("reset role;");
   expect(await rows("select 1 from public.wedding_members where wedding_id = $1", [wedding])).toHaveLength(2);
 });
+
+test("a planner the couple remove takes their assistants with them; one who leaves does not", async () => {
+  for (const [name, removedBy] of [["couple", "alice"], ["planner", "pat"]] as const) {
+    const alice = await userExists(db, `alice@${name}.example`);
+    const pat = await userExists(db, `pat@${name}.example`);
+    const ash = await userExists(db, `ash@${name}.example`);
+    await actAs(db, alice);
+    const [{ id: wedding }] = await rows<{ id: string }>("select public.create_wedding('partner') as id");
+    await join(wedding, alice, pat, "planner");
+    await join(wedding, pat, ash, "assistant");
+    await actAs(db, removedBy === "alice" ? alice : pat);
+    await rows("select public.remove_member($1, $2)", [wedding, pat]);
+    await db.exec("reset role;");
+    const left = await rows<{ user_id: string }>("select user_id from public.wedding_members where wedding_id = $1", [wedding]);
+    expect(left.map((row) => row.user_id).sort()).toEqual((removedBy === "alice" ? [alice] : [alice, ash]).sort());
+  }
+});
+
+test("an assistant from an earlier planner stays when the couple remove the next one", async () => {
+  const [alice, pat, ash, bea, bo] = await Promise.all(["alice", "pat", "ash", "bea", "bo"].map((who) => userExists(db, `${who}@earlier.example`)));
+  await actAs(db, alice!);
+  const [{ id: wedding }] = await rows<{ id: string }>("select public.create_wedding('partner') as id");
+  await join(wedding, alice!, pat!, "planner");
+  await join(wedding, pat!, ash!, "assistant");
+  await actAs(db, pat!);
+  await rows("select public.remove_member($1, $2)", [wedding, pat]);
+  await join(wedding, alice!, bea!, "planner");
+  await join(wedding, bea!, bo!, "assistant");
+  await actAs(db, alice!);
+  await rows("select public.remove_member($1, $2)", [wedding, bea]);
+  await db.exec("reset role;");
+  const left = await rows<{ user_id: string }>("select user_id from public.wedding_members where wedding_id = $1", [wedding]);
+  expect(left.map((row) => row.user_id).sort()).toEqual([alice, ash].sort());
+});

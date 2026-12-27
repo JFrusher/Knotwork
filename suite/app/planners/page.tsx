@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Answer, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
-import { siteUrl } from "@/lib/env";
+import { Answer, Badges, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
 
 export const metadata: Metadata = {
   title: "Free software for wedding planners",
@@ -111,19 +110,7 @@ export default function PlannersPage() {
           <Answer question="Can my team help?">Yes. An assistant can read and edit a wedding as you do, and invite nobody.</Answer>
         </PlainAnswers>
 
-        <h2 className="mb-4 mt-14 font-display text-3xl text-charcoal">Send couples your own link</h2>
-        <div className="space-y-3">
-          <p>
-            Give your couples a link that starts them on Knotwork and tells us you sent them. Add your business name at the end, in lower
-            case with dashes, and it is counted as yours:
-          </p>
-          <p>
-            <code className="break-all rounded bg-charcoal/5 px-1.5 py-0.5 text-sm text-charcoal">
-              {siteUrl()}/?utm_source=planner&amp;utm_medium=referral&amp;utm_campaign=your-business-name
-            </code>
-          </p>
-          <p>Only the name in the link is counted, as a visit. Nothing about the couple is sent to anyone.</p>
-        </div>
+        <Badges who="planner">Link whichever you use to your public page. There are four colours, and a picture for your socials.</Badges>
       </div>
 
       <Closing colour={GREEN} title="Try it with one couple. It’s free." lead="Name the couple, send their invite link, and plan together.">

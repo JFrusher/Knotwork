@@ -7,6 +7,7 @@ import { stored } from "@/components/guests/GuestsPage";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { Guest } from "@/lib/model/types";
+import { venueProblems, type VenueStock } from "@/lib/venues/page";
 
 const FIELD = "min-h-11 max-w-[11rem] rounded border border-charcoal/15 bg-parchment px-2 text-base text-charcoal focus:border-gold";
 
@@ -15,6 +16,9 @@ export function SeatingPhone() {
   const seating = useKnotworkStore((s) => readSeating(s.doc));
   const guests = useKnotworkStore((s) => readGuests(s.doc));
   const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  // Seating's own part of the wedding, which readSeating does not carry.
+  const venueStock = useKnotworkStore((s) => (s.raw["seating"] as { venueStock?: VenueStock } | undefined)?.venueStock);
+  const problems = venueStock ? venueProblems(Object.values(guests).filter(isComing).length, tables, venueStock) : [];
   const unseated = Object.values(guests).filter((guest) => isComing(guest) && !guest.assignedTableId);
 
   const places = placesIn(seating, guests);
@@ -56,6 +60,13 @@ export function SeatingPhone() {
       <ToolUndo />
       <h1 className="text-2xl">Seating</h1>
       <p className="mt-1 text-sm text-slate">Move anyone to another table here. Drawing the room and placing tables is on a wider screen.</p>
+      {problems.length ? (
+        <ul className="mt-4 space-y-1 rounded-xl border border-warn/40 bg-warn-soft p-3 text-sm text-charcoal">
+          {problems.map(({ id, message }) => (
+            <li key={id}>{message}</li>
+          ))}
+        </ul>
+      ) : null}
       {unseated.length ? (
         <section className="mt-5 rounded-xl border border-gold/50 bg-white p-3">
           <h2 className="text-lg">Still to seat · {unseated.length}</h2>

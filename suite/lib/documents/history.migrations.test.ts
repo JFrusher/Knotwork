@@ -208,3 +208,34 @@ test("history entries leave out the plan's snapshots; the live document keeps th
   expect(kept.rows[0]!.live).toEqual({ tables: { t1: {} }, snapshots: [{ id: "s1" }] });
   expect(kept.rows[0]!.entry).toEqual({ tables: { t1: {} } });
 });
+
+test("a guest deleted soon after another edit is still in the history, and a run of deletions adds one entry", async () => {
+  const alex = await userExists(db, "alex@example.com");
+  const wedding = await weddingOf(alex);
+  const saveGuests = (ids: string[], expected: number) =>
+    db.query("select * from public.save_wedding_document($1, $2::jsonb, $3)", [wedding, JSON.stringify({ guests: Object.fromEntries(ids.map((id) => [id, { id }])) }), expected]);
+  await saveGuests(["a", "b"], 0);
+  await saveGuests(["a", "b", "c"], 1);
+  await saveGuests(["a", "b"], 2);
+  await saveGuests(["a"], 3);
+  await saveGuests(["a", "d"], 4);
+
+  await db.exec("reset role;");
+  const { rows } = await db.query<{ guests: Record<string, unknown> }>("select document->'guests' as guests from public.wedding_document_history where wedding_id = $1 order by saved_at", [wedding]);
+  expect(rows.map((row) => Object.keys(row.guests))).toEqual([["a", "b", "c"], ["a", "d"]]);
+});
+
+test("a guest edited after another deletion is in the history as they last were", async () => {
+  const alex = await userExists(db, "alex@example.com");
+  const wedding = await weddingOf(alex);
+  const saveGuests = (guests: Record<string, string>, expected: number) =>
+    db.query("select * from public.save_wedding_document($1, $2::jsonb, $3)", [wedding, JSON.stringify({ guests }), expected]);
+  await saveGuests({ a: "", b: "", c: "" }, 0);
+  await saveGuests({ b: "", c: "" }, 1);
+  await saveGuests({ b: "edited", c: "" }, 2);
+  await saveGuests({ c: "" }, 3);
+
+  await db.exec("reset role;");
+  const { rows } = await db.query<{ b: string | null }>("select document->'guests'->>'b' as b from public.wedding_document_history where wedding_id = $1 order by saved_at", [wedding]);
+  expect(rows.map((row) => row.b)).toEqual(["", "edited", null]);
+});

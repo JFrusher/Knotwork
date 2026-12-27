@@ -98,6 +98,27 @@ If you see that, run `npm run build` at the root and try again.
 To work on accounts, sync or guest links you need a Supabase project. See
 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
 
+### Trying it as couple, planner, venue and supplier at once
+
+With [Docker](https://docs.docker.com/get-docker/) running:
+
+```sh
+npm ci
+npx playwright install chromium   # once
+npm run roles -w suite
+```
+
+Four browser windows open on one made-up wedding, each signed in as someone
+else, against a throwaway database on your own machine. The first run downloads
+the database and takes a while. Closing all four, or Ctrl+C, throws the data
+away. Windows, not tabs: tabs share one sign-in.
+
+`npm run e2e:roles -w suite` checks the same four on a database of the same
+kind, without windows: what one of them sends, the others get, and nobody else
+does. It runs on every pull request. A test there is named for the promise it
+holds. One marked `test.fail` is a promise Knotwork does not keep yet: the run
+stays green, and goes red once it is kept, so the fix changes it to `test`.
+
 ### Where things live
 
 ```text
