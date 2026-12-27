@@ -18,6 +18,7 @@ interface Recognition {
   onerror: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort: () => void;
 }
 
 type RecognitionCtor = new () => Recognition;
@@ -110,6 +111,12 @@ export function useVoice(onFinal: (text: string) => void) {
 
   const stop = useCallback(() => recognition.current?.stop(), []);
 
+  /** Closes the mic and sends nothing. */
+  const cancel = useCallback(() => {
+    said.current = "";
+    recognition.current?.abort();
+  }, []);
+
   useEffect(
     () => () => {
       recognition.current?.stop();
@@ -118,5 +125,5 @@ export function useVoice(onFinal: (text: string) => void) {
     [],
   );
 
-  return { supported, listening, transcript, level, start, stop };
+  return { supported, listening, transcript, level, start, stop, cancel };
 }
