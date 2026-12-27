@@ -11,6 +11,8 @@ import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { InviteCouple } from "./InviteCouple";
 
+const dismissedKey = (weddingId: string) => `knotwork.partnerNudge.dismissed.${weddingId}`;
+
 /** Who is still to be asked in: the other half of a couple on their own, or a planner's couple. */
 async function missing(weddingId: string): Promise<"partner" | "couple" | null> {
   const client = browserClient();
@@ -26,7 +28,7 @@ async function missing(weddingId: string): Promise<"partner" | "couple" | null> 
   return couple.length === 0 && planner?.userId === data.user.id ? "couple" : null;
 }
 
-/** On the front page until the couple are both there: a link to send, made where it is asked for. */
+/** On the front page until the couple are both there, or say "Not now": a link to send, made where it is asked for. */
 export function InvitePartner() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const [shown, setShown] = useState<"partner" | "couple" | null>(null);
@@ -48,6 +50,7 @@ export function InvitePartner() {
   }, [weddingId]);
 
   if (!shown || !weddingId) return null;
+  if (shown === "partner" && localStorage.getItem(dismissedKey(weddingId)) !== null) return null;
   if (shown === "couple") return <InviteCouple key={weddingId} weddingId={weddingId} />;
 
   async function make() {
@@ -72,9 +75,21 @@ export function InvitePartner() {
             <span role="status" className="text-xs text-slate">Works once, for 14 days. Send it only to them.</span>
           </>
         ) : (
-          <Button icon={UserPlus} disabled={busy} onClick={() => void make()}>
-            Invite your partner
-          </Button>
+          <>
+            <Button icon={UserPlus} disabled={busy} onClick={() => void make()}>
+              Invite your partner
+            </Button>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem(dismissedKey(weddingId), new Date().toISOString());
+                setShown(null);
+              }}
+              className="min-h-11 px-2 text-sm text-slate underline underline-offset-2 hover:text-charcoal"
+            >
+              Not now
+            </button>
+          </>
         )}
       </div>
       {problem ? (

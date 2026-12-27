@@ -1,6 +1,10 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const db = new Map<string, unknown>();
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => void db.set(key, settle(db.get(key), ...besides.map((other) => db.get(other)))),
+}));
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => db.get(key),
   set: async (key: string, value: unknown) => void db.set(key, value),
