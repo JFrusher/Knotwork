@@ -4,13 +4,16 @@ import { emptyKnotwork } from "@jfrusher/knotwork";
 
 const stored = new Map<string, unknown>();
 const refuse = { copies: false };
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => void stored.set(key, settle(stored.get(key), ...besides.map((other) => stored.get(other)))),
+}));
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => stored.get(key),
   set: async (key: string, value: unknown) => {
     if (refuse.copies && key === "knotwork.copies") throw new Error("full");
     stored.set(key, value);
   },
-  update: async (key: string, change: (old: unknown) => unknown) => void stored.set(key, change(stored.get(key))),
   del: async () => undefined,
 }));
 

@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const idbSetMock = vi.fn(async (..._args: unknown[]) => undefined);
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => idbSetMock(key, settle(undefined)),
+}));
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
   set: (...args: unknown[]) => idbSetMock(...args),
-  update: (key: string, change: (old: unknown) => unknown) => idbSetMock(key, change(undefined)),
   del: async () => undefined,
 }));
 
@@ -13,6 +16,7 @@ const linkMock = vi.fn(async () => null as unknown);
 const fetchCloudDocumentMock = vi.fn();
 const fetchWeddingsMock = vi.fn();
 vi.mock("@/lib/documents/cloudSync", () => ({
+  LINK_KEY: "knotwork.cloud.link",
   fetchWeddings: () => fetchWeddingsMock(),
   fetchCloudDocument: (...args: unknown[]) => fetchCloudDocumentMock(...args),
   pushDocument: (...args: unknown[]) => pushDocumentMock(...args),
@@ -21,7 +25,7 @@ vi.mock("@/lib/documents/cloudSync", () => ({
 }));
 const isAsideMock = vi.fn(async () => false);
 const openChoiceMock = vi.fn(async () => null as string | null);
-vi.mock("./openWedding", () => ({ isAside: () => isAsideMock(), readOpenChoice: () => openChoiceMock() }));
+vi.mock("./openWedding", () => ({ OPEN_KEY: "knotwork.cloud.open", isAside: () => isAsideMock(), readOpenChoice: () => openChoiceMock() }));
 
 // Mocked rather than left to run: the real module reaches for browserClient
 // and IndexedDB, and *when* it is called is the assertion in two tests below.

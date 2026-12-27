@@ -12,9 +12,13 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 const refused = new Error("IndexedDB is unavailable");
 const { set, reportProblem } = vi.hoisted(() => ({ set: vi.fn<() => Promise<void>>(), reportProblem: vi.fn() }));
 vi.mock("@/lib/sentry/report", () => ({ reportError: vi.fn(), reportProblem }));
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => set(),
+}));
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
-  update: set,
+  set,
   del: async () => undefined,
   keys: async () => [],
 }));

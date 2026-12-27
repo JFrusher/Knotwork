@@ -1,4 +1,5 @@
-import { get as idbGet, update as idbUpdate } from "idb-keyval";
+import { get as idbGet } from "idb-keyval";
+import { device, saveSettled } from "./device";
 import { promoteSources } from "@/lib/model/promote";
 import { carried } from "./unhistoried";
 import { migrateLegacyKeys } from "./migrateKeys";
@@ -9,10 +10,12 @@ import {
   migrate,
   type SliceName,
   type Knotwork,
+  SLICE_NAMES,
 } from "@jfrusher/knotwork";
 import {
   fetchCloudDocument,
   fetchWeddings,
+  LINK_KEY,
   pushDocument,
   readLink,
   writeLink,
@@ -20,14 +23,14 @@ import {
   type PushResult,
 } from "@/lib/documents/cloudSync";
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, settleSeats, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
+import { EXAMPLE_MARK, fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, settleSeats, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
 import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { syncAssets } from "@/lib/documents/assets";
 import { hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "./copies";
 import { useWeddings } from "./weddings";
-import { isAside, putAside, readOpenChoice } from "./openWedding";
+import { isAside, OPEN_KEY, putAside, readOpenChoice } from "./openWedding";
 import { noteEdit, noteUndo } from "@/lib/tally/tracker";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 
@@ -223,7 +226,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
     let stored: unknown;
     try {
-      const [document, link, open] = await Promise.all([idbGet(STORAGE_KEY), readLink(), readOpenChoice()]);
+      const [document, link, open] = await Promise.all([idbGet(STORAGE_KEY, device), readLink(), readOpenChoice()]);
       stored = document;
       set({ readAs: link?.weddingId ?? open });
     } catch (cause) {
@@ -233,6 +236,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     }
 
     if (stored === undefined) {
+      onDevice = get().raw;
       set({ status: "ready", error: null, past: [], future: [] });
       return;
     }
@@ -314,7 +318,8 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
           : [],
       future: options.fromCloud ? rebase(state.future, state.raw, raw) : silent ? state.future : [],
     });
-    persist(raw, !options.fromCloud);
+    // With the stored wedding never read, there is nothing to tell its changes by: a restore replaces it.
+    persist(raw, !options.fromCloud, state.status !== "ready");
   },
 
   undo: () => {
@@ -803,50 +808,55 @@ let onDevice: Record<string, unknown> = {};
 function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
   const { raw: mine } = useKnotworkStore.getState();
   // Nearly every save: nobody else wrote, so there is nothing to merge.
-  if (JSON.stringify(stored) === JSON.stringify(onDevice)) return mine;
+  if (same(stored, onDevice)) return mine;
   const { raw, adopted } = mergeCloudDocument(mine, stored, fingerprintParts(onDevice), dayOf);
-  if (!adopted) return mine;
+  // The merge knows this version's sections. One a newer version added goes by who changed it, whole.
+  let moved = adopted;
+  for (const key of new Set([...Object.keys(mine), ...Object.keys(stored)])) {
+    if (key === EXAMPLE_MARK || (SLICE_NAMES as readonly string[]).includes(key)) continue;
+    const theirs = same(mine[key], onDevice[key]);
+    if (theirs && !same(mine[key], stored[key])) moved = true;
+    const from = theirs ? stored : mine;
+    if (key in from) raw[key] = from[key];
+    else delete raw[key];
+  }
+  if (!moved) return mine;
   // This tab's history predates the other's work, and undoing into it would take that back.
   useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
   return raw;
 }
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * Store the wedding with whatever other tabs stored since this one last looked,
- * read and written in one step, so no tab's edit is ever written over. `whole`
- * replaces what is stored, for when a tab left on another wedding wrote it.
- * False when another wedding is open here now, whose document is left alone.
+ * read and written in one step, so no tab's edit is written over. `whole`
+ * replaces what is stored instead. False when another wedding is open here
+ * now, whose document is left alone.
  */
 async function saveMerged(whole = false): Promise<boolean> {
-  // Asked for in the same breath, so both are answered before the write begins.
-  let held: string | undefined;
-  let open: string | null = null;
-  const asked = [readLink().then((link) => (held = link?.weddingId)), readOpenChoice().then((id) => (open = id))];
-  let before = onDevice;
   let kept = true;
-  try {
-    // Async, so a browser that refuses storage outright rejects like any other failed save.
-    const save = async () => idbUpdate<unknown>(STORAGE_KEY, (stored) => {
-      const { raw: mine, weddingId, readAs, away } = useKnotworkStore.getState();
-      const here = weddingId ?? readAs;
-      // Put aside, or left, since this was asked for: what is stored is no longer this tab's to change.
-      if (away || (here && open && open !== here)) {
-        kept = false;
-        return stored;
-      }
-      // Another wedding's document is never mixed into this one.
-      const whose = held ?? open;
-      const same = !whole && stored !== undefined && (whose === null || whose === here);
-      const raw = same ? takeIn(asRecord(stored)) : mine;
-      before = onDevice;
-      onDevice = raw;
-      return raw;
-    });
-    await Promise.all([...asked, save()]);
-  } catch (cause) {
-    onDevice = before;
+  let written: Record<string, unknown> | null = null;
+  let last = onDevice;
+  await saveSettled(STORAGE_KEY, useKnotworkStore.getState().raw, [LINK_KEY, OPEN_KEY], (stored, link, open) => {
+    const { raw: mine, weddingId, readAs, away } = useKnotworkStore.getState();
+    const here = weddingId ?? readAs;
+    const whose = (link as CloudLink | undefined)?.weddingId ?? open ?? here;
+    const others = here !== null && whose !== here;
+    // Put aside, or left, since this was asked for: what is stored is no longer this tab's to change.
+    if (away || (others && open !== here)) {
+      kept = false;
+      return stored;
+    }
+    last = onDevice;
+    // Another wedding's document is never mixed into this one.
+    written = whole || others || stored === undefined ? mine : takeIn(asRecord(stored));
+    onDevice = written;
+    return written;
+  }).catch((cause: unknown) => {
+    if (written && onDevice === written) onDevice = last;
     throw cause;
-  }
+  });
   return kept;
 }
 

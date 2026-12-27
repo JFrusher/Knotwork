@@ -12,15 +12,29 @@ const inTurn = <T>(work: () => T): Promise<T> => {
   line = done.catch(() => {});
   return done;
 };
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: (key: string, _mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) =>
+    inTurn(() => void disk.set(key, structuredClone(settle(structuredClone(disk.get(key)), ...besides.map((other) => disk.get(other)))))),
+}));
 vi.mock("idb-keyval", () => ({
   get: (key: string) => inTurn(() => structuredClone(disk.get(key))),
   set: (key: string, value: unknown) => {
     const kept = structuredClone(value);
     return inTurn(() => void disk.set(key, kept));
   },
-  update: (key: string, change: (old: unknown) => unknown) => inTurn(() => void disk.set(key, structuredClone(change(structuredClone(disk.get(key)))))),
   del: (key: string) => inTurn(() => void disk.delete(key)),
 }));
+
+/** The channels of this test's tabs, closed at its end as a closed tab's is. */
+const channels: BroadcastChannel[] = [];
+const Channel = BroadcastChannel;
+vi.stubGlobal("BroadcastChannel", class extends Channel {
+  constructor(name: string) {
+    super(name);
+    channels.push(this);
+  }
+});
 
 type Store = (typeof import("./useKnotworkStore"))["useKnotworkStore"];
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,6 +50,7 @@ const add = (store: Store, id: string) => store.getState().setSlice("guests", { 
 
 afterEach(async () => {
   // The tabs of one test finish what they are writing before the next begins.
+  channels.splice(0).forEach((channel) => channel.close());
   for (let last; last !== line; await pause(50)) last = line;
   disk.clear();
 });
@@ -106,4 +121,35 @@ test("a restored file replaces the wedding whole, a section this version does no
   const kept = disk.get("knotwork.document") as Record<string, unknown>;
   expect(guestsOf(kept)).toEqual(["b"]);
   expect(kept).not.toHaveProperty("future");
+});
+
+test("a tab opened before there was a wedding here takes in the names another tab gives it, and keeps them", async () => {
+  const one = await tab();
+  const other = await tab();
+  one.getState().setSlice("event", { coupleNames: "Ada & Bo" });
+  await vi.waitFor(() => expect(other.getState().raw.event).toMatchObject({ coupleNames: "Ada & Bo" }));
+  add(other, "a");
+  await vi.waitFor(() => expect(guestsOf(one.getState().raw)).toEqual(["a"]));
+  expect(disk.get("knotwork.document")).toMatchObject({ event: { coupleNames: "Ada & Bo" } });
+});
+
+test("a section only a newer version knows follows the tab that changed it", async () => {
+  disk.set("knotwork.document", { guests: {}, future: { x: 1 } });
+  const one = await tab();
+  const other = await tab();
+  one.getState().replaceDocument({ ...one.getState().raw, future: { x: 2 } });
+  await vi.waitFor(() => expect(other.getState().raw.future).toEqual({ x: 2 }));
+  add(other, "a");
+  await vi.waitFor(() => expect(guestsOf(one.getState().raw)).toEqual(["a"]));
+  expect(disk.get("knotwork.document")).toMatchObject({ future: { x: 2 } });
+});
+
+test("a note of which wedding was last opened that is out of date does not stop this one saving", async () => {
+  disk.set("knotwork.document", { guests: {} });
+  disk.set("knotwork.cloud.link", { weddingId: "w1", version: 1, agreed: {} });
+  disk.set("knotwork.cloud.open", "none");
+  const one = await tab();
+  one.setState({ weddingId: "w1" });
+  add(one, "a");
+  await vi.waitFor(() => expect(guestsOf(disk.get("knotwork.document") as Record<string, unknown>)).toEqual(["a"]));
 });
