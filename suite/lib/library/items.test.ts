@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
+import { arrivals } from "@/lib/binder/binder";
 import { readCeremony } from "@/lib/model/slices";
 import { adds, applyTo, extract } from "./items";
 
@@ -32,6 +33,13 @@ describe("keeping a design from one wedding", () => {
     expect((day["tagDetails"] as object[])[0]).toEqual({ tag: "photographer", arrivalMin: 465 });
     expect((day["blocks"] as object[]).length).toBe(27);
     expect(mentionsAnyGuest(day)).toEqual([]);
+  });
+
+  it("brings its own arrival times, in place of those on this wedding's cards", () => {
+    const day = extract("day", example)!;
+    const crew = { teams: [{ id: "t1", tag: "photographer", arrivalMin: 600 }, { id: "t2", tag: null, arrivalMin: 610 }], jobs: [] };
+    const next = Object.fromEntries(applyTo("day", day, { ...example, crew }));
+    expect(arrivals(migrate({ ...example, ...next })).filter(({ tag }) => ["photographer", "t2"].includes(tag)).map(({ atMin }) => atMin)).toEqual([465, 610]);
   });
 
   it("keeps the room with every chair empty", () => {

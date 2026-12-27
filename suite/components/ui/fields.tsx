@@ -224,23 +224,29 @@ export function TimeField({
   label,
   value,
   onChange,
+  onClear,
   hint,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   onChange: (min: number) => void;
+  /** For a time there need not be: called when the box is left empty. */
+  onClear?: () => void;
   hint?: string;
 }) {
-  const [text, setText] = useState(() => formatClock(value));
+  const shown = value === null ? "" : formatClock(value);
+  const [text, setText] = useState(shown);
   const [bad, setBad] = useState(false);
   const id = useId();
 
   useEffect(() => {
-    setText(formatClock(value));
+    setText(shown);
     setBad(false);
-  }, [value, id]);
+  }, [shown, id]);
 
   const commit = () => {
+    if (text === shown) return setBad(false);
+    if (onClear && text.trim() === "") return onClear();
     const parsed = parseClock(text);
     if (parsed === null) {
       setBad(true);

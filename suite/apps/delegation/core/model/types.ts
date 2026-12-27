@@ -56,6 +56,8 @@ export interface Team {
   balanceDueOn: string;
   balancePaidOn: string;
   confirmedOn: string;
+  /** When they are due on the day, in minutes from its 00:00. See the wedding's `Team`. */
+  arrivalMin?: number | null;
   /** What their link also shows. See the wedding's `Team`. */
   shares?: string[];
 }

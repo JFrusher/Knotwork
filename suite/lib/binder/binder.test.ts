@@ -6,7 +6,7 @@ import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { resolvedDay } from "@/lib/model/slices";
 import { formatClock } from "@/lib/minutes";
 import { withTool } from "@/lib/model/toolbox";
-import { contacts, dayClock, findBoxes, findGuests, nowAndNext, runLate, runningOrder, walkingOrder } from "./binder";
+import { arrivals, contacts, dayClock, findBoxes, findGuests, nowAndNext, runLate, runningOrder, walkingOrder } from "./binder";
 
 const raw = JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8"));
 const doc = migrate(raw);
@@ -108,4 +108,15 @@ test("running late still moves what follows a moment inside something already ru
   const day = { ...emptyKnotwork(), timeline: { blocks: [block("reception", 840, 60), block("confetti", 860, 0), block("speeches", null, 30)] } as Record<string, unknown> };
   const moved = { ...day, timeline: runLate(day, 850, 10) as unknown as Record<string, unknown> };
   expect(Object.fromEntries(resolvedDay(moved).map((entry) => [entry.id, entry.startMin]))).toEqual({ reception: 840, confetti: 870, speeches: 910 });
+});
+
+test("a supplier whose number is only in the Timeline can still be rung when late", () => {
+  const teams = raw.crew.teams.map((team: object) => ({ ...team, phone: "" }));
+  expect(arrivals(migrate({ ...raw, crew: { ...raw.crew, teams } }))[0]).toMatchObject({ tag: "florist", phone: "07700 900455" });
+});
+
+test("arrivals have the time on each supplier's card, with those the couple added themselves", () => {
+  const teams = raw.crew.teams.map((team: { tag: string }) => (team.tag === "florist" ? { ...team, arrivalMin: 375 } : team));
+  const due = arrivals(migrate({ ...raw, crew: { ...raw.crew, teams: [...teams, { id: "t-cake", tag: null, name: "Crumb Cakes", arrivalMin: 400 }] } }));
+  expect(due.slice(0, 3).map(({ name, atMin }) => [name, atMin])).toEqual([["Ivy & Vane", 375], ["Crumb Cakes", 400], ["Eleanor Vane Photography", 465]]);
 });
