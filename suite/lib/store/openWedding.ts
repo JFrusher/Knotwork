@@ -1,6 +1,6 @@
-import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
+import { del as idbDel, get as idbGet, set as idbSet, setMany as idbSetMany } from "idb-keyval";
 import { hasContent, summarise } from "@/lib/model/content";
-import { forgetLink, readLink, writeLink, type CloudLink } from "@/lib/documents/cloudSync";
+import { forgetLink, LINK_KEY, readLink, type CloudLink } from "@/lib/documents/cloudSync";
 import { migrateLegacyKeys } from "./migrateKeys";
 import { STORAGE_KEY } from "./useKnotworkStore";
 
@@ -44,23 +44,23 @@ export async function openWedding(weddingId: string): Promise<void> {
   if (link && link.weddingId !== weddingId) {
     const current: unknown = await idbGet(STORAGE_KEY);
     if (current !== undefined) await idbSet(stashKey(link.weddingId), { document: current, link } satisfies Stash);
-    const stash = (await idbGet(stashKey(weddingId))) as Stash | undefined;
-    if (stash) {
-      await idbSet(STORAGE_KEY, stash.document);
-      await writeLink(stash.link);
-      await idbDel(stashKey(weddingId));
-    } else {
-      await idbDel(STORAGE_KEY);
-      await forgetLink();
-    }
+    await swapTo(weddingId, (await idbGet(stashKey(weddingId))) as Stash | undefined);
   } else if (!link && (await isAside(weddingId)) && !hasContent(summarise((await idbGet(STORAGE_KEY)) ?? {}))) {
     // Nothing is open here, as after another account signed in: the copy put aside comes back.
-    const stash = (await idbGet(stashKey(weddingId))) as Stash;
-    await idbSet(STORAGE_KEY, stash.document);
-    await writeLink(stash.link);
-    await idbDel(stashKey(weddingId));
+    await swapTo(weddingId, (await idbGet(stashKey(weddingId))) as Stash);
+  } else {
+    await idbSet(OPEN_KEY, weddingId);
   }
-  await idbSet(OPEN_KEY, weddingId);
+}
+
+/** In one write, so a tab that reads midway never finds one wedding's document under another's name. */
+async function swapTo(weddingId: string, stash: Stash | undefined): Promise<void> {
+  await idbSetMany([
+    [STORAGE_KEY, stash?.document],
+    [LINK_KEY, stash?.link],
+    [OPEN_KEY, weddingId],
+  ]);
+  await idbDel(stashKey(weddingId));
 }
 
 /**

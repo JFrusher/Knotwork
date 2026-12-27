@@ -5,6 +5,7 @@ vi.mock("idb-keyval", () => ({
   get: async (key: string) => db.get(key),
   set: async (key: string, value: unknown) => void db.set(key, value),
   del: async (key: string) => void db.delete(key),
+  setMany: async (entries: Array<[string, unknown]>) => entries.forEach(([key, value]) => db.set(key, value)),
   keys: async () => [...db.keys()],
 }));
 
@@ -25,7 +26,7 @@ test("opened straight after the rename, the wedding being left is put aside, not
   await openWedding("B");
 
   expect(db.get("knotwork.wedding.A")).toEqual({ document: { event: { coupleNames: "A" } }, link: linkTo("A") });
-  expect(db.has("knotwork.document")).toBe(false);
-  expect(db.has("knotwork.cloud.link")).toBe(false);
+  expect(db.get("knotwork.document")).toBeUndefined();
+  expect(db.get("knotwork.cloud.link")).toBeUndefined();
   expect(db.get("knotwork.cloud.open")).toBe("B");
 });

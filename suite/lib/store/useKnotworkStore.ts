@@ -792,17 +792,18 @@ function persist(raw: Record<string, unknown>, push = true): void {
  */
 const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(STORAGE_KEY);
 tabs?.addEventListener("message", (event: MessageEvent<string | null>) => {
-  void Promise.all([idbGet(STORAGE_KEY), readOpenChoice()]).then(async ([stored, open]) => {
+  // The document first: if it is already another wedding's, the two read after it say so.
+  void Promise.all([idbGet(STORAGE_KEY), readLink(), readOpenChoice()]).then(async ([stored, link, open]) => {
     const { status, raw: mine, weddingId, syncToCloud } = useKnotworkStore.getState();
     if (status !== "ready" || stored === undefined) return;
     // A tab still starting does not know its wedding yet, only which was asked for.
     const here = weddingId ?? open;
     const theirs = event.data ?? open;
-    if (here && theirs && here !== theirs) {
+    if (here && ((theirs && theirs !== here) || (link && link.weddingId !== here))) {
       if (here === open) return persist(mine, false);
       // What was last typed here is only on this page: sent before it goes.
       await syncToCloud();
-      window.location.assign(`/open/${open ?? theirs}`);
+      window.location.assign(`/open/${open ?? link?.weddingId ?? theirs}`);
       return;
     }
     const raw = asRecord(stored);

@@ -69,3 +69,21 @@ test("a tab left on another wedding cannot write that over the one now open", as
   expect(disk.get(STORAGE_KEY)).toEqual(withGuest("mine"));
   other.close();
 });
+
+test("a late word from this wedding's other tab does not bring in the one just opened", async () => {
+  const other = new BroadcastChannel("knotwork.document");
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...globalThis.location, assign });
+  useKnotworkStore.setState({ weddingId: "w1", raw: withGuest("mine") });
+  // Another tab swapped to w2 after this wedding's save was announced, before it was heard.
+  disk.set("knotwork.cloud.open", "w2");
+  disk.set("knotwork.cloud.link", { weddingId: "w2", version: 3, agreed: {} });
+  disk.set(STORAGE_KEY, withGuest("theirs"));
+  other.postMessage("w1");
+  await settle();
+  vi.unstubAllGlobals();
+
+  expect(useKnotworkStore.getState().raw.guests).toEqual({ mine: { id: "mine" } });
+  expect(assign).toHaveBeenCalledWith("/open/w2");
+  other.close();
+});

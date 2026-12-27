@@ -12,6 +12,7 @@ vi.mock("idb-keyval", () => ({
   get: async (key: string) => structuredClone(idb.get(key)),
   set: async (key: string, value: unknown) => void idb.set(key, structuredClone(value)),
   del: async (key: string) => void idb.delete(key),
+  setMany: async (entries: Array<[string, unknown]>) => entries.forEach(([key, value]) => idb.set(key, structuredClone(value))),
   keys: async () => [...idb.keys()],
 }));
 
