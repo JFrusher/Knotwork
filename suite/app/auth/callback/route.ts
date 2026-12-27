@@ -44,7 +44,10 @@ async function hasBusiness(client: NonNullable<Awaited<ReturnType<typeof serverC
     if (error) throw new Error(error.message);
     if (data.length > 0) return true;
   }
-  return false;
+  // Also a supplier a couple shared with by email, who has no row of their own yet.
+  const bookings = await client.rpc("read_kept_supplier_links");
+  if (bookings.error) throw new Error(bookings.error.message);
+  return (bookings.data as unknown[]).length > 0;
 }
 
 export async function GET(request: Request) {
