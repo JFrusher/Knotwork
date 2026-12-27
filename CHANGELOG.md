@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.83.1
+
+- Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.
+
 ## 0.83.0
 
 - Venues have a screen of their own, “Your venue”, moved out of the Library.
