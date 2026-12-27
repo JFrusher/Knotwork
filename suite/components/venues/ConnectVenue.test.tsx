@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { emptyKnotwork } from "@jfrusher/knotwork";
 import { afterEach, expect, test, vi } from "vitest";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -32,4 +32,10 @@ test("a date left blank does not erase the wedding's date", async () => {
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(useKnotworkStore.getState().doc.event.date).toBe("2027-05-01");
   expect(useKnotworkStore.getState().doc.event.coupleNames).not.toBe("");
+});
+
+test("a copy the account has not confirmed is not published", () => {
+  open({});
+  act(() => useKnotworkStore.setState({ cloudUnstarted: true }));
+  expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
 });

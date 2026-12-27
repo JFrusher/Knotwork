@@ -24,8 +24,8 @@ export function ConnectVenue({ token }: { token: string }) {
   const { page, problem } = useVenuePage(token);
   const weddingId = useKnotworkStore((state) => state.weddingId);
   const waiting = useKnotworkStore((state) => state.status !== "ready" || (state.weddingId === null && (state.cloudStatus === "syncing" || state.cloudStatus === "choosing")));
-  // The account did not answer: they may well be signed in, so no offer of a new account.
-  const unreachable = useKnotworkStore((state) => state.weddingId === null && state.cloudUnstarted);
+  // The account did not answer: they may well be signed in, and this device's copy may be old, so nothing is offered or published.
+  const unreachable = useKnotworkStore((state) => state.cloudUnstarted);
   const doc = useKnotworkStore((state) => state.doc);
   const event = doc.event;
   // A card of its own, never one found by name: a venue chooses its name, and must not be handed another supplier's sheet.
@@ -60,7 +60,8 @@ export function ConnectVenue({ token }: { token: string }) {
     await useSupplierLinks.getState().load(weddingId!);
     if (useSupplierLinks.getState().problem) throw new Error(useSupplierLinks.getState().problem!);
     const held = readCrew(useKnotworkStore.getState().doc).teams.find((team) => team.id === id);
-    const shares = [...(held?.shares ?? []).filter((share) => !SHARES.some((s) => s.key === share)), ...ticked];
+    // No box touched: what the card says now stands, which a partner may have changed while the links loaded.
+    const shares = held && chosen === null ? (held.shares ?? []) : [...(held?.shares ?? []).filter((share) => !SHARES.some((s) => s.key === share)), ...ticked];
     if (held) useDelegation.getState().updateTeam(id, { shares });
     else useDelegation.getState().addTeam({ id, name: page.name, shares });
     await useSupplierLinks.getState().publish(id);
