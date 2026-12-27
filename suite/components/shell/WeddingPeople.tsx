@@ -95,11 +95,11 @@ export function WeddingPeople({
     // Hearing of it before the answer arrives must not move this page on with the copy still here to be removed.
     const stay = () => {
       if (!leaving) return;
-      useKnotworkStore.setState({ leaving: false });
+      useKnotworkStore.setState({ away: false });
       // Whatever was typed or announced meanwhile was held back: a start sends the one and fetches the other.
       void useKnotworkStore.getState().startCloudSync();
     };
-    if (leaving) useKnotworkStore.setState({ leaving: true });
+    if (leaving) useKnotworkStore.setState({ away: "leaving" });
     const response = await fetch("/api/accounts/members", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
@@ -115,7 +115,7 @@ export function WeddingPeople({
       return;
     }
     if (leaving) {
-      await closeWedding();
+      await closeWedding(weddingId);
       window.location.assign("/");
       return;
     }

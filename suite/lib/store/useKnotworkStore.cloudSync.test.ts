@@ -72,7 +72,7 @@ beforeEach(() => {
     cloudAgreed: {},
     cloudError: null,
     cloudUnstarted: false,
-    leaving: false,
+    away: false,
     weddingId: "w1",
     cloudChoice: null,
   });
@@ -565,7 +565,7 @@ test("another wedding opened in another tab while this one is fetched is never s
 });
 
 test("nothing is sent, fetched or moved on from while leaving, whatever a save already out answers", async () => {
-  useKnotworkStore.setState({ leaving: true, cloudStatus: "idle", cloudVersion: 1 });
+  useKnotworkStore.setState({ away: "leaving", cloudStatus: "idle", cloudVersion: 1 });
   await useKnotworkStore.getState().pullFromCloud();
   await useKnotworkStore.getState().syncToCloud();
   await useKnotworkStore.getState().startCloudSync();
@@ -577,7 +577,7 @@ test("nothing is sent, fetched or moved on from while leaving, whatever a save a
 test.each(["list", "document"])("a start already out when leaving begins neither moves the page on nor saves (waiting for the %s)", async (waiting) => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   useKnotworkStore.setState({ raw: { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } } });
-  const leave = () => useKnotworkStore.setState({ leaving: true });
+  const leave = () => useKnotworkStore.setState({ away: "leaving" });
   if (waiting === "list") {
     fetchWeddingsMock.mockImplementation(async () => {
       leave();
@@ -598,7 +598,7 @@ test.each(["list", "document"])("a start already out when leaving begins neither
 
 test("a start waiting on a copy put aside does not move a leaving page on", async () => {
   isAsideMock.mockImplementationOnce(async () => {
-    useKnotworkStore.setState({ leaving: true });
+    useKnotworkStore.setState({ away: "leaving" });
     return true;
   });
   const assign = vi.fn();
@@ -613,25 +613,26 @@ test("a pull answered while leaving never puts the wedding back on this device, 
   useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base) });
   const theirs = { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } };
   fetchCloudDocumentMock.mockImplementation(async () => {
-    useKnotworkStore.setState({ leaving: true });
+    useKnotworkStore.setState({ away: "leaving" });
     return { ok: true, weddingId: "w1", document: theirs, version: 2 };
   });
   idbSetMock.mockClear();
   await useKnotworkStore.getState().pullFromCloud();
   expect(idbSetMock).not.toHaveBeenCalled();
 
-  useKnotworkStore.setState({ leaving: false });
+  useKnotworkStore.setState({ away: false });
+  await settle();
   expect(idbSetMock).toHaveBeenCalledWith("knotwork.document", expect.objectContaining({ guests: theirs.guests }));
 });
 
 test("after a refused leave, a start sends what was typed meanwhile and takes in what was announced", async () => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   linkMock.mockResolvedValue({ weddingId: "w1", version: 1, agreed: fingerprintParts(base) });
-  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base), leaving: true });
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base), away: "leaving" });
   useKnotworkStore.setState({ raw: { ...base, event: { coupleNames: "A" } } });
   await useKnotworkStore.getState().pullFromCloud();
   await useKnotworkStore.getState().syncToCloud();
-  useKnotworkStore.setState({ leaving: false });
+  useKnotworkStore.setState({ away: false });
   const theirs = { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } };
   fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: theirs, version: 2 });
   pushDocumentMock.mockResolvedValue({ ok: true, version: 3, warnings: [] });

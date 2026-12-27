@@ -9,7 +9,7 @@ vi.mock("idb-keyval", () => ({
   keys: async () => [...db.keys()],
 }));
 
-const { openWedding } = await import("./openWedding");
+const { closeWedding, openWedding } = await import("./openWedding");
 
 beforeEach(() => {
   db.clear();
@@ -29,4 +29,15 @@ test("opened straight after the rename, the wedding being left is put aside, not
   expect(db.get("knotwork.document")).toBeUndefined();
   expect(db.get("knotwork.cloud.link")).toBeUndefined();
   expect(db.get("knotwork.cloud.open")).toBe("B");
+});
+
+test("leaving a wedding removes its own copies, never the one another tab has open", async () => {
+  db.set("knotwork.wedding.A", { document: {}, link: linkTo("A") });
+  db.set("knotwork.document", { event: { coupleNames: "B" } });
+  db.set("knotwork.cloud.link", linkTo("B"));
+
+  await closeWedding("A");
+
+  expect(db.has("knotwork.wedding.A")).toBe(false);
+  expect(db.get("knotwork.document")).toEqual({ event: { coupleNames: "B" } });
 });

@@ -587,3 +587,31 @@ test("What a planner types into their public page is not wiped while the page is
   await page.screenshot({ path: proofPath("p26") });
   await expect(about).toHaveValue("Calm weddings in Kent", { timeout: 1000 });
 });
+
+test("With two clients' weddings open in two tabs, neither takes the other's guests and the last one typed is kept", async ({ person }) => {
+  const planner = await person("planner");
+  const first = await weddingsPage(planner);
+  await startClient(first, "Priya", "Tom");
+  await listed(first, "Priya");
+  await startClient(first, "Ada", "Ben", day(300));
+  await listed(first, "Ada");
+  const { weddings } = (await planner.call("GET", "/api/accounts/weddings")) as { weddings: { weddingId: string }[] };
+  const guests = async (page: Page, id: string) => {
+    await page.goto(`/open/${id}?next=/guests`);
+    await expect(page.getByRole("button", { name: "Add guest" }).first()).toBeVisible();
+  };
+  const [one, two] = weddings.map((wedding) => wedding.weddingId) as [string, string];
+
+  await guests(first, one);
+  await addGuest(first, "Onlyone");
+  const second = await planner.context.newPage();
+  await guests(second, two);
+  await addGuest(second, "Onlytwo");
+
+  // The first tab goes to the wedding opened last, by itself.
+  await expect(first.getByRole("main").getByText("Onlytwo").first()).toBeVisible({ timeout: 30_000 });
+  await expect(first.getByRole("main").getByText("Onlyone")).toHaveCount(0);
+  await guests(second, one);
+  await expect(second.getByRole("main").getByText("Onlyone").first()).toBeVisible();
+  await expect(second.getByRole("main").getByText("Onlytwo")).toHaveCount(0);
+});

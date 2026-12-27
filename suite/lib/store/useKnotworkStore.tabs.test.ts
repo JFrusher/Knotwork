@@ -16,7 +16,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 beforeEach(() => {
   disk.clear();
   const doc = emptyKnotwork();
-  useKnotworkStore.setState({ status: "ready", error: null, weddingId: null, raw: doc as unknown as Record<string, unknown>, doc, past: [], future: [] });
+  useKnotworkStore.setState({ status: "ready", error: null, weddingId: null, cloudVersion: null, cloudAgreed: {}, away: false, raw: doc as unknown as Record<string, unknown>, doc, past: [], future: [] });
 });
 
 test("an edit made in another tab shows up here instead of being overwritten by the next edit", async () => {
@@ -44,7 +44,7 @@ const withGuest = (id: string) => ({ ...(emptyKnotwork() as unknown as Record<st
 test("a tab on another wedding goes to the one now open, and never takes its guests in", async () => {
   const other = new BroadcastChannel("knotwork.document");
   const assign = vi.fn();
-  vi.stubGlobal("location", { ...globalThis.location, assign });
+  vi.stubGlobal("location", { pathname: "/", assign });
   useKnotworkStore.setState({ weddingId: "w1", raw: withGuest("mine") });
   disk.set("knotwork.cloud.open", "w2");
   disk.set(STORAGE_KEY, withGuest("theirs"));
@@ -52,7 +52,7 @@ test("a tab on another wedding goes to the one now open, and never takes its gue
   await settle();
   vi.unstubAllGlobals();
 
-  expect(assign).toHaveBeenCalledWith("/open/w2");
+  expect(assign).toHaveBeenCalledWith("/open/w2?next=%2F");
   expect(useKnotworkStore.getState().raw.guests).toEqual({ mine: { id: "mine" } });
   other.close();
 });
@@ -73,7 +73,7 @@ test("a tab left on another wedding cannot write that over the one now open", as
 test("a late word from this wedding's other tab does not bring in the one just opened", async () => {
   const other = new BroadcastChannel("knotwork.document");
   const assign = vi.fn();
-  vi.stubGlobal("location", { ...globalThis.location, assign });
+  vi.stubGlobal("location", { pathname: "/", assign });
   useKnotworkStore.setState({ weddingId: "w1", raw: withGuest("mine") });
   // Another tab swapped to w2 after this wedding's save was announced, before it was heard.
   disk.set("knotwork.cloud.open", "w2");
@@ -84,6 +84,60 @@ test("a late word from this wedding's other tab does not bring in the one just o
   vi.unstubAllGlobals();
 
   expect(useKnotworkStore.getState().raw.guests).toEqual({ mine: { id: "mine" } });
-  expect(assign).toHaveBeenCalledWith("/open/w2");
+  expect(assign).toHaveBeenCalledWith("/open/w2?next=%2F");
   other.close();
+});
+
+test("a tab giving way keeps its last edits with its own wedding, and leaves the open one's copy and link alone", async () => {
+  const other = new BroadcastChannel("knotwork.document");
+  vi.stubGlobal("location", { pathname: "/", assign: vi.fn() });
+  const w2Link = { weddingId: "w2", version: 3, agreed: {} };
+  useKnotworkStore.setState({ weddingId: "w1", cloudVersion: 5, cloudAgreed: { event: "x" }, raw: withGuest("mine") });
+  disk.set("knotwork.cloud.open", "w2");
+  disk.set("knotwork.cloud.link", w2Link);
+  disk.set(STORAGE_KEY, withGuest("theirs"));
+  other.postMessage("w2");
+  await settle();
+  // What a tool hands over as the page goes, and the answer to a save already out.
+  useKnotworkStore.getState().setSlice("event", { coupleNames: "A" });
+  useKnotworkStore.setState({ cloudVersion: 6 });
+  await settle();
+  vi.unstubAllGlobals();
+
+  expect(disk.get("knotwork.wedding.w1")).toMatchObject({
+    document: { guests: { mine: { id: "mine" } }, event: { coupleNames: "A" } },
+    link: { weddingId: "w1", version: 5, agreed: { event: "x" } },
+  });
+  expect(disk.get(STORAGE_KEY)).toEqual(withGuest("theirs"));
+  expect(disk.get("knotwork.cloud.link")).toEqual(w2Link);
+  other.close();
+});
+
+test("the wedding just opened has no link yet: a late word from this one's tab still does not bring it in", async () => {
+  const other = new BroadcastChannel("knotwork.document");
+  const assign = vi.fn();
+  vi.stubGlobal("location", { pathname: "/guests", assign });
+  useKnotworkStore.setState({ weddingId: "w1", raw: withGuest("mine") });
+  disk.set("knotwork.cloud.open", "w2");
+  disk.set(STORAGE_KEY, withGuest("theirs"));
+  other.postMessage("w1");
+  await settle();
+  vi.unstubAllGlobals();
+
+  expect(useKnotworkStore.getState().raw.guests).toEqual({ mine: { id: "mine" } });
+  expect(assign).toHaveBeenCalledWith("/open/w2?next=%2Fguests");
+  other.close();
+});
+
+test("leaving refused after another wedding was opened puts this one aside, not over it", async () => {
+  vi.stubGlobal("location", { pathname: "/", assign: vi.fn() });
+  useKnotworkStore.setState({ weddingId: "w1", cloudVersion: 5, away: "leaving", raw: withGuest("mine") });
+  disk.set("knotwork.cloud.open", "w2");
+  disk.set(STORAGE_KEY, withGuest("theirs"));
+  useKnotworkStore.setState({ away: false });
+  await settle();
+  vi.unstubAllGlobals();
+
+  expect(disk.get(STORAGE_KEY)).toEqual(withGuest("theirs"));
+  expect(disk.get("knotwork.wedding.w1")).toMatchObject({ document: withGuest("mine") });
 });

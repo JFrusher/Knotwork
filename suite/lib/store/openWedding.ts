@@ -18,6 +18,11 @@ export async function isAside(weddingId: string): Promise<boolean> {
   return (await idbGet(stashKey(weddingId))) !== undefined;
 }
 
+/** What a tab still on that wedding holds, once another is open on this device: newer than the copy the swap put aside. */
+export function putAside(document: unknown, link: CloudLink): Promise<void> {
+  return idbSet(stashKey(link.weddingId), { document, link } satisfies Stash);
+}
+
 export async function readOpenChoice(): Promise<string | null> {
   return ((await idbGet(OPEN_KEY)) as string | undefined) ?? null;
 }
@@ -61,6 +66,11 @@ async function swapTo(weddingId: string, stash: Stash | undefined): Promise<void
     [OPEN_KEY, weddingId],
   ]);
   await idbDel(stashKey(weddingId));
+  // A tab still on the one put aside must not go on writing it where this one now is.
+  if (typeof BroadcastChannel === "undefined") return;
+  const tabs = new BroadcastChannel(STORAGE_KEY);
+  tabs.postMessage(weddingId);
+  tabs.close();
 }
 
 /**
@@ -68,7 +78,11 @@ async function swapTo(weddingId: string, stash: Stash | undefined): Promise<void
  * choosing not to have it; a planner in particular should not keep a client's
  * plans after walking away from them.
  */
-export async function closeWedding(): Promise<void> {
+export async function closeWedding(weddingId: string): Promise<void> {
+  await forgetAside(weddingId);
+  // Another tab may have opened a different one, which is not this one's to remove.
+  const open = (await readLink())?.weddingId ?? (await readOpenChoice());
+  if (open && open !== weddingId) return;
   await idbDel(STORAGE_KEY);
   await forgetLink();
   await idbDel(OPEN_KEY);

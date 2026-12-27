@@ -138,10 +138,10 @@ test("removing a planner says which assistants go too, even with none in the lis
 test("while leaving, the page hears nothing that could move it on before its copy is removed; a refusal starts sync again", async () => {
   const startCloudSync = vi.fn(async () => {});
   useKnotworkStore.setState({ cloudStatus: "syncing", startCloudSync });
-  const during: boolean[] = [];
+  const during: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.method) return Response.json({ people: PEOPLE });
-    during.push(useKnotworkStore.getState().leaving);
+    during.push(useKnotworkStore.getState().away);
     // A save already out is answered meanwhile.
     useKnotworkStore.setState({ cloudStatus: "idle" });
     return Response.json({ error: "Not now." }, { status: 500 });
@@ -153,7 +153,7 @@ test("while leaving, the page hears nothing that could move it on before its cop
   );
   fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Leave", hidden: true }).at(-1)!);
-  await waitFor(() => expect(during).toEqual([true]));
+  await waitFor(() => expect(during).toEqual(["leaving"]));
   await waitFor(() => expect(startCloudSync).toHaveBeenCalled());
-  expect(useKnotworkStore.getState()).toMatchObject({ leaving: false, cloudStatus: "idle" });
+  expect(useKnotworkStore.getState()).toMatchObject({ away: false, cloudStatus: "idle" });
 });
