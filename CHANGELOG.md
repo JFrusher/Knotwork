@@ -6,8 +6,9 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.83.1
+## 0.84.0
 
+- If Charis cannot do something or gets it wrong, tell us from under her answer.
 - A supplier's arrival time is set on their card in Delegation, next to their name, phone and link. It works for suppliers you added yourself too, and the Timeline shows it.
 
 ## 0.83.0
