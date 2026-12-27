@@ -39,3 +39,13 @@ test("a copy the account has not confirmed is not published", () => {
   act(() => useKnotworkStore.setState({ cloudUnstarted: true }));
   expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
 });
+
+test("nothing is published while the wedding is still syncing", async () => {
+  const fetching = vi.fn();
+  vi.stubGlobal("fetch", fetching);
+  open({ event: { ...emptyKnotwork().event, coupleNames: "Ann & Bo" } });
+  act(() => useKnotworkStore.setState({ cloudStatus: "syncing" }));
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("still syncing");
+  expect(fetching).not.toHaveBeenCalled();
+});

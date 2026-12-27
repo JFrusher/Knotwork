@@ -51,6 +51,8 @@ export function ConnectVenue({ token }: { token: string }) {
   const run = async () => {
     if (unnamed && (!one.trim() || !two.trim())) throw new Error("Fill in both names first.");
     const state = useKnotworkStore.getState();
+    // Mid-sync, what this device holds may not yet be merged with the account's copy.
+    if (state.cloudStatus === "syncing") throw new Error("Your wedding is still syncing. Press Connect again in a moment.");
     const patch = {
       ...(unnamed ? { partners: [one.trim(), two.trim()] as [string, string], ...(date ? { date } : {}) } : {}),
       ...(venueName ? { venueName: page.name } : {}),
