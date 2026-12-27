@@ -1,4 +1,4 @@
-import { get as idbGet, set as idbSet } from "idb-keyval";
+import { get as idbGet, update as idbUpdate } from "idb-keyval";
 import { promoteSources } from "@/lib/model/promote";
 import { carried } from "./unhistoried";
 import { migrateLegacyKeys } from "./migrateKeys";
@@ -240,6 +240,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // Through the same door as a restore, so a wedding saved before the stale
     // `sources.tableaux` copy was dropped sheds it on its next save.
     const raw = promoteSources(asRecord(stored)).raw;
+    onDevice = fingerprintParts(asRecord(stored));
     try {
       // A load is where history begins; there is nothing before it to undo to.
       set({ status: "ready", error: null, raw, doc: migrate(raw), past: [], future: [] });
@@ -783,9 +784,9 @@ function persist(raw: Record<string, unknown>, push = true): void {
       }).catch(noted);
       return;
     }
-    // `idbSet` opens the database synchronously, so a browser that refuses
+    // `idbUpdate` opens the database synchronously, so a browser that refuses
     // one throws here rather than rejecting.
-    void idbSet(STORAGE_KEY, raw).then(() => {
+    void saveMerged().then(() => {
       // Whether a failed save clears itself on the next edit is what a fix for it would rest on.
       if (useKnotworkStore.getState().saveError) reportProblem("saving on this device worked again");
       useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
@@ -793,22 +794,62 @@ function persist(raw: Record<string, unknown>, push = true): void {
       // Only after the local write has landed. Local storage is the record
       // of what the user has if the cloud is unreachable, so it goes first.
       if (push) scheduleCloudPush();
-    }, noted);
+    }).catch(noted);
   } catch (cause) {
     noted(cause);
   }
 }
 
+/** The stored document as this tab last read or wrote it: what differs from it here was changed here. */
+let onDevice: Agreed = {};
+
+/** Take what another tab stored into this one, keeping what was changed here since. */
+function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
+  const { raw: mine } = useKnotworkStore.getState();
+  const { raw, adopted } = mergeCloudDocument(mine, stored, onDevice, dayOf);
+  if (!adopted) return mine;
+  // This tab's history predates the other's work, and undoing into it would take that back.
+  useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
+  return raw;
+}
+
 /**
- * Every tab holds its own copy of the wedding and writes all of it to the one
- * stored document, so a tab that never heard of another's edit would write
- * over it with its next one. A write tells the other tabs, and each reads it in.
+ * Store the wedding with whatever other tabs stored since this one last looked,
+ * read and written in one step, so no tab's edit is ever written over.
+ */
+async function saveMerged(): Promise<void> {
+  // Asked for in the same breath, so both are answered before the write begins.
+  let held: string | undefined;
+  let open: string | null = null;
+  void readLink().then((link) => (held = link?.weddingId));
+  void readOpenChoice().then((id) => (open = id));
+  let before = onDevice;
+  try {
+    await idbUpdate<unknown>(STORAGE_KEY, (stored) => {
+      const { raw: mine, weddingId, readAs, away } = useKnotworkStore.getState();
+      const here = weddingId ?? readAs;
+      // Put aside, or left, since this was asked for: what is stored is no longer this tab's to change.
+      if (away || (here && open && open !== here)) return stored;
+      // Another wedding's document is never mixed into this one.
+      const whose = held ?? open;
+      const same = stored !== undefined && (whose === null || whose === here);
+      const raw = same ? takeIn(asRecord(stored)) : mine;
+      before = onDevice;
+      onDevice = fingerprintParts(raw);
+      return raw;
+    });
+  } catch (cause) {
+    onDevice = before;
+    throw cause;
+  }
+}
+
+/**
+ * Every tab holds its own copy of the wedding, and the stored document is where
+ * they meet. A write tells the other tabs, and each takes it in.
  *
  * Unless the two hold different weddings: the device keeps one, the last opened.
  * A tab on that one writes it back; a tab on another puts its own aside and goes to it.
- *
- * shortcut: two edits in the same instant still go to the later write; upgrade
- * to a Web Lock around read-modify-write if that ever shows.
  */
 const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(STORAGE_KEY);
 tabs?.addEventListener("message", (event: MessageEvent<string | null>) => void heard(event.data));
@@ -828,9 +869,8 @@ async function heard(said: string | null): Promise<void> {
     return;
   }
   if (stored === undefined) return;
-  const raw = asRecord(stored);
-  // This tab's history predates the other's work, and undoing into it would take that back.
-  useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
+  takeIn(asRecord(stored));
+  onDevice = fingerprintParts(asRecord(stored));
 }
 
 /** Where a page that put its wedding aside is headed. */
@@ -1035,7 +1075,7 @@ function unavailableMessage(status: number): string {
  */
 export async function confirmSaved(): Promise<void> {
   if (typeof window === "undefined") return;
-  await idbSet(STORAGE_KEY, useKnotworkStore.getState().raw);
+  await saveMerged();
 }
 
 /**
@@ -1045,7 +1085,7 @@ export async function confirmSaved(): Promise<void> {
 export async function flushPersist(): Promise<void> {
   clearTimeout(cloudPushTimer);
   if (typeof window === "undefined") return;
-  await idbSet(STORAGE_KEY, useKnotworkStore.getState().raw);
+  await saveMerged();
   useKnotworkStore.setState({ savedAt: new Date().toISOString() });
 }
 
