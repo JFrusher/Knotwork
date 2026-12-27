@@ -476,6 +476,19 @@ test("Sign out and remove it leaves nothing of your wedding on a shared computer
   await mine.getByRole("button", { name: "Sign out", exact: true }).click();
   await mine.getByRole("button", { name: "Sign out and remove it" }).click();
   await mine.waitForURL(/login/, { timeout: 30_000 });
+  // Whatever a page still saves as it is left would be in here.
+  const kept = await mine.evaluate(
+    () =>
+      new Promise<string[]>((done, fail) => {
+        const opening = indexedDB.open("keyval-store");
+        opening.onerror = () => fail(opening.error);
+        opening.onsuccess = () => {
+          const keys = opening.result.transaction("keyval").objectStore("keyval").getAllKeys();
+          keys.onsuccess = () => done(keys.result.map(String));
+        };
+      }),
+  );
+  expect(kept.filter((key) => key.startsWith("knotwork."))).toEqual([]);
   await mine.goto("/guests");
   await mine.waitForTimeout(4000);
   await shot(mine, "c24");
