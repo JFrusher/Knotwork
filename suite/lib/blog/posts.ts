@@ -94,7 +94,7 @@ export const POSTS: readonly Post[] = [
       {
         heading: "Start from the usual shots",
         paragraphs: [
-          "Most lists are the same at the start: the two of you alone, each of you with your parents, the two of you with all four parents, and the wedding party. In Group shots, Seed the classic list puts those in, in your own names rather than \"the bride\" and \"the groom\". Then delete what does not apply and add your own.",
+          "Most lists are the same at the start: the two of you alone, each of you with your parents, the two of you with all the parents, and the wedding party. In Group shots, Seed the classic list puts those in, in your own names rather than \"the bride\" and \"the groom\". Then delete what does not apply and add your own.",
           "If your families are already on the guest list, + families and groups adds one shot for each family and named group, filed under whose side they are. Pressing either button again adds nothing that is already there.",
         ],
       },
