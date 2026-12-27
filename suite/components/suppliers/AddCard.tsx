@@ -46,7 +46,7 @@ export function AddCard({ token }: { token: string }) {
       ) : (
         <>
           <p className="mb-4 text-sm text-slate">
-            {held ? `You already have ${held.name}. This fills only what you left empty.` : "This adds them to your suppliers. It changes nothing on the day or in your numbers."}
+            {held ? `You already have ${held.name}. This fills what you left empty and adds their needs to your notes.` : "This adds them to your suppliers. It changes nothing on the day or in your numbers."}
           </p>
           <Button tone="primary" disabled={status !== "ready"} onClick={add}>
             {held ? "Fill in the gaps" : "Add to my suppliers"}

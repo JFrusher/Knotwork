@@ -29,3 +29,17 @@ test("a card takes only web addresses as its website", () => {
   expect(supplierCardSchema.safeParse({ ...card, extra: 1 }).success).toBe(false);
   expect(supplierCardSchema.safeParse({ ...card, website: "", email: "" }).success).toBe(true);
 });
+
+test("their needs go after notes the couple typed, once", () => {
+  const typed = { id: "t1", tag: null, name: "Petal & Co", email: "", phone: "", notes: "paid deposit" };
+  const [once] = teamsWithCard(crew(typed), card);
+  expect(once!.notes).toBe("paid deposit\nNeeds on the day: A table by the door\nWebsite: https://petal.example");
+  expect(teamsWithCard(crew(once!), card)[0]!.notes).toBe(once!.notes);
+});
+
+test("the stand-in made from the running order's tag becomes the supplier", () => {
+  const standIn = { id: "t1", tag: "florist", name: "florist", email: "", phone: "", notes: "" };
+  const teams = teamsWithCard(crew(standIn), card);
+  expect(teams).toHaveLength(1);
+  expect(teams[0]).toMatchObject({ id: "t1", tag: "florist", name: "Petal & Co" });
+});

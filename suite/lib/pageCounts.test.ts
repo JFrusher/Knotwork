@@ -42,3 +42,8 @@ test("no page whose address carries a token or an id is counted with it", () => 
     expect(countedUrl(`https://x.test/${address}`), page).not.toContain("secret");
   }
 });
+
+test("a supplier's card is not counted as a call sheet, and its link stays private", () => {
+  expect(countedUrl("https://knotwork.app/supplier/card")).toBe("https://knotwork.app/supplier/card");
+  expect(countedUrl("https://knotwork.app/supplier/card/abc123/add")).toBe("https://knotwork.app/supplier/card/[token]");
+});

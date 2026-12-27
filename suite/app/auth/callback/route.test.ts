@@ -80,6 +80,17 @@ describe("startsAWedding", () => {
     expect(firstSignInHandler).not.toHaveBeenCalled();
   });
 
+  it("marks a supplier who came to make a card, and starts them no wedding later", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: {} } } });
+    firstSignInHandler.mockClear();
+    updateUser.mockClear();
+    await GET(new Request(`${origin}/auth/callback?next=%2Fsupplier%2Fcard`));
+    expect(updateUser).toHaveBeenCalledWith({ data: { supplier: true } });
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { supplier: true } } } });
+    await GET(new Request(`${origin}/auth/callback?next=%2F`));
+    expect(firstSignInHandler).not.toHaveBeenCalled();
+  });
+
   it("marks a venue at sign-up, and starts it no wedding however it signs in later", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: {} } } });
     firstSignInHandler.mockClear();

@@ -33,4 +33,8 @@ test("a supplier publishes a card and gets its link", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Link for couples")).toHaveValue(new RegExp(`/supplier/card/${TOKEN}$`));
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Take it down" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Take your card down?" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
