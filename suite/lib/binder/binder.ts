@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Timeline } from "@/lib/model/timeline";
-import { arrivalOf } from "@/lib/suppliers/arrivals";
+import { cardOf, withCards } from "@/lib/suppliers/arrivals";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { songName } from "@/lib/ceremony/music";
 import { hiddenToolIds } from "@/lib/model/toolbox";
@@ -103,7 +103,10 @@ export function arrivals(doc: Knotwork): Array<{ tag: string; name: string; phon
   const { tagDetails } = readTimeline(doc);
   const { teams } = readCrew(doc);
   return [
-    ...teams.map((team) => ({ tag: team.tag ?? team.id, name: team.name, phone: team.phone || (tagDetails.find((detail) => detail.tag === team.tag)?.phone ?? ""), atMin: arrivalOf(team, tagDetails) })),
+    ...teams.map((team) => {
+      const { displayName, phone, arrivalMin } = cardOf(team, tagDetails);
+      return { tag: team.tag ?? team.id, name: displayName, phone, atMin: arrivalMin };
+    }),
     // A supplier tagged in the Timeline who has no card.
     ...tagDetails
       .filter((detail) => !teams.some((team) => team.tag === detail.tag))
@@ -129,7 +132,7 @@ export function contacts(doc: Knotwork): Contact[] {
   const crew = readCrew(doc);
   const teamName = new Map(crew.teams.map((team) => [team.id, team.name]));
   const all: Contact[] = [
-    ...readTimeline(doc).tagDetails.map((detail) => ({ name: detail.displayName || detail.tag, role: detail.tag, phone: detail.phone ?? "" })),
+    ...withCards(readTimeline(doc).tagDetails, crew.teams).map((detail) => ({ name: detail.displayName || detail.tag, role: detail.tag, phone: detail.phone ?? "" })),
     ...crew.teams.map((team) => ({ name: team.name, role: team.tag ?? "Supplier", phone: team.phone })),
     ...crew.people.map((person) => ({
       name: person.name,

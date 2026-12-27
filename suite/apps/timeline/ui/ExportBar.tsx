@@ -1,13 +1,11 @@
-import { useMemo, useState } from "react";
-import { readCrew } from "@/lib/model/slices";
-import { withArrivals } from "@/lib/suppliers/arrivals";
+import { useState } from "react";
 import type { OutputId } from "../core/model/types";
 import { tagLabel, usedTags } from "../core/model/tags";
 import { blockingConflicts } from "../core/schedule/conflicts";
 import { calendar } from "../render/ics/calendar";
 import { browserFontSource } from "@/lib/pdf/fontSource";
 import { getBlob } from "../state/blobStore";
-import { useSchedule, useStore, useTimelineDoc } from "../state/store";
+import { useCardedDoc, useSchedule, useStore } from "../state/store";
 import { Button } from "@/components/ui/fields";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import styles from "./ExportBar.module.css";
@@ -21,10 +19,8 @@ const FILENAMES: Record<OutputId, string> = {
 };
 
 export function ExportBar() {
-  const timeline = useTimelineDoc();
-  const wedding = useKnotworkStore((state) => state.doc);
-  // The printed sheets give each supplier's arrival, which is on their card.
-  const doc = useMemo(() => ({ ...timeline, tagDetails: withArrivals(timeline.tagDetails, readCrew(wedding).teams) }), [timeline, wedding]);
+  // The printed sheets give each supplier's name, phone and arrival, which are on their card.
+  const doc = useCardedDoc();
   const schedule = useSchedule();
   const output = useStore((state) => state.ui.sheetOutput);
   const setUi = useStore((state) => state.setUi);
