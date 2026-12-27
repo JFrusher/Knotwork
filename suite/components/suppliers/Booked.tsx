@@ -9,10 +9,23 @@ import { importShareKey, unseal } from "@/lib/share/crypto";
 import type { CallSheet } from "@/lib/suppliers/callSheet";
 import type { KeptSheet } from "@/lib/suppliers/store";
 
-type Booking = { token: string; key: string; sheet: CallSheet; changed: boolean };
+type Booking = { token: string; key: string; sheet: CallSheet | null; changed: boolean };
 type State = { status: "loading" } | { status: "ready"; bookings: Booking[] } | { status: "signed-out" } | { status: "failed"; message: string };
 
 const COULD_NOT = "Your bookings could not be loaded. Try again in a moment.";
+
+/** A link as a row: its sheet opened here in the browser, or null if it will not open. */
+async function open(link: KeptSheet): Promise<Booking> {
+  const changed = link.confirmedAt !== null && Date.parse(link.publishedAt) > Date.parse(link.confirmedAt);
+  try {
+    const sheet = (await unseal(await importShareKey(link.key), link)) as CallSheet;
+    if (typeof sheet?.wedding?.date !== "string") throw new Error("not a call sheet");
+    return { token: link.token, key: link.key, sheet, changed };
+  } catch (cause) {
+    reportError(cause, "opening a kept supplier link");
+    return { token: link.token, key: link.key, sheet: null, changed };
+  }
+}
 
 /** The weddings a business has kept, each opened here in the browser from its sealed sheet. */
 export function Booked() {
@@ -25,15 +38,9 @@ export function Booked() {
         if (response.status === 401) return setState({ status: "signed-out" });
         const body = (await response.json()) as { links?: KeptSheet[]; error?: string };
         if (!response.ok || !body.links) return setState({ status: "failed", message: body.error ?? COULD_NOT });
-        const bookings = await Promise.all(
-          body.links.map(async (link) => ({
-            token: link.token,
-            key: link.key,
-            sheet: (await unseal(await importShareKey(link.key), link)) as CallSheet,
-            changed: link.confirmedAt !== null && Date.parse(link.publishedAt) > Date.parse(link.confirmedAt),
-          })),
-        );
-        bookings.sort((a, b) => a.sheet.wedding.date.localeCompare(b.sheet.wedding.date));
+        // One at a time: anyone can share a link with any address, and one that does not open must not hide the rest.
+        const bookings = await Promise.all(body.links.map((link) => open(link)));
+        bookings.sort((a, b) => (a.sheet?.wedding.date ?? "").localeCompare(b.sheet?.wedding.date ?? ""));
         setState({ status: "ready", bookings });
       } catch (cause) {
         reportError(cause, "loading kept supplier links");
@@ -78,22 +85,31 @@ export function Booked() {
         </div>
       ) : (
         <ul className="mt-6 divide-y divide-charcoal/10">
-          {state.bookings.map(({ token, key, sheet, changed }) => (
-            <li key={token} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <span>
-                <a href={`/supplier/${token}#k=${key}`} className="font-display text-xl text-charcoal underline">
-                  {sheet.wedding.names || "The wedding"}
-                </a>
-                <span className="block text-sm text-slate">
-                  {[sheet.wedding.date ? longDate(sheet.wedding.date) : "", sheet.wedding.venue, `as ${sheet.supplier}`].filter(Boolean).join(" · ")}
+          {state.bookings.map(({ token, key, sheet, changed }) => {
+            const name = sheet ? sheet.wedding.names || "The wedding" : "A link that will not open";
+            return (
+              <li key={token} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <span>
+                  {sheet ? (
+                    <a href={`/supplier/${token}#k=${key}`} className="font-display text-xl text-charcoal underline">
+                      {name}
+                    </a>
+                  ) : (
+                    <span className="font-display text-xl text-charcoal">{name}</span>
+                  )}
+                  {sheet ? (
+                    <span className="block text-sm text-slate">
+                      {[sheet.wedding.date ? longDate(sheet.wedding.date) : "", sheet.wedding.venue, `as ${sheet.supplier}`].filter(Boolean).join(" · ")}
+                    </span>
+                  ) : null}
+                  {changed ? <span className="block text-sm text-charcoal">Changed since you confirmed it.</span> : null}
                 </span>
-                {changed ? <span className="block text-sm text-charcoal">Changed since you confirmed it.</span> : null}
-              </span>
-              <Button onClick={() => void remove(token)} aria-label={`Remove ${sheet.wedding.names || "this wedding"} from your bookings`}>
-                Remove
-              </Button>
-            </li>
-          ))}
+                <Button onClick={() => void remove(token)}>
+                  Remove<span className="sr-only"> {name} from your bookings</span>
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
