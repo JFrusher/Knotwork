@@ -120,7 +120,7 @@ test("A stranger cannot see or change your wedding", async ({ couple, person }) 
   const us = await couple();
   const stranger = await person("stranger");
   const { id: planner } = await db((await plannerOn(us, person)).planner);
-  await guestLink(us.context);
+  const { url } = await guestLink(us.context);
   const w = us.weddingId;
   const before = await stored(us, w);
 
@@ -144,13 +144,15 @@ test("A stranger cannot see or change your wedding", async ({ couple, person }) 
       ["remove_member", { p_wedding_id: w, p_user_id: planner }],
       ["wedding_people", { p_wedding_id: w }],
       ["take_down_share", { p_wedding_id: w }],
-      ["publish_share", { p_wedding_id: w, p_share_key: "a".repeat(43), p_show_plan: false, p_ciphertext: "YQ==", p_iv: "YQ==", p_fingerprint: "x" }],
+      ["publish_share", { p_wedding_id: w, p_share_key: new URL(url).hash.slice(1), p_show_plan: false, p_ciphertext: "YQ==", p_iv: "YQ==", p_fingerprint: "x" }],
       ["wedding_brand", { p_wedding_id: w }],
       ["signoff_names", { p_wedding_id: w }],
     ];
     for (const [fn, args] of calls) {
       const { data, error } = await who.client.rpc(fn, args);
       expect(error?.code, `${fn} exists with these arguments`).not.toBe("PGRST202");
+      // These answer nothing when they work, or would for a wrong key, so only a refusal will do.
+      if (fn === "remove_member" || fn === "publish_share") expect(error?.code, fn).toMatch(/^(42501|P0002)$/);
       expect(error !== null || data === null || (Array.isArray(data) && data.length === 0), `${fn} answered ${JSON.stringify(data)}`).toBe(true);
     }
     for (const bucket of ["wedding-assets", "wedding-files"]) {
