@@ -809,7 +809,9 @@ function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
   const { raw: mine } = useKnotworkStore.getState();
   // Nearly every save: nobody else wrote, so there is nothing to merge.
   if (same(stored, onDevice)) return mine;
-  const { raw, adopted } = mergeCloudDocument(mine, stored, fingerprintParts(onDevice), dayOf);
+  const { raw: merged, adopted } = mergeCloudDocument(mine, stored, fingerprintParts(onDevice), dayOf);
+  // Nobody is asked about two tabs, so the seats are settled here even where both changed one table.
+  const raw = { ...settleSeats(merged) };
   // The merge knows this version's sections. One a newer version added goes by who changed it, whole.
   let moved = adopted;
   for (const key of new Set([...Object.keys(mine), ...Object.keys(stored)])) {
@@ -838,7 +840,10 @@ async function saveMerged(whole = false): Promise<boolean> {
   let kept = true;
   let written: Record<string, unknown> | null = null;
   let last = onDevice;
-  await saveSettled(STORAGE_KEY, useKnotworkStore.getState().raw, [LINK_KEY, OPEN_KEY], (stored, link, open) => {
+  let settled = false;
+  const sent = useKnotworkStore.getState().raw;
+  await saveSettled(STORAGE_KEY, sent, [LINK_KEY, OPEN_KEY], (stored, link, open) => {
+    settled = true;
     const { raw: mine, weddingId, readAs, away } = useKnotworkStore.getState();
     const here = weddingId ?? readAs;
     const whose = (link as CloudLink | undefined)?.weddingId ?? open ?? here;
@@ -857,6 +862,8 @@ async function saveMerged(whole = false): Promise<boolean> {
     if (written && onDevice === written) onDevice = last;
     throw cause;
   });
+  // Written as the page was closing, which it then did not.
+  if (!settled) onDevice = sent;
   return kept;
 }
 

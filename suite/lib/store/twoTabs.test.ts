@@ -153,3 +153,18 @@ test("a note of which wedding was last opened that is out of date does not stop 
   add(one, "a");
   await vi.waitFor(() => expect(guestsOf(disk.get("knotwork.document") as Record<string, unknown>)).toEqual(["a"]));
 });
+
+test("two tabs seating someone at the same table leave the guests and the table agreeing", async () => {
+  const guest = (id: string, table: string | null = null) => ({ id, firstName: id, assignedTableId: table, assignedSeatId: null });
+  const table = (...ids: string[]) => ({ tables: { t: { id: "t", name: "One", capacity: 8, assignedGuestIds: ids } } });
+  disk.set("knotwork.document", { guests: { a: guest("a"), b: guest("b") }, seating: table() });
+  const one = await tab();
+  const other = await tab();
+  one.getState().setSlices([["guests", { a: guest("a", "t"), b: guest("b") }], ["seating", table("a")]]);
+  other.getState().setSlices([["guests", { a: guest("a"), b: guest("b", "t") }], ["seating", table("b")]]);
+  await vi.waitFor(() => expect(one.getState().raw).toEqual(other.getState().raw));
+  await pause(100);
+  const kept = disk.get("knotwork.document") as { guests: Record<string, { assignedTableId: string | null }>; seating: ReturnType<typeof table> };
+  const seated = Object.keys(kept.guests).filter((id) => kept.guests[id]!.assignedTableId === "t").sort();
+  expect([...kept.seating.tables.t.assignedGuestIds].sort()).toEqual(seated);
+});
