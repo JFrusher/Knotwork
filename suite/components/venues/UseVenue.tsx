@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/controls";
 import { changesFor } from "@/lib/library/items";
 import { hasContent, summarise } from "@/lib/model/content";
 import { isComing, readGuests } from "@/lib/model/slices";
+import { countPartner } from "@/lib/partners/count";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { drawLayout, useVenuePage } from "./useVenuePage";
 
@@ -60,6 +61,7 @@ export function UseVenue({ token, index, name }: { token: string; index: number 
         )
       : [["seating", { ...seating, venueStock }]];
     state.setSlices(changes, { label: `using ${page.name}’s ${layout ? "layout" : "tables"}` });
+    if (layout) countPartner(`/api/venues/${token}`, true);
     setDone(true);
   };
 

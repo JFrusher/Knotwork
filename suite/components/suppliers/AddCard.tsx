@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button } from "@/components/ui/controls";
 import { readCrew } from "@/lib/model/slices";
+import { countPartner } from "@/lib/partners/count";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { heldFor, teamsWithCard } from "@/lib/suppliers/card";
 import { useCard } from "@/lib/suppliers/useCard";
@@ -26,6 +27,7 @@ export function AddCard({ token }: { token: string }) {
     const crew = readCrew(state.doc);
     const raw = state.raw["crew"];
     state.setSlices([["crew", { ...(typeof raw === "object" && raw !== null ? raw : {}), teams: teamsWithCard(crew, card) }]], { label: `adding ${card.name}` });
+    if (!held) countPartner(`/api/suppliers/card/${token}`, true);
   };
 
   return (

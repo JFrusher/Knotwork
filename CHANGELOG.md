@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.85.0
 
+- Venues and suppliers can see how often their page or card was opened and used in the last 30 days, never by whom.
 - A couple can press Connect on a venue's page, and the venue has their wedding under its bookings, with no link to send.
 - Knotwork has a new address, knotwork.frusher.co.uk. Old links take you there; if your browser holds a wedding, the old address stays and helps you bring it across.
 - The Privacy Policy now names the email host that delivers sign-in codes.

@@ -25,13 +25,14 @@ test("a couple adds a supplier's card to their wedding, from the keyboard", asyn
 
 test("a supplier publishes a card and gets its link", async ({ page }) => {
   await page.route("**/api/suppliers/card", (route) =>
-    route.fulfill({ json: route.request().method() === "PUT" ? { token: TOKEN } : { card: null } }),
+    route.fulfill({ json: route.request().method() === "PUT" ? { token: TOKEN } : { card: null, counts: { opened: 0, used: 0 } } }),
   );
   await page.goto("/supplier/card");
   await page.getByLabel("Business name").fill("Petal & Co");
   await page.getByRole("button", { name: "Publish the card" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Link for couples")).toHaveValue(new RegExp(`/supplier/card/${TOKEN}$`));
+  await expect(page.getByText("In the last 30 days: opened 0 times, added to a wedding 0 times. We do not record who.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: "Take it down" }).focus();
   await page.keyboard.press("Enter");
