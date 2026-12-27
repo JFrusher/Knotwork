@@ -49,17 +49,21 @@ export async function PUT(request: Request) {
     const row = { content: content.value, updated_at: new Date().toISOString() };
     const updated = await who.client.from("supplier_cards").update(row).eq("owner", who.id).select("token");
     if (updated.error) throw new Error(updated.error.message);
-    if (updated.data.length > 0) return NextResponse.json(updated.data[0]);
-    const inserted = await who.client.from("supplier_cards").insert({ owner: who.id, ...row }).select("token").single();
-    if (inserted.error) throw new Error(inserted.error.message);
+    let saved = updated.data[0];
+    if (!saved) {
+      const inserted = await who.client.from("supplier_cards").insert({ owner: who.id, ...row }).select("token").single();
+      if (inserted.error) throw new Error(inserted.error.message);
+      saved = inserted.data;
+    }
     // As at sign-in: a supplier with no wedding is not handed one later, even after taking the card down.
+    // After either write, so publishing again repairs a mark that failed.
     const wedding = await who.client.from("wedding_members").select("wedding_id").eq("user_id", who.id).limit(1);
     if (wedding.error) throw new Error(wedding.error.message);
     if (wedding.data.length === 0) {
       const marked = await who.client.auth.updateUser({ data: { supplier: true } });
       if (marked.error) throw marked.error;
     }
-    return NextResponse.json(inserted.data);
+    return NextResponse.json(saved);
   } catch (error) {
     return failed(request, "PUT /api/suppliers/card", error);
   }

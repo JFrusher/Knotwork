@@ -34,7 +34,7 @@ export function teamsWithCard(crew: Crew, card: SupplierCard): Team[] {
   const lines = [card.needs && `Needs on the day: ${card.needs}`, card.website && `Website: ${card.website}`].filter((line) => line !== "");
   const held = heldFor(crew, card);
   if (held) {
-    const notes = [held.notes, ...lines.filter((line) => !held.notes.includes(line))].filter(Boolean).join("\n");
+    const notes = [held.notes, ...lines.filter((line) => !`\n${held.notes}\n`.includes(`\n${line}\n`))].filter(Boolean).join("\n");
     // A stand-in is named for its tag: the card's name is the first real one it has had.
     const name = !held.name.trim() || isStandIn(held) ? card.name : held.name;
     const filled = { ...held, name, phone: held.phone || card.phone, email: held.email || card.email, notes };

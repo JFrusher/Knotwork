@@ -52,3 +52,8 @@ test("the supplier with the card's email wins over an earlier one with its name"
   // A name the couple gave an address to is theirs, even when it matches the tag.
   expect(teams[1]).toMatchObject({ name: "DJ", phone: card.phone });
 });
+
+test("a longer website already in the notes does not count as the card's", () => {
+  const typed = { id: "t1", tag: null, name: "Petal & Co", email: "", phone: "", notes: "Website: https://petal.example/old" };
+  expect(teamsWithCard(crew(typed), card)[0]!.notes.split("\n")).toContain("Website: https://petal.example");
+});
