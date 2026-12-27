@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { test as base, expect, type BrowserContext } from "@playwright/test";
+import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
@@ -78,5 +78,10 @@ export const test = base.extend<{ person: (role: string) => Promise<Person>; cou
     });
   },
 });
+
+/** Where a promise's screenshot goes: with the test's own output, or together in PROOF_DIR to be looked through. */
+export const proofPath = (id: string) => join(process.env.PROOF_DIR ?? base.info().outputDir, `${id}.png`);
+
+export const shot = (page: Page, id: string, options?: { fullPage: boolean }) => page.screenshot({ path: proofPath(id), ...options });
 
 export { expect };
