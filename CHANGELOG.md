@@ -10,6 +10,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
 - A supplier's arrival time is set on their card in Delegation, next to their name, phone and link. It works for suppliers you added yourself too, and the Timeline shows it.
+- With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
+- If your copy of a wedding you left can't be removed from this device, you can try again there and then.
 
 ## 0.83.0
 
