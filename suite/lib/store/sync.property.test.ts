@@ -12,7 +12,7 @@
 import * as fc from "fast-check";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
+vi.mock("idb-keyval", () => ({ get: async () => undefined, update: async (_key: string, change: (old: unknown) => unknown) => void change(undefined), del: async () => undefined }));
 vi.mock("./openWedding", () => ({ isAside: async () => false, readOpenChoice: async () => null }));
 vi.mock("@/lib/documents/assets", () => ({ syncAssets: async () => ({ uploaded: 0, downloaded: 0 }) }));
 vi.mock("@/lib/sentry/report", () => ({ reportError: () => {}, reportProblem: () => {} }));

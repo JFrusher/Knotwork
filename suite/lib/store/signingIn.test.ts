@@ -11,6 +11,7 @@ const idb = new Map<string, unknown>();
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => structuredClone(idb.get(key)),
   set: async (key: string, value: unknown) => void idb.set(key, structuredClone(value)),
+  update: async (key: string, change: (old: unknown) => unknown) => void idb.set(key, structuredClone(change(structuredClone(idb.get(key))))),
   del: async (key: string) => void idb.delete(key),
   setMany: async (entries: Array<[string, unknown]>) => entries.forEach(([key, value]) => idb.set(key, structuredClone(value))),
   keys: async () => [...idb.keys()],

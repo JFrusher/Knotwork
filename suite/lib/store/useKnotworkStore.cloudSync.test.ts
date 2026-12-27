@@ -4,6 +4,7 @@ const idbSetMock = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
   set: (...args: unknown[]) => idbSetMock(...args),
+  update: (key: string, change: (old: unknown) => unknown) => idbSetMock(key, change(undefined)),
   del: async () => undefined,
 }));
 

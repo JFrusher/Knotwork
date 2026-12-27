@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/Confirm";
 import { newGuest } from "@/lib/model/factories";
 
-vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
+vi.mock("idb-keyval", () => ({ get: async () => undefined, update: async (_key: string, change: (old: unknown) => unknown) => void change(undefined), del: async () => undefined }));
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({}) }));
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { rsvpUrl, useRsvpLinks } = await import("@/lib/rsvp/links");

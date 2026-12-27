@@ -7,6 +7,7 @@ const stored = new Map<string, unknown>();
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => stored.get(key),
   set: async (key: string, value: unknown) => void stored.set(key, value),
+  update: async (key: string, change: (old: unknown) => unknown) => void stored.set(key, change(stored.get(key))),
   del: async (key: string) => void stored.delete(key),
 }));
 // The other panels on the tab have their own tests.

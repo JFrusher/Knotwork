@@ -10,7 +10,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { RsvpLinkCard } from "./RsvpLinkCard";
 import { RsvpSetup } from "./RsvpSetup";
 
-vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
+vi.mock("idb-keyval", () => ({ get: async () => undefined, update: async (_key: string, change: (old: unknown) => unknown) => void change(undefined), del: async () => undefined }));
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({}) }));
 
 const doc = migrate({ guests: { ada: newGuest({ id: "ada", firstName: "Ada", lastName: "Example" }) } });

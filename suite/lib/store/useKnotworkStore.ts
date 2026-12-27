@@ -240,7 +240,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // Through the same door as a restore, so a wedding saved before the stale
     // `sources.tableaux` copy was dropped sheds it on its next save.
     const raw = promoteSources(asRecord(stored)).raw;
-    onDevice = fingerprintParts(asRecord(stored));
+    onDevice = asRecord(stored);
     try {
       // A load is where history begins; there is nothing before it to undo to.
       set({ status: "ready", error: null, raw, doc: migrate(raw), past: [], future: [] });
@@ -761,7 +761,7 @@ export const selectGuestCount = (s: KnotworkState): number => Object.keys(s.doc.
  * IndexedDB runs transactions in the order they were opened, so the last
  * write always lands last.
  */
-function persist(raw: Record<string, unknown>, push = true): void {
+function persist(raw: Record<string, unknown>, push = true, whole = false): void {
   const { away } = useKnotworkStore.getState();
   // Its copy here is being removed: an answer or a last edit arriving now must not put it back.
   if (typeof window === "undefined" || away === "leaving") return;
@@ -773,40 +773,38 @@ function persist(raw: Record<string, unknown>, push = true): void {
     // here, so it goes on screen too.
     useKnotworkStore.setState({ saveError: `The wedding could not be saved: ${message(cause)}` });
   };
-  try {
-    if (away === "aside") {
-      const { weddingId, cloudVersion, cloudAgreed } = useKnotworkStore.getState();
-      if (weddingId === null) return;
-      void putAside(raw, { weddingId, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(() => {
-        useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
-        // After the page has caught up: the "leave site?" question of a failed save is still up until then.
-        setTimeout(() => goOn(raw));
-      }).catch(noted);
-      return;
-    }
-    // `idbUpdate` opens the database synchronously, so a browser that refuses
-    // one throws here rather than rejecting.
-    void saveMerged().then(() => {
-      // Whether a failed save clears itself on the next edit is what a fix for it would rest on.
-      if (useKnotworkStore.getState().saveError) reportProblem("saving on this device worked again");
+  if (away === "aside") {
+    const { weddingId, cloudVersion, cloudAgreed } = useKnotworkStore.getState();
+    if (weddingId === null) return;
+    void putAside(raw, { weddingId, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(() => {
       useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
-      tabs?.postMessage(useKnotworkStore.getState().weddingId);
-      // Only after the local write has landed. Local storage is the record
-      // of what the user has if the cloud is unreachable, so it goes first.
-      if (push) scheduleCloudPush();
+      // After the page has caught up: the "leave site?" question of a failed save is still up until then.
+      setTimeout(() => goOn(raw));
     }).catch(noted);
-  } catch (cause) {
-    noted(cause);
+    return;
   }
+  void saveMerged(whole).then((kept) => {
+    // Another wedding was opened here meanwhile: this one is put aside instead.
+    if (!kept) return heard(null);
+    // Whether a failed save clears itself on the next edit is what a fix for it would rest on.
+    if (useKnotworkStore.getState().saveError) reportProblem("saving on this device worked again");
+    useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
+    tabs?.postMessage(useKnotworkStore.getState().weddingId);
+    // Only after the local write has landed. Local storage is the record
+    // of what the user has if the cloud is unreachable, so it goes first.
+    if (push) scheduleCloudPush();
+  }).catch(noted);
 }
 
 /** The stored document as this tab last read or wrote it: what differs from it here was changed here. */
-let onDevice: Agreed = {};
+let onDevice: Record<string, unknown> = {};
 
 /** Take what another tab stored into this one, keeping what was changed here since. */
 function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
   const { raw: mine } = useKnotworkStore.getState();
-  const { raw, adopted } = mergeCloudDocument(mine, stored, onDevice, dayOf);
+  // Nearly every save: nobody else wrote, so there is nothing to merge.
+  if (JSON.stringify(stored) === JSON.stringify(onDevice)) return mine;
+  const { raw, adopted } = mergeCloudDocument(mine, stored, fingerprintParts(onDevice), dayOf);
   if (!adopted) return mine;
   // This tab's history predates the other's work, and undoing into it would take that back.
   useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
@@ -815,33 +813,41 @@ function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
 
 /**
  * Store the wedding with whatever other tabs stored since this one last looked,
- * read and written in one step, so no tab's edit is ever written over.
+ * read and written in one step, so no tab's edit is ever written over. `whole`
+ * replaces what is stored, for when a tab left on another wedding wrote it.
+ * False when another wedding is open here now, whose document is left alone.
  */
-async function saveMerged(): Promise<void> {
+async function saveMerged(whole = false): Promise<boolean> {
   // Asked for in the same breath, so both are answered before the write begins.
   let held: string | undefined;
   let open: string | null = null;
-  void readLink().then((link) => (held = link?.weddingId));
-  void readOpenChoice().then((id) => (open = id));
+  const asked = [readLink().then((link) => (held = link?.weddingId)), readOpenChoice().then((id) => (open = id))];
   let before = onDevice;
+  let kept = true;
   try {
-    await idbUpdate<unknown>(STORAGE_KEY, (stored) => {
+    // Async, so a browser that refuses storage outright rejects like any other failed save.
+    const save = async () => idbUpdate<unknown>(STORAGE_KEY, (stored) => {
       const { raw: mine, weddingId, readAs, away } = useKnotworkStore.getState();
       const here = weddingId ?? readAs;
       // Put aside, or left, since this was asked for: what is stored is no longer this tab's to change.
-      if (away || (here && open && open !== here)) return stored;
+      if (away || (here && open && open !== here)) {
+        kept = false;
+        return stored;
+      }
       // Another wedding's document is never mixed into this one.
       const whose = held ?? open;
-      const same = stored !== undefined && (whose === null || whose === here);
+      const same = !whole && stored !== undefined && (whose === null || whose === here);
       const raw = same ? takeIn(asRecord(stored)) : mine;
       before = onDevice;
-      onDevice = fingerprintParts(raw);
+      onDevice = raw;
       return raw;
     });
+    await Promise.all([...asked, save()]);
   } catch (cause) {
     onDevice = before;
     throw cause;
   }
+  return kept;
 }
 
 /**
@@ -855,6 +861,7 @@ const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChann
 tabs?.addEventListener("message", (event: MessageEvent<string | null>) => void heard(event.data));
 
 async function heard(said: string | null): Promise<void> {
+  const before = onDevice;
   // The document first: if it is already another wedding's, the two read after it say so.
   const [stored, link, open] = await Promise.all([idbGet(STORAGE_KEY), readLink(), readOpenChoice()]);
   const { status, raw: mine, weddingId, readAs, cloudVersion, cloudAgreed, away } = useKnotworkStore.getState();
@@ -864,13 +871,15 @@ async function heard(said: string | null): Promise<void> {
   if (here && [said, held].some((theirs) => theirs && theirs !== here)) {
     // Told of an edit here only once the other wedding was open: that edit is in the copy put aside, not in this tab.
     if (here !== open) return handOver(open ?? held ?? said!, said === here);
-    persist(mine, false);
+    persist(mine, false, true);
     if (weddingId && cloudVersion !== null) void writeLink({ weddingId, version: cloudVersion, agreed: cloudAgreed });
     return;
   }
   if (stored === undefined) return;
+  // This tab saved or read since: what was read above may be older than that, and would look like a deletion.
+  if (onDevice !== before) return heard(said);
   takeIn(asRecord(stored));
-  onDevice = fingerprintParts(asRecord(stored));
+  onDevice = asRecord(stored);
 }
 
 /** Where a page that put its wedding aside is headed. */
@@ -1075,7 +1084,7 @@ function unavailableMessage(status: number): string {
  */
 export async function confirmSaved(): Promise<void> {
   if (typeof window === "undefined") return;
-  await saveMerged();
+  if (!(await saveMerged())) throw new Error("Another wedding is open on this device.");
 }
 
 /**

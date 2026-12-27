@@ -34,7 +34,11 @@ async function tab(): Promise<Store> {
 }
 const add = (store: Store, id: string) => store.getState().setSlice("guests", { ...(store.getState().raw.guests as object), [id]: { id, firstName: id } });
 
-afterEach(() => disk.clear());
+afterEach(async () => {
+  // The tabs of one test finish what they are writing before the next begins.
+  for (let last; last !== line; await pause(50)) last = line;
+  disk.clear();
+});
 
 // The gap between the two edits, in thousandths of a second.
 test.each([0, 1, 2, 3, 4, 5, 6, 8, 12])("edits in two tabs %i ms apart are both kept, in both tabs and on the device", async (gap) => {
@@ -78,4 +82,28 @@ test("another wedding opened on this device is never mixed into this tab's", asy
   await pause(60);
   expect(disk.get("knotwork.document")).toEqual(theirs);
   expect(guestsOf(one.getState().raw)).toEqual(["a", "b"]);
+});
+
+test("a tab that saved while another's word was being read keeps what it saved", async () => {
+  const one = await tab();
+  const other = await tab();
+  for (const id of ["a", "b", "c", "d", "e", "f"]) {
+    add(one, id);
+    add(other, `${id}2`);
+    await pause(3);
+  }
+  const all = ["a", "a2", "b", "b2", "c", "c2", "d", "d2", "e", "e2", "f", "f2"];
+  await vi.waitFor(() => expect(guestsOf(one.getState().raw).sort()).toEqual(all), { timeout: 3000 });
+  await vi.waitFor(() => expect(guestsOf(other.getState().raw).sort()).toEqual(all), { timeout: 3000 });
+});
+
+test("a restored file replaces the wedding whole, a section this version does not know included", async () => {
+  const one = await tab();
+  one.getState().replaceDocument({ guests: { a: { id: "a" } }, future: { x: 1 } });
+  await pause(60);
+  one.getState().replaceDocument({ guests: { b: { id: "b" } } });
+  await pause(60);
+  const kept = disk.get("knotwork.document") as Record<string, unknown>;
+  expect(guestsOf(kept)).toEqual(["b"]);
+  expect(kept).not.toHaveProperty("future");
 });

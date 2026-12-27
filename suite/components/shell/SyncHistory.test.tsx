@@ -10,6 +10,7 @@ vi.mock("idb-keyval", () => ({
     if (refuse.copies && key === "knotwork.copies") throw new Error("full");
     stored.set(key, value);
   },
+  update: async (key: string, change: (old: unknown) => unknown) => void stored.set(key, change(stored.get(key))),
   del: async () => undefined,
 }));
 
