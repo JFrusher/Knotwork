@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.84.0
+
+- If Charis cannot do something or gets it wrong, tell us from under her answer.
+
 ## 0.83.0
 
 - Venues have a screen of their own, “Your venue”, moved out of the Library.
