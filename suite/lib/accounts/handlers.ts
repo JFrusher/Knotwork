@@ -119,7 +119,7 @@ export async function acceptInviteHandler(
     "already-accepted": "That invite was already used.",
     "wedding-full": "That place on the wedding has been taken already.",
     "already-in-a-wedding":
-      "You already have a wedding of your own, and one of the couple is on one at a time. Ask your planner to join yours instead: Settings, Account, Invite, Your planner. Or leave yours first to join this one.",
+      "You already have a wedding of your own, and one of the couple is on one at a time. To plan yours together, invite whoever sent this from Settings, under “Account, sharing & data”. Or leave yours first to join this one.",
     "already-a-member": "You are already on this wedding.",
     "inviter-gone": "Whoever sent this invite is no longer on the wedding. Ask the couple or their planner for a new one.",
   };
