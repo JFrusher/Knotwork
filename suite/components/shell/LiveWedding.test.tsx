@@ -36,6 +36,11 @@ test("a save from elsewhere is pulled the moment it is announced; its own is not
   expect(pull).toHaveBeenCalledTimes(1);
   fake.moved(4);
   expect(pull).toHaveBeenCalledTimes(2);
+
+  // Somebody taken off the wedding, heard before this page has agreed a version with the account.
+  useKnotworkStore.setState({ cloudVersion: null });
+  fake.moved(null);
+  expect(pull).toHaveBeenCalledTimes(3);
   expect(fake.channel.track).toHaveBeenCalledWith({ email: "alex@example.com", where: "Seating" });
 });
 

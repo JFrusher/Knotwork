@@ -215,7 +215,8 @@ test("The couple can see who has access and remove the planner, who then loses t
   await expect(page.getByText(`${planner.email} no longer has access.`)).toBeVisible();
   await shot(page, "p8", { fullPage: true });
   await expect(planner.call("GET", `/api/documents?wedding=${us.weddingId}`)).rejects.toThrow(/40[134]/);
-  await theirs.goto("/weddings");
+  // The page they had open leaves the wedding by itself.
+  await theirs.waitForURL((u) => u.pathname === "/weddings", { timeout: 30_000 });
   await expect(theirs.getByText("None yet.")).toBeVisible();
 });
 
@@ -585,4 +586,32 @@ test("What a planner types into their public page is not wiped while the page is
   await page.waitForTimeout(500);
   await page.screenshot({ path: proofPath("p26") });
   await expect(about).toHaveValue("Calm weddings in Kent", { timeout: 1000 });
+});
+
+test("With two clients' weddings open in two tabs, neither takes the other's guests and the last one typed is kept", async ({ person }) => {
+  const planner = await person("planner");
+  const first = await weddingsPage(planner);
+  await startClient(first, "Priya", "Tom");
+  await listed(first, "Priya");
+  await startClient(first, "Ada", "Ben", day(300));
+  await listed(first, "Ada");
+  const { weddings } = (await planner.call("GET", "/api/accounts/weddings")) as { weddings: { weddingId: string }[] };
+  const guests = async (page: Page, id: string) => {
+    await page.goto(`/open/${id}?next=/guests`);
+    await expect(page.getByRole("button", { name: "Add guest" }).first()).toBeVisible();
+  };
+  const [one, two] = weddings.map((wedding) => wedding.weddingId) as [string, string];
+
+  await guests(first, one);
+  await addGuest(first, "Onlyone");
+  const second = await planner.context.newPage();
+  await guests(second, two);
+  await addGuest(second, "Onlytwo");
+
+  // The first tab goes to the wedding opened last, by itself.
+  await expect(first.getByRole("main").getByText("Onlytwo").first()).toBeVisible({ timeout: 30_000 });
+  await expect(first.getByRole("main").getByText("Onlyone")).toHaveCount(0);
+  await guests(second, one);
+  await expect(second.getByRole("main").getByText("Onlyone").first()).toBeVisible();
+  await expect(second.getByRole("main").getByText("Onlytwo")).toHaveCount(0);
 });

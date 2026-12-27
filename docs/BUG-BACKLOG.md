@@ -32,6 +32,26 @@ Only "What happened" is required — leave the rest blank if you don't know it.
 - **Expected:** the check and the record are one update in the database (a new function taking the published time).
 - **Severity:** annoying, and rare: the gap is one database call long
 
+### Two weddings open in several tabs still have gaps a moment wide
+- **Reported:** 2026-12-27
+- **App/area:** accounts
+- **What happened:** the tabs of one browser share a stored document without a lock. Three gaps are left. With two tabs on one wedding and unsent edits in one, a tab that had fallen behind can put its older copy aside over the newer. Opening another wedding in the instant a leave finishes can remove that wedding's copy. A tab that hears of the switch after a leave can put the left wedding's copy back in this browser.
+- **Expected:** opening, leaving and putting aside take one Web Lock, so none runs in the middle of another.
+- **Severity:** annoying, and rare: edits already sent to the account are never at risk
+
+### A removed planner keeps what their browser already had
+- **Reported:** 2026-12-27
+- **App/area:** accounts
+- **What happened:** the last copy of the wedding stays put aside in the removed planner's own browser storage (`knotwork.wedding.<id>`). Someone who alters their browser can also stay on the wedding's live channel until their sign-in is renewed, and see who is on it. If the one refresh after a removal fails, their page stays until they come back to it.
+- **Expected:** the dialog says "They lose access at once, on every device". Deleting the copy could lose work they had not sent, so it needs a decision.
+- **Severity:** annoying
+
+### Changes put aside are not offered once something new has been typed
+- **Reported:** 2026-12-27
+- **App/area:** accounts
+- **What happened:** changes not yet sent are put aside when a different account signs in, and come back at the next sign-in only if the device is empty by then. If someone has started a wedding there meanwhile, nothing offers them.
+- **Severity:** annoying
+
 ---
 
 ## Sample (for reference — see the matching entry under Resolved for how this

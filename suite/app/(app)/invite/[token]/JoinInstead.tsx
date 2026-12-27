@@ -90,7 +90,7 @@ export function JoinInstead({ me, onLeft }: { me: string; onLeft: () => void }) 
         body: JSON.stringify({ weddingId: wedding.weddingId, userId: wedding.me }),
       });
       if (!response.ok) throw new Error("Your own wedding could not be deleted, so nothing has changed. Please try again.");
-      if (useKnotworkStore.getState().weddingId === wedding.weddingId) await closeWedding();
+      if (useKnotworkStore.getState().weddingId === wedding.weddingId) await closeWedding(wedding.weddingId);
       onLeft();
     } catch (cause) {
       reportError(cause, "swapping an empty wedding for a partner's");

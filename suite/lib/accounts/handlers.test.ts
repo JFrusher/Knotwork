@@ -289,6 +289,12 @@ describe("roles", () => {
     expect((await removeMemberHandler(store, weddingId, "alice", "ash")).status).toBe(200);
   });
 
+  it("a planner the couple remove takes their assistants with them", async () => {
+    const { store, weddingId } = await withAssistant();
+    await removeMemberHandler(store, weddingId, "alice", "pat");
+    expect((await store.membersOf(weddingId)).map((m) => m.userId)).toEqual(["alice"]);
+  });
+
   it("an assistant's invite dies with the planner who sent it", async () => {
     const { store, weddingId } = await weddingWithPlanner();
     const invite = await createInviteHandler(store, weddingId, "pat", "ash@planners.example", "assistant");

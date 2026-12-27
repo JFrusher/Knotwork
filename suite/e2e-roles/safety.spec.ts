@@ -241,7 +241,7 @@ test("A planner you remove loses your guest list on their device too", async ({ 
   await expect(food(page, victim)).toHaveCount(0);
 });
 
-test.fail("A planner you remove stops seeing who is on your wedding and which page you are on", async ({ couple, person }) => {
+test("A planner you remove stops seeing who is on your wedding and which page you are on", async ({ couple, person }) => {
   const us = await couple();
   const { planner, page } = await plannerOn(us, person);
   const settings = await removePlanner(us, planner);
@@ -251,13 +251,13 @@ test.fail("A planner you remove stops seeing who is on your wedding and which pa
   await expect(page.getByText(`${us.email}, in Seating`)).toHaveCount(0);
 });
 
-test.fail("Removing your planner also removes the assistants they brought in", async ({ couple, person }) => {
+test("Removing your planner also removes the assistants they brought in", async ({ couple, person }) => {
   const us = await couple();
   const { planner } = await plannerOn(us, person);
   const assistant = await person("assistant");
   await join_(us, assistant, "assistant", planner);
   const page = await removePlanner(us, planner);
-  await page.getByText(assistant.email).scrollIntoViewIfNeeded().catch(() => {});
+  await expect(page.getByText(assistant.email)).toHaveCount(0);
   await shot(page, "a6");
   expect((await assistant.context.request.get(`/api/documents?wedding=${us.weddingId}`)).status()).toBe(404);
 });
@@ -565,7 +565,7 @@ test("If your partner deletes guests by mistake, you can put an earlier version 
   await shot(mine, "d7");
 });
 
-test.fail("If you delete a guest by mistake, you can still get them back after closing the page", async ({ couple }) => {
+test("If you delete a guest by mistake, you can still get them back after closing the page", async ({ couple }) => {
   const us = await couple();
   const page = await guestsPage(us.context);
   const name = nameOf(guestsOf((await stored(us, us.weddingId)).document)[2]);

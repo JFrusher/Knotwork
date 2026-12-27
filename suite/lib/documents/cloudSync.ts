@@ -8,7 +8,7 @@ import type { WeddingListing } from "@/lib/accounts/handlers";
  * with a fake `fetch` and a mocked `idb-keyval`.
  */
 
-const LINK_KEY = "knotwork.cloud.link";
+export const LINK_KEY = "knotwork.cloud.link";
 const PUSH_TIMEOUT_MS = 30_000;
 
 /**

@@ -87,3 +87,26 @@ test("a member may say they are there, but not announce a save", async () => {
   await actAs(db, alice);
   expect((await follow(topic)).length).toBe(1);
 });
+
+test("removing someone tells every open page to look again, so theirs finds it is refused", async () => {
+  const { alice, wedding } = await coupleWithWedding();
+  await save(wedding, {}, 0);
+  const planner = await userExists(db, "planner@example.com");
+  await db.exec("reset role;");
+  await db.query("insert into public.wedding_members (wedding_id, user_id, role) values ($1, $2, 'planner')", [wedding, planner]);
+  await actAs(db, alice);
+  await db.query("select public.remove_member($1, $2)", [wedding, planner]);
+  expect((await follow(`wedding:${wedding}`)).at(-1)).toEqual({ event: "moved", payload: { version: null } });
+});
+
+test("someone who leaves is not announced, so their page can finish removing its copy", async () => {
+  const { alice, wedding } = await coupleWithWedding();
+  await save(wedding, {}, 0);
+  const planner = await userExists(db, "planner@example.com");
+  await db.exec("reset role;");
+  await db.query("insert into public.wedding_members (wedding_id, user_id, role) values ($1, $2, 'planner')", [wedding, planner]);
+  await actAs(db, planner);
+  await db.query("select public.remove_member($1, $2)", [wedding, planner]);
+  await actAs(db, alice);
+  expect((await follow(`wedding:${wedding}`)).filter((sent) => (sent as { payload: { version: unknown } }).payload.version === null)).toEqual([]);
+});

@@ -1,6 +1,6 @@
-import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
+import { del as idbDel, get as idbGet, set as idbSet, setMany as idbSetMany } from "idb-keyval";
 import { hasContent, summarise } from "@/lib/model/content";
-import { forgetLink, readLink, writeLink, type CloudLink } from "@/lib/documents/cloudSync";
+import { forgetLink, LINK_KEY, readLink, type CloudLink } from "@/lib/documents/cloudSync";
 import { migrateLegacyKeys } from "./migrateKeys";
 import { STORAGE_KEY } from "./useKnotworkStore";
 
@@ -16,6 +16,11 @@ interface Stash {
 /** Whether this device put a copy of that wedding aside, which may hold edits the account never got. */
 export async function isAside(weddingId: string): Promise<boolean> {
   return (await idbGet(stashKey(weddingId))) !== undefined;
+}
+
+/** What a tab still on that wedding holds, once another is open on this device: newer than the copy the swap put aside. */
+export function putAside(document: unknown, link: CloudLink): Promise<void> {
+  return idbSet(stashKey(link.weddingId), { document, link } satisfies Stash);
 }
 
 export async function readOpenChoice(): Promise<string | null> {
@@ -44,23 +49,28 @@ export async function openWedding(weddingId: string): Promise<void> {
   if (link && link.weddingId !== weddingId) {
     const current: unknown = await idbGet(STORAGE_KEY);
     if (current !== undefined) await idbSet(stashKey(link.weddingId), { document: current, link } satisfies Stash);
-    const stash = (await idbGet(stashKey(weddingId))) as Stash | undefined;
-    if (stash) {
-      await idbSet(STORAGE_KEY, stash.document);
-      await writeLink(stash.link);
-      await idbDel(stashKey(weddingId));
-    } else {
-      await idbDel(STORAGE_KEY);
-      await forgetLink();
-    }
+    await swapTo(weddingId, (await idbGet(stashKey(weddingId))) as Stash | undefined);
   } else if (!link && (await isAside(weddingId)) && !hasContent(summarise((await idbGet(STORAGE_KEY)) ?? {}))) {
     // Nothing is open here, as after another account signed in: the copy put aside comes back.
-    const stash = (await idbGet(stashKey(weddingId))) as Stash;
-    await idbSet(STORAGE_KEY, stash.document);
-    await writeLink(stash.link);
-    await idbDel(stashKey(weddingId));
+    await swapTo(weddingId, (await idbGet(stashKey(weddingId))) as Stash);
+  } else {
+    await idbSet(OPEN_KEY, weddingId);
   }
-  await idbSet(OPEN_KEY, weddingId);
+}
+
+/** In one write, so a tab that reads midway never finds one wedding's document under another's name. */
+async function swapTo(weddingId: string, stash: Stash | undefined): Promise<void> {
+  await idbSetMany([
+    [STORAGE_KEY, stash?.document],
+    [LINK_KEY, stash?.link],
+    [OPEN_KEY, weddingId],
+  ]);
+  await idbDel(stashKey(weddingId));
+  // A tab still on the one put aside must not go on writing it where this one now is.
+  if (typeof BroadcastChannel === "undefined") return;
+  const tabs = new BroadcastChannel(STORAGE_KEY);
+  tabs.postMessage(weddingId);
+  tabs.close();
 }
 
 /**
@@ -68,7 +78,11 @@ export async function openWedding(weddingId: string): Promise<void> {
  * choosing not to have it; a planner in particular should not keep a client's
  * plans after walking away from them.
  */
-export async function closeWedding(): Promise<void> {
+export async function closeWedding(weddingId: string): Promise<void> {
+  await forgetAside(weddingId);
+  // Another tab may have opened a different one, which is not this one's to remove.
+  const open = (await readLink())?.weddingId ?? (await readOpenChoice());
+  if (open && open !== weddingId) return;
   await idbDel(STORAGE_KEY);
   await forgetLink();
   await idbDel(OPEN_KEY);
