@@ -1,5 +1,6 @@
 "use client";
 
+import { arrivalOf } from "@/lib/suppliers/arrivals";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Copy, Mail, MessageSquare, Phone } from "lucide-react";
@@ -134,12 +135,12 @@ function Supplier({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; on
   const crew = readCrew(doc);
   const team = crew.teams.find((entry) => entry.id === id);
   if (!team) return null;
-  const arrival = readTimeline(doc).tagDetails.find((detail) => detail.tag === team.tag)?.arrivalMin;
+  const arrival = arrivalOf(team, readTimeline(doc).tagDetails);
   const owed = money(crew).suppliers.find((entry) => entry.team.id === team.id)?.owed ?? 0;
   // "+44 (0)7700 900123" is dialled without the (0).
   const number = team.phone.replace(/\(0\)/g, "").replace(/[^\d+]/g, "");
   const facts = [
-    typeof arrival === "number" ? `Arrives ${formatClock(arrival)}` : "",
+    arrival !== null ? `Arrives ${formatClock(arrival)}` : "",
     team.confirmedOn ? "Confirmed" : "Not confirmed yet",
     owed > 0 ? `${pounds(owed)} still to pay` : "",
   ].filter(Boolean);

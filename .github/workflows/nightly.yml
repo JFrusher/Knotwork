@@ -19,7 +19,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write # merging the release pull request
       checks: read
@@ -50,6 +50,27 @@ jobs:
             done
             state="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/status" --jq .state)"
             [ "$state" = success ] || { echo "The staging build of $sha is $state"; exit 1; }
+
+            # Nothing may stop the merge once the live database has changed.
+            git merge-tree --write-tree origin/production "$sha" >/dev/null \
+              || { echo "$sha conflicts with production"; exit 1; }
+
+            # Live database first, so a change that fails stops the new code from
+            # going out. The old app meets the new schema: migrations only add.
+            latest() {
+              gh run list --workflow database.yml --branch production --event workflow_dispatch \
+                --limit 1 --json databaseId --jq '.[0].databaseId // empty'
+            }
+            before="$(latest)"
+            gh workflow run database.yml --ref production -f sha="$sha"
+            run="$before"
+            for _ in $(seq 30); do
+              sleep 5
+              run="$(latest)"
+              [ "$run" != "$before" ] && break
+            done
+            [ "$run" != "$before" ] || { echo "database.yml did not start"; exit 1; }
+            gh run watch "$run" --exit-status
 
             title="Release $(node -p "require('./suite/package.json').version")"
             number="$(gh pr list --base production --head main --json number,isCrossRepository \

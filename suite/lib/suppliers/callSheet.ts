@@ -4,6 +4,7 @@ import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
 import { dietaryMeta, DIETARY_META } from "@/lib/model/dietary";
 import { isComing, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
+import { arrivalOf } from "./arrivals";
 import { sharedRoom, sharedTables, type SharedRoom, type SharedTable } from "@/lib/share/snapshot";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
@@ -22,7 +23,7 @@ import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeli
 export interface CallSheet {
   wedding: { names: string; date: string; venue: string };
   supplier: string;
-  /** "07:45", or "" where the running order does not say. */
+  /** "07:45", or "" where their card does not say. */
   arrival: string;
   people: string[];
   /** On the day, soonest first. */
@@ -52,7 +53,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
   const times = new Map(resolvedDay(doc).map((block) => [block.id, block]));
   const theirs = new Set(crew.people.filter((person) => person.teamId === teamId).map((person) => person.id));
   const jobs = crew.jobs.filter((job) => job.teamId === teamId || job.personIds.some((id) => theirs.has(id)));
-  const arrival = timeline.tagDetails.find((detail) => detail.tag === team.tag)?.arrivalMin;
+  const arrival = arrivalOf(team, timeline.tagDetails);
 
   const shares = Array.isArray(team.shares) ? team.shares : [];
 
@@ -64,7 +65,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
     ...(brand ? { plannedBy: brand } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
     supplier: team.name,
-    arrival: typeof arrival === "number" ? formatClock(arrival) : "",
+    arrival: arrival === null ? "" : formatClock(arrival),
     people: crew.people.filter((person) => theirs.has(person.id)).map((person) => person.name),
     jobs: jobs
       .filter((job) => job.blockId !== null && times.has(job.blockId))

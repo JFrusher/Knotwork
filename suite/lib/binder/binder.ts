@@ -1,6 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Timeline } from "@/lib/model/timeline";
+import { arrivalOf } from "@/lib/suppliers/arrivals";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { songName } from "@/lib/ceremony/music";
 import { hiddenToolIds } from "@/lib/model/toolbox";
@@ -99,10 +100,16 @@ export function runLate(doc: Knotwork, minute: number, delta: number): Timeline 
 
 /** Suppliers with a time to be there by, soonest first. */
 export function arrivals(doc: Knotwork): Array<{ tag: string; name: string; phone: string; atMin: number }> {
-  return readTimeline(doc)
-    .tagDetails.flatMap((detail) =>
-      detail.arrivalMin == null ? [] : [{ tag: detail.tag, name: detail.displayName || detail.tag, phone: detail.phone ?? "", atMin: detail.arrivalMin }],
-    )
+  const { tagDetails } = readTimeline(doc);
+  const { teams } = readCrew(doc);
+  return [
+    ...teams.map((team) => ({ tag: team.tag ?? team.id, name: team.name, phone: team.phone || (tagDetails.find((detail) => detail.tag === team.tag)?.phone ?? ""), atMin: arrivalOf(team, tagDetails) })),
+    // A supplier tagged in the Timeline who has no card.
+    ...tagDetails
+      .filter((detail) => !teams.some((team) => team.tag === detail.tag))
+      .map((detail) => ({ tag: detail.tag, name: detail.displayName || detail.tag, phone: detail.phone ?? "", atMin: detail.arrivalMin ?? null })),
+  ]
+    .flatMap((due) => (due.atMin === null ? [] : [{ ...due, atMin: due.atMin }]))
     .sort((a, b) => a.atMin - b.atMin);
 }
 
