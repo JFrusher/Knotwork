@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
+import { PartnerCounts } from "@/components/partners/PartnerCounts";
+import type { Counts } from "@/lib/partners/counts";
 import { reportError } from "@/lib/sentry/report";
 import { supplierCardSchema, type SupplierCard } from "@/lib/suppliers/card";
 
@@ -33,15 +35,17 @@ export function CardEditor() {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<SupplierCard | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [counts, setCounts] = useState<Counts | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void (async () => {
-      const { status, body } = await ask<{ card?: { token: string; content: unknown } | null }>();
+      const { status, body } = await ask<{ card?: { token: string; content: unknown } | null; counts?: Counts }>();
       if (status === 401) return setSignedOut(true);
       if (status !== 200 || !body) return setNotice(body?.error ?? "Your card could not be loaded.");
+      setCounts(body.counts ?? null);
       if (!body.card) return setDraft(EMPTY);
       setToken(body.card.token);
       const held = supplierCardSchema.safeParse(body.card.content);
@@ -113,6 +117,7 @@ export function CardEditor() {
           <input readOnly className={CONTROL} value={`${window.location.origin}/supplier/card/${token}`} onFocus={(event) => event.target.select()} />
         </label>
       ) : null}
+      {token && counts ? <PartnerCounts counts={counts} use="added to a wedding" /> : null}
       {notice ? <p role="status">{notice}</p> : null}
     </div>
   );

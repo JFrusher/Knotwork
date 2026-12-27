@@ -5,6 +5,7 @@ import { check } from "@/lib/server/check";
 import { allow, LIBRARY_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { supplierCardSchema } from "@/lib/suppliers/card";
+import { lastThirtyDays } from "@/lib/partners/counts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     if (who instanceof NextResponse) return who;
     const { data, error } = await who.client.from("supplier_cards").select("token, content").eq("owner", who.id).maybeSingle();
     if (error) throw new Error(error.message);
-    return NextResponse.json({ card: data });
+    return NextResponse.json({ card: data, counts: await lastThirtyDays(who.client, who.id, "card") });
   } catch (error) {
     return failed(request, "GET /api/suppliers/card", error);
   }

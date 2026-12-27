@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { CONTROLLER } from "@/lib/legal";
+import { countPartner } from "@/lib/partners/count";
 import type { SupplierCard } from "@/lib/suppliers/card";
 import { useCard } from "@/lib/suppliers/useCard";
 
@@ -28,6 +30,10 @@ export function CardDetails({ card }: { card: SupplierCard }) {
 /** The page a supplier's card link opens. */
 export function CardView({ token }: { token: string }) {
   const { card, problem } = useCard(token);
+  const open = card !== null;
+  useEffect(() => {
+    if (open) countPartner(`/api/suppliers/card/${token}`, false);
+  }, [open, token]);
   if (!card) return <main className="mx-auto max-w-md px-4 py-24 text-center text-slate">{problem ?? "Opening…"}</main>;
 
   return (

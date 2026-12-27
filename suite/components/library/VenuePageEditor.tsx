@@ -24,6 +24,9 @@ async function ask<Body>(url: string, init?: RequestInit): Promise<{ ok: boolean
   }
 }
 
+import { PartnerCounts } from "@/components/partners/PartnerCounts";
+import type { Counts } from "@/lib/partners/counts";
+
 /** For a venue: the page couples can open, made from the rooms kept in this library. */
 export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const confirm = useConfirm();
@@ -32,14 +35,16 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   // When the page this draft was read from, or last saved as, was saved.
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [counts, setCounts] = useState<Counts | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Publishing and taking down wait for each other, so what is shown is what is live.
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void (async () => {
-      const { ok, body } = await ask<{ page?: { token: string; content: VenuePage; hidden: boolean; updated_at: string } | null }>("/api/venues");
+      const { ok, body } = await ask<{ page?: { token: string; content: VenuePage; hidden: boolean; updated_at: string } | null; counts?: Counts }>("/api/venues");
       if (!ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
+      setCounts(body.counts ?? null);
       if (!body.page) return setDraft(EMPTY);
       setToken(body.page.token);
       setSavedAt(body.page.updated_at);
@@ -227,6 +232,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
             Print a card for show-rounds
           </a>
         ) : null}
+        {url && counts ? <PartnerCounts counts={counts} use="layout used" /> : null}
         {notice ? <p role="status">{notice}</p> : null}
       </div>
     </section>
