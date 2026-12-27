@@ -69,7 +69,7 @@ function RecipeForm({ onClose, onLock }: { onClose: () => void; onLock: (locked:
           {dirty ? "Discard changes" : <span className="sr-only">Close</span>}
         </Button>
       </div>
-      <p className="mt-1 text-sm">Add them to a couple’s to-do list from their record, each dated from their wedding day. Only you see them.</p>
+      <p className="mt-1 text-sm">Add them to a couple’s to-do list from their client record, each dated from their wedding day. Only you see them.</p>
       {jobs ? (
         <fieldset disabled={busy} className="mt-4 space-y-4">
           {jobs.map((job, at) => (

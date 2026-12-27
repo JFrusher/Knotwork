@@ -15,6 +15,7 @@ import { importShareKey, unseal } from "@/lib/share/crypto";
 import type { CallSheet } from "@/lib/suppliers/callSheet";
 import type { SealedSheet } from "@/lib/suppliers/store";
 import { reportError, reportProblem } from "@/lib/sentry/report";
+import { SheetCharis } from "./SheetCharis";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
@@ -44,7 +45,7 @@ function Parts({ parts }: { parts: CalendarEvent[] }) {
  * As the guests' page: the key is in the URL fragment, which opening it never
  * sends to a server. The couple's account keeps a copy to republish with.
  */
-export function SupplierSheet({ token }: { token: string }) {
+export function SupplierSheet({ token, charis }: { token: string; charis: boolean }) {
   const [sheet, setSheet] = useState<CallSheet | null>(null);
   const [publishedAt, setPublishedAt] = useState("");
   const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
@@ -270,6 +271,8 @@ export function SupplierSheet({ token }: { token: string }) {
           </ul>
         </section>
       ) : null}
+
+      {charis ? <SheetCharis key={publishedAt} sheet={sheet} token={token} publishedAt={publishedAt} /> : null}
 
       <section aria-labelledby="confirm" className="rounded border border-charcoal/10 bg-stone/60 px-4 py-4">
         <h2 id="confirm" className="text-lg text-charcoal">

@@ -18,6 +18,9 @@ const BY_PAGE: Record<string, string[]> = {
   "/bar": ["How much will the drinks cost?", "Am I on budget?"],
 };
 
+/** A venue is not getting married: these are the only openers it sees. */
+export const VENUE_SUGGESTIONS = ["How do I put a layout on my page?", "What should my venue page say?", "Check my page for anything missing"];
+
 const ANYWHERE = ["What should I do next?", "What's left before the day?"];
 
 export function suggestionsFor(pathname: string): string[] {

@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "3f0dfca6f641f229",
+  digest: "a495a2f2bdfdf75a",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -90,6 +90,7 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "The supplier's own call sheet: arrival time, their named people, their jobs and parts of the day with times, places and dates, the couple's names, date and venue, and your planner's name, contacts and logo. Never the guest list or another supplier's details, but anything you type into the running order, a job, a main course or a table label shows as typed, names included.",
         "You can tick extras, all off at first: numbers of guests not declined, yet to reply, marked as children and choosing each main course; diets counted per table without names (one vegan at a small table may still be recognisable); the floor plan without who sits where; and the whole running order.",
+        "A supplier can ask Charis about their sheet. Nothing is sent until they ask. Then their question and the words on the sheet go to Groq, on the same terms as a question to Charis, with the couple's names, the supplier's and their people's swapped for codes. The planner's details and the floor plan are left out; any other name typed into a job, a table's label or the running order goes as typed. Neither the question nor the answer is kept on a server.",
         "Pressing Confirm records the date against that link, and your wedding shows it. Removing the supplier deletes the link.",
         "A business you send a link to can keep it in their account. We record which account kept which link, and they can open it until you take the link down.",
         "If you choose to share a supplier's link by their email, we keep that address with the link, and an account signed in with it can open the link until you take it down.",
@@ -150,6 +151,7 @@ export const PRIVACY: Policy = {
         "Nothing is sent until you ask. Then your question, the last few messages and the part of your wedding it needs go to Groq, whose models write the answer. Depending on the question, that can include guests' replies, sides, tables, groups and who to keep apart or together; tables; budget and payments; the running order with places, jobs and who does them; packing boxes; group photos and whether taken; ceremony entrance order; your website's design and words (not the link or address boxes, or Who to ask); your style; checklist and who is doing each task; venue and date; and anything you asked her to remember, which is kept with your wedding.",
         "First, your browser swaps every person (guests, wedding party, crew, suppliers and you two) for a code and puts names back in the answer. The server refuses a question containing an email, phone number, link or postcode. Dietary needs go as categories, never the guest's words. A code is not anonymity: what you typed into labels goes as written, except that names the app knows are swapped for codes; names that are on none of your lists go as typed.",
         "Groq says it keeps nothing by default but may log requests for up to 30 days, in the United States, to fix faults or look into abuse. Our server keeps only what each question cost, as numbers. With your own AI key (Settings), questions go to Groq, Anthropic, OpenAI or another service you name, on its terms and at your cost. The key stays in your browser, passes through our server with each question without being written down, and is removed with your wedding from the device.",
+        "A venue asking her, on its venue screen or from an account that is a venue's, sends no wedding. What goes is the question, the last few messages and the venue's published page: its name, the most guests it seats, its tables, and the name of each layout with how many tables and seats it has, not its email address or phone number.",
         "Speaking to her uses your browser's speech recognition, which may send the sound to Google (Chrome) or Apple (Safari). Typing avoids that. Answers are read aloud only by a voice on your device.",
       ],
     },
