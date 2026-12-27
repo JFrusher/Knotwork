@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.85.0
 
+- A couple can press Connect on a venue's page, and the venue has their wedding under its bookings, with no link to send.
 - Knotwork has a new address, knotwork.frusher.co.uk. Old links take you there; if your browser holds a wedding, the old address stays and helps you bring it across.
 - The Privacy Policy now names the email host that delivers sign-in codes.
 - Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.

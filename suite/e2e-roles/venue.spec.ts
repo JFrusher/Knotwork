@@ -419,3 +419,21 @@ test("A couple checking a venue's tables on their phone is then shown whether th
   await shot(page, "v22", { fullPage: true });
   await expect(page.getByText(/The Old Granary has 10/)).toBeVisible({ timeout: 3000 });
 });
+
+test("A couple presses Connect on a venue's page and the venue sees their wedding, with no link sent", async ({ person, couple }) => {
+  const venue = await person("venue");
+  const token = await publish(venue);
+  const us = await couple();
+  const page = await us.context.newPage();
+  await page.setViewportSize(PHONE);
+  await page.goto(`/venue/${token}`);
+  await page.getByRole("link", { name: "Connect with The Old Granary" }).click();
+  await arrived(page);
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected.")).toBeVisible();
+  await shot(page, "v-connect", { fullPage: true });
+
+  const theirs = await open(venue.context, "/booked");
+  await theirs.getByRole("link", { name: "Alex & Sam" }).click();
+  await expect(theirs.getByText("The Old Granary").first()).toBeVisible();
+});
