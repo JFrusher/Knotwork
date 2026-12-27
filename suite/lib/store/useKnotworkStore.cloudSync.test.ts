@@ -17,7 +17,7 @@ vi.mock("@/lib/documents/cloudSync", () => ({
   readLink: () => linkMock(),
   writeLink: async () => undefined,
 }));
-vi.mock("./openWedding", () => ({ readOpenChoice: async () => null }));
+vi.mock("./openWedding", () => ({ isAside: async () => false, readOpenChoice: async () => null }));
 
 // Mocked rather than left to run: the real module reaches for browserClient
 // and IndexedDB, and *when* it is called is the assertion in two tests below.

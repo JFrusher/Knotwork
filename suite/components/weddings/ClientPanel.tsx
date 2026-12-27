@@ -10,6 +10,8 @@ import { Reach, WriteLinks } from "./Reach";
 import type { Message } from "@/lib/planner/couples";
 import { dated, type Job } from "@/lib/planner/recipe";
 import { todayIso } from "@/lib/dates";
+import { membersOf } from "@/lib/accounts/membersOf";
+import { coupleTo } from "@/lib/planner/coupleMailto";
 import { thankYou, weeklyUpdate } from "@/lib/planner/update";
 import { money } from "@/lib/planner/bills";
 import { type Client, todosFrom } from "@/lib/planner/clients";
@@ -76,6 +78,16 @@ function ClientForm({
   const [problem, setProblem] = useState("");
   const [picked, setPicked] = useState("");
   const [usual, setUsual] = useState("");
+  // The couple's addresses on their wedding, for an email when this record has none.
+  const [joined, setJoined] = useState("");
+  const wedding = listed ? client.weddingId : null;
+  useEffect(() => {
+    if (!wedding) return;
+    void membersOf(wedding).then(
+      (people) => setJoined(coupleTo(people)),
+      (cause: Error) => setProblem(cause.message),
+    );
+  }, [wedding]);
   const wording = messages.find((m) => m.id === picked);
   const set = <K extends keyof Client["content"]>(key: K, value: Client["content"][K]) => setContent((was) => ({ ...was, [key]: value }));
   const dirty = content !== client.content || todo.trim() !== "";
@@ -156,11 +168,11 @@ function ClientForm({
         <div className="space-y-3">
           <TextField label="How to reach them" value={content.contact} onChange={(v) => set("contact", v)} />
           <Reach contact={content.contact} name={content.name || "this couple"} />
-          <a href={weeklyUpdate(content, todayIso())} className="inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
+          <a href={weeklyUpdate(content, todayIso(), joined)} className="inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
             Email this week’s update
           </a>
           {content.date && content.date < todayIso() ? (
-            <a href={thankYou(content)} className="ml-2 inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
+            <a href={thankYou(content, joined)} className="ml-2 inline-block rounded border border-charcoal/15 px-3 py-1.5 text-sm text-charcoal transition hover:border-gold">
               Email a thank-you
             </a>
           ) : null}
@@ -168,7 +180,7 @@ function ClientForm({
           {messages.length > 0 ? (
             <>
               <SelectField label="Write with a saved message" value={picked} onChange={setPicked} options={[{ value: "", label: "Pick one" }, ...messages.map((m) => ({ value: m.id, label: m.title }))]} />
-              {wording ? <WriteLinks contact={content.contact} message={wording} /> : null}
+              {wording ? <WriteLinks contact={content.contact} joined={joined} message={wording} /> : null}
             </>
           ) : null}
           <TextArea label="Your notes" value={content.notes} onChange={(v) => set("notes", v)} rows={5} />

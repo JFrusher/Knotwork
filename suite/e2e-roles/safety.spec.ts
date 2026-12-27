@@ -229,7 +229,7 @@ test("A planner you remove can no longer change your wedding or see new changes"
   expect((await (await db(planner)).client.from("wedding_documents").select("*")).data).toEqual([]);
 });
 
-test.fail("A planner you remove loses your guest list on their device too", async ({ couple, person }) => {
+test("A planner you remove loses your guest list on their device too", async ({ couple, person }) => {
   const us = await couple();
   const { planner, page } = await plannerOn(us, person);
   const victim = nameOf(guestsOf((await stored(us, us.weddingId)).document)[3]);

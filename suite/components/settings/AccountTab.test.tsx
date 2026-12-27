@@ -119,3 +119,21 @@ test("nothing can be cancelled into happening anyway: Cancel waits for the check
   await askToRemove();
   expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+test.each([
+  ["partner", false],
+  ["planner", true],
+])("a %s deleting their account: the wedding here stays tied to it: %s", async (role, tied) => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  stored.set("knotwork.cloud.link", { weddingId: "w1", version: 1, agreed: {} });
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ weddings: [{ weddingId: "w1", role, names: "", date: "" }] })));
+  open();
+  await press("Delete my account");
+  const asked = await screen.findByRole("dialog");
+  fireEvent.click([...asked.querySelectorAll("button")].find((b) => b.textContent?.includes("Delete my account"))!);
+  await waitFor(() => expect(signOut).toHaveBeenCalled());
+  await new Promise((done) => setTimeout(done, 0));
+  expect(stored.has("knotwork.cloud.link")).toBe(tied);
+  expect(stored.has("knotwork.document")).toBe(true);
+});

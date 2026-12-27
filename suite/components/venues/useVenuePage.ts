@@ -11,7 +11,9 @@ import { venuePageSchema, type VenuePage } from "@/lib/venues/page";
 export function drawLayout(room: VenuePage["layouts"][number]["room"]) {
   const seating = readSeating(migrate({ seating: room }));
   const tables = sharedTables(seating);
-  return { tables, room: { ...sharedRoom(seating), animate: false, markSeat: false }, seats: tables.reduce((sum, table) => sum + table.capacity, 0) };
+  const drawn = sharedRoom(seating);
+  const pillars = Object.values(room.pillars ?? {}).flatMap((p) => (p ? [{ x: p.x, y: p.y, r: p.radiusUnits * drawn.pixelsPerUnit }] : []));
+  return { tables, room: { ...drawn, pillars, animate: false, markSeat: false }, seats: tables.reduce((sum, table) => sum + table.capacity, 0) };
 }
 
 /** What a venue's link holds, or why it could not be opened. */

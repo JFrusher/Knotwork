@@ -161,7 +161,7 @@ test("When two of you change things at once, each change reaches the other and n
   await shot(mine, "c3");
 });
 
-test.fail("When you remove your planner, they lose access at once, on every device", async ({ couple, person }) => {
+test("When you remove your planner, they lose access at once, on every device", async ({ couple, person }) => {
   const us = await couple();
   const planner = await person("planner");
   await join(us, planner, "planner");

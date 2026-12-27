@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   try {
     const who = await owner();
     if (who instanceof NextResponse) return who;
-    const { data, error } = await who.client.from("venue_pages").select("token, content, hidden").eq("owner", who.id).maybeSingle();
+    const { data, error } = await who.client.from("venue_pages").select("token, content, hidden, updated_at").eq("owner", who.id).maybeSingle();
     if (error) throw new Error(error.message);
     return NextResponse.json({ page: data });
   } catch (error) {
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   }
 }
 
-/** Publish the page, or replace what its link shows. */
+/** Publish the page, or replace what its link shows. `if-match` is when the page this was typed over was last saved; none, when there was no page. */
 export async function PUT(request: Request) {
   try {
     const who = await owner();
@@ -48,10 +48,16 @@ export async function PUT(request: Request) {
     if (!content.ok) return NextResponse.json({ error: content.error }, { status: 400 });
     // Not an upsert: that would need the right to write `owner` on a row already there.
     const row = { content: content.value, updated_at: new Date().toISOString() };
-    const updated = await who.client.from("venue_pages").update(row).eq("owner", who.id).select("token, hidden");
-    if (updated.error) throw new Error(updated.error.message);
-    if (updated.data.length > 0) return NextResponse.json(updated.data[0]);
-    const inserted = await who.client.from("venue_pages").insert({ owner: who.id, ...row }).select("token, hidden").single();
+    const elsewhere = () => NextResponse.json({ error: "Your page was changed in another window. Reload this one to see it, then make your change." }, { status: 409 });
+    const over = request.headers.get("if-match");
+    if (over) {
+      const updated = await who.client.from("venue_pages").update(row).eq("owner", who.id).eq("updated_at", over).select("token, hidden, updated_at");
+      if (updated.error) throw new Error(updated.error.message);
+      return updated.data.length > 0 ? NextResponse.json(updated.data[0]) : elsewhere();
+    }
+    const inserted = await who.client.from("venue_pages").insert({ owner: who.id, ...row }).select("token, hidden, updated_at").single();
+    // One page an account: there is one already, which this window did not know of.
+    if (inserted.error?.code === "23505") return elsewhere();
     if (inserted.error) throw new Error(inserted.error.message);
     return NextResponse.json(inserted.data);
   } catch (error) {

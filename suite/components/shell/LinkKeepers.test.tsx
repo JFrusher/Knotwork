@@ -6,6 +6,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { GuestLinkKeeper } from "./GuestLinkKeeper";
 import { HelperLinkKeeper } from "./HelperLinkKeeper";
 import { SupplierLinkKeeper } from "./SupplierLinkKeeper";
+import { useHelperLinks } from "@/lib/helpers/links";
 import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { RsvpLinkKeeper } from "./RsvpLinkKeeper";
@@ -22,7 +23,7 @@ beforeEach(() => {
     return Response.json(url.startsWith("/api/share") ? { link: null } : { links: [], answers: [] });
   }));
   const doc = emptyKnotwork();
-  useKnotworkStore.setState({ status: "ready", weddingId: "w1", doc, raw: doc as unknown as Record<string, unknown> });
+  useKnotworkStore.setState({ status: "ready", cloudStatus: "idle", cloudUnstarted: false, weddingId: "w1", doc, raw: doc as unknown as Record<string, unknown> });
 });
 afterEach(() => {
   cleanup();
@@ -62,9 +63,41 @@ test("a look that finds no supplier link does not hide one published while it wa
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
   useSupplierLinks.setState({ weddingId: "w1", links: [] });
   const looking = useSupplierLinks.getState().keepCurrent();
+  await vi.advanceTimersByTimeAsync(0);
   const published = { teamId: "a", token: "t", key: "k", fingerprint: "f" } as never;
   useSupplierLinks.setState({ links: [published] });
   answer(Response.json({ links: [] }));
   await looking;
   expect(useSupplierLinks.getState().links).toEqual([published]);
+});
+
+test.each([
+  ["supplier", SupplierLinkKeeper, useSupplierLinks],
+  ["helper", HelperLinkKeeper, useHelperLinks],
+])("opening the app brings the %s links up to date without waiting for an edit", async (_, Keeper, links) => {
+  const keepCurrent = vi.spyOn(links.getState(), "keepCurrent");
+  render(<Keeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(keepCurrent).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ["supplier", SupplierLinkKeeper, { teamId: "added-by-partner" }],
+  ["helper", HelperLinkKeeper, { personId: "added-by-partner" }],
+])("an old copy never takes down a %s link a partner has added, even while the account is asked again", async (_, Keeper, whose) => {
+  const methods: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    methods.push(init?.method ?? "GET");
+    return Response.json({ links: [{ ...whose, token: "t", key: "k", fingerprint: "f", publishedAt: "2026-01-01", confirmedAt: null }], ticks: {} });
+  }));
+  // Out of reach at the start, and now being asked again.
+  useKnotworkStore.setState({ cloudUnstarted: true, cloudStatus: "syncing" });
+  render(<Keeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(methods).not.toContain("DELETE");
+
+  // The account has answered and they are really not on it: now the link goes.
+  act(() => useKnotworkStore.setState({ cloudUnstarted: false, cloudStatus: "idle" }));
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(methods).toContain("DELETE");
 });

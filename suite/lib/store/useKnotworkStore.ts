@@ -27,7 +27,7 @@ import { syncAssets } from "@/lib/documents/assets";
 import { hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "./copies";
 import { useWeddings } from "./weddings";
-import { readOpenChoice } from "./openWedding";
+import { isAside, readOpenChoice } from "./openWedding";
 import { noteEdit, noteUndo } from "@/lib/tally/tracker";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 
@@ -359,6 +359,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // the account's copy would write over the bytes `hydrate` refused to touch.
     if (get().status !== "ready") return;
     set({ cloudStatus: "syncing" });
+    const began = get().raw;
     const [listed, link, chosen] = await Promise.all([fetchWeddings(), readLink(), readOpenChoice()]);
     if (!listed.ok) {
       set({ cloudUnstarted: listed.reason === "unreachable" });
@@ -384,16 +385,22 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     useWeddings.getState().listed(listed.weddings);
 
     const target = weddingToOpen(listed.weddings, chosen, link);
+    // This device holds a wedding the account is no longer on (the couple removed
+    // their planner). It is not this device's own work, so it must never be
+    // offered to another wedding, nor stay on the screen: `/open` puts it aside
+    // and loads the next one, or none when there is no next one ("none" is no wedding's id).
+    if (link && !listed.weddings.some((w) => w.weddingId === link.weddingId)) {
+      window.location.assign(target === null ? "/open/none?next=/weddings" : `/open/${target}`);
+      return;
+    }
     // No wedding yet, or a planner with several and none of them open here:
     // the switcher offers them, and opening one starts this again.
     if (target === null) {
       set({ cloudStatus: "disabled", cloudUnstarted: false });
       return;
     }
-    // This device holds a wedding the account is no longer on (the couple removed
-    // their planner). It is not this device's own work, so it must never be
-    // offered to another wedding: `/open` puts it aside and loads the next one.
-    if (link && !listed.weddings.some((w) => w.weddingId === link.weddingId)) {
+    // Put aside when another account signed in: it may hold edits the account's copy lacks, so it is merged, not passed over.
+    if (link === null && !hasContent(summarise(get().raw)) && (await isAside(target))) {
       window.location.assign(`/open/${target}`);
       return;
     }
@@ -412,7 +419,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // never pushed into it unasked, even while it is still empty.
     const someoneElses = listed.weddings.find((w) => w.weddingId === result.weddingId)?.role !== "partner";
     const unlinked = link?.weddingId !== result.weddingId;
-    if (someoneElses && unlinked && hasContent(summarise(local)) && !hasContent(summarise(account))) {
+    // Nothing was here when this began, so what is here now was typed while the account's wedding
+    // was opening: changes to that wedding, not a second one to choose between.
+    const agreed = !unlinked ? link!.agreed : link === null && !hasContent(summarise(began)) && !isExampleWedding(local) ? fingerprintParts(began) : null;
+    if (someoneElses && !agreed && hasContent(summarise(local)) && !hasContent(summarise(account))) {
       set({
         cloudStatus: "choosing",
         cloudChoice: { weddingId: result.weddingId, version: result.version, document: account },
@@ -430,10 +440,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       get().replaceDocument(account, { fromCloud: true });
       set({ weddingId: result.weddingId });
       agreeOn(account, result.version);
-    } else if (link !== null && link.weddingId === result.weddingId) {
+    } else if (agreed) {
       // The same wedding: what changed here while the account was out of
       // reach, merged with what changed there, exactly as a poll would.
-      const merged = mergeCloudDocument(local, account, link.agreed, dayOf);
+      const merged = mergeCloudDocument(local, account, agreed, dayOf);
       if (merged.adopted || merged.conflicts.length > 0) get().replaceDocument(merged.raw, { fromCloud: true });
       set({
         weddingId: result.weddingId,
