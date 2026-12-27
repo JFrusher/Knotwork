@@ -6,12 +6,9 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.84.1
-
-- The Privacy Policy says the same things in about half the words.
-
 ## 0.84.0
 
+- The Privacy Policy says the same things in about half the words.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
 
 ## 0.83.0
