@@ -14,7 +14,7 @@ const { set, reportProblem } = vi.hoisted(() => ({ set: vi.fn<() => Promise<void
 vi.mock("@/lib/sentry/report", () => ({ reportError: vi.fn(), reportProblem }));
 vi.mock("@/lib/store/device", () => ({
   device: undefined,
-  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => set(),
+  saveSettled: async () => set(),
 }));
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
