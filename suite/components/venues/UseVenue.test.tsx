@@ -21,3 +21,12 @@ test("a new phone that cannot reach the account does not say nobody is coming", 
   expect(screen.getByText(/could not be opened just now/)).toBeTruthy();
   expect((screen.getByRole("button", { name: /Check my plan/ }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+test("it says whose wedding this is for, and that a list with nobody on it is empty rather than that nobody is coming", () => {
+  const empty = emptyKnotwork();
+  const doc = { ...empty, event: { ...empty.event, coupleNames: "Alex & Sam" } };
+  useKnotworkStore.setState({ status: "ready", doc, raw: doc as unknown as Record<string, unknown>, weddingId: "w1", cloudStatus: "idle", cloudUnstarted: false });
+  render(<UseVenue token="t" index={null} />);
+  expect(screen.getByText("For the wedding of Alex & Sam.")).toBeTruthy();
+  expect(screen.getByText(/You have no guests on your list yet\. The Barn seats 80\./)).toBeTruthy();
+});
