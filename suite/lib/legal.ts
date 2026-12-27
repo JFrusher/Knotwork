@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "9178cbbe8c6104d4",
+  digest: "355b149399efee1b",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -217,7 +217,7 @@ export const PRIVACY: Policy = {
       heading: "Your rights",
       paragraphs: [
         "Accounts, Charis and quote reading are processed to provide what you asked for. Visit counts, error reports and feedback rest on legitimate interest (knowing what is used, keeping it working and improving it). Blog stories rest on your consent, which you can withdraw.",
-        "Under UK GDPR you can access, correct, erase, restrict and move your data, and object to anything based on legitimate interest, which then stops unless there is a compelling reason that outweighs yours. Export backup, Download my wedding (account page) and the delete buttons do most of this.",
+        "Under UK GDPR you can access, correct, erase, restrict and move your data, and object to anything based on legitimate interest, which then stops unless there is a compelling reason that outweighs yours. Export backup and the delete buttons (account page) do most of this.",
         `For anything else, write to ${CONTROLLER.email}. You can also complain to the Information Commissioner's Office. The date at the top is when these words last changed.`,
       ],
     },
