@@ -17,13 +17,14 @@ export type SupplierCard = z.infer<typeof supplierCardSchema>;
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/**
- * The supplier the couple already has that this card is for: by email or name, or
- * else the stand-in Delegation made from the running order's tag, with nothing typed on it.
- */
+/** The team Delegation made from a running order's tag, with nothing typed on it. */
+const isStandIn = (team: Team) => team.tag !== null && same(team.name, team.tag) && !team.email && !team.phone;
+
+/** The supplier the couple already has that this card is for: by email, then name, then the stand-in for their trade. */
 export const heldFor = (crew: Crew, card: SupplierCard): Team | undefined =>
-  crew.teams.find((team) => (card.email !== "" && same(team.email, card.email)) || same(team.name, card.name)) ??
-  crew.teams.find((team) => card.work !== "" && team.tag !== null && same(team.tag, card.work) && same(team.name, team.tag) && !team.email && !team.phone);
+  crew.teams.find((team) => card.email !== "" && same(team.email, card.email)) ??
+  crew.teams.find((team) => same(team.name, card.name)) ??
+  crew.teams.find((team) => card.work !== "" && isStandIn(team) && same(team.tag!, card.work));
 
 /**
  * The couple's suppliers with this card among them. Nothing the couple typed is
@@ -35,7 +36,7 @@ export function teamsWithCard(crew: Crew, card: SupplierCard): Team[] {
   if (held) {
     const notes = [held.notes, ...lines.filter((line) => !held.notes.includes(line))].filter(Boolean).join("\n");
     // A stand-in is named for its tag: the card's name is the first real one it has had.
-    const name = held.tag !== null && same(held.name, held.tag) ? card.name : held.name;
+    const name = !held.name.trim() || isStandIn(held) ? card.name : held.name;
     const filled = { ...held, name, phone: held.phone || card.phone, email: held.email || card.email, notes };
     return crew.teams.map((team) => (team === held ? filled : team));
   }

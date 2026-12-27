@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { scrubEvent, stripFragment } from "./scrub";
+import { redactToken, scrubEvent, stripFragment } from "./scrub";
 
 /**
  * The test that protects the encryption model.
@@ -188,3 +188,9 @@ test("a planner's file name stays out of reports", () => {
   const url = "https://x.supabase.co/storage/v1/object/upload/sign/planner-files/a/b/Sam%20&%20Alex.pdf?token=t";
   expect(scrubEvent({ request: { url } }).request?.url).toBe("https://x.supabase.co/storage/v1/object/upload/sign/planner-files/redacted?token=t");
 });
+
+test("a supplier card's link stays out of reports", () => {
+  expect(redactToken("https://k.app/supplier/card/abc123/add")).toBe("https://k.app/supplier/card/redacted/add");
+  expect(redactToken("/api/suppliers/card/abc123")).toBe("/api/suppliers/card/redacted");
+});
+

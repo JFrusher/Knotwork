@@ -18,9 +18,9 @@ const FIELDS = [
 ] as const;
 
 /** A request and its answer. One that never arrives reads as a failed one, so each caller says so. */
-async function ask<Body>(init?: RequestInit): Promise<{ status: number; body: (Body & { error?: string }) | null }> {
+async function ask<Body>(init?: RequestInit, query = ""): Promise<{ status: number; body: (Body & { error?: string }) | null }> {
   try {
-    const response = await fetch("/api/suppliers/card", init);
+    const response = await fetch(`/api/suppliers/card${query}`, init);
     return { status: response.status, body: (await response.json().catch(() => null)) as (Body & { error?: string }) | null };
   } catch (cause) {
     reportError(cause, "saving a supplier card");
@@ -78,9 +78,9 @@ export function CardEditor() {
     const ok = await confirm({ title: "Take your card down?", body: <p>The link and any badge pointing to it stop working for good. Couples who already added you keep their copy.</p>, action: "Take it down", tone: "danger" });
     if (!ok) return;
     setBusy(true);
-    const { status } = await ask({ method: "DELETE" });
+    const { status, body } = await ask({ method: "DELETE" }, `?token=${token}`);
     setBusy(false);
-    if (status !== 200) return setNotice("It could not be taken down.");
+    if (status !== 200) return setNotice(body?.error ?? "It could not be taken down.");
     setToken(null);
     setNotice("Taken down.");
   };

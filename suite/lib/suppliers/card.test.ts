@@ -43,3 +43,12 @@ test("the stand-in made from the running order's tag becomes the supplier", () =
   expect(teams).toHaveLength(1);
   expect(teams[0]).toMatchObject({ id: "t1", tag: "florist", name: "Petal & Co" });
 });
+
+test("the supplier with the card's email wins over an earlier one with its name", () => {
+  const namesake = { id: "t1", tag: null, name: "Petal & Co", email: "", phone: "", notes: "" };
+  const byEmail = { id: "t2", tag: "DJ", name: "DJ", email: card.email, phone: "", notes: "" };
+  const teams = teamsWithCard(crew(namesake, byEmail), card);
+  expect(teams[0]).toEqual(namesake);
+  // A name the couple gave an address to is theirs, even when it matches the tag.
+  expect(teams[1]).toMatchObject({ name: "DJ", phone: card.phone });
+});
