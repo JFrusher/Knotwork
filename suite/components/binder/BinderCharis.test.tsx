@@ -82,3 +82,17 @@ test("her answer is a card for the guest's seat, and can be closed", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Close answer" }));
   expect(screen.queryByText("Table 1, chair 1 of 4")).toBeNull();
 });
+
+test("under her answer, a problem can be reported, with Charis already picked", async () => {
+  wedding();
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  useCharis.setState({ ask: vi.fn().mockResolvedValue(undefined) });
+  render(<BinderCharis />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: QUICK[2]! })));
+  act(() => useCharis.setState({ turns: [{ id: 1, role: "user", text: "Who should I ring?" }, { id: 2, role: "assistant", text: "I don't know." }] }));
+  fireEvent.click(screen.getByRole("button", { name: "Not what you wanted? Tell us" }));
+  expect(screen.getByRole("heading", { name: "What should Charis have done?" })).toBeTruthy();
+  expect((screen.getByRole("radio", { name: "Charis" }) as HTMLInputElement).checked).toBe(true);
+});

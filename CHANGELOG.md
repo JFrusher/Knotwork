@@ -6,10 +6,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.84.0
+## 0.85.0
 
 - Charis knows she is helping a venue: she reads your venue page and no longer talks to you as if you were getting married.
 - Suppliers can ask Charis about the sheet they were sent, such as what time to arrive.
+
+## 0.84.0
+
+- If Charis cannot do something or gets it wrong, tell us from under her answer.
 
 ## 0.83.0
 
