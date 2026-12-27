@@ -52,7 +52,7 @@ is retyped and nothing disagrees.
   styles — and printed folded at home or page by page for a print shop; on
   the guest link too, when the couple chooses.
 - ✅ **Guided tour** with an example wedding, and the ⌘/Ctrl-K palette.
-- ✅ **Download my wedding** as a single `.knotwork.json` file, and account
+- ✅ **Export backup** as a single `.knotwork.json` file, and account
   deletion that really deletes.
 - ✅ **Retention.** An account wedding nobody writes to for 24 months is
   deleted by a daily sweep, as the Privacy Policy states.

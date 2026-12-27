@@ -202,25 +202,7 @@ export function AccountTab() {
                   </Link>
                 </p>
               ) : null}
-              {open !== null ? (
-                <>
-                  <WeddingPeople weddingId={open} me={state.me} onNotice={say} />
-                  <section className="space-y-3 border-t border-charcoal/10 pt-6">
-                    <h2 className={`text-slate ${EYEBROW}`}>Your data</h2>
-                    <p className="text-sm text-slate">
-                      Download the wedding open here as one file — guests, seating, the day, the
-                      crew and the stationery. It opens in Knotwork anywhere, including your own
-                      copy if you ever run one.
-                    </p>
-                    <Button
-                      onClick={() => window.location.assign(`/api/documents/export?wedding=${encodeURIComponent(open)}`)}
-                      icon={Download}
-                    >
-                      Download this wedding
-                    </Button>
-                  </section>
-                </>
-              ) : null}
+              {open !== null ? <WeddingPeople weddingId={open} me={state.me} onNotice={say} /> : null}
             </>
           )}
 
