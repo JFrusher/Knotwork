@@ -65,7 +65,7 @@ async function visit(page: Page, path: string) {
 async function arrivalField(page: Page, supplier: string) {
   await visit(page, "/timeline");
   await page.getByRole("tab", { name: "Travel & tags" }).click({ timeout: 30_000 });
-  await page.getByRole("button", { name: new RegExp(`^${supplier.replace("&", "\\&")}`, "i") }).click();
+  await page.getByRole("button", { name: new RegExp(`^${supplier}`, "i") }).click();
   return page.getByRole("textbox", { name: "Arrives" });
 }
 
