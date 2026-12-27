@@ -303,7 +303,7 @@ function SeatNote() {
   ) : (
     <SiteHint>
       You have no seat link yet, so guests won’t see this section.{" "}
-      <Link href="/settings?tab=account#guest-link" className="underline">
+      <Link href="/settings?tab=links#guest-link" className="underline">
         Make one in Settings
       </Link>{" "}
       once your tables are planned.

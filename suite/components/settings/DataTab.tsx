@@ -10,7 +10,6 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { describe, hasContent, summarise } from "@/lib/model/content";
 import { promoteSources } from "@/lib/model/promote";
 import { useCopies } from "@/lib/store/copies";
-import { GuestLinkPanel } from "@/components/shell/GuestLinkPanel";
 import { KeptCopies } from "@/components/shell/KeptCopies";
 import { WeddingChoice } from "@/components/shell/WeddingChoice";
 import { useGuestImport } from "@/components/shell/guestImportPanel";
@@ -196,14 +195,6 @@ export function DataTab() {
           </div>
         </Panel>
       ) : null}
-
-      {/*
-        The guest link publishes a reduced, separately-keyed snapshot for
-        people with no account — and here is where it is taken down.
-      */}
-      {/* Titled by its own panel ("A link for the guests"); wrapping it in a
-          second one printed two headings for one section. */}
-      <GuestLinkPanel />
 
       <KeptCopies onDone={setNotice} />
 

@@ -2,7 +2,6 @@
 
 import { send, useCanSend } from "@/lib/share/send";
 import Link from "next/link";
-import { NoSignUp } from "./NoSignUp";
 import { useState } from "react";
 import { Check as CheckIcon, Copy, Link2, Unlink } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
@@ -24,7 +23,6 @@ import { useConfirm } from "@/components/ui/Confirm";
  * they used to be at is worse than none.
  */
 export function GuestLinkPanel() {
-  const weddingId = useKnotworkStore((s) => s.weddingId);
   const link = useGuestLink((s) => s.link);
   const problem = useGuestLink((s) => s.problem);
   const publish = useGuestLink((s) => s.publish);
@@ -81,9 +79,7 @@ export function GuestLinkPanel() {
         </p>
       ) : null}
 
-      {weddingId === null ? (
-        <NoSignUp className="mt-2 text-sm text-slate" to="publish one that keeps itself up to date as seats change" />
-      ) : link === undefined ? (
+      {link === undefined ? (
         <p className="mt-2 text-sm text-slate">Checking for a link…</p>
       ) : link === null ? (
         <div className="mt-2 space-y-2">

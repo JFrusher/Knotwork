@@ -18,14 +18,6 @@ const panel = () =>
     </ConfirmProvider>,
   );
 
-test("off the account, it says where a link lives — and asks for no passphrase", () => {
-  useKnotworkStore.setState({ weddingId: null });
-  panel();
-  expect(screen.getByText(/publish one that keeps itself up to date/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: "sign in" })).toBeTruthy();
-  expect(screen.queryByLabelText(/passphrase/i)).toBeNull();
-});
-
 test("on the account with no link, one press publishes", () => {
   useKnotworkStore.setState({ weddingId: "w1" });
   useGuestLink.setState({ link: null, problem: null });

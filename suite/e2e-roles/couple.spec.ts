@@ -39,7 +39,7 @@ const setVenue = async (who: Person, venue: string) => {
   return page;
 };
 const guestLink = async (us: Couple) => {
-  const page = await open(us, "/settings?tab=account");
+  const page = await open(us, "/settings?tab=links");
   await page.getByRole("button", { name: "Publish a link" }).click();
   const field = page.getByLabel("The guest link");
   await expect(field).toHaveValue(/#/, { timeout: 30_000 });
