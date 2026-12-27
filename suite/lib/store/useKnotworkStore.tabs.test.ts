@@ -160,12 +160,18 @@ test("a tab giving way goes only once its work is kept: a write that fails says 
   expect(assign).not.toHaveBeenCalled();
   expect(useKnotworkStore.getState().saveError).toContain("disk full");
 
-  let finish = () => {};
-  write = () => new Promise((resolve) => (finish = resolve));
+  const finish: (() => void)[] = [];
+  write = () => new Promise((resolve) => finish.push(resolve));
+  useKnotworkStore.getState().setSlice("event", { coupleNames: "Early" });
+  await settle();
+  // Typed while the last write is still out: that one finishing is not enough to go on.
   useKnotworkStore.getState().setSlice("event", { coupleNames: "A" });
   await settle();
+  expect(finish).toHaveLength(2);
+  finish[0]!();
+  await settle();
   expect(assign).not.toHaveBeenCalled();
-  finish();
+  finish[1]!();
   await settle();
   write = async () => {};
   vi.unstubAllGlobals();

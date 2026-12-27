@@ -770,7 +770,7 @@ function persist(raw: Record<string, unknown>, push = true): void {
   try {
     if (away === "aside") {
       const { weddingId, cloudVersion, cloudAgreed } = useKnotworkStore.getState();
-      void putAside(raw, { weddingId: weddingId!, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(goOn).catch(noted);
+      void putAside(raw, { weddingId: weddingId!, version: cloudVersion ?? 0, agreed: cloudAgreed }).then(() => goOn(raw)).catch(noted);
       return;
     }
     // `idbSet` opens the database synchronously, so a browser that refuses
@@ -837,8 +837,9 @@ function handOver(open: string): void {
   persist(useKnotworkStore.getState().raw);
 }
 
-function goOn(): void {
-  if (goingTo === null) return;
+function goOn(kept: Record<string, unknown>): void {
+  // Something typed while that was being written has a write of its own, which goes on instead.
+  if (goingTo === null || kept !== useKnotworkStore.getState().raw) return;
   window.location.assign(`/open/${goingTo}?next=${encodeURIComponent(window.location.pathname)}`);
   goingTo = null;
 }
