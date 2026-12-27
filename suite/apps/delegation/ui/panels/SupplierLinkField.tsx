@@ -129,7 +129,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
             </label>
           ) : null}
           {link.sharedEmail !== null ? (
-            <p className={styles.linkNote}>Tell them to sign in at {window.location.origin}/booked with that address.</p>
+            <p className={styles.linkNote}>Tell them to sign in at {window.location.origin}/booked with that address. Unticking takes it off their list; only taking the link down stops it opening.</p>
           ) : null}
           <Button
             variant="quiet"
