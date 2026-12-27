@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.84.0
 
+- The Privacy Policy says the same things in about half the words.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
 - Charis knows she is helping a venue: she reads your venue page and no longer talks to you as if you were getting married.
 - Suppliers can ask Charis about the sheet they were sent, such as what time to arrive.
