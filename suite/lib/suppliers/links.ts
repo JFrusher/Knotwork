@@ -71,7 +71,7 @@ async function publishNow(weddingId: string, doc: Knotwork, teamId: string, held
     return publishNow(weddingId, doc, teamId, published);
   }
   const { token, publishedAt } = await readJson<{ token: string; publishedAt: string }>(response);
-  return { teamId, token, key, fingerprint: seen, publishedAt, confirmedAt: held?.confirmedAt ?? null };
+  return { teamId, token, key, fingerprint: seen, publishedAt, confirmedAt: held?.confirmedAt ?? null, sharedEmail: held?.sharedEmail ?? null };
 }
 
 async function takeDownNow(weddingId: string, teamId: string): Promise<void> {
@@ -109,6 +109,8 @@ interface SupplierLinksState {
   load: (weddingId: string) => Promise<void>;
   publish: (teamId: string) => Promise<void>;
   takeDown: (teamId: string) => Promise<void>;
+  /** Null stops sharing by email. */
+  shareWith: (teamId: string, email: string | null) => Promise<void>;
   /** Republish each link whose sheet has changed since it was published. */
   keepCurrent: () => Promise<void>;
 }
@@ -156,6 +158,17 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
       attempt(async () => {
         await takeDownNow(wedding(), teamId);
         return { links: others(teamId) };
+      }),
+    shareWith: (teamId, email) =>
+      attempt(async () => {
+        await readJson(
+          await fetch("/api/suppliers", {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ weddingId: wedding(), teamId, email }),
+          }),
+        );
+        return { links: (get().links ?? []).map((link) => (link.teamId === teamId ? { ...link, sharedEmail: email } : link)) };
       }),
     keepCurrent: () =>
       attempt(async () => {

@@ -87,6 +87,11 @@ export function WeddingMenu() {
                   Your venue
                 </Link>
               </li>
+              <li>
+                <Link href="/booked" aria-current={pathname === "/booked" ? "page" : undefined} className={item}>
+                  Your bookings
+                </Link>
+              </li>
             </ul>
           </nav>
         </Popover>
