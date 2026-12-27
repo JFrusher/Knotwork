@@ -20,6 +20,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A planner's weekly update and thank-you go to the couple's own address when they have joined.
 - Your planner page keeps what you type while it opens, and a long link in an enquiry no longer stretches the page.
 - The planners' page no longer says visits from your link are counted as yours. They never were.
+- Changes that had not reached your account come back if someone else signs in on your device and you then sign in again.
+- If you delete your account, the wedding on your device stays yours to open.
+- Opening Knotwork with a poor signal never takes down a supplier's or helper's link your partner has just made.
+- A supplier keeps their sheet on the screen when the latest version can't be fetched.
 
 ## 0.81.0
 
