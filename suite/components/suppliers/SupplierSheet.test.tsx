@@ -16,13 +16,13 @@ test.each([
   [500, /could not be opened just now/],
 ])("a supplier link answering %i says so", async (status, said) => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status })));
-  render(<SupplierSheet token="token" />);
+  render(<SupplierSheet token="token" charis={false} />);
   expect(await screen.findByText(said)).toBeTruthy();
 });
 
 test("a confirm that never gets there says so", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ publishedAt: "2026-10-07T12:00:00Z", confirmedAt: null })).mockRejectedValue(new Error("offline")));
-  render(<SupplierSheet token="token" />);
+  render(<SupplierSheet token="token" charis={false} />);
   fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
   expect((await screen.findByRole("alert")).textContent).toContain("did not go through");
 });
@@ -32,7 +32,7 @@ test("a sheet that changed but cannot be read again stays on the screen", async 
     .mockResolvedValueOnce(Response.json({ publishedAt: "2026-10-07T12:00:00Z", confirmedAt: null }))
     .mockResolvedValueOnce(Response.json({ error: "This has just changed." }, { status: 409 }))
     .mockResolvedValue(new Response("{}", { status: 500 })));
-  render(<SupplierSheet token="token" />);
+  render(<SupplierSheet token="token" charis={false} />);
   fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
   expect(await screen.findByText(/new details could not be opened/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy();

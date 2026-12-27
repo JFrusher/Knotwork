@@ -7,7 +7,9 @@ import { currentAllow } from "@/lib/assistant/useAllow";
 import { currentOwnKey } from "@/lib/assistant/useOwnKey";
 import { redact, type Matcher } from "@/lib/assistant/mentions";
 import { withoutContacts } from "@/lib/assistant/guard";
-import type { HarnessEvent } from "@/lib/assistant/harness";
+import { eachEvent } from "@/lib/assistant/events";
+import { SHEET_MESSAGE_CHARS, venueFacts } from "@/lib/assistant/sheet";
+import { venuePageSchema, type VenuePage } from "@/lib/venues/page";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
 import { offerIn, type Step } from "@/lib/assistant/actions";
@@ -73,6 +75,10 @@ export type Status = "idle" | "thinking" | "streaming";
 interface CharisState {
   /** Set by the mounted assistant: only then do the ⌘K row and shortcuts offer her. */
   available: boolean;
+  /** The person asking runs a venue: she reads their venue page, never a wedding. */
+  venue: boolean;
+  /** While who is asking is still being found out: a question waits for it. */
+  settling: Promise<void> | null;
   open: boolean;
   docked: boolean;
   status: Status;
@@ -136,6 +142,8 @@ function planning(): boolean {
 
 export const useCharis = create<CharisState>()((set, get) => ({
   available: false,
+  venue: false,
+  settling: null,
   open: false,
   docked: false,
   status: "idle",
@@ -170,7 +178,28 @@ export const useCharis = create<CharisState>()((set, get) => ({
 
   ask: async (text, doc, raw, page, { picks = {}, skill, about, inPlace } = {}) => {
     const question = text.trim();
-    if (!question || get().status === "thinking" || get().status === "streaming") return;
+    if (!question) return;
+    if (get().settling) await get().settling;
+    if (get().status === "thinking" || get().status === "streaming") return;
+
+    if (get().venue) {
+      const past = get().turns.filter((turn) => !turn.error && !turn.aside);
+      const asked: Turn = { id: nextId++, role: "user", text: question };
+      const answer: Turn = { id: nextId++, role: "assistant", text: "" };
+      set({ open: true, status: "thinking", turns: [...get().turns, asked, answer] });
+      await hear(answer, async (signal) => {
+        const messages = lastFew([...past, asked].map((turn) => ({ role: turn.role, content: withoutContacts(turn.text).slice(0, SHEET_MESSAGE_CHARS) }))).slice(-7);
+        const sent = { who: "venue", facts: venueFacts(await ownVenuePage(signal)), messages };
+        set({ turns: get().turns.map((turn) => (turn.id === answer.id ? { ...turn, sent } : turn)) });
+        return fetch("/api/assistant/sheet", {
+          method: "POST",
+          signal,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...sent, ownKey: currentOwnKey() ?? undefined }),
+        });
+      });
+      return;
+    }
 
     // Names come out here, in the browser: the question as well as the wedding.
     // Photos ticked off on a helper's link are not in the wedding, so they are handed over here.
@@ -194,76 +223,82 @@ export const useCharis = create<CharisState>()((set, get) => ({
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent, colours: readStyle(doc.style)?.colours };
     set({ open: inPlace ? get().open : true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 
-    const update = (patch: Partial<Turn>) =>
-      set({ turns: get().turns.map((turn) => (turn.id === answer.id ? { ...turn, ...patch } : turn)) });
-
-    const controller = new AbortController();
-    inFlight = controller;
-    try {
-      const response = await fetch("/api/assistant", {
+    await hear(answer, (signal) =>
+      fetch("/api/assistant", {
         method: "POST",
-        signal: controller.signal,
+        signal,
         headers: { "content-type": "application/json" },
         // The key goes beside what is shown as sent, never inside it.
         body: JSON.stringify({ ...sent, ownKey: currentOwnKey() ?? undefined }),
-      });
-
-      if (!response.ok || !response.body) {
-        const { error, signIn } = (await response.json().catch(() => ({}))) as { error?: string; signIn?: boolean };
-        update({
-          error: error ?? "Charis could not answer just now.",
-          fix: signIn ? { label: "Sign in", href: "/login" } : undefined,
-        });
-        return;
-      }
-
-      // One event a line: what she is doing, which skill, her words, or why she stopped.
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-      let reply = "";
-      let pending = "";
-      let failed = false;
-      const steps: string[] = [];
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        pending += value;
-        const lines = pending.split("\n");
-        pending = lines.pop()!;
-        for (const line of lines.filter(Boolean)) {
-          const event = JSON.parse(line) as HarnessEvent;
-          if ("text" in event) {
-            reply += event.text;
-            update({ text: reply });
-            if (get().status !== "streaming") set({ status: "streaming" });
-          } else if ("step" in event) {
-            steps.push(event.step);
-            update({ steps: [...steps] });
-          } else if ("skill" in event) {
-            update({ skill: event.skill });
-          } else {
-            failed = true;
-            update({ error: event.error });
-          }
-        }
-      }
-      if (!failed && !reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
-    } catch (error) {
-      if ((error as Error).name !== "AbortError") {
-        reportError(error, "asking Charis");
-        update({ error: "Charis could not be reached. Check your connection and try again." });
-      } else if (!get().turns.find((turn) => turn.id === answer.id)?.text) {
-        // Stopped before a word arrived: an empty answer would be sent back next time, and refused.
-        set({ turns: get().turns.filter((turn) => turn.id !== answer.id) });
-      }
-    } finally {
-      // A stopped request finishing late must not idle the one that replaced it.
-      if (inFlight === controller) {
-        inFlight = null;
-        set({ status: "idle" });
-      }
-    }
+      }),
+    );
   },
 }));
+
+/** One question sent, and her answer written into `answer` as it arrives. */
+async function hear(answer: Turn, send: (signal: AbortSignal) => Promise<Response>): Promise<void> {
+  const { getState: get, setState: set } = useCharis;
+  const update = (patch: Partial<Turn>) => set({ turns: get().turns.map((turn) => (turn.id === answer.id ? { ...turn, ...patch } : turn)) });
+
+  const controller = new AbortController();
+  inFlight = controller;
+  try {
+    const response = await send(controller.signal);
+    if (!response.ok || !response.body) {
+      const { error, signIn } = (await response.json().catch(() => ({}))) as { error?: string; signIn?: boolean };
+      update({
+        error: error ?? "Charis could not answer just now.",
+        fix: signIn ? { label: "Sign in", href: "/login" } : undefined,
+      });
+      return;
+    }
+
+    // What she is doing, which skill, her words, or why she stopped.
+    let reply = "";
+    let failed = false;
+    const steps: string[] = [];
+    await eachEvent(response, (event) => {
+      if ("text" in event) {
+        reply += event.text;
+        update({ text: reply });
+        if (get().status !== "streaming") set({ status: "streaming" });
+      } else if ("step" in event) {
+        steps.push(event.step);
+        update({ steps: [...steps] });
+      } else if ("skill" in event) {
+        update({ skill: event.skill });
+      } else {
+        failed = true;
+        update({ error: event.error });
+      }
+    });
+    if (!failed && !reply.trim()) update({ error: "Charis had nothing to say to that. Try asking another way." });
+  } catch (error) {
+    if ((error as Error).name !== "AbortError") {
+      reportError(error, "asking Charis");
+      update({ error: "Charis could not be reached. Check your connection and try again." });
+    } else if (!get().turns.find((turn) => turn.id === answer.id)?.text) {
+      // Stopped before a word arrived: an empty answer would be sent back next time, and refused.
+      set({ turns: get().turns.filter((turn) => turn.id !== answer.id) });
+    }
+  } finally {
+    // A stopped request finishing late must not idle the one that replaced it.
+    if (inFlight === controller) {
+      inFlight = null;
+      set({ status: "idle" });
+    }
+  }
+}
+
+/** This account's published venue page, or null where there is none yet. */
+async function ownVenuePage(signal: AbortSignal): Promise<VenuePage | null> {
+  const response = await fetch("/api/venues", { signal });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`venue page: ${response.status}`);
+  const { page } = (await response.json()) as { page: { content: unknown; hidden: boolean } | null };
+  // Hidden is not published: nothing of it goes to her.
+  return page && !page.hidden ? venuePageSchema.parse(page.content) : null;
+}
 
 /**
  * How much of the conversation goes with each question: the newest messages

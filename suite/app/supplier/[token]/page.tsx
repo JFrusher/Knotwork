@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SupplierSheet } from "@/components/suppliers/SupplierSheet";
 import { Footer } from "@/components/shell/Footer";
+import { charisAvailable } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Your call sheet",
@@ -14,7 +15,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ token
   const { token } = await params;
   return (
     <>
-      <SupplierSheet token={token} />
+      <SupplierSheet token={token} charis={charisAvailable()} />
       {/* What a supplier's link publishes, and what it keeps back, is in the policy. */}
       <Footer guest />
     </>
