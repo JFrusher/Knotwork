@@ -1,7 +1,7 @@
 import { createStore, promisifyRequest, type UseStore } from "idb-keyval";
 
-/** idb-keyval's own store by name: reading through it at the start has it open before the first save. */
 let opened: UseStore | undefined;
+/** idb-keyval's own store by name: reading through it at the start has it open before the first save. */
 export const device: UseStore = (mode, work) => (opened ??= createStore("keyval-store", "keyval"))(mode, work);
 
 // A page on its way out is gone before it can hear back what was stored.
@@ -16,9 +16,9 @@ if (typeof window !== "undefined")
 
 /**
  * Store `mine`, then in the same step let `settle` see what was there, and what
- * is under the `besides` keys, and say what to keep. `mine` is queued before the answer comes back, so a page
- * reloaded a moment later still kept it; idb-keyval's `update` queues nothing
- * until then, and lost half of those edits.
+ * is under the `besides` keys, and say what to keep. `mine` is queued before the
+ * answer comes back, so a page reloaded a moment later still kept it;
+ * idb-keyval's `update` queues nothing until then, and lost half of those edits.
  */
 export async function saveSettled(key: string, mine: unknown, besides: string[], settle: (stored: unknown, ...besides: unknown[]) => unknown): Promise<void> {
   await device("readwrite", (store) => {
