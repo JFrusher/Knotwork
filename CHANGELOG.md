@@ -13,6 +13,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A venue that has not published yet is no longer given a wedding when it signs in again.
 - A planner's own things, such as suppliers, messages and their page, are together at the top of Your weddings.
 
+## 0.82.0
+
+- Thank your suppliers by name on your wedding website: tick who to list under Who made our day.
+
 ## 0.81.2
 
 - A guest you delete by mistake can be got back from Saved versions, even if you deleted them moments after another change.

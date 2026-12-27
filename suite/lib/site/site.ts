@@ -22,7 +22,7 @@ export const LOOKS = ["classic", "modern", "script", "banded", "corners"] as con
 export type Look = (typeof LOOKS)[number];
 export const LOOK_NAMES: Record<Look, string> = { classic: "Classic", modern: "Modern", script: "Script", banded: "Banded", corners: "Corners" };
 
-export const SECTION_IDS = ["day", "travel", "stay", "know", "gifts", "story", "ask", "note", "reply", "seats"] as const;
+export const SECTION_IDS = ["day", "travel", "stay", "know", "gifts", "story", "ask", "note", "reply", "seats", "thanks"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 const words = z.string().catch("");
@@ -41,6 +41,8 @@ const sectionSchema = z.object({
   when: z.enum(["always", "day"]).catch("always"),
   /** The reply form only: which RSVP link's form, when there are several. */
   form: words,
+  /** Who made our day only: the suppliers the couple ticked, by team id. */
+  teams: z.array(z.string()).catch([]),
 });
 
 /** `at` is its place in the stored list, which may hold entries this build cannot read. */
@@ -58,6 +60,7 @@ interface Kind {
   address?: boolean;
   layout?: boolean;
   when?: boolean;
+  teams?: boolean;
   items?: { max: number; title: string; text: string; link?: boolean };
   /** Until the couple add it or take it off. */
   startsOn: boolean;
@@ -74,6 +77,7 @@ export const KINDS: Record<SectionId, Kind> = {
   note: { heading: "A note from us", source: "Your own words.", text: true, startsOn: false },
   reply: { heading: "Will you be there?", source: "Your reply form. It can move, but it always stays on the site.", startsOn: true },
   seats: { heading: "Find your seat", source: "Your seat link: each guest’s name and table. Set it up in Settings.", when: true, startsOn: false },
+  thanks: { heading: "Who made our day", source: "The suppliers you tick, by name. Guests never see their phone number or email.", teams: true, startsOn: false },
 };
 
 type Raw = Record<string, unknown>;

@@ -135,3 +135,14 @@ test("the site is tried as a guest from the keyboard, with nothing of the builde
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Edit Gifts" })).toBeVisible();
 });
+
+test("thanks name only the suppliers ticked, from the keyboard", async ({ page }) => {
+  await page.getByRole("button", { name: "Who made our day" }).press("Enter");
+  const boxes = page.getByRole("group", { name: "Who to thank" }).getByRole("checkbox");
+  await expect(boxes.first()).not.toBeChecked();
+  await expect(page.getByRole("heading", { name: "Who made our day" })).toBeVisible();
+  await boxes.first().press("Space");
+  await expect(boxes.first()).toBeChecked();
+  await expect(page.getByRole("main").getByRole("heading", { level: 4 }).last()).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
