@@ -144,7 +144,7 @@ test("A stranger cannot see or change your wedding", async ({ couple, person }) 
       ["remove_member", { p_wedding_id: w, p_user_id: planner }],
       ["wedding_people", { p_wedding_id: w }],
       ["take_down_share", { p_wedding_id: w }],
-      ["publish_share", { p_wedding_id: w, p_share_key: new URL(url).hash.slice(1), p_show_plan: false, p_ciphertext: "YQ==", p_iv: "YQ==", p_fingerprint: "x" }],
+      ["publish_share", { p_wedding_id: w, p_share_key: new URL(url).hash.slice("#k=".length), p_show_plan: false, p_ciphertext: "YQ==", p_iv: "YQ==", p_fingerprint: "x" }],
       ["wedding_brand", { p_wedding_id: w }],
       ["signoff_names", { p_wedding_id: w }],
     ];
