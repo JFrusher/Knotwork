@@ -71,3 +71,47 @@ test("removing someone from the wedding still works once a link is kept, and the
   await actAs(db, florist);
   expect(await kept()).toEqual([]);
 });
+
+test("a link shared by email is found by that confirmed account alone, can be removed, and is unshared when renewed", async () => {
+  const couple = await userExists(db, "couple@example.com");
+  const planner = await userExists(db, "planner@example.com");
+  const florist = await userExists(db, "florist@example.com");
+  const other = await userExists(db, "other@example.com");
+  await db.query("insert into auth.users (id, email) values (gen_random_uuid(), 'unconfirmed@example.com')");
+  const unconfirmed = (await db.query<{ id: string }>("select id from auth.users where email = 'unconfirmed@example.com'")).rows[0]!.id;
+
+  await actAs(db, couple);
+  const wedding = (await db.query<{ id: string }>("select create_wedding() as id")).rows[0]!.id;
+  const { token } = (
+    await db.query<{ token: string }>("select * from publish_supplier_link($1, 't1', 'the-key', 'sealed', 'iv', 'print')", [wedding])
+  ).rows[0]!;
+
+  await actAs(db, other);
+  await expect(db.query("select set_supplier_link_email($1, 't1', 'other@example.com')", [wedding])).rejects.toThrow(/not a member/);
+
+  await actAs(db, couple);
+  await db.query("select set_supplier_link_email($1, 't1', 'Florist@Example.com')", [wedding]);
+
+  await actAs(db, other);
+  expect(await kept()).toEqual([]);
+  await db.query("select drop_kept_supplier_link($1)", [token]);
+  expect((await db.query("select * from kept_supplier_links")).rows).toEqual([]);
+
+  await actAs(db, florist);
+  expect(await kept()).toEqual([token]);
+  await db.query("select drop_kept_supplier_link($1)", [token]);
+  expect(await kept()).toEqual([]);
+  await keep(token, "the-key");
+  expect(await kept()).toEqual([token]);
+
+  await actAs(db, couple);
+  await db.query("select set_supplier_link_email($1, 't1', 'unconfirmed@example.com')", [wedding]);
+  await actAs(db, unconfirmed);
+  expect(await kept()).toEqual([]);
+
+  await db.exec("reset role;");
+  await db.query("insert into wedding_members (user_id, wedding_id, role) values ($1, $2, 'planner')", [planner, wedding]);
+  await actAs(db, couple);
+  await db.query("select remove_member_and_renew_links($1, $2)", [wedding, planner]);
+  expect((await db.query("select shared_email from supplier_links")).rows).toEqual([{ shared_email: null }]);
+});

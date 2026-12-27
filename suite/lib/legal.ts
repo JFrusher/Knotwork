@@ -92,6 +92,7 @@ export const PRIVACY: Policy = {
         "You can tick extras, all off at first: numbers of guests not declined, yet to reply, marked as children and choosing each main course; diets counted per table without names (one vegan at a small table may still be recognisable); the floor plan without who sits where; and the whole running order.",
         "Pressing Confirm records the date against that link, and your wedding shows it. Removing the supplier deletes the link.",
         "A business you send a link to can keep it in their account. We record which account kept which link, and they can open it until you take the link down.",
+        "If you choose to share a supplier's link by their email, we keep that address with the link, and an account signed in with it can open the link until you take it down.",
       ],
     },
     {

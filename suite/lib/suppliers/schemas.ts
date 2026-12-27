@@ -17,6 +17,12 @@ export const publishSchema = z.strictObject({
   fingerprint: z.string().min(1).max(64),
 });
 
+export const shareEmailSchema = z.strictObject({
+  weddingId: z.uuid("That is not a wedding."),
+  teamId,
+  email: z.email("Give their full email address.").max(200).nullable(),
+});
+
 export const takeDownSchema = z.strictObject({ weddingId: z.uuid("That is not a wedding."), teamId });
 
 /** 128 bits, hex: what `publish_supplier_link` makes. */

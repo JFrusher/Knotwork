@@ -14,7 +14,7 @@ export async function everyMigration(): Promise<PGlite> {
   await db.exec("create role anon; create role authenticated; create role authenticator; create role supabase_auth_admin; create role service_role;");
   await db.exec(`
     create schema if not exists auth;
-    create table if not exists auth.users (id uuid primary key, email text not null, raw_user_meta_data jsonb);
+    create table if not exists auth.users (id uuid primary key, email text not null, raw_user_meta_data jsonb, email_confirmed_at timestamptz);
     create or replace function auth.uid() returns uuid
       language sql stable
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -64,7 +64,7 @@ export async function everyMigration(): Promise<PGlite> {
 export async function userExists(db: PGlite, email: string): Promise<string> {
   const id = crypto.randomUUID();
   await db.exec("reset role;");
-  await db.query("insert into auth.users (id, email) values ($1, $2)", [id, email]);
+  await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())", [id, email]);
   return id;
 }
 

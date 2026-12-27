@@ -74,7 +74,7 @@ export async function DELETE(request: Request) {
     if (who instanceof NextResponse) return who;
     const input = check(dropSchema, await request.json().catch(() => null));
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
-    const { error } = await who.client.from("kept_supplier_links").delete().eq("owner", who.id).eq("token", input.value.token);
+    const { error } = await who.client.rpc("drop_kept_supplier_link", { p_token: input.value.token });
     if (error) throw new Error(error.message);
     return NextResponse.json({});
   } catch (error) {
