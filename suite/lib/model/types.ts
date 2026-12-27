@@ -291,6 +291,8 @@ export interface Team {
   balancePaidOn: string;
   /** ISO date this team confirmed their jobs and times, or "". */
   confirmedOn: string;
+  /** When they are due on the day, in minutes from its 00:00. Absent until set here: read it with `arrivalOf`. */
+  arrivalMin?: number | null;
   /** What their link shows beyond their own times and jobs: "numbers", "diets", "room", "day". Absent for nothing. */
   shares?: string[];
 }

@@ -49,3 +49,20 @@ test("asks while the links have not been read yet", async () => {
   expect(ask).toHaveBeenCalledOnce();
   expect(crew().teams).toHaveLength(1);
 });
+
+test("a supplier's arrival time is set on their card, whoever added them", () => {
+  const box = screen.getByLabelText("Arrives") as HTMLInputElement;
+  expect(box.value).toBe("");
+  const type = (value: string) => act(() => {
+    fireEvent.change(box, { target: { value } });
+    fireEvent.blur(box);
+  });
+  type("1.30am +1");
+  expect(crew().teams[0]).toMatchObject({ arrivalMin: 1530 });
+  expect(box.value).toBe("01:30 +1");
+  type("soon");
+  expect(box.getAttribute("aria-invalid")).toBe("true");
+  expect(crew().teams[0]).toMatchObject({ arrivalMin: 1530 });
+  type("");
+  expect(crew().teams[0]).toMatchObject({ arrivalMin: null });
+});
