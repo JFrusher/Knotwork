@@ -3,11 +3,12 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 let secret: string | undefined = "s3cret";
 const checkIns: { status: string }[] = [];
+let monitor: unknown;
 let sweep: () => Promise<{ deleted: string[]; failures: unknown[] }>;
 
 vi.mock("@sentry/nextjs", () => ({
   withScope: () => {},
-  captureCheckIn: (checkIn: { status: string }) => (checkIns.push(checkIn), "id"),
+  captureCheckIn: (checkIn: { status: string }, config?: unknown) => (checkIns.push(checkIn), (monitor ??= config), "id"),
   flush: async () => true,
 }));
 vi.mock("@/lib/env", () => ({ env: () => ({ CRON_SECRET: secret }) }));
@@ -39,6 +40,7 @@ test("the right secret sweeps, and reports counts only", async () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ deleted: 1, helperLinks: 2, rsvpLinks: 3, siteLinks: 1 });
   expect(checkIns.map((c) => c.status)).toEqual(["in_progress", "ok"]);
+  expect(monitor).toMatchObject({ checkinMargin: 60 });
 });
 
 test("a wedding that would not delete makes the run fail loudly, after the helper and RSVP links are done", async () => {

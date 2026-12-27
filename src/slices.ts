@@ -47,6 +47,8 @@ export const rsvpSchema = z.looseObject({}).default(() => ({}));
 export const siteSchema = z.looseObject({}).default(() => ({}));
 /** "Our style": the colours, lettering and layout the couple chose for their website and stationery to share. The suite's own. */
 export const styleSchema = z.looseObject({}).default(() => ({}));
+/** What suppliers have quoted, to compare before choosing. Money's own; a slice of its own so that no other tool's write can touch it. */
+export const quotesSchema = z.looseObject({}).default(() => ({}));
 /** What the couple told Charis about their seating, the rules made of it, and who is pinned where. The suite's own. */
 export const seatingBriefSchema = z.looseObject({}).default(() => ({}));
 /**
@@ -78,5 +80,6 @@ export type SeatingBriefSlice = z.infer<typeof seatingBriefSchema>;
 export type RsvpSlice = z.infer<typeof rsvpSchema>;
 export type SiteSlice = z.infer<typeof siteSchema>;
 export type StyleSlice = z.infer<typeof styleSchema>;
+export type QuotesSlice = z.infer<typeof quotesSchema>;
 export type TallySlice = z.infer<typeof tallySchema>;
 export type Tools = z.infer<typeof toolsSchema>;

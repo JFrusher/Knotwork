@@ -56,6 +56,8 @@ const KEYED: Partial<Record<SliceName, Keyed>> = {
   outbox: { field: "messages", shape: "list" },
   // One writes the travel notes while the other writes about gifts.
   site: { field: "sections", shape: "map" },
+  // Each of them types in a different supplier's quote.
+  quotes: { field: "items", shape: "list" },
 };
 
 /** Published from the timeline and the event; worked out again, never merged. */

@@ -114,14 +114,17 @@ interface SupplierLinksState {
 }
 
 export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
-  const attempt = async (work: () => Promise<Partial<SupplierLinksState>>) => {
-    try {
-      set({ ...(await work()), problem: null });
-    } catch (cause) {
-      reportError(cause, "supplier link");
-      set({ problem: cause instanceof Error ? cause.message : String(cause) });
-    }
-  };
+  let pending = Promise.resolve();
+  // One at a time: a refresh under way must not bring back a link just taken down, or hide one just made.
+  const attempt = (work: () => Promise<Partial<SupplierLinksState>>) =>
+    (pending = pending.then(async () => {
+      try {
+        set({ ...(await work()), problem: null });
+      } catch (cause) {
+        reportError(cause, "supplier link");
+        set({ problem: cause instanceof Error ? cause.message : String(cause) });
+      }
+    }));
   const wedding = () => {
     const { weddingId } = get();
     if (!weddingId) throw new Error("This wedding is not on an account yet.");
@@ -163,6 +166,8 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         const current = await fetchLinks(weddingId);
         // Finding none says nothing about one published while this was looking.
         if (!held && current.length === 0) return {};
+        // This device's copy may be old until the account answers: it would take down links for people a partner has added since.
+        if (useKnotworkStore.getState().cloudUnstarted) return {};
         applyConfirmations(current);
         const { doc } = useKnotworkStore.getState();
         const links: SupplierLink[] = [];

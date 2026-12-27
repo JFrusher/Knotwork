@@ -32,6 +32,7 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           tag="v$(node -p "require('./suite/package.json').version")"
           # A release that changes no version (CI or docs only) has nothing to tag.
@@ -39,4 +40,12 @@ jobs:
             echo "$tag is already published"
           else
             gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+            # Releases run at night, so this one arrives without a sound.
+            if [ -n "$NTFY_TOPIC" ]; then
+              curl -fsS -m 30 -H "Title: Knotwork $tag is live" -H "Priority: low" \
+                -d "Released and answering." "https://ntfy.sh/$NTFY_TOPIC" \
+                || echo "::warning::The phone alert failed."
+            else
+              echo "::warning::The NTFY_TOPIC secret is not set, so no phone alert."
+            fi
           fi

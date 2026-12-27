@@ -42,3 +42,20 @@ test("the token cannot be chosen or changed", async () => {
   await publish();
   await expect(db.query("update venue_pages set token = 'mine'")).rejects.toThrow();
 });
+
+test("a hidden page is not shown to anyone with the link, and comes back on the same one", async () => {
+  const venue = await userExists(db, "venue@example.com");
+  await actAs(db, venue);
+  const { token } = (await publish()).rows[0]!;
+  const read = async () => {
+    await actAs(db, null);
+    const page = (await db.query<{ page: unknown }>("select read_venue_page($1) as page", [token])).rows[0]!.page;
+    await actAs(db, venue);
+    return page;
+  };
+
+  await db.query("update venue_pages set hidden = true");
+  expect(await read()).toBeNull();
+  await db.query("update venue_pages set hidden = false");
+  expect(await read()).toEqual({ name: "The Barn" });
+});

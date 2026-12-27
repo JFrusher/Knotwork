@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
-import { feedbackSchema } from "@/lib/feedback/schema";
+import { feedbackSchema, TOPICS } from "@/lib/feedback/schema";
 import { check } from "@/lib/server/check";
 import { requestLog } from "@/lib/server/log";
+import { notify } from "@/lib/server/ntfy";
 import { allow, FEEDBACK_LIMIT } from "@/lib/server/rateLimit";
 
 export const runtime = "nodejs";
@@ -24,6 +25,12 @@ export async function POST(request: Request) {
     const user = await currentUser();
     const { error } = await admin.from("feedback").insert({ ...input.value, user_id: user?.id ?? null });
     if (error) throw new Error(error.message);
+    // Stars and topic only: the words can name a guest, and ntfy.sh is someone else's server.
+    const { rating, topic } = input.value;
+    await notify({ title: "New feedback", message: `${rating} of 5 stars, about ${TOPICS[topic]}` }).catch((err: unknown) =>
+      // It is saved, so the sender is not told it failed.
+      requestLog(request).error({ err }, "[feedback] phone alert failed"),
+    );
     return new Response(null, { status: 204 });
   } catch (error) {
     requestLog(request).error({ err: error }, "[feedback] POST /api/feedback");

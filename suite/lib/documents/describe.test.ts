@@ -80,3 +80,11 @@ describe("what changed between two versions", () => {
     expect(describeChanges(before, before)).toEqual([]);
   });
 });
+
+describe("a diet two people changed", () => {
+  it("is one line, in words", () => {
+    expect(fieldChanges({ dietary: "nut-allergy", dietaryRaw: "Nut allergy" }, { dietary: "kosher", dietaryRaw: "Kosher" })).toEqual([{ field: "Food", mine: "Nut allergy", theirs: "Kosher" }]);
+    expect(fieldChanges({ dietary: "nut-allergy", dietaryRaw: "" }, { dietary: "", dietaryRaw: "None" })).toEqual([{ field: "Food", mine: "Nut allergy", theirs: "None" }]);
+    expect(fieldChanges({ dietary: "nut-allergy", dietaryRaw: "see mum" }, { dietary: "vegan", dietaryRaw: "ask dad" })).toHaveLength(2);
+  });
+});

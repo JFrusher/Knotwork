@@ -48,3 +48,22 @@ test("a box, a chair and a web address are attached to a job by keyboard, and th
   await page.getByRole("button", { name: /^1\. The rings/ }).click();
   await expect(page.getByRole("link", { name: "Bring the rings" })).toBeVisible();
 });
+
+test("a note on a supplier is typed by keyboard and kept", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/delegation");
+  const contact = page.locator("details").filter({ hasText: "Contact" }).first();
+  if ((await contact.getAttribute("open")) === null) await contact.locator("summary").press("Enter");
+  // Nothing else holding it open: only the note does, so emptying it is the real test.
+  await contact.getByLabel("Phone").fill("");
+  await contact.getByLabel("Confirmed").fill("");
+  await expect(contact).not.toHaveAttribute("open");
+  await contact.locator("summary").press("Enter");
+  await contact.getByLabel("Notes").fill("Needs power.");
+
+  await expect.poll(async () => ((await storedDocument(page)).crew.teams as Array<{ notes: string }>)[0]!.notes).toBe("Needs power.");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await contact.getByLabel("Notes").fill("");
+  await expect(contact.getByLabel("Notes")).toBeVisible();
+});

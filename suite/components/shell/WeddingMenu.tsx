@@ -17,8 +17,8 @@ const item =
 
 /**
  * The wedding's name, at the head of every page: a link to its Overview. An
- * account on more than one wedding, which in practice is a planner, gets the
- * others from a button beside it.
+ * account that is not simply one of a couple — a planner, or a venue with no
+ * wedding — gets its own places from a button beside it.
  *
  * The name takes the wordmark's place. It is the one thing on every screen
  * that says which wedding this is, which matters most to somebody with a
@@ -32,7 +32,8 @@ export function WeddingMenu() {
   const current = useKnotworkStore((s) => s.weddingId);
   const weddings = useWeddings((s) => s.weddings);
   const pathname = usePathname();
-  const planning = weddings !== null && (weddings.length > 1 || weddings.some((w) => w.role !== "partner"));
+  // Signed in with no wedding is a venue, or a planner with only enquiries: this is their way back.
+  const planning = weddings !== null && (weddings.length !== 1 || weddings[0]!.role !== "partner");
 
   return (
     <div className="flex shrink-0 items-center">
@@ -78,7 +79,7 @@ export function WeddingMenu() {
               </li>
               <li>
                 <Link href="/library" aria-current={pathname === "/library" ? "page" : undefined} className={item}>
-                  Library
+                  Library and venue page
                 </Link>
               </li>
             </ul>

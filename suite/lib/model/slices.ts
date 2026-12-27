@@ -49,6 +49,7 @@ import type {
   Zone,
   JobLinks,
   LinkRef,
+  Quote,
 } from "./types";
 import type { OutputSpec, Timeline, TimelineDoc } from "./timeline";
 import { bool, cached, isRecord, list, num, str } from "./sliceCoerce";
@@ -674,6 +675,35 @@ function readJobLinks(raw: unknown): JobLinks | undefined {
     nextTo: list(raw["nextTo"], readLinkRef),
     also: list(raw["also"], readLinkRef),
   };
+}
+
+export function readQuotes(doc: Knotwork): Quote[] {
+  return cached(doc, "quotes", () => {
+    const raw: Record<string, unknown> = isRecord(doc.quotes) ? doc.quotes : {};
+    return list(raw["items"], (q) => {
+      if (!isRecord(q) || typeof q["id"] !== "string") return null;
+      const vat = q["vat"];
+      const num = (value: unknown) => (typeof value === "number" ? value : null);
+      return {
+        ...q,
+        id: q["id"],
+        supplier: str(q["supplier"]),
+        what: str(q["what"]),
+        lines: list(q["lines"], (l) =>
+          isRecord(l) && typeof l["id"] === "string"
+            ? { ...l, id: l["id"], text: str(l["text"]), qty: num(l["qty"]) ?? 1, each: num(l["each"]) ?? 0, service: l["service"] === true }
+            : null,
+        ),
+        servicePercent: num(q["servicePercent"]),
+        vat: vat === "included" || vat === "added" || vat === "none" ? vat : "",
+        vatPercent: num(q["vatPercent"]),
+        deposit: num(q["deposit"]),
+        depositIsPercent: q["depositIsPercent"] === true,
+        goodUntil: str(q["goodUntil"]),
+        balanceDueOn: str(q["balanceDueOn"]),
+      };
+    });
+  });
 }
 
 export function readCrew(doc: Knotwork): Crew {

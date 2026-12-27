@@ -52,7 +52,7 @@ export default function WarningsPanel() {
     >
       {venueStock && (
         <p>
-          Checking against the tables {venueStock.venue} has.{' '}
+          Checking against what {venueStock.venue} has.{' '}
           <Button variant="ghost" onClick={forgetVenue}>
             Stop checking
           </Button>

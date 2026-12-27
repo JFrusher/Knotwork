@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
 import { readSuite } from "@/apps/stationery/state/sliceBridge";
-import { readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import { readCrew, readQuotes, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
 import { toTemplate } from "./template";
 
 const raw = JSON.parse(readFileSync("public/fixtures/example-wedding.knotwork.json", "utf8")) as Record<string, unknown>;
@@ -67,6 +67,10 @@ describe("toTemplate", () => {
     const crew = raw["crew"] as { teams: object[] };
     const ticked = toTemplate({ ...raw, crew: { ...crew, teams: crew.teams.map((team) => ({ ...team, shares: ["numbers", "day"] })) } });
     expect(readCrew(ticked).teams.map((team) => team.shares)).toEqual(readCrew(before).teams.map(() => []));
+  });
+
+  it("carries no quotes: they name suppliers and their prices", () => {
+    expect(readQuotes(toTemplate({ ...raw, quotes: { items: [{ id: "q1", supplier: "Fern", lines: [] }] } }))).toEqual([]);
   });
 
   it("keeps the plan", () => {

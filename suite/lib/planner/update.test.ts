@@ -25,3 +25,9 @@ test("what is theirs to do is asked for, not listed as the planner's", () => {
   expect(body).toContain("What I need from you:\r\n- Choose the menu");
   expect(body).not.toContain("Coming up");
 });
+
+test("with no address in the record it goes to the couple who joined, and the record's own address wins", () => {
+  const content = newClient(null, "Gus and Hal").content;
+  expect(weeklyUpdate(content, "2027-03-10", "gus@example.com,hal@example.com")).toMatch(/^mailto:gus@example\.com,hal@example\.com\?/);
+  expect(weeklyUpdate({ ...content, contact: "work@example.com" }, "2027-03-10", "gus@example.com")).toMatch(/^mailto:work@example\.com\?/);
+});

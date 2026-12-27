@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { readCrew } from "@/lib/model/slices";
+import { readCrew, readQuotes } from "@/lib/model/slices";
 import { money, type Payment } from "@/lib/money/money";
+import type { Quote } from "@/lib/model/types";
 import { drinksEstimate } from "@/lib/money/drinks";
 import { daysUntil, longDate, todayIso } from "@/lib/dates";
-import { changeBudget, changePlan, changeTeam, type TeamMoney } from "@/lib/money/edit";
+import { applyQuote, changeBudget, changePlan, changeQuotes, changeTeam, type QuoteChoice, type TeamMoney } from "@/lib/money/edit";
 import { BudgetPlan } from "./BudgetPlan";
+import { Quotes } from "./Quotes";
+import { SupplierFiles } from "./SupplierFiles";
+import { useMember } from "@/components/shell/SharedFiles";
 import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -37,6 +41,9 @@ function storedCrew(): Record<string, unknown> {
 export function MoneyPage() {
   const status = useKnotworkStore((s) => s.status);
   const doc = useKnotworkStore((s) => s.doc);
+  const member = useMember();
+  // Counts uploads, to read the list of files again after one.
+  const [uploads, setUploads] = useState(0);
 
   const crew = readCrew(doc);
   const accounts = useMemo(() => money(crew), [crew]);
@@ -47,6 +54,17 @@ export function MoneyPage() {
 
   const write = (next: Record<string, unknown>, label: string) =>
     useKnotworkStore.getState().setSlice("crew", next, { label });
+  const writeQuotes = (quotes: Quote[], label: string) => {
+    const { raw, setSlice } = useKnotworkStore.getState();
+    setSlice("quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes), { label });
+  };
+  /** The money and which supplier it went to are one step, so one undo takes both back. */
+  const applyToBudget = (quote: Quote, choice: QuoteChoice) => {
+    const { raw, setSlices } = useKnotworkStore.getState();
+    const used = applyQuote(storedCrew(), quote, choice);
+    const quotes = readQuotes(doc).map((q) => (q.id === quote.id ? { ...q, teamId: used.teamId, ...(used.jobId ? { jobId: used.jobId } : {}) } : q));
+    setSlices([["crew", used.crew], ["quotes", changeQuotes(isRecord(raw["quotes"]) ? raw["quotes"] : {}, quotes)]], { label: "using a quote" });
+  };
   const change = (teamId: string, what: TeamMoney) => write(changeTeam(storedCrew(), teamId, what), "money");
   const paid = (payment: Payment) =>
     change(payment.teamId, payment.kind === "deposit" ? { depositPaidOn: today } : { balancePaidOn: today });
@@ -99,6 +117,16 @@ export function MoneyPage() {
       )}
 
       <BudgetPlan plan={crew.plan} budget={accounts.budget} write={(plan, label) => write(changePlan(storedCrew(), plan), label)} />
+
+      <Quotes
+        quotes={readQuotes(doc)}
+        crew={crew}
+        today={today}
+        write={writeQuotes}
+        use={applyToBudget}
+        member={member}
+        onKept={() => setUploads((n) => n + 1)}
+      />
 
       {crew.teams.length === 0 ? (
         <div className="mt-10">
@@ -202,6 +230,8 @@ export function MoneyPage() {
           </section>
         </>
       )}
+
+      {member ? <SupplierFiles key={`${member.wedding}:${member.account}:${uploads}`} {...member} teams={crew.teams} /> : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { GuestRoom } from "@/components/share/GuestRoom";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { Button } from "@/components/ui/controls";
 import { changesFor } from "@/lib/library/items";
+import { hasContent, summarise } from "@/lib/model/content";
 import { isComing, readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { drawLayout, useVenuePage } from "./useVenuePage";
@@ -14,20 +15,26 @@ import { drawLayout, useVenuePage } from "./useVenuePage";
 const record = (value: unknown) => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
 
 /** A couple taking a venue's layout, or only its table numbers, into their wedding. */
-export function UseVenue({ token, index }: { token: string; index: number }) {
+export function UseVenue({ token, index, name }: { token: string; index: number | null; name?: string }) {
   const { page, problem } = useVenuePage(token);
-  const status = useKnotworkStore((state) => state.status);
+  // Until this device has the account's wedding, "nobody is seated" may only mean "not here yet".
+  const waiting = useKnotworkStore((state) => state.status !== "ready" || (state.weddingId === null && (state.cloudStatus === "syncing" || state.cloudStatus === "choosing")));
+  // The account did not answer, and nothing is here: there may be a wedding this page cannot see.
+  const unreachable = useKnotworkStore((state) => state.weddingId === null && state.cloudUnstarted && !hasContent(summarise(state.raw)));
   const doc = useKnotworkStore((state) => state.doc);
   const [done, setDone] = useState(false);
 
   if (!page) return <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">{problem ?? "Opening…"}</p>;
 
-  const layout = page.layouts[index];
+  // No index: only checking their plan against the tables, which replaces nothing.
+  // The name too: a venue that removes a layout moves the ones after it up a place.
+  const at = index === null ? undefined : page.layouts[index];
+  const layout = name === undefined || at?.name === name ? at : undefined;
   // An old address: the layout has gone, and what is left must not be taken in its place.
-  if (!layout && (page.layouts.length > 0 || page.stock.length === 0)) {
+  if (!layout && (index !== null || page.stock.length === 0 && !page.maxGuests)) {
     return (
       <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">
-        That layout is no longer there.{" "}
+        {index === null ? "The venue has no numbers to check against." : "That layout is no longer there."}{" "}
         <Link href={`/venue/${token}`} className="underline">
           See what {page.name} has now
         </Link>
@@ -42,7 +49,8 @@ export function UseVenue({ token, index }: { token: string; index: number }) {
   const apply = () => {
     const state = useKnotworkStore.getState();
     const seating = record(state.raw["seating"]);
-    const venueStock = page.stock.length > 0 ? { venue: page.name, stock: page.stock } : undefined;
+    const venueStock =
+      page.stock.length > 0 || page.maxGuests ? { venue: page.name, stock: page.stock, ...(page.maxGuests ? { maxGuests: page.maxGuests } : {}) } : undefined;
     const changes: Array<[SliceName, unknown]> = layout
       ? // Their own settings stay: a page says only what a centimetre is on its floor.
         changesFor(
@@ -58,17 +66,23 @@ export function UseVenue({ token, index }: { token: string; index: number }) {
   return (
     <div className="mx-auto max-w-xl px-4 py-8">
       <ToolUndo />
-      <h1 className="font-display text-3xl text-charcoal">{layout ? `“${layout.name}” from ${page.name}` : `${page.name}’s tables`}</h1>
-      {page.maxGuests ? (
+      <h1 className="font-display text-3xl text-charcoal">{layout ? `“${layout.name}” from ${page.name}` : page.stock.length > 0 ? `${page.name}’s tables` : `Seats at ${page.name}`}</h1>
+      {page.maxGuests && !waiting && !unreachable ? (
         <p className="mt-2 text-charcoal">
           You have {coming} coming. {page.name} seats {page.maxGuests}.
         </p>
       ) : null}
       {drawn ? <GuestRoom snapshot={drawn} highlight={null} label={`The layout “${layout!.name}”`} zoomLabel="Zoom in" /> : null}
       <p className="mb-4 mt-2 text-sm text-slate">
-        {layout
+        {waiting
+          ? "Opening your wedding…"
+          : unreachable
+          ? "Your wedding could not be opened just now. Check your connection, then reload this page."
+          : layout
           ? `This replaces your current tables${seated > 0 ? `, and ${seated} seated ${seated === 1 ? "guest becomes" : "guests become"} unseated` : ""}.`
-          : "Seating will warn you if your plan needs more tables than they have."}
+          : page.stock.length > 0
+            ? "Seating will warn you if your plan needs more tables than they have."
+            : "Seating will warn you if you have more guests coming than they seat."}
       </p>
       {done ? (
         <p role="status" className="text-charcoal">
@@ -78,8 +92,8 @@ export function UseVenue({ token, index }: { token: string; index: number }) {
           </Link>
         </p>
       ) : (
-        <Button tone="primary" disabled={status !== "ready"} onClick={apply}>
-          {layout ? "Use this layout" : "Check my plan against these tables"}
+        <Button tone="primary" disabled={waiting || unreachable} onClick={apply}>
+          {layout ? "Use this layout" : page.stock.length > 0 ? "Check my plan against these tables" : "Check my plan against this limit"}
         </Button>
       )}
     </div>

@@ -39,8 +39,8 @@ function Parts({ parts }: { parts: CalendarEvent[] }) {
  * The page a supplier's link opens: their own call sheet, and a button that
  * tells whoever sent it that they have it.
  *
- * As the guests' page: the key is in the URL fragment, which the browser never
- * sends to a server, so the host holding the sheet cannot read it.
+ * As the guests' page: the key is in the URL fragment, which opening it never
+ * sends to a server. The couple's account keeps a copy to republish with.
  */
 export function SupplierSheet({ token }: { token: string }) {
   const [sheet, setSheet] = useState<CallSheet | null>(null);
@@ -49,9 +49,13 @@ export function SupplierSheet({ token }: { token: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [notConfirmed, setNotConfirmed] = useState<string | null>(null);
+  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     let live = true;
+    // Read again after a change: the sheet already on the screen stays there if that fails.
+    const failed = (said: string) =>
+      reads > 0 ? setNotConfirmed("This has changed, but the new details could not be opened. Press Confirm to try again.") : setProblem(said);
 
     void (async () => {
       // Read before anything else touches the URL. `location.hash` is the only
@@ -65,11 +69,8 @@ export function SupplierSheet({ token }: { token: string }) {
         const response = await fetch(`/api/suppliers/${token}`);
         if (!response.ok) {
           reportProblem(`supplier link not live: ${response.status}`);
-          setProblem(
-            response.status === 404
-              ? "This link is not live. Ask whoever sent it for a new one."
-              : "This link could not be opened just now. Try again in a moment.",
-          );
+          if (response.status === 404) setProblem("This link is not live. Ask whoever sent it for a new one.");
+          else failed("This link could not be opened just now. Try again in a moment.");
           return;
         }
         const sealed = (await response.json()) as SealedSheet;
@@ -80,22 +81,28 @@ export function SupplierSheet({ token }: { token: string }) {
         setConfirmedAt(sealed.confirmedAt);
       } catch (cause) {
         reportError(cause, "opening a supplier link");
-        if (live) setProblem("This link could not be opened. Copy the whole link and try again.");
+        if (live) failed("This link could not be opened. Copy the whole link and try again.");
       }
     })();
 
     return () => {
       live = false;
     };
-  }, [token]);
+  }, [token, reads]);
 
   const confirm = async () => {
     setConfirming(true);
     try {
-      const response = await fetch(`/api/suppliers/${token}`, { method: "POST" });
+      const response = await fetch(`/api/suppliers/${token}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ publishedAt }),
+      });
       const body = (await response.json().catch(() => null)) as { confirmedAt?: string; error?: string } | null;
       if (!response.ok || !body?.confirmedAt) {
         setNotConfirmed(body?.error ?? "That did not go through. Try again in a moment.");
+        // Changed since this page was opened: show what it says now.
+        if (response.status === 409) setReads((times) => times + 1);
         return;
       }
       setNotConfirmed(null);

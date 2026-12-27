@@ -642,7 +642,7 @@ function Conversation({
                     <span className={`size-1.5 rounded-full ${moment.tone === "celebrate" ? "bg-white" : "bg-gold"}`} />
                   </span>
                   <span className="min-w-0 flex-1">{moment.text}</span>
-                  <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Ask →</span>
+                  <span aria-hidden className="text-xs text-slate/80 transition group-hover:text-gold">Ask →</span>
                 </button>
               </motion.li>
             ))}
@@ -657,7 +657,7 @@ function Conversation({
             >
               <CharisMark state="idle" size={24} />
               <span className="min-w-0 flex-1">Seat my guests: I will walk you through it</span>
-              <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Start →</span>
+              <span aria-hidden className="text-xs text-slate/80 transition group-hover:text-gold">Start →</span>
             </button>
             <button type="button" onClick={skipInterview} className="shrink-0 text-xs text-slate underline underline-offset-2 hover:text-charcoal">
               Not now
@@ -678,7 +678,7 @@ function Conversation({
                   >
                     <CharisMark state="idle" size={24} />
                     <span className="min-w-0 flex-1">{offer.does}</span>
-                    <span aria-hidden className="text-xs text-slate/60 transition group-hover:text-gold">Show me →</span>
+                    <span aria-hidden className="text-xs text-slate/80 transition group-hover:text-gold">Show me →</span>
                   </button>
                 )}
               </li>
@@ -1041,7 +1041,7 @@ function Composer({
         {skill ? <SkillPill skill={skill} onClear={() => setSkill(null)} /> : null}
         {voice.listening ? (
           <p className="min-h-[2.25rem] flex-1 self-center py-1.5 text-[0.95rem] text-charcoal" aria-live="polite">
-            {voice.transcript || <span className="text-slate/60">Listening… let go to send</span>}
+            {voice.transcript || <span className="text-slate/80">Listening… let go to send</span>}
           </p>
         ) : (
           <div className="relative min-h-[2.25rem] flex-1">
@@ -1119,7 +1119,7 @@ function Composer({
           </motion.button>
         )}
       </div>
-      <p className="mt-1.5 hidden text-center text-[0.7rem] text-slate/60 sm:block">
+      <p className="mt-1.5 hidden text-center text-[0.7rem] text-slate/80 sm:block">
         Names stay on this device. Charis sees codes, never contact details.
       </p>
     </div>

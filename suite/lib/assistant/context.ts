@@ -154,7 +154,8 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
     if (guest) return codeOf.get(guest.id)!;
     const code = `C${i + 1}`;
     names[code] = name;
-    named.push({ code, full: name, first: name.trim().split(/\s+/)[0] });
+    const [first, ...rest] = name.trim().split(/\s+/);
+    named.push({ code, full: name, first, last: rest.join(" ") });
     return code;
   });
 

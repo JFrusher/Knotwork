@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-26",
-  digest: "113e314b1ce1af20",
+  digest: "fe9d406c9ce02b24",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -48,7 +48,7 @@ export const PRIVACY: Policy = {
       paragraphs: [
         `This is run by ${CONTROLLER.name}, who can be reached at ${CONTROLLER.email}. It is a personal project, not a company.`,
         "For a wedding you create, you decide what goes into it.",
-        "It is kept on a server only if you make an account; asking Charis a question sends the part of it the question needs through one, kept nowhere, as described below. With an account, I hold your wedding in a database — encrypted at rest, walled off from every other account, but readable by whoever runs the server. That is described below, and it does not happen unless you choose it.",
+        "It is kept on a server only if you make an account; asking Charis a question sends the part of it the question needs through one, kept nowhere, as described below, and so does asking to have a supplier's quote read. With an account, I hold your wedding in a database — encrypted at rest, walled off from every other account, but readable by whoever runs the server. That is described below, and it does not happen unless you choose it.",
         "Knotwork is for adults planning a wedding. It is not meant for children.",
       ],
     },
@@ -79,7 +79,7 @@ export const PRIVACY: Policy = {
       heading: "Where your wedding lives",
       paragraphs: [
         "In your browser. Guests, seating, the running order, the crew and the stationery are all stored on the device you are using, in IndexedDB, and nothing is sent anywhere by default.",
-        "You can use the whole application without any of it ever reaching a server. Making an account changes that — to plan on more than one device, with your partner, or with your planner — and so does publishing a link for your guests, your suppliers or your helpers, which needs one, or asking Charis a question, as described below.",
+        "You can use the whole application without any of it ever reaching a server. Making an account changes that — to plan on more than one device, with your partner, or with your planner — and so does publishing a link for your guests, your suppliers or your helpers, which needs one, or asking Charis a question or to have a quote read, as described below.",
       ],
     },
     {
@@ -89,7 +89,7 @@ export const PRIVACY: Policy = {
         "You can also make a link without signing up. That makes an account with no email at all: only the browser that made it holds the key to it. Your wedding is stored on it exactly as below. Clear that browser, or sign out, and nobody can reach the account again, so the wedding on it is deleted with the others nobody uses, as described under how long things are kept. Adding your email in Settings keeps the same account and the wedding with it.",
         "Your wedding is then stored in a database as one document, encrypted at rest, with database rules that make it unreadable to any other account. Inviting your partner or your planner makes a link that works once, for 14 days: whoever accepts it first, signed in, joins the wedding, whatever their email address, so send it only to them. An invite you email goes to the address you name. The invite a planner makes for a couple, emailed from the planner's own app or copied, is sent by them, not by Knotwork, and its link also carries the couple's names, the date and what the planner typed as their name and business after a #, so the page can greet them; a browser never sends that part to Knotwork. Your planner can also add their assistants, who can read and edit the wedding as your planner does, and invite nobody. Either of you can see everyone who has access, and remove your planner or any assistant at any time.",
         "Countdown emails are off until you turn them on in Settings. If you do, you get a short email at 90, 60, 30, 14 and 7 days before your wedding date (if you turn it on partway through, you get the one for the step you are in, once, on the next daily run), saying how many things are left and where to start. It carries counts and the names of the next steps, never a name or a note you wrote. Resend delivers it, so your email address and that message pass through Resend. Every email has a one-click link that stops them, and turning them off in Settings or deleting your account removes your choice.",
-        "Being straight about it: this is ordinary, well-guarded storage, not encryption I cannot undo. I do not read your wedding and there is no support tool that would let me browse it, but I administer the database, so I could. If that matters more to you than planning across devices does, use the app without an account — it is the default, and nothing leaves your browser unless you ask Charis a question.",
+        "Being straight about it: this is ordinary, well-guarded storage, not encryption I cannot undo. I do not read your wedding and there is no support tool that would let me browse it, but I administer the database, so I could. If that matters more to you than planning across devices does, use the app without an account — it is the default, and nothing leaves your browser unless you ask Charis a question or to have a quote read.",
         "Earlier versions are kept alongside the current one, so a mistake can be recovered rather than being final: one for every ten minutes each of you spends changing it, and past a month, one for each day it changed.",
         "While more than one of you has the wedding open, each change reaches the others as it is saved. What travels to announce it is a version number, not the wedding; each device then fetches the change the way it fetches everything else. The others with it open see your email address and which page you are on — nobody outside the wedding does.",
         "A planner can also keep a library of their own — card designs, rooms, running orders and checklists — to use again for other weddings. It is theirs alone: no other account can see it, and nothing personal goes into it, so no guests, no dates and no suppliers' names or numbers. It stays until they remove it or delete their account.",
@@ -108,6 +108,15 @@ export const PRIVACY: Policy = {
         "If you add your own AI key in Settings, under Charis, the same question goes to the service you chose instead of Groq — Groq, Anthropic, OpenAI or another you name — under that service's terms, and it bills you. The key is kept only in your browser. It travels with each question to the server, which uses it for that question alone and never writes it down. Removing your wedding from this device removes the key too.",
         "To keep the free demo fair, the questions of someone who is not signed in are counted against their IP address, in the server's memory, for the day. It is not written down anywhere, and it is forgotten when the server restarts.",
         "Speaking to her uses your browser's own speech recognition, which may send the sound to the browser's maker to turn it into words — Google, in Chrome; Apple, in Safari. Typing avoids that. Her answers are read aloud only by a voice on your own device.",
+      ],
+    },
+      {
+      heading: "Reading a supplier's quote",
+      paragraphs: [
+        "You can paste a supplier's email, or choose a PDF or photos of their quote, and have it filled in as a quote. A PDF is opened on your device and the file is not sent to be read. Before anything goes you are shown exactly what will go, and nothing goes until you press send.",
+        "From an email or a typed PDF, email addresses, phone numbers, web links, postcodes, sort codes, account numbers and IBANs are taken out in your browser, and the names on your guest list, crew and suppliers, and your own, are swapped for stand-ins. They are found by how they are usually written, so look before you send. The server refuses text that still holds an email address, phone number, link or postcode. A photo or a scanned page goes as a picture, so nothing written on it can be taken out.",
+        "What is left goes to Groq, or to the service whose key you added, on the same terms as a question to Charis, described above; on the shared service it counts towards the same daily allowance. Neither what is sent nor the answer is kept on a server; the quote it fills in is part of your wedding.",
+        "With an account, you can keep a supplier's quote file with them. It is stored on our servers, and everyone on the wedding can open and delete it, including your planner and their assistants. It is kept until one of you deletes it or the wedding is deleted: removing the supplier does not delete it. It is not in the files you download.",
       ],
     },
     {
@@ -227,7 +236,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Error reporting",
       paragraphs: [
-        "When something breaks, or a save, a download or a link fails, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of six services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers, as above; Resend delivers countdown emails, only if you turn them on; GitHub makes and keeps the encrypted nightly backup, as above; and Sentry receives these reports. If you connect Gmail or Outlook, Google or Microsoft delivers the email you send, as above.",
+        "When something breaks, or a save, a download or a link fails, a diagnostic report may be sent to Sentry, an error-monitoring service, so the fault can be found and fixed. Sentry is one of six services that run the hosted site: Vercel hosts it and counts visits, as above; Supabase holds the database behind accounts and sends the sign-in emails; Groq writes Charis's answers and reads quotes, as above; Resend delivers countdown emails, only if you turn them on; GitHub makes and keeps the encrypted nightly backup, as above; and Sentry receives these reports. If you connect Gmail or Outlook, Google or Microsoft delivers the email you send, as above.",
         "It is configured narrowly and on purpose. No session recording, no personal data, and no console output — the tools log parts of the document while they work, and that is the guest list. A report says which part of Knotwork failed, where in its code and what the error said, and a refused save is reported by the kind of problem only. Before the wording of an error is sent, every word that is not on a fixed list of technical words is cut out of it, along with long numbers, so that names, addresses and keys in links do not go with it. A name that is also one of those words could get through. The labels of the buttons you pressed are left out, because they can hold a guest's name. Web addresses have their fragment removed before anything is sent, so the key in a guest link can never reach it.",
         "This is done on the basis of legitimate interest: keeping the application working. It sets no cookies and reads nothing from your device.",
       ],

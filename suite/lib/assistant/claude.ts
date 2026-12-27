@@ -14,9 +14,22 @@ function request(key: ClaudeKey, messages: Message[], ask: Ask) {
     max_tokens: ask.max,
     // The harness only ever puts system messages first.
     system: messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n"),
-    messages: messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+    messages: messages
+      .filter((m) => m.role !== "system")
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.image
+          ? [
+              { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: m.image.slice(m.image.indexOf(",") + 1) } },
+              { type: "text" as const, text: m.content },
+            ]
+          : m.content,
+      })),
   };
 }
+
+/** Anthropic has no "none": its least is "low". */
+const effortOf = (ask: Ask) => (ask.effort === "none" ? "low" : ask.effort);
 
 function refused(error: unknown): never {
   if (error instanceof Anthropic.APIError && error.status !== undefined) {
@@ -44,7 +57,7 @@ const inputOf = (raw: Anthropic.Usage) => raw.input_tokens + (raw.cache_read_inp
 export async function claudeStream(key: ClaudeKey, messages: Message[], ask: Ask): Promise<ReadableStream<string>> {
   const started = Date.now();
   const client = new Anthropic({ apiKey: key.key });
-  const events = await client.messages.create({ ...request(key, messages, ask), output_config: { effort: ask.effort }, stream: true }).catch(refused);
+  const events = await client.messages.create({ ...request(key, messages, ask), output_config: { effort: effortOf(ask) }, stream: true }).catch(refused);
   let input = 0;
   return new ReadableStream<string>({
     async start(out) {
@@ -67,7 +80,7 @@ export async function claudeComplete<T>(key: ClaudeKey, messages: Message[], ask
   const started = Date.now();
   const client = new Anthropic({ apiKey: key.key });
   const reply = await client.messages
-    .create({ ...request(key, messages, ask), output_config: { effort: ask.effort, format: { type: "json_schema", schema: schema.schema } } })
+    .create({ ...request(key, messages, ask), output_config: { effort: effortOf(ask), format: { type: "json_schema", schema: schema.schema } } })
     .catch(refused);
   ask.meter(usage(key, reply.usage, inputOf(reply.usage), reply.stop_reason, started));
   const text = reply.content.find((block) => block.type === "text");

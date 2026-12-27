@@ -13,6 +13,7 @@ Hosting: Vercel. Data/auth/realtime: Supabase. Errors: Sentry. Full human guide:
 | Test contract / suite | `npm test` / `npm run test -w suite` |
 | Build suite | `npm run build -w suite` |
 | E2E + axe (after suite build with `GROQ_API_KEY` set to anything) | `npm run e2e -w suite` |
+| Four roles against a real local database (needs Docker) | `npm run e2e:roles -w suite` |
 | Dev server | `npm run dev -w suite` |
 
 Merge gate on `main`: `typecheck`, `test`, `build-suite`, `lint`. Run the relevant ones before saying done.

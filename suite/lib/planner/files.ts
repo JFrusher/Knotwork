@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { newId } from "@/lib/model/ids";
 
 /** Seen only by the planner: `{owner}/{record id}/{name}`, the record a client or a supplier. */
 export const PLANNER_BUCKET = "planner-files";
@@ -17,7 +18,27 @@ export const fileQuery = z.object({ folder: z.uuid(), account });
 const name = z.string().min(1).max(120).refine((n) => n === safeFileName(n));
 export const fileBody = fileQuery.extend({ name });
 export const sharedQuery = z.object({ wedding: z.uuid(), account });
-export const sharedBody = sharedQuery.extend({ name });
+
+/**
+ * A supplier's quote among the wedding's files: `quote={team id}={unique id}={file name}`.
+ * The unique id lets a second `image.jpg` be kept. No upload of another kind can hold a `=`.
+ */
+const QUOTE_FILE = /^quote=([\w-]+)=[\w-]+=(.+)$/;
+export function quoteFileName(teamId: string, fileName: string): string {
+  const prefix = `quote=${teamId}=${newId("f")}=`;
+  // Made safe before it is cut as well as after: making safe can lengthen a name.
+  return prefix + safeFileName(safeFileName(fileName).slice(prefix.length - 120));
+}
+export function readQuoteFileName(stored: string): { teamId: string; name: string } | null {
+  const [, teamId, rest] = QUOTE_FILE.exec(stored) ?? [];
+  return teamId && rest ? { teamId, name: rest } : null;
+}
+
+const sharedName = z.string().min(1).max(120).refine((n) => {
+  const own = readQuoteFileName(n)?.name ?? n;
+  return own === safeFileName(own);
+});
+export const sharedBody = sharedQuery.extend({ name: sharedName });
 
 export interface ClientFile {
   name: string;
@@ -45,7 +66,7 @@ export async function signUpload(client: SupabaseClient, into: Bucket, path: str
   const { data, error } = await client.storage.from(into).createSignedUploadUrl(path);
   if (!error) return { uploadUrl: data.signedUrl };
   if (/already exists/i.test(error.message)) return { refused: "A file with that name is already here." };
-  if (/row-level security/i.test(error.message)) return { refused: "There is room for 100 files. Delete one to add another, or reload if this wedding or record has gone." };
+  if (/row-level security/i.test(error.message)) return { refused: "There is room for 100 files, suppliers' files on the Money page included. Delete one to add another, or reload if this wedding or record has gone." };
   throw new Error(error.message);
 }
 

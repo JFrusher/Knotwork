@@ -123,6 +123,9 @@ export function GuestRoom({
               </text>
             </g>
           ))}
+          {snapshot.room?.pillars?.map((pillar, i) => (
+            <circle key={i} cx={pillar.x} cy={pillar.y} r={pillar.r} fill="var(--color-slate)" fillOpacity={0.35} stroke="var(--color-charcoal)" strokeOpacity={0.4} />
+          ))}
           {boxes.map(({ table, geometry }) => (
             <TableShape
               key={table.id}

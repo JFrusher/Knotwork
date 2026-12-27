@@ -84,7 +84,9 @@ export const useStore = create<StoreState>((set, get) => {
   /** Shown as "Undo <label>"; edits with one label close together are one step. */
   const edit = (label: string, change: (doc: DelegationDoc) => DelegationDoc) => {
     const shared = useKnotworkStore.getState();
-    shared.setSlice("crew", crewSlice(change(delegationDoc(shared.doc))), { label });
+    // Money's plan and the Checklist's ticks live in the crew slice too: what Delegation does not own stays as stored.
+    const stored = shared.raw["crew"] as Record<string, unknown> | undefined;
+    shared.setSlice("crew", { ...stored, ...crewSlice(change(delegationDoc(shared.doc))) }, { label });
   };
 
   return {

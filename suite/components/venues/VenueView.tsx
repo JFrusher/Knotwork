@@ -46,6 +46,15 @@ export function VenueView({ token }: { token: string }) {
         </section>
       ) : null}
 
+      {/* First: checking changes nothing of the couple's, and taking a layout does. */}
+      {page.stock.length > 0 || page.maxGuests ? (
+        <p className="mb-6">
+          <Link href={`/venue/${token}/use`} className="underline">
+            {page.stock.length > 0 ? "Check my plan against these tables" : "Check my plan against this limit"}
+          </Link>
+        </p>
+      ) : null}
+
       {page.layouts.length > 0 ? (
         <section aria-labelledby="layouts">
           <h2 id="layouts" className="mb-2 text-lg text-charcoal">
@@ -71,19 +80,13 @@ export function VenueView({ token }: { token: string }) {
               </p>
               <GuestRoom key={shown} snapshot={drawn} highlight={null} heading="h3" label={`The layout “${layout!.name}”`} zoomLabel="Zoom in" />
               <p className="mt-4">
-                <Link href={`/venue/${token}/use?layout=${shown}`} className="underline">
+                <Link href={`/venue/${token}/use?layout=${shown}&name=${encodeURIComponent(layout!.name)}`} className="underline">
                   Use this layout in my wedding
                 </Link>
               </p>
             </>
           ) : null}
         </section>
-      ) : null}
-
-      {page.layouts.length === 0 && page.stock.length > 0 ? (
-        <Link href={`/venue/${token}/use`} className="underline">
-          Check my plan against these tables
-        </Link>
       ) : null}
     </main>
   );

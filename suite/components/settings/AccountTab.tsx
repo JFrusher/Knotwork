@@ -7,6 +7,7 @@ import { browserClient } from "@/lib/accounts/browserClient";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { removeWeddingFromDevice, unsavedOnDevice } from "@/lib/store/removeFromDevice";
+import { forgetLink } from "@/lib/documents/cloudSync";
 import { downloadWedding } from "@/lib/data/backup";
 import { reportError } from "@/lib/sentry/report";
 import { SignInFailed } from "@/components/shell/SignInFailed";
@@ -139,6 +140,9 @@ export function AccountTab() {
       return;
     }
     await client?.auth.signOut();
+    // The couple's copy here is now this device's own: tied to an account that is gone, no new account would open it.
+    const { weddingId } = useKnotworkStore.getState();
+    if (state?.signedIn && state.weddings?.some((w) => w.weddingId === weddingId && w.role === "partner")) await forgetLink();
     window.location.href = "/login";
   }
 

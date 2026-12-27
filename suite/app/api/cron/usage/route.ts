@@ -31,7 +31,8 @@ export async function GET(request: Request) {
   const monitorSlug = "usage-snapshot";
   const checkInId = Sentry.captureCheckIn(
     { monitorSlug, status: "in_progress" },
-    { schedule: { type: "crontab", value: "23 3 * * *" }, timezone: "UTC" },
+    // Vercel's free plan starts a cron up to an hour late, which is not a missed run.
+    { schedule: { type: "crontab", value: "23 3 * * *" }, timezone: "UTC", checkinMargin: 60 },
   );
   // A throw (network) must close the check-in as an error too, not leave it open.
   const { data, error } = await Promise.resolve(admin.rpc("snapshot_usage")).catch((err: unknown) => ({ data: null, error: err }));

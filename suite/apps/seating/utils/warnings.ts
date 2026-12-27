@@ -1,5 +1,5 @@
 import { isComing } from '@/lib/model/slices'
-import { TABLE_KINDS, TABLE_KIND_NAMES, type VenueStock } from '@/lib/venues/page'
+import { venueProblems, type VenueStock } from '@/lib/venues/page'
 import type { Constraint, Family, Guest, Table } from '../store/types'
 import { getTableType } from './tableTypes'
 import { overlappingTables, type PlacedTable } from './tableOverlap'
@@ -44,20 +44,10 @@ export function computeWarnings(state: {
   const tableList = Object.values(tables)
   const out: SeatingWarning[] = []
 
-  // Only the shapes the venue listed: one it says nothing about is not "none".
-  for (const kind of TABLE_KINDS) {
-    const rows = venueStock?.stock.filter((row) => row.type === kind) ?? []
-    const has = rows.reduce((sum, row) => sum + row.quantity, 0)
-    const uses = tableList.filter((t) => t.type === kind).length
-    if (rows.length > 0 && uses > has) {
-      out.push({
-        id: `venue_${kind}`,
-        level: 'warn',
-        kind: 'venue-stock',
-        tableIds: [],
-        guestIds: [],
-        message: `${TABLE_KIND_NAMES[kind]} tables: your plan has ${uses}, ${venueStock!.venue} has ${has}.`,
-      })
+  const coming = guestList.filter(isComing)
+  if (venueStock) {
+    for (const { id, message } of venueProblems(coming.length, tableList, venueStock)) {
+      out.push({ id, level: 'warn', kind: 'venue-stock', tableIds: [], guestIds: [], message })
     }
   }
 
@@ -109,17 +99,16 @@ export function computeWarnings(state: {
     }
   }
 
-  const eligible = guestList.filter(isComing)
-  const unassigned = eligible.filter((g) => !g.assignedTableId).length
-  if (eligible.length > 0 && unassigned / eligible.length > 0.3) {
+  const unassigned = coming.filter((g) => !g.assignedTableId).length
+  if (coming.length > 0 && unassigned / coming.length > 0.3) {
     out.push({
       id: 'unassigned',
       level: 'info',
       kind: 'unassigned',
       tableIds: [],
       guestIds: [],
-      message: `${unassigned} of ${eligible.length} guests (${Math.round(
-        (unassigned / eligible.length) * 100
+      message: `${unassigned} of ${coming.length} guests (${Math.round(
+        (unassigned / coming.length) * 100
       )}%) are still unseated.`,
     })
   }

@@ -47,6 +47,8 @@ export interface SharedRoom {
   markSeat: boolean;
   spaces: Space[];
   zones: Array<{ label: string; x: number; y: number; width: number; height: number }>;
+  /** On a venue's own page only: guests are not sent them. */
+  pillars?: Array<{ x: number; y: number; r: number }>;
 }
 
 /** One part of the order of service, as the guests' booklet prints it. */

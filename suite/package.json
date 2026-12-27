@@ -1,6 +1,6 @@
 {
   "name": "suite",
-  "version": "0.73.0",
+  "version": "0.81.2",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "scripts": {
@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "eval:charis": "vitest run -c vitest.eval.config.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "roles": "node roles/start.mjs",
+    "e2e:roles": "playwright test -c playwright.roles.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

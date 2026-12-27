@@ -5,8 +5,13 @@ name: Database
 on:
   push:
     branches: [main, production]
-  # For nightly.yml, whose merge starts no push workflows.
+  # For nightly.yml, whose merge starts no push workflows. With a commit, run on
+  # production, it can put that commit's migrations on live before its code.
   workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit whose migrations to apply (default is the branch's own)
+        required: false
 
 permissions:
   contents: read
@@ -23,6 +28,16 @@ jobs:
     environment: ${{ github.ref_name == 'production' && 'live-database' || 'staging-database' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 0
+      # The environment's branch rule checks where the run started, not what it
+      # checked out, so a named commit must already have been reviewed into main.
+      - name: Refuse a commit that is not on main
+        if: inputs.sha
+        env:
+          SHA: ${{ inputs.sha }}
+        run: git merge-base --is-ancestor "$SHA" origin/main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22

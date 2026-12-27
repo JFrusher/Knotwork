@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { useState } from "react";
 import { guestName, readGuests } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useHelperLinks } from "@/lib/helpers/links";
 import { assigneeNames, type Person } from "../../core/model/types";
 import { useDelegationDoc, useStore } from "../../state/store";
-import { Button, Panel, TextField } from "@/components/ui/fields";
+import { Button, Panel, TextArea, TextField } from "@/components/ui/fields";
+import { useConfirm } from "@/components/ui/Confirm";
 import { SupplierLinkField } from "./SupplierLinkField";
 import { HelperLinkField } from "./HelperLinkField";
 import styles from "./CrewPanel.module.css";
@@ -20,6 +22,7 @@ export function CrewPanel() {
   const selectedJobId = useStore((state) => state.selectedJobId);
   const filter = useStore((state) => state.filter);
   const addTeam = useStore((state) => state.addTeam);
+  const [noted, setNoted] = useState<ReadonlySet<string>>(new Set());
   const updateTeam = useStore((state) => state.updateTeam);
   const deleteTeam = useStore((state) => state.deleteTeam);
   const addPerson = useStore((state) => state.addPerson);
@@ -40,6 +43,7 @@ export function CrewPanel() {
     .filter((guest) => !linked.has(guest.id) && guestName(guest))
     .sort((a, b) => guestName(a).localeCompare(guestName(b), "en"));
 
+  const onAccount = useKnotworkStore((state) => state.weddingId !== null);
   const links = useSupplierLinks((state) => state.links);
   const withLink = new Set((links ?? []).map((link) => link.teamId));
   const helperLinks = useHelperLinks((state) => state.links);
@@ -47,6 +51,12 @@ export function CrewPanel() {
 
   const job = doc.jobs.find((entry) => entry.id === selectedJobId && entry.blockId !== null) ?? null;
   const unteamed = doc.people.filter((person) => person.teamId === null);
+  const confirm = useConfirm();
+
+  /** Removing someone takes their sent link down, and Undo cannot put that back: ask first. */
+  const remove = async (name: string, linked: boolean, go: () => void) => {
+    if (!linked || (await confirm({ title: `Remove ${name}?`, body: "Any link sent to them stops working. Undo brings them back, but not the link.", action: "Remove" }))) go();
+  };
 
   const personRow = (person: Person) => {
     const on = job?.personIds.includes(person.id) ?? false;
@@ -99,7 +109,7 @@ export function CrewPanel() {
           type="button"
           className={styles.icon}
           title={`Remove ${person.name}`}
-          onClick={() => deletePerson(person.id)}
+          onClick={() => void remove(person.name, onAccount && (!helperLinks || helperLinked.has(person.id)), () => deletePerson(person.id))}
         >
           ×
         </button>
@@ -159,7 +169,7 @@ export function CrewPanel() {
               type="button"
               className={styles.icon}
               title={`Remove ${team.name}. Its people and jobs stay.`}
-              onClick={() => deleteTeam(team.id)}
+              onClick={() => void remove(team.name, onAccount && (!links || withLink.has(team.id)), () => deleteTeam(team.id))}
             >
               ×
             </button>
@@ -169,7 +179,7 @@ export function CrewPanel() {
               email and nothing to confirm. */}
           <details
             className={styles.contract}
-            open={team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || withLink.has(team.id)}
+            open={noted.has(team.id) || team.notes !== "" || team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || withLink.has(team.id)}
           >
             <summary>
               Contact
@@ -193,6 +203,11 @@ export function CrewPanel() {
               value={team.confirmedOn}
               onChange={(confirmedOn) => updateTeam(team.id, { confirmedOn })}
             />
+            <TextArea label="Notes" value={team.notes} onChange={(notes) => {
+              // Emptied to be retyped, the box must not fold away under the cursor.
+              setNoted((ids) => new Set(ids).add(team.id));
+              updateTeam(team.id, { notes });
+            }} />
             <SupplierLinkField teamId={team.id} name={team.name} />
           </details>
 

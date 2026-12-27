@@ -43,6 +43,8 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     charis: blank.charis,
     outbox: blank.outbox,
     seatingBrief: blank.seatingBrief,
+    // Suppliers by name, and what they charge.
+    quotes: blank.quotes,
     rsvp: blank.rsvp,
     tally: blank.tally,
     site: blank.site,

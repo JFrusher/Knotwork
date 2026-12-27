@@ -6,6 +6,88 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.81.2
+
+- A guest you delete by mistake can be got back from Saved versions, even if you deleted them moments after another change.
+- A planner you remove while they have your wedding open is taken off it straight away, and no longer sees who else is there.
+- Removing your planner also removes the assistants they brought in.
+- With two of your weddings open in two tabs, one can no longer be saved over the other.
+
+## 0.81.1
+
+- A planner or assistant you remove no longer has your guest list on their screen, even if yours was their only wedding.
+- A change made just before you close Knotwork, or as soon as you open it, now reaches your suppliers' and helpers' links. So does removing someone.
+- When a supplier confirms, it counts for the plan they were looking at. If it has changed since, they are shown the new one first.
+- “Use this layout” waits until your wedding has opened, so you always see how many guests it unseats.
+- Seating on a phone shows when your plan needs more than your venue has.
+- A venue page with only a guest limit lets a couple check their numbers.
+- A venue sees when a layout uses more tables than it says it has, and which box is wrong when a page can't be published.
+- A venue publishing from an old window is told the page has changed, instead of undoing the change.
+- Couples see the pillars a venue has drawn, and an old link to a layout never offers a different one.
+- A planner's weekly update and thank-you go to the couple's own address when they have joined.
+- Your planner page keeps what you type while it opens, and a long link in an enquiry no longer stretches the page.
+- The planners' page no longer says visits from your link are counted as yours. They never were.
+- Changes that had not reached your account come back if someone else signs in on your device and you then sign in again.
+- If you delete your account, the wedding on your device stays yours to open.
+- Opening Knotwork with a poor signal never takes down a supplier's or helper's link your partner has just made.
+- A supplier keeps their sheet on the screen when the latest version can't be fetched.
+- Something you add while your wedding is still opening is added to it, instead of asking you to choose between two weddings.
+
+## 0.81.0
+
+- Venues and planners can download Knotwork badges and buttons for their own website.
+
+## 0.80.0
+
+- A venue signing up is no longer asked for a couple's names, and can find its page again from the menu.
+- A venue can hide its page and show it again on the same link.
+- On a venue's page, “Check my plan” now comes before the layouts, and is offered even when there are layouts.
+
+## 0.79.0
+
+- Keep a supplier's quote file with them: add it from their quote, and open or delete it on the Money page.
+
+## 0.78.0
+
+- Photograph a supplier's quote, or add a scanned PDF, and it fills in the quote for you to check.
+
+## 0.77.1
+
+- If the couple change a priced choice after it went into the budget, the planner is told the old one is still a supplier.
+- Answering a question the planner has removed now says so, and takes it off the page.
+- Removing a supplier or helper who has been sent a link asks first, because the link stops working.
+- Seating warns when more people are coming than the venue seats. Use the venue's page again to switch this on for a wedding that already did.
+- When two people change a guest's food needs, you see one line to choose between, not two.
+
+## 0.77.0
+
+- New pages for couples, venues and suppliers, showing what Knotwork does for each of them.
+- The faint labels in Charis's panel, such as “Ask” and the privacy line, are easier to read.
+
+## 0.76.1
+
+- "Use this quote" fits a phone screen when the supplier has a long name.
+
+## 0.76.0
+
+- Paste a supplier's email, or add a typed PDF, and it fills in the quote for you to check. You see exactly what is sent first.
+
+## 0.75.0
+
+- "Use this quote" puts a quote's cost, deposit and balance date into Money, with a Checklist job and a supplier note if you want them.
+
+## 0.74.0
+
+- Type a supplier's quote into Money to see what you would really pay, and set quotes side by side.
+
+## 0.73.2
+
+- If a save on your device fails, closing the tab now asks before the change is lost.
+
+## 0.73.1
+
+- Changing something in Delegation no longer wipes your budget split or unticks errands on the Checklist.
+
 ## 0.73.0
 
 - You can tick a guest as a child, and a supplier who gets your guest numbers sees how many are coming.

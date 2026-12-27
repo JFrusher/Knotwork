@@ -76,3 +76,23 @@ test("a venue publishes its tables and a kept room as a page with a link", async
   await expect(venue.getByLabel("Link for couples")).toHaveValue(/\/venue\/0123456789abcdef0123456789abcdef$/);
   expect(sent).toMatchObject({ name: "The Old Granary", stock: [{ type: "round", size: "1.5 m", seats: 8, quantity: 10 }], layouts: [{ name: "Dinner" }] });
 });
+
+test("a venue hides its page and shows it again on the same link", async ({ page }) => {
+  await page.route("**/api/library", (route) => route.fulfill({ json: { items: [] } }));
+  const content = { name: "The Old Granary", maxGuests: null, stock: [], layouts: [] };
+  await page.route("**/api/venues", (route) =>
+    route.fulfill({ json: route.request().method() === "GET" ? { page: { token: "0123456789abcdef", hidden: false, content } } : route.request().postDataJSON() }),
+  );
+  await page.goto("/library");
+  const link = page.getByLabel("Link for couples");
+  const address = await link.inputValue();
+
+  await page.getByRole("button", { name: "Hide the page" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Link for couples (hidden just now)")).toHaveValue(address);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole("button", { name: "Show the page" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(link).toHaveValue(address);
+});

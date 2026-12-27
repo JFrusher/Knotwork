@@ -10,13 +10,16 @@ async function openCharis(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: /^Ask Charis/ }).click();
   // Her panel and what is in it fade in; contrast read halfway through a fade is not what anyone sees.
+  // Each line starts its fade after the one above, so all of them are waited for, not only the button.
   const next = page.getByRole("button", { name: "What’s next?" });
+  const lines = page.getByRole("region", { name: /^Charis, your wedding/ }).getByRole("listitem");
+  await expect(next).toBeVisible();
   await expect
     .poll(() =>
-      next.evaluate((el) => {
+      next.or(lines).evaluateAll((all) => all.every((el) => {
         for (let node: Element | null = el; node; node = node.parentElement) if (getComputedStyle(node).opacity !== "1") return false;
         return true;
-      }),
+      })),
     )
     .toBe(true);
 }

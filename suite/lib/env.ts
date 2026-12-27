@@ -121,6 +121,12 @@ const schema = z
     /** The one signed-in email allowed to open /usage, the anonymous usage counts. Unset: that page is a 404. */
     ANALYTICS_OWNER_EMAIL: absent(z.email()),
 
+    /**
+     * The ntfy.sh channel the owner's phone subscribes to. A secret: anyone who
+     * knows it can read the alerts. Unset means no alerts.
+     */
+    NTFY_TOPIC: absent(z.string().regex(/^[A-Za-z0-9_-]{16,64}$/)),
+
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   })
   .superRefine((env, ctx) => {
