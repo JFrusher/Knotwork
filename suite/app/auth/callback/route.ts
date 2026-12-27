@@ -27,7 +27,13 @@ export const dynamic = "force-dynamic";
  * own, and a venue arriving from the venues page, which has a page instead.
  */
 export function startsAWedding(destination: string): boolean {
-  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/library?for=venue");
+  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue");
+}
+
+async function hasWedding(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {
+  const { data, error } = await client.from("wedding_members").select("wedding_id").eq("user_id", userId).limit(1);
+  if (error) throw new Error(error.message);
+  return data.length > 0;
 }
 
 /** A venue or planner signing in by any other way is still not a couple. */
@@ -53,6 +59,7 @@ export async function GET(request: Request) {
   let failed = Boolean(providerError) || url.searchParams.has("token_hash");
   let client: Awaited<ReturnType<typeof serverClient>> = null;
   let userId: string | null = null;
+  let venue = false;
   let started = false;
 
   try {
@@ -65,12 +72,14 @@ export async function GET(request: Request) {
       const { data, error } = await client.auth.exchangeCodeForSession(code);
       failed = Boolean(error);
       userId = data.user?.id ?? null;
+      venue = data.user?.user_metadata?.venue === true;
     } else if (!providerError) {
       // Already signed in, in the browser: the emailed six-digit code is
       // checked there, and the login page comes here afterwards so a first
       // sign-in starts its wedding the same way every other one does.
       const { data } = await client.auth.getUser();
       userId = data.user?.id ?? null;
+      venue = data.user?.user_metadata?.venue === true;
     }
 
   } catch (error) {
@@ -78,7 +87,20 @@ export async function GET(request: Request) {
     failed = true;
   }
 
-  if (client && userId && !failed && startsAWedding(destination)) {
+  // Remembered on the account, so a venue with nothing published yet is still not handed a wedding.
+  // Only from the venues page, and never an account that already has a wedding: a couple can open "Your venue" too.
+  if (client && userId && !failed && !venue && destination === "/your-venue?from=venues") {
+    try {
+      if (!(await hasWedding(client, userId))) {
+        const { error } = await client.auth.updateUser({ data: { venue: true } });
+        if (error) throw error;
+      }
+    } catch (error) {
+      requestLog(request).error({ err: error }, "[accounts] GET /auth/callback: marking a venue");
+    }
+  }
+
+  if (client && userId && !failed && !venue && startsAWedding(destination)) {
     // Apart from the sign-in: a wedding that could not be started is not a
     // link that did not work, and must not be reported as one. The account
     // page offers to start it by hand.

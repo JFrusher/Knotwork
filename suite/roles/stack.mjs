@@ -4,7 +4,7 @@
  * four-role browser tests.
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export const suite = fileURLToPath(new URL("..", import.meta.url));
@@ -20,6 +20,9 @@ export function startStack() {
   rmSync(workdir, { recursive: true, force: true });
   mkdirSync(workdir, { recursive: true });
   supabase("init");
+  // Supabase's own ports (5432x) are among those a machine gives its outgoing connections, so one could be taken at the start.
+  const config = `${workdir}/supabase/config.jsonc`;
+  writeFileSync(config, readFileSync(config, "utf8").replaceAll(/\b5(432\d)\b/g, "2$1"));
   mkdirSync(`${workdir}/supabase/migrations`, { recursive: true });
   for (const file of readdirSync(`${suite}../supabase/migrations`)) {
     copyFileSync(`${suite}../supabase/migrations/${file}`, `${workdir}/supabase/migrations/${file}`);

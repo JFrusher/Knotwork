@@ -6,6 +6,25 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.84.0
+
+- The Privacy Policy says the same things in about half the words.
+- If Charis cannot do something or gets it wrong, tell us from under her answer.
+- Signing in, or starting without an account, can check that you are a person, to keep bots out. The Privacy Policy says so.
+- A supplier's arrival time is set on their card in Delegation, next to their name, phone and link. It works for suppliers you added yourself too, and the Timeline shows it.
+- Venues can print a small card for show-rounds that opens their page.
+
+## 0.83.0
+
+- Venues have a screen of their own, “Your venue”, moved out of the Library.
+- A venue can put an email and phone number on its page.
+- A venue that has not published yet is no longer given a wedding when it signs in again.
+- A planner's own things, such as suppliers, messages and their page, are together at the top of Your weddings.
+
+## 0.82.0
+
+- Thank your suppliers by name on your wedding website: tick who to list under Who made our day.
+
 ## 0.81.2
 
 - A guest you delete by mistake can be got back from Saved versions, even if you deleted them moments after another change.

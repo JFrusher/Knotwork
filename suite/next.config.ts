@@ -113,10 +113,14 @@ export function supabaseSocketOrigin(url: string | undefined): string | null {
  * Revisit if Next gains working nonce propagation, or if any page ever renders
  * HTML it did not construct itself.
  */
+// Turnstile is a script and a frame from Cloudflare, allowed only where a site key is set.
+const captchaOrigin = env().NEXT_PUBLIC_TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   // `'unsafe-eval'` is React Refresh in development only, never shipped.
-  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}${captchaOrigin}`,
+  `frame-src 'self'${captchaOrigin}`,
   // Tailwind v4 emits an inline stylesheet, and every `style={{ … }}` prop in
   // the four tools is rendered into the HTML as a style attribute.
   "style-src 'self' 'unsafe-inline'",

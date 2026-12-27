@@ -63,14 +63,14 @@ async function visit(page: Page, path: string) {
 }
 
 async function arrivalField(page: Page, supplier: string) {
-  await visit(page, "/timeline");
-  await page.getByRole("tab", { name: "Travel & tags" }).click({ timeout: 30_000 });
-  await page.getByRole("button", { name: new RegExp(`^${supplier}`, "i") }).click();
-  return page.getByRole("textbox", { name: "Arrives" });
+  await visit(page, "/delegation");
+  return (await teamOf(page, supplier)).getByLabel("Arrives");
 }
 
 async function setArrival(page: Page, supplier: string, time: string) {
-  await (await arrivalField(page, supplier)).fill(time);
+  const box = await arrivalField(page, supplier);
+  await box.fill(time);
+  await box.press("Enter");
 }
 
 /** What the page sends to suppliers' links never arrives: the app is closed before it can. */
@@ -134,10 +134,9 @@ test("A change the couple make as soon as a page opens reaches my link, even on 
     await new Promise((done) => setTimeout(done, 5000));
     await route.continue();
   });
-  await app.goto("/timeline");
-  await app.getByRole("tab", { name: "Travel & tags" }).click({ timeout: 30_000 });
-  await app.getByRole("button", { name: /^Ivy & Vane/ }).click();
-  await app.getByRole("textbox", { name: "Arrives" }).fill("06:15");
+  await app.goto("/delegation");
+  await (await teamOf(app, FLORIST)).getByLabel("Arrives").fill("06:15");
+  await app.keyboard.press("Enter");
   await saved(app);
   await app.waitForTimeout(15_000);
   const page = await open(anyone, url);
@@ -198,20 +197,15 @@ test("My Confirm only counts for the plan I was looking at, not a change I have 
   await expect(page.getByText(/You confirmed this on/)).toBeHidden();
 });
 
-test.fail("A supplier the couple add themselves can be given an arrival time that shows on their link", async ({ couple, anyone }) => {
+test("A supplier the couple add themselves can be given an arrival time that shows on their link", async ({ couple, anyone }) => {
   const us = await couple();
   const app = await crew(us);
   await app.getByRole("button", { name: "+ Team" }).click();
   await app.getByRole("textbox", { name: "Team name" }).last().fill("Crumb Cakes");
   const url = await makeLink(app, "Crumb Cakes");
-  // The one place arrival times are typed: Timeline, Travel & tags. A tag appears there once a part of the day has it.
-  await app.goto("/timeline");
-  await app.getByRole("button", { name: "19:50 Cake cutting" }).click({ timeout: 30_000 });
-  await app.getByRole("textbox", { name: "Tags" }).fill("photographer, Crumb Cakes");
-  await app.getByRole("textbox", { name: "Tags" }).blur();
-  await (await arrivalField(app, "Crumb Cakes")).fill("18:00");
-  await app.goto("/delegation");
-  await expect(app.getByRole("textbox", { name: "Team name" }).first()).toBeVisible();
+  // Typed as a person would, a key at a time.
+  await (await teamOf(app, "Crumb Cakes")).getByLabel("Arrives").pressSequentially("1800");
+  await app.keyboard.press("Enter");
   await app.waitForTimeout(8000);
   const page = await open(anyone, url);
   await expect(arrive(page)).toBeVisible();

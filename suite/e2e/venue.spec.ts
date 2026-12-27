@@ -9,6 +9,8 @@ const table = (id: string, label: string, x: number) => ({ id, label, x, y: 200,
 const PAGE = {
   name: "The Old Granary",
   maxGuests: 110,
+  email: "events@granary.example",
+  phone: "01000 000000",
   stock: [{ type: "round", size: "1.5 m", seats: 8, quantity: 12 }],
   layouts: [
     { name: "Dinner", room: { tables: { a: table("a", "Table 1", 200), b: table("b", "Table 2", 500) } } },
@@ -22,6 +24,8 @@ test("a venue's link shows its tables and each suggested layout", async ({ page 
 
   await expect(page.getByRole("heading", { level: 1, name: "The Old Granary" })).toBeVisible();
   await expect(page.getByText("Seats up to 110 guests.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "events@granary.example" })).toHaveAttribute("href", "mailto:events@granary.example");
+  await expect(page.getByRole("link", { name: "01000 000000" })).toHaveAttribute("href", "tel:01000000000");
   await expect(page.getByText("Round, 1.5 m, seats 8")).toBeVisible();
   await expect(page.getByText("12 available")).toBeVisible();
   await expect(page.getByText("2 tables, 16 seats.")).toBeVisible();
@@ -82,4 +86,19 @@ test("an address for a layout the venue has removed changes nothing", async ({ p
   await page.goto(`/venue/${TOKEN}/use?layout=9`);
   await expect(page.getByText("That layout is no longer there.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Use this layout|Check my plan/ })).toHaveCount(0);
+});
+
+test("a venue prints a show-round card with its name and code", async ({ page }) => {
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
+  await page.goto(`/venue/${TOKEN}/card`);
+  await expect(page.getByRole("heading", { level: 1, name: "The Old Granary" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code for this venue's page" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print the card" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("button", { name: "Print the card" })).toBeHidden();
+  // One A6 sheet, no second page of chrome.
+  const sheets = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g);
+  expect(sheets).toHaveLength(1);
 });

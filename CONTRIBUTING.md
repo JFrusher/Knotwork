@@ -211,9 +211,10 @@ built from the `production` branch, and the `Nightly release` workflow merges
 
 It releases only if `typecheck`, `lint`, `test`, `build-suite` and the staging
 database migration passed on that commit, and Vercel built it. Then it applies
-the migrations to the live database, waits for the live site to serve the new
-commit and tags `v<version>`. A failure at any step fails the run and opens an
-issue assigned to the maintainer.
+the migrations to the live database, merges, waits for the live site to serve
+the new commit and tags `v<version>`. A failure at any step fails the run and opens an
+issue assigned to the maintainer. If it failed after changing the live database,
+fix the cause and release `main` again before running any hotfix.
 
 At 1am `Dependency updates` merges Dependabot's grouped minor and patch npm
 update if every check on it is green, so it goes out with that night's release.
@@ -223,7 +224,8 @@ Major versions and action updates are merged by hand.
 - **One urgent fix, without the rest of `main`:** merge it into `main` as
   usual, then run `Hotfix release` from the Actions tab (a phone browser works)
   with its PR number (the fix must be squash-merged). It copies that one commit onto `production`, runs CI
-  there, merges, applies migrations and checks the live site. It keeps the live
+  there, merges, applies migrations (after the merge, unlike a nightly release)
+  and checks the live site. It keeps the live
   version number and changelog, so no tag is made. It stops if the fix clashes
   with what is live, or if its migration would jump one still waiting on `main`:
   release `main` instead. Should a later nightly release report a conflict,
@@ -247,9 +249,9 @@ Supabase's Security Advisor suggests "fixes" that would lock every couple out
 of their own wedding.
 
 Do not apply migrations by hand. The `Database` workflow applies them to the
-staging database on a merge to `main`, and to the live one on a release. It
-runs alongside Vercel's build, and the old app meets the new schema in between,
-so add to the schema; never rename or remove. A test fails a new migration that
+staging database on a merge to `main`, and to the live one on a release, before
+the new code goes out. The old app meets the new schema,
+so add to it; never rename or remove. A test fails a new migration that
 does; once the old app no longer uses what goes, say so in the file with
 `-- old-app-safe: <reason>`. A new file must sort after the
 newest one on `main`, or `db push` refuses it: rename it if another merged first.

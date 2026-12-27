@@ -7,7 +7,8 @@ const firstSignInHandler = vi.fn(async (): Promise<{ status: number; body: { wed
 }));
 const owned = new Set<string>();
 const from = (table: string) => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: owned.has(table) ? [{}] : [], error: null }) }) }) });
-vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser }, from }) }));
+const updateUser = vi.fn(async (_: unknown) => ({ error: null }));
+vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser, updateUser }, from }) }));
 vi.mock("@/lib/accounts/handlers", () => ({ firstSignInHandler }));
 vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({}) }));
 
@@ -62,7 +63,7 @@ describe("startsAWedding", () => {
   });
 
   it("does not for a venue arriving from the venues page", () => {
-    expect(startsAWedding("/library?for=venue")).toBe(false);
+    expect(startsAWedding("/your-venue")).toBe(false);
     expect(startsAWedding("/library")).toBe(true);
   });
 
@@ -75,6 +76,22 @@ describe("startsAWedding", () => {
       await GET(new Request(`${origin}/auth/callback?next=%2F`));
     }
     owned.clear();
+    expect(firstSignInHandler).not.toHaveBeenCalled();
+  });
+
+  it("marks a venue at sign-up, and starts it no wedding however it signs in later", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: {} } } });
+    firstSignInHandler.mockClear();
+    updateUser.mockClear();
+    await GET(new Request(`${origin}/auth/callback?next=%2Fyour-venue`));
+    owned.add("wedding_members");
+    await GET(new Request(`${origin}/auth/callback?next=%2Fyour-venue%3Ffrom%3Dvenues`));
+    owned.clear();
+    expect(updateUser).not.toHaveBeenCalled();
+    await GET(new Request(`${origin}/auth/callback?next=%2Fyour-venue%3Ffrom%3Dvenues`));
+    expect(updateUser).toHaveBeenCalledWith({ data: { venue: true } });
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { venue: true } } } });
+    await GET(new Request(`${origin}/auth/callback?next=%2F`));
     expect(firstSignInHandler).not.toHaveBeenCalled();
   });
 
