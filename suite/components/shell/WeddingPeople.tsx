@@ -96,8 +96,8 @@ export function WeddingPeople({
     const stay = () => {
       if (!leaving) return;
       useKnotworkStore.setState({ leaving: false });
-      // Whatever was typed or announced meanwhile was held back.
-      void useKnotworkStore.getState().syncToCloud();
+      // Whatever was typed or announced meanwhile was held back: a start sends the one and fetches the other.
+      void useKnotworkStore.getState().startCloudSync();
     };
     if (leaving) useKnotworkStore.setState({ leaving: true });
     const response = await fetch("/api/accounts/members", {

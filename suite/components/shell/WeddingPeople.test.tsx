@@ -135,9 +135,9 @@ test("removing a planner says which assistants go too, even with none in the lis
   expect(screen.getByText(/They lose access at once/).textContent).toContain("any assistants who joined after them");
 });
 
-test("while leaving, the page hears nothing that could move it on before its copy is removed; a refusal sends what was held back", async () => {
-  const syncToCloud = vi.fn(async () => {});
-  useKnotworkStore.setState({ cloudStatus: "syncing", syncToCloud });
+test("while leaving, the page hears nothing that could move it on before its copy is removed; a refusal starts sync again", async () => {
+  const startCloudSync = vi.fn(async () => {});
+  useKnotworkStore.setState({ cloudStatus: "syncing", startCloudSync });
   const during: boolean[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.method) return Response.json({ people: PEOPLE });
@@ -154,6 +154,6 @@ test("while leaving, the page hears nothing that could move it on before its cop
   fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Leave", hidden: true }).at(-1)!);
   await waitFor(() => expect(during).toEqual([true]));
-  await waitFor(() => expect(syncToCloud).toHaveBeenCalled());
+  await waitFor(() => expect(startCloudSync).toHaveBeenCalled());
   expect(useKnotworkStore.getState()).toMatchObject({ leaving: false, cloudStatus: "idle" });
 });

@@ -572,6 +572,43 @@ test("nothing is sent, fetched or moved on from while leaving, whatever a save a
   expect(fetchWeddingsMock).not.toHaveBeenCalled();
 });
 
+test.each(["list", "document"])("a start already out when leaving begins neither moves the page on nor saves (waiting for the %s)", async (waiting) => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  useKnotworkStore.setState({ raw: { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } } });
+  const leave = () => useKnotworkStore.setState({ leaving: true });
+  if (waiting === "list") {
+    fetchWeddingsMock.mockImplementation(async () => {
+      leave();
+      return { ok: true, weddings: [] };
+    });
+  }
+  fetchCloudDocumentMock.mockImplementation(async () => {
+    leave();
+    return { ok: true, weddingId: "w1", document: null, version: 0 };
+  });
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  await useKnotworkStore.getState().startCloudSync();
+  vi.unstubAllGlobals();
+  expect(assign).not.toHaveBeenCalled();
+  expect(pushDocumentMock).not.toHaveBeenCalled();
+});
+
+test("after a refused leave, a start sends what was typed meanwhile and takes in what was announced", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  linkMock.mockResolvedValue({ weddingId: "w1", version: 1, agreed: fingerprintParts(base) });
+  useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1, cloudAgreed: fingerprintParts(base), leaving: true });
+  useKnotworkStore.setState({ raw: { ...base, event: { coupleNames: "A" } } });
+  await useKnotworkStore.getState().pullFromCloud();
+  await useKnotworkStore.getState().syncToCloud();
+  useKnotworkStore.setState({ leaving: false });
+  const theirs = { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } };
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: theirs, version: 2 });
+  pushDocumentMock.mockResolvedValue({ ok: true, version: 3, warnings: [] });
+  await useKnotworkStore.getState().startCloudSync();
+  expect(pushDocumentMock).toHaveBeenCalledWith("w1", expect.objectContaining({ event: { coupleNames: "A" }, guests: theirs.guests }), 2);
+});
+
 test("a first save whose answer was lost asks nothing when tried again", async () => {
   const base = emptyKnotwork() as unknown as Record<string, unknown>;
   const raw = { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } };

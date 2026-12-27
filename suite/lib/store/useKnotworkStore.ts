@@ -368,6 +368,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     set({ cloudStatus: "syncing" });
     const began = get().raw;
     const [listed, link, chosen] = await Promise.all([fetchWeddings(), readLink(), readOpenChoice()]);
+    if (get().leaving) return;
     // Another tab may have moved the device's link to a different wedding than the one on this page.
     const mine = get().weddingId;
     if (!listed.ok) {
@@ -403,7 +404,6 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const gone = [mine, link?.weddingId].some((held) => held && !listed.weddings.some((w) => w.weddingId === held));
     const moved = mine !== null && target !== null && target !== mine;
     if (moved || gone) {
-      if (get().leaving) return;
       window.location.assign(target === null ? "/open/none?next=/weddings" : `/open/${target}`);
       return;
     }
@@ -428,6 +428,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
     // Another tab may have opened a different wedding while this one was fetched, and put it on this page.
     const now = await readOpenChoice();
+    if (get().leaving) return;
     if (now !== null && now !== chosen) {
       window.location.assign(`/open/${now}`);
       return;
