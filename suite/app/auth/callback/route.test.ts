@@ -7,8 +7,9 @@ const firstSignInHandler = vi.fn(async (): Promise<{ status: number; body: { wed
 }));
 const owned = new Set<string>();
 const from = (table: string) => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: owned.has(table) ? [{}] : [], error: null }) }) }) });
+const rpc = vi.fn(async (): Promise<{ data: unknown[]; error: null }> => ({ data: [], error: null }));
 const updateUser = vi.fn(async (_: unknown) => ({ error: null }));
-vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser, updateUser }, from }) }));
+vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser, updateUser }, from, rpc }) }));
 vi.mock("@/lib/accounts/handlers", () => ({ firstSignInHandler }));
 vi.mock("@/lib/accounts/supabaseStore", () => ({ accountsStore: () => ({}) }));
 
@@ -93,6 +94,14 @@ describe("startsAWedding", () => {
 
   it("does not for a business arriving at its bookings", () => {
     expect(startsAWedding("/booked")).toBe(false);
+  });
+
+  it("does not for a supplier a couple shared a link with by email", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
+    firstSignInHandler.mockClear();
+    rpc.mockResolvedValueOnce({ data: [{}], error: null });
+    await GET(new Request(`${origin}/auth/callback?next=%2F`));
+    expect(firstSignInHandler).not.toHaveBeenCalled();
   });
 
   it("marks a venue at sign-up, and starts it no wedding however it signs in later", async () => {

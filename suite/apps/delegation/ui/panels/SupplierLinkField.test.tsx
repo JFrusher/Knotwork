@@ -25,6 +25,7 @@ const link = (confirmedAt: string | null, publishedAt = "2026-09-28T12:00:00Z") 
   fingerprint: "f",
   publishedAt,
   confirmedAt,
+  sharedEmail: null,
 });
 
 test("off the account, it says a link needs one", () => {
@@ -75,4 +76,12 @@ test("ticking an extra keeps it on that supplier, in the wedding", () => {
   expect(useKnotworkStore.getState().doc.crew).toMatchObject({ teams: [{ id: "team-photo", shares: ["numbers"] }] });
   fireEvent.click(numbers);
   expect(useKnotworkStore.getState().doc.crew).toMatchObject({ teams: [{ shares: [] }] });
+});
+
+test("an address already shared stays shown, ticked, with where they sign in", () => {
+  useKnotworkStore.setState({ weddingId: "w1" });
+  useSupplierLinks.setState({ links: [{ ...link(null), sharedEmail: "studio@example.com" }], problem: null });
+  field();
+  expect((screen.getByRole("checkbox", { name: /signing in with studio@example.com/ }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByText(/\/booked with that address/)).toBeTruthy();
 });
