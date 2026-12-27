@@ -71,6 +71,7 @@ export function WeddingPeople({
 
   async function remove(person: PersonRecord) {
     const leaving = person.userId === me;
+    const takesAssistants = !leaving && person.role === "planner" && listed.some((p) => p.role === "assistant");
     const yes = await confirm(
       leaving
         ? {
@@ -81,7 +82,7 @@ export function WeddingPeople({
           }
         : {
             title: `Remove ${person.email}?`,
-            body: "They lose access at once, on every device. They may still have your private links. New links stop the old ones, and any printed QR codes, from working.",
+            body: `They lose access at once, on every device.${takesAssistants ? " So do the assistants they brought in." : ""} They may still have your private links. New links stop the old ones, and any printed QR codes, from working.`,
             action: "Remove and make new links",
             alternative: "Remove, keep links",
             tone: "danger",
@@ -106,7 +107,7 @@ export function WeddingPeople({
     }
     // Any link already read on this device still has its old address.
     if (renewLinks) for (const links of [useGuestLink, useSiteLink, useRsvpLinks, useHelperLinks, useSupplierLinks]) void links.getState().load(weddingId);
-    onNotice(`${person.email} no longer has access.${renewLinks ? " Your private links are new: send or print them again." : ""}`, "ok");
+    onNotice(`${person.email} no longer has access.${takesAssistants ? " Nor do their assistants." : ""}${renewLinks ? " Your private links are new: send or print them again." : ""}`, "ok");
     await load();
   }
 

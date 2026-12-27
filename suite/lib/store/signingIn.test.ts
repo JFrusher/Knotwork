@@ -343,6 +343,22 @@ test("a new, empty client wedding does not silently take the planner's own unlin
   expect(server.document).toBeNull();
 });
 
+test("a second page left open closes too, after the first has forgotten the wedding", async () => {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  server.weddings = [{ weddingId: "w1", role: "planner" }];
+  server.document = wedding("Ann & Al", { a1: { id: "a1", firstName: "Ann" } });
+  server.version = 1;
+  await openWedding("w1");
+  await reload();
+
+  server.weddings = [];
+  await openWedding("none");
+  await useKnotworkStore.getState().startCloudSync();
+  expect(assign).toHaveBeenCalledWith("/open/none?next=/weddings");
+  vi.unstubAllGlobals();
+});
+
 test("someone taken off their only wedding no longer has it on the screen", async () => {
   const assign = vi.fn();
   vi.stubGlobal("location", { ...window.location, assign });

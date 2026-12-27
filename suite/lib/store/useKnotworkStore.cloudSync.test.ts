@@ -471,12 +471,40 @@ test("a pull refused for a wedding this account was taken off hands the decision
   });
   fetchCloudDocumentMock.mockResolvedValue({ ok: false, reason: "unavailable" });
   fetchWeddingsMock.mockResolvedValue({ ok: true, weddings: [] });
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
 
   await useKnotworkStore.getState().pullFromCloud();
+  vi.unstubAllGlobals();
 
-  // Nothing left to sync with, and nothing on the device touched.
-  expect(useKnotworkStore.getState().cloudStatus).toBe("disabled");
+  // The page leaves the wedding, and nothing on the device is touched.
+  expect(assign).toHaveBeenCalledWith("/open/none?next=/weddings");
   expect(Object.keys(useKnotworkStore.getState().raw["guests"] as object)).toEqual(["r1"]);
+});
+
+test("a removed planner's second tab never puts that wedding into another client's", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const theirs = { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } };
+  // The first tab has already moved this device on to w2, a client opened here before.
+  linkMock.mockResolvedValue({ weddingId: "w2", version: 4, agreed: fingerprintParts(base) });
+  // The connection drops at first: this tab must not take w2's link for its own.
+  fetchWeddingsMock.mockResolvedValueOnce({ ok: false, reason: "unreachable" });
+  fetchWeddingsMock.mockResolvedValue({ ok: true, weddings: [{ weddingId: "w2", role: "planner" }] });
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w2", document: base, version: 4 });
+  useKnotworkStore.setState({ weddingId: "w1", raw: theirs });
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+
+  await useKnotworkStore.getState().startCloudSync();
+  expect(useKnotworkStore.getState().weddingId).toBe("w1");
+  await useKnotworkStore.getState().startCloudSync();
+  // And the same for a planner still on both, whose other tab moved on.
+  fetchWeddingsMock.mockResolvedValue({ ok: true, weddings: [{ weddingId: "w1", role: "planner" }, { weddingId: "w2", role: "planner" }] });
+  await useKnotworkStore.getState().startCloudSync();
+  vi.unstubAllGlobals();
+
+  expect(assign.mock.calls).toEqual([["/open/w2"], ["/open/w2"]]);
+  expect(pushDocumentMock).not.toHaveBeenCalled();
 });
 
 test("startCloudSync does not push an empty wedding on first sign-in", async () => {

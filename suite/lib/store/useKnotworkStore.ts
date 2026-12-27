@@ -361,9 +361,11 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     set({ cloudStatus: "syncing" });
     const began = get().raw;
     const [listed, link, chosen] = await Promise.all([fetchWeddings(), readLink(), readOpenChoice()]);
+    // Another tab may have moved the device's link to a different wedding than the one on this page.
+    const mine = get().weddingId;
     if (!listed.ok) {
       set({ cloudUnstarted: listed.reason === "unreachable" });
-      if (listed.reason === "unreachable" && link) {
+      if (listed.reason === "unreachable" && link && (mine === null || mine === link.weddingId)) {
         // Out of reach, but a wedding this device knows. Keep measuring
         // against what the two last agreed, so the push on reconnect merges
         // instead of conflicting over every slice.
@@ -389,7 +391,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // their planner). It is not this device's own work, so it must never be
     // offered to another wedding, nor stay on the screen: `/open` puts it aside
     // and loads the next one, or none when there is no next one ("none" is no wedding's id).
-    if (link && !listed.weddings.some((w) => w.weddingId === link.weddingId)) {
+    // Nor is one wedding's page ever synced with another.
+    const held = mine ?? link?.weddingId;
+    const moved = mine !== null && target !== null && target !== mine;
+    if (moved || (held && !listed.weddings.some((w) => w.weddingId === held))) {
       window.location.assign(target === null ? "/open/none?next=/weddings" : `/open/${target}`);
       return;
     }

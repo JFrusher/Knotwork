@@ -215,7 +215,8 @@ test("The couple can see who has access and remove the planner, who then loses t
   await expect(page.getByText(`${planner.email} no longer has access.`)).toBeVisible();
   await shot(page, "p8", { fullPage: true });
   await expect(planner.call("GET", `/api/documents?wedding=${us.weddingId}`)).rejects.toThrow(/40[134]/);
-  await theirs.goto("/weddings");
+  // The page they had open leaves the wedding by itself.
+  await theirs.waitForURL((u) => u.pathname === "/weddings", { timeout: 30_000 });
   await expect(theirs.getByText("None yet.")).toBeVisible();
 });
 

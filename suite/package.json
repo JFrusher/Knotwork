@@ -1,6 +1,6 @@
 {
   "name": "suite",
-  "version": "0.81.1",
+  "version": "0.81.2",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "scripts": {

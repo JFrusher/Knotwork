@@ -6,6 +6,12 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.81.2
+
+- A guest you delete by mistake can be got back from Saved versions, even if you deleted them moments after another change.
+- A planner you remove while they have your wedding open is taken off it straight away, and no longer sees who else is there.
+- Removing your planner also removes the assistants they brought in.
+
 ## 0.81.1
 
 - A planner or assistant you remove no longer has your guest list on their screen, even if yours was their only wedding.
