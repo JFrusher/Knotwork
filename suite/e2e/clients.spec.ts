@@ -32,7 +32,7 @@ test("an enquiry is noted, listed and opened again", async ({ page }) => {
 
   const list = page.getByRole("region", { name: "Enquiries and others" });
   await expect(list).toContainText("Gus and Hal");
-  await list.getByRole("button", { name: "Open record" }).click();
+  await list.getByRole("button", { name: "Client record" }).click();
   await expect(page.getByRole("dialog").getByLabel("Your notes")).toHaveValue("Met in December");
   await expect(page.getByRole("dialog").getByLabel("Send the brochure")).not.toBeChecked();
 });
@@ -103,7 +103,7 @@ test("a planner adds a contract to a client, shares one with the couple, removes
   });
 
   await page.goto("/weddings");
-  await page.getByRole("button", { name: "Open record" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   const panel = page.getByRole("dialog");
   await expect(panel).toContainText("Nothing yet.");
   await panel.getByLabel("Add a file").setInputFiles({ name: "contract.pdf", mimeType: "application/pdf", buffer: Buffer.from("made up") });
@@ -217,7 +217,7 @@ test("no record can be opened or made for a wedding until the records have loade
   await page.goto("/weddings");
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Eve and Fin");
-  await expect(page.getByRole("button", { name: "Notes and fee" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Client record" })).toHaveCount(0);
   // Saving a new one would leave a part list, which reads as loaded.
   await expect(page.getByRole("button", { name: "New enquiry" })).toBeDisabled();
 });
@@ -242,7 +242,7 @@ test("on a phone, a wedding's details are not squeezed by its buttons", async ({
   await page.route("**/api/planner/clients", (route) => route.fulfill({ json: { clients: [] } }));
 
   await page.goto("/weddings");
-  await expect(page.getByRole("button", { name: "Notes and fee" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Client record" })).toBeVisible();
   const details = await page.getByRole("region", { name: "Coming up" }).locator("li > div").boundingBox();
   expect(details!.width).toBeGreaterThanOrEqual(190);
 });
@@ -330,7 +330,7 @@ test("opening an invoice does not drop unsaved notes on the record", async ({ pa
   );
 
   await page.goto("/weddings");
-  await page.getByRole("button", { name: "Open record" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   const panel = page.getByRole("dialog");
   await panel.getByLabel("Your notes").fill("Keep me");
   const asked = page.waitForEvent("dialog", { timeout: 5000 });
@@ -415,7 +415,7 @@ test("a planner sees the year's money and downloads their invoices", async ({ pa
   const file = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download invoices (spreadsheet)" }).press("Enter");
   expect((await file).suggestedFilename()).toBe("invoices.csv");
-  await page.getByRole("button", { name: "Open record" }).first().click();
+  await page.getByRole("button", { name: "Client record" }).first().click();
   await expect(page.getByRole("dialog")).toContainText("£120.00 an hour");
 });
 
@@ -438,7 +438,7 @@ test("a planner finds a couple, sees a shared date and writes with a saved messa
   await expect(page.getByRole("region", { name: "Enquiries and others" }).getByRole("listitem")).toHaveCount(1);
   await page.getByLabel("Find a couple").fill("gus");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Open record" }).press("Enter");
+  await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Client record" }).press("Enter");
   const panel = page.getByRole("dialog");
   await panel.getByLabel("Write with a saved message").selectOption({ label: "Menu choices" });
   await expect(panel.getByRole("link", { name: "Text it" })).toHaveAttribute("href", "sms:07700900123?body=Any%20news%3F");
@@ -491,7 +491,7 @@ test("a planner adds their usual jobs to a couple, dated from the wedding", asyn
   expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
   await page.getByRole("dialog").getByRole("button", { name: "Discard changes" }).press("Enter");
 
-  await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Open record" }).press("Enter");
+  await page.getByRole("region", { name: "Enquiries and others" }).getByRole("button", { name: "Client record" }).press("Enter");
   await expect(page.getByRole("dialog").getByRole("link", { name: "Email this week’s update" })).toHaveAttribute("href", /^mailto:\?subject=Your%20wedding%20this%20week/);
   await page.getByRole("dialog").getByRole("button", { name: "Add your usual jobs" }).press("Enter");
   await expect(page.getByRole("dialog").getByRole("checkbox", { name: "Chase menu choices (by 2099-04-17)" })).toBeVisible();
@@ -510,7 +510,7 @@ test("after the day a planner thanks a couple and tidies them away", async ({ pa
   await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
 
   await page.goto("/weddings");
-  await page.getByRole("button", { name: "Open record" }).press("Enter");
+  await page.getByRole("button", { name: "Client record" }).press("Enter");
   const panel = page.getByRole("dialog");
   await expect(panel.getByRole("link", { name: "Email a thank-you" })).toHaveAttribute("href", /^mailto:gus@example\.com\?subject=Thank%20you/);
   await panel.getByLabel("Tidied away: off my lists").check();
