@@ -26,8 +26,14 @@ export function ConnectVenue({ token }: { token: string }) {
   const waiting = useKnotworkStore((state) => state.status !== "ready" || (state.weddingId === null && (state.cloudStatus === "syncing" || state.cloudStatus === "choosing")));
   // The account did not answer: they may well be signed in, so no offer of a new account.
   const unreachable = useKnotworkStore((state) => state.weddingId === null && state.cloudUnstarted);
-  const event = useKnotworkStore((state) => state.doc.event);
-  const [ticked, setTicked] = useState(() => SHARES.filter((share) => share.on).map((share) => share.key));
+  const doc = useKnotworkStore((state) => state.doc);
+  const event = doc.event;
+  // A card of its own, never one found by name: a venue chooses its name, and must not be handed another supplier's sheet.
+  const id = `venue-${token}`;
+  const card = readCrew(doc).teams.find((team) => team.id === id);
+  // Null until they touch a box: until then, what the venue's card already shows, or the defaults.
+  const [chosen, setTicked] = useState<string[] | null>(null);
+  const ticked = chosen ?? SHARES.filter((share) => (card ? card.shares?.includes(share.key) : share.on)).map((share) => share.key);
   // Null until they choose: ticked for them only where it would replace nothing.
   const [useName, setUseName] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,15 +52,13 @@ export function ConnectVenue({ token }: { token: string }) {
     if (unnamed && (!one.trim() || !two.trim())) throw new Error("Fill in both names first.");
     const state = useKnotworkStore.getState();
     const patch = {
-      ...(unnamed ? { partners: [one.trim(), two.trim()] as [string, string], date } : {}),
+      ...(unnamed ? { partners: [one.trim(), two.trim()] as [string, string], ...(date ? { date } : {}) } : {}),
       ...(venueName ? { venueName: page.name } : {}),
     };
     if (Object.keys(patch).length > 0) state.setSlices(eventChange(state.doc, patch), { label: "connecting your venue" });
 
     await useSupplierLinks.getState().load(weddingId!);
     if (useSupplierLinks.getState().problem) throw new Error(useSupplierLinks.getState().problem!);
-    // A card of its own, never one found by name: a venue chooses its name, and must not be handed another supplier's sheet.
-    const id = `venue-${token}`;
     const held = readCrew(useKnotworkStore.getState().doc).teams.find((team) => team.id === id);
     const shares = [...(held?.shares ?? []).filter((share) => !SHARES.some((s) => s.key === share)), ...ticked];
     if (held) useDelegation.getState().updateTeam(id, { shares });
@@ -124,7 +128,7 @@ export function ConnectVenue({ token }: { token: string }) {
                 key={share.key}
                 label={share.label}
                 checked={ticked.includes(share.key)}
-                onChange={(on) => setTicked((held) => (on ? [...held, share.key] : held.filter((key) => key !== share.key)))}
+                onChange={(on) => setTicked(on ? [...ticked, share.key] : ticked.filter((key) => key !== share.key))}
               />
             ))}
           </fieldset>
