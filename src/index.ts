@@ -1,4 +1,4 @@
-export { eventSchema, type Event } from "./event.js";
+export { CURRENCIES, eventSchema, type Event } from "./event.js";
 export {
   DAY_KIND,
   DAY_VERSION,

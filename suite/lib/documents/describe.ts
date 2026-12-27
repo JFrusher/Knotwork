@@ -107,6 +107,7 @@ const FIELD: Record<string, string> = {
   teamId: "Team",
   coupleNames: "Names",
   venueName: "Venue",
+  currency: "Currency",
 };
 
 const fieldName = (field: string) =>

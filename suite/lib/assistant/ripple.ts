@@ -1,4 +1,3 @@
-import { pounds } from "@/lib/money/pounds";
 /**
  * What changes if the guest list grows or shrinks by `change`: seats, tables,
  * spend, drinks, dietary needs and invitations. Worked out here from the
@@ -55,7 +54,7 @@ export function ripple(wedding: RippleFacts, change: number): Ripple {
 const signed = (n: number) => (n > 0 ? `${n.toLocaleString()} more` : `${(-n).toLocaleString()} fewer`);
 
 /** The ripple as plain lines, for Charis to explain and the card to show. */
-export function rippleLines(r: Ripple): string[] {
+export function rippleLines(r: Ripple, cash: (amount: number) => string): string[] {
   if (r.change === 0) return [`Guests: ${r.guests.now} expected, no change.`];
   const lines = [`Guests: ${r.guests.now} expected now, ${r.guests.then} then.`];
   if (r.seats) {
@@ -67,7 +66,7 @@ export function rippleLines(r: Ripple): string[] {
   }
   if (r.spend) {
     lines.push(
-      `Spend: up to ${r.spend.change > 0 ? `${pounds(r.spend.change)} more` : `${pounds(-r.spend.change)} less`} (estimate), at ${pounds(r.spend.perGuest)} a guest agreed so far; costs that do not grow with numbers make it less.${r.spend.left === null ? "" : ` Budget left then: ${pounds(r.spend.left)}.`}`,
+      `Spend: up to ${r.spend.change > 0 ? `${cash(r.spend.change)} more` : `${cash(-r.spend.change)} less`} (estimate), at ${cash(r.spend.perGuest)} a guest agreed so far; costs that do not grow with numbers make it less.${r.spend.left === null ? "" : ` Budget left then: ${cash(r.spend.left)}.`}`,
     );
   }
   if (r.drinks) lines.push(`Drinks: about ${signed(r.drinks)} on the bar's estimate.`);

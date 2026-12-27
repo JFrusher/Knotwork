@@ -8,8 +8,8 @@ import { groupingReport } from "@/lib/seating/grouping";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { aloneAtTables, planAction } from "./actions";
 import type { SkillId } from "./skills";
-import { pounds } from "@/lib/money/pounds";
 import { dining } from "@/lib/rsvp/dining";
+import { cashIn } from "@/lib/money/pounds";
 
 /**
  * What Charis says when you open her: how long to go, then the few things that
@@ -39,6 +39,7 @@ const PHOTOS_DAYS = 60;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function brief(doc: Knotwork, today: string): Brief {
+  const cash = cashIn(doc.event);
   const days = doc.event.date ? daysUntil(doc.event.date, today) : null;
   const headline =
     days === null ? "" : days > 1 ? `${days} days to go.` : days === 1 ? "Tomorrow's the day." : days === 0 ? "Today's the day." : "";
@@ -90,7 +91,7 @@ export function brief(doc: Knotwork, today: string): Brief {
   if (due) {
     todo.push({
       tone: "nudge",
-      text: `${pounds(due.amount)} to ${due.team} is due ${daysUntil(due.dueOn, today) < 0 ? "already" : `by ${longDate(due.dueOn)}`}.`,
+      text: `${cash(due.amount)} to ${due.team} is due ${daysUntil(due.dueOn, today) < 0 ? "already" : `by ${longDate(due.dueOn)}`}.`,
       ask: "What payments are coming up?",
       skill: "money",
     });

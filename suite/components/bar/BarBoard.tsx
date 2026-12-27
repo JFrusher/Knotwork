@@ -32,7 +32,7 @@ import { useBar, useEvent, useStatus, useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { BAR_KINDS, CROWDS, POURS, SHOPS, type Bar, type BarKind, type Figure, type MixedPart, type Pour } from "@/lib/model/types";
 import { reportError } from "@/lib/sentry/report";
-import { pounds } from "@/lib/money/pounds";
+import { useCash } from "@/lib/money/useCash";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
@@ -97,7 +97,7 @@ export function BarSheet({
         fontSource: browserFontSource(),
         coupleNames,
         forWhom: forWords(sum),
-        spend: spendWords(sum),
+        spend: spendWords(sum, doc.event),
         generatedOn: madeWith(),
       });
       download(`${stem}-drinks.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
@@ -254,7 +254,7 @@ export function BarSheet({
               </tbody>
             </table>
             </div>
-            <p className="mt-4 text-sm text-charcoal">{spendWords(sum)}</p>
+            <p className="mt-4 text-sm text-charcoal">{spendWords(sum, doc.event)}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button icon={ListChecks} onClick={() => void print()}>
                 Shopping list
@@ -423,6 +423,7 @@ function MixFields({ bar, part, onChange }: { bar: Bar; part: MixedPart; onChang
 /** A row of the table on a laptop. On a phone, name, amount and cost, with the rest opened by the name. */
 function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (next: Bar, label: string) => void }) {
   const [open, setOpen] = useState(false);
+  const cash = useCash();
   const { info } = line;
   const { amount, cases } = buyWords(bar, line);
   const folded = open ? "max-lg:order-last max-lg:flex max-lg:w-full max-lg:items-center max-lg:gap-2" : "max-lg:hidden";
@@ -465,7 +466,7 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
         <span className="ml-1 text-xs text-slate">{info.per}</span>
       </td>
       <td className="py-1.5 text-right text-charcoal tabular-nums">
-        {line.cost === null ? line.buy > 0 && <span className="text-slate lg:hidden">no price</span> : pounds(Math.round(line.cost))}
+        {line.cost === null ? line.buy > 0 && <span className="text-slate lg:hidden">no price</span> : cash(Math.round(line.cost))}
       </td>
       <td className={`py-1.5 pl-3 max-lg:pl-0 ${folded}`}>
         <span className={label}>Where</span>

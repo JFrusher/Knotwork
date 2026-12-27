@@ -15,9 +15,9 @@ import { formatClock } from "@/lib/minutes";
 import { hhmm, longDate, todayIso } from "@/lib/dates";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { MOST_CHAIRS, TableGlyph } from "./Answer";
-import { pounds } from "@/lib/money/pounds";
 import { Action, Card, Go, StayHere } from "./ShowCard";
 import { Guide, Household, JobCard, Photos, Tasks, Waiting } from "./ShowMore";
+import { cashIn } from "@/lib/money/pounds";
 
 export { StayHere };
 
@@ -132,6 +132,7 @@ function Seat({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: 
 
 /** One supplier, and the quickest way to reach them: ring, text, email, or copy what is shown. */
 function Supplier({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: () => void }) {
+  const cash = cashIn(doc.event);
   const crew = readCrew(doc);
   const team = crew.teams.find((entry) => entry.id === id);
   if (!team) return null;
@@ -142,7 +143,7 @@ function Supplier({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; on
   const facts = [
     arrival !== null ? `Arrives ${formatClock(arrival)}` : "",
     team.confirmedOn ? "Confirmed" : "Not confirmed yet",
-    owed > 0 ? `${pounds(owed)} still to pay` : "",
+    owed > 0 ? `${cash(owed)} still to pay` : "",
   ].filter(Boolean);
   return (
     <Card href="/delegation" title={team.name} detail={team.tag ?? "Supplier"} onGo={onGo}>
@@ -334,6 +335,7 @@ function AllTables({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
 
 
 function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
+  const cash = cashIn(doc.event);
   const accounts = useMemo(() => money(readCrew(doc)), [doc]);
   const whole = Math.max(accounts.budget ?? 0, accounts.committed, 1);
   const pct = (n: number) => `${Math.min(100, (n / whole) * 100)}%`;
@@ -341,7 +343,7 @@ function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
     <Card
       href="/money"
       title="Your money"
-      detail={accounts.budget === null ? `${pounds(accounts.committed)} committed` : `${pounds(accounts.left ?? 0)} left of ${pounds(accounts.budget)}`}
+      detail={accounts.budget === null ? `${cash(accounts.committed)} committed` : `${cash(accounts.left ?? 0)} left of ${cash(accounts.budget)}`}
       onGo={onGo}
     >
       <div className="relative h-2.5 overflow-hidden rounded-full bg-charcoal/10" aria-hidden>
@@ -351,11 +353,11 @@ function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
       <div className="mt-1.5 flex gap-3 text-[0.7rem] text-slate">
         <span>
           <span className="mr-1 inline-block size-2 rounded-full bg-charcoal" />
-          {pounds(accounts.paid)} paid
+          {cash(accounts.paid)} paid
         </span>
         <span>
           <span className="mr-1 inline-block size-2 rounded-full bg-gold" />
-          {pounds(accounts.committed - accounts.paid)} still to pay
+          {cash(accounts.committed - accounts.paid)} still to pay
         </span>
       </div>
       {accounts.toPay.length > 0 ? (
@@ -366,7 +368,7 @@ function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
                 {payment.team} <span className="text-slate">{payment.kind}</span>
               </span>
               <span className="text-xs text-slate">{payment.dueOn ? longDate(payment.dueOn) : "no date yet"}</span>
-              <span className="text-charcoal tabular-nums">{pounds(payment.amount)}</span>
+              <span className="text-charcoal tabular-nums">{cash(payment.amount)}</span>
             </li>
           ))}
         </ul>

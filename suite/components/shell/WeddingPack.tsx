@@ -233,7 +233,7 @@ async function drinksList(): Promise<Uint8Array | null> {
     fontSource: browserFontSource(),
     coupleNames: doc.event.coupleNames,
     forWhom: forWords(sum),
-    spend: spendWords(sum),
+    spend: spendWords(sum, doc.event),
     generatedOn: madeWith(),
   });
 }
