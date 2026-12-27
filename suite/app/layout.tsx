@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Lato, Marcellus } from "next/font/google";
+import { MovedRedirect } from "@/components/shell/MovedRedirect";
 import { PageCounts } from "@/components/shell/PageCounts";
 import { Season } from "@/components/shell/Season";
 import { ReportUnhandled } from "@/components/shell/ReportUnhandled";
@@ -60,6 +61,7 @@ export default function RootLayout({
       <body>
         <Season />
         <ReportUnhandled />
+        <MovedRedirect />
         {children}
         {/* Cookieless page counts on the hosted instance. Vercel serves the
             endpoint, so a copy hosted anywhere else sends nothing. */}
