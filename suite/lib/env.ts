@@ -67,6 +67,13 @@ const schema = z
     NEXT_PUBLIC_SENTRY_DSN: absent(url("NEXT_PUBLIC_SENTRY_DSN")),
 
     /**
+     * Cloudflare Turnstile's public site key. Unset means no captcha widget,
+     * so Supabase's captcha protection must be off. Its secret key lives in
+     * Supabase's settings, not here.
+     */
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: absent(z.string().min(1)),
+
+    /**
      * Shared secret for the retention sweep, which Vercel Cron presents as a
      * bearer token. Unset means the endpoint refuses everything — the safe
      * direction for a route whose whole job is deleting.
