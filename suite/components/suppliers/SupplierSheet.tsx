@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { PlannedBy } from "@/components/brand/PlannedBy";
 import { GuestRoom } from "@/components/share/GuestRoom";
 import { useEffect, useState } from "react";
@@ -307,6 +308,12 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
         This page holds what you have been sent for this wedding, and not the guest list. It was updated{" "}
         {dayOf(publishedAt)}, and updates itself when it changes.
       </footer>
+      <p className="mt-3 text-center text-xs text-slate">
+        Are you a supplier?{" "}
+        <Link href="/supplier/card" className="underline">
+          Make your own card
+        </Link>
+      </p>
     </main>
   );
 }
