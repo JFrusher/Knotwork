@@ -73,6 +73,9 @@ async function setArrival(page: Page, supplier: string, time: string) {
   await (await arrivalField(page, supplier)).fill(time);
 }
 
+/** What the page sends to suppliers' links never arrives: the app is closed before it can. */
+const holdLinks = (page: Page) => page.route("**/api/suppliers*", (route) => (route.request().method() === "GET" ? route.continue() : new Promise<void>(() => {})));
+
 const saved = (page: Page) => expect(page.getByText("Saved on this device and to your account.")).toBeVisible({ timeout: 30_000 });
 
 test("My link opens on my phone with no account and shows when to arrive, my jobs and my parts of the day", async ({ couple, anyone }) => {
@@ -105,6 +108,7 @@ test.fail("A change the couple made just before closing the app still reaches my
   const us = await couple();
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);
+  await holdLinks(app);
   await setArrival(app, FLORIST, "06:15");
   await saved(app);
   await app.waitForTimeout(800);
@@ -265,7 +269,10 @@ test("My link shows only the extras the couple ticked, and follows when they tic
   await box.check();
   await eventually(page, () => expect(page.getByRole("heading", { name: "Numbers" })).toBeVisible({ timeout: 1000 }));
   await box.uncheck();
-  await eventually(page, () => expect(page.getByRole("heading", { name: "Numbers" })).toBeHidden({ timeout: 1000 }));
+  await eventually(page, async () => {
+    await expect(arrive(page)).toBeVisible({ timeout: 1000 });
+    await expect(page.getByRole("heading", { name: "Numbers" })).toBeHidden({ timeout: 1000 });
+  });
   await shot(page, "s10", { fullPage: true });
 });
 
@@ -291,8 +298,8 @@ test("I can add my parts of the day to my calendar, on the right date and times"
   const ics = readFileSync(await file.path(), "utf8");
   expect(ics).toContain("Florist install");
   // 07:00 to 09:00 on 1 June 2028, British Summer Time, as UTC or as local time.
-  expect(ics).toMatch(/DTSTART[^\r\n]*:20280601T0(60000Z|70000)/);
-  expect(ics).toMatch(/DTEND[^\r\n]*:20280601T0(80000Z|90000)/);
+  expect(ics).toMatch(/DTSTART[^\r\n]*:20280601T0(60000Z|70000)\r?$/m);
+  expect(ics).toMatch(/DTEND[^\r\n]*:20280601T0(80000Z|90000)\r?$/m);
   await shot(page, "s12", { fullPage: true });
 });
 
@@ -359,6 +366,7 @@ test.fail("A removed supplier loses their link even if the couple close the app 
   const us = await couple();
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);
+  await holdLinks(app);
   await remove(app, FLORIST);
   await saved(app);
   await app.waitForTimeout(800);

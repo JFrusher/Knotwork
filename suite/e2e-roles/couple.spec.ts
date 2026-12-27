@@ -272,9 +272,9 @@ test("The guest link never shows people who said no, or anyone's dietary needs",
   const guest = await phone(await anyone(), url);
   await findSeat(guest, "Declan Saidno");
   await guest.waitForTimeout(1000);
-  await expect(guest.getByRole("button", { name: /Declan Saidno/ })).toHaveCount(0);
+  await expect(guest.getByRole("listitem").filter({ hasText: "Declan" })).toHaveCount(0);
   await findSeat(guest, "Charis Smith");
-  await guest.waitForTimeout(1000);
+  await expect(guest.getByRole("listitem").filter({ hasText: "Charis Smith" })).toBeVisible();
   await expect(guest.getByText(/dairy/i)).toHaveCount(0);
   await shot(guest, "c11");
 });
@@ -495,7 +495,7 @@ test("Check your plan against a venue's tables and Seating warns you when they h
   await page.getByRole("button", { name: /^Warnings/ }).click({ timeout: 20_000 });
   await expect(page.getByText("Checking against what Larkfield Hall has.")).toBeVisible();
   await shot(page, "c25");
-  await expect(page.getByRole("dialog").getByText(/round|table|seats/i).first()).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(/Round tables: your plan has \d+, Larkfield Hall has 2\./)).toBeVisible();
 });
 
 

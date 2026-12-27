@@ -435,7 +435,7 @@ test("Usual jobs written once are added to a client's to-dos, dated from their w
   await jobs.getByRole("textbox").first().fill("Order flowers");
   await jobs.getByRole("spinbutton").first().fill("4");
   await jobs.getByRole("button", { name: /^Save/ }).click();
-  await page.waitForTimeout(1500);
+  await expect(jobs).toBeHidden();
   await page.reload();
   await enquiry(page, "Ada and Ben", async (panel) => panel.getByLabel("Date they have in mind").fill("2027-06-30"));
   const panel = await record(page, "Ada and Ben");
@@ -579,15 +579,18 @@ test.fail("The referral link a planner sends couples is counted under the planne
 test.fail("What a planner types into their public page is not wiped while the page is still loading", async ({ person }) => {
   const page = await weddingsPage(await person("planner"));
   await page.waitForLoadState("networkidle");
-  // A slow connection: the read of the kept page takes three seconds.
+  // A slow connection: the read of the kept page arrives only after they have typed.
+  let arrive = () => {};
+  const typed = new Promise<void>((done) => (arrive = done));
   await page.route("**/api/planner/page", async (route) => {
-    await new Promise((done) => setTimeout(done, 3000));
+    await typed;
     await route.continue();
   });
   await page.getByRole("button", { name: "Your page" }).click();
   const about = page.getByRole("dialog").getByLabel("About you");
   const loaded = page.waitForResponse("**/api/planner/page");
   await about.fill("Calm weddings in Kent");
+  arrive();
   await loaded;
   await page.waitForTimeout(500);
   await page.screenshot({ path: proofPath("p26") });

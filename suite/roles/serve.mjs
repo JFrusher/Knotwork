@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { npm, startStack, suite } from "./stack.mjs";
 
-const env = startStack();
+const env = { ...startStack(), GROQ_API_KEY: "e2e-not-a-key" };
 npm(["run", "build"], { stdio: "inherit", env });
 // Node on Next's own file, not npx, so that stopping this stops the app too.
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");

@@ -98,6 +98,8 @@ async function plant(us: Couple) {
     });
     const gone = all.find((g) => g.assignedTableId)!;
     Object.assign(gone, { firstName: "Zzdeclined", lastName: "Person", rsvpStatus: "declined" });
+    // In no job, group or photograph: a name only the guest list has.
+    d.guests["g-zz"] = { id: "g-zz", firstName: "Zzcoming", lastName: "Zzguest", rsvpStatus: "confirmed" };
     const other = d.crew.teams.find((t: any) => t.name === "Smith & Doyle Catering");
     Object.assign(other, { phone: "07700 900999", email: "zzcaterer@example.test", notes: "ZZTEAMNOTE" });
   });
@@ -117,6 +119,7 @@ async function guestLink(context: BrowserContext) {
 test("A stranger cannot see or change your wedding", async ({ couple, person }) => {
   const us = await couple();
   const stranger = await person("stranger");
+  const { id: planner } = await db((await plannerOn(us, person)).planner);
   await guestLink(us.context);
   const w = us.weddingId;
   const before = await stored(us, w);
@@ -138,15 +141,16 @@ test("A stranger cannot see or change your wedding", async ({ couple, person }) 
       ["save_wedding_document", { p_wedding_id: w, p_document: {}, p_expected_version: before.version }],
       ["save_wedding_document_as", { p_user_id: who.id || w, p_wedding_id: w, p_document: {}, p_expected_version: before.version }],
       ["create_invite", { p_wedding_id: w, p_invited_email: "x@example.test", p_role: "partner" }],
-      ["remove_member", { p_wedding_id: w, p_user_id: who.id || w }],
+      ["remove_member", { p_wedding_id: w, p_user_id: planner }],
       ["wedding_people", { p_wedding_id: w }],
       ["take_down_share", { p_wedding_id: w }],
-      ["publish_share", { p_wedding_id: w, p_key: "a".repeat(43), p_show_plan: false, p_ciphertext: "YQ==", p_iv: "YQ==", p_fingerprint: "x" }],
+      ["publish_share", { p_wedding_id: w, p_share_key: "a".repeat(43), p_show_plan: false, p_ciphertext: "YQ==", p_iv: "YQ==", p_fingerprint: "x" }],
       ["wedding_brand", { p_wedding_id: w }],
       ["signoff_names", { p_wedding_id: w }],
     ];
     for (const [fn, args] of calls) {
       const { data, error } = await who.client.rpc(fn, args);
+      expect(error?.code, `${fn} exists with these arguments`).not.toBe("PGRST202");
       expect(error !== null || data === null || (Array.isArray(data) && data.length === 0), `${fn} answered ${JSON.stringify(data)}`).toBe(true);
     }
     for (const bucket of ["wedding-assets", "wedding-files"]) {
@@ -207,8 +211,11 @@ test("A planner you remove can no longer change your wedding or see new changes"
   const us = await couple();
   const { planner, page } = await plannerOn(us, person);
   const victim = nameOf(guestsOf((await stored(us, us.weddingId)).document)[3]);
+  // Their page is offline while they are removed, so it still has the wedding to change.
+  await planner.context.setOffline(true);
   await removePlanner(us, planner);
   await setFood(page, victim, "ZZ-FROM-REMOVED-PLANNER");
+  await planner.context.setOffline(false);
   await change(us, us.weddingId, (d) => (guestsOf(d)[4].firstName = "Zzafterremoval"));
   await page.waitForTimeout(8000);
   await shot(page, "a3");
@@ -321,7 +328,7 @@ test("A supplier's link never carries your guest list or another supplier's deta
   await supplier.goto(url);
   const inside = await opened(supplier);
   await shot(supplier, "a10");
-  for (const secret of ["zzmail", "ZZNOTE", "Zzdeclined", "07700 900999", "zzcaterer", "ZZTEAMNOTE"]) expect(inside, secret).not.toContain(secret);
+  for (const secret of ["zzmail", "ZZNOTE", "Zzcoming", "Zzguest", "Zzdeclined", "07700 900999", "zzcaterer", "ZZTEAMNOTE"]) expect(inside, secret).not.toContain(secret);
   const hidden = guestsOf((await stored(us, us.weddingId)).document).filter((g) => inside.includes(nameOf(g))).map(nameOf);
   expect(hidden.length, `guest names: ${hidden.join(", ")}`).toBe(0);
 });
@@ -339,7 +346,7 @@ test("A helper's link never carries dietary needs, guests' email addresses or th
   await theirs.goto(url);
   const inside = await opened(theirs);
   await shot(theirs, "a11");
-  for (const secret of ["zzmail", "ZZDIET", "ZZNOTE", "Zzdeclined", "zzcaterer", "ZZTEAMNOTE"]) expect(inside, secret).not.toContain(secret);
+  for (const secret of ["zzmail", "ZZDIET", "ZZNOTE", "Zzcoming", "Zzguest", "Zzdeclined", "zzcaterer", "ZZTEAMNOTE"]) expect(inside, secret).not.toContain(secret);
 });
 
 test("When a supplier confirms, you see it, and you are told if their sheet then changes", async ({ couple, anyone }) => {
@@ -353,11 +360,15 @@ test("When a supplier confirms, you see it, and you are told if their sheet then
   await page.reload();
   await unfold(page);
   await expect(page.getByText(/^Confirmed .*\. It updates/)).toBeVisible();
+  const links = page.waitForResponse((r) => r.url().includes("/api/suppliers?"));
   await page.goto("/settings");
   await synced(page);
+  await links;
+  await page.waitForTimeout(1500);
+  const sent = page.waitForResponse((r) => r.url().includes("/api/suppliers") && r.request().method() === "PUT", { timeout: 30_000 });
   await page.getByRole("textbox", { name: "Venue", exact: true }).fill("Zz New Barn");
   await page.keyboard.press("Tab");
-  await page.waitForTimeout(12_000);
+  await sent;
   await page.goto("/delegation");
   await synced(page);
   await unfold(page);

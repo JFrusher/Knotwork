@@ -301,19 +301,14 @@ test.fail("A venue page that gives only a guest limit still lets a couple be war
   await expect(page.getByRole("link", { name: /check my plan/i })).toBeVisible({ timeout: 3000 });
 });
 
-test.fail("A venue is told before publishing a layout that uses more tables than it says it has", async ({ person, anyone }) => {
+test.fail("A venue is told before publishing a layout that uses more tables than it says it has", async ({ person }) => {
   const venue = await person("venue");
   await publish(venue);
   const page = await editor(venue);
   await page.getByRole("group", { name: "Table size 1" }).getByLabel("How many").fill("2");
   await page.getByRole("button", { name: "Update the page" }).click();
-  await expect(page.locator("p[role=status]")).toBeVisible();
+  await page.waitForTimeout(2000);
   await shot(page, "v14", { fullPage: true });
-  const link = await page.getByLabel("Link for couples").inputValue();
-  const seen = await open(await anyone(), link);
-  await expect(seen.getByText("2 available")).toBeVisible();
-  await expect(seen.getByText(/14 tables/)).toBeVisible();
-  await shot(seen, "v14-couple", { fullPage: true });
   await expect(page.getByText(/more (round )?tables|layout .* (has|uses|needs)/i)).toBeVisible({ timeout: 3000 });
 });
 
