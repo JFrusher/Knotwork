@@ -3,7 +3,7 @@
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
-const base = "https://knotwork-suite.vercel.app";
+const base = "https://knotwork.frusher.co.uk";
 const out = fileURLToPath(new URL("img/", import.meta.url));
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
