@@ -73,7 +73,7 @@ export function ConnectVenue({ token }: { token: string }) {
     const response = await fetch(`/api/venues/${token}/connect`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: link.token, key: link.key }),
+      body: JSON.stringify({ token: link.token, key: link.key, fingerprint: link.fingerprint }),
     });
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string } | null;

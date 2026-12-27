@@ -120,8 +120,8 @@ test("connecting from a venue's page puts the sheet on that venue's bookings, an
   const couple = await userExists(db, "couple@example.com");
   const venue = await userExists(db, "venue@example.com");
   const other = await userExists(db, "other@example.com");
-  const connect = async (page: string, token: string, key: string) =>
-    (await db.query<{ ok: boolean }>("select connect_venue($1, $2, $3) as ok", [page, token, key])).rows[0]!.ok;
+  const connect = async (page: string, token: string, key: string, seen = "print") =>
+    (await db.query<{ ok: boolean }>("select connect_venue($1, $2, $3, $4) as ok", [page, token, key, seen])).rows[0]!.ok;
 
   await actAs(db, venue);
   const page = (await db.query<{ token: string }>("insert into venue_pages (content) values ('{}') returning token")).rows[0]!.token;
@@ -138,6 +138,10 @@ test("connecting from a venue's page puts the sheet on that venue's bookings, an
   await actAs(db, couple);
   expect(await connect(page, token, "wrong")).toBe(false);
   expect(await connect("no-such-page", token, "the-key")).toBe(false);
+  // A partner's device sends a different sheet between this one publishing and connecting.
+  await db.query("select republish_supplier_link($1, $2, 'the-key', 'theirs', 'iv2', 'other')", [wedding, token]);
+  expect(await connect(page, token, "the-key")).toBe(false);
+  await db.query("select republish_supplier_link($1, $2, 'the-key', 'sealed', 'iv3', 'print')", [wedding, token]);
   expect(await connect(page, token, "the-key")).toBe(true);
 
   await actAs(db, venue);
@@ -152,6 +156,14 @@ test("connecting from a venue's page puts the sheet on that venue's bookings, an
   await db.query("select take_down_supplier_link($1, 't1')", [wedding]);
   await actAs(db, venue);
   expect(await kept()).toEqual([]);
+
+  await actAs(db, couple);
+  // Taken down: a republish finds nothing, and makes nothing.
+  expect((await db.query("select * from republish_supplier_link($1, $2, 'the-key', 'sealed', 'iv4', 'print')", [wedding, token])).rows).toEqual([]);
+  expect((await db.query("select 1 from supplier_links")).rows).toEqual([]);
+
+  await actAs(db, other);
+  await expect(db.query("select * from republish_supplier_link($1, $2, 'the-key', 'x', 'iv', 'p')", [wedding, token])).rejects.toThrow(/not a member/);
 
   await actAs(db, null);
   await expect(connect(page, token, "the-key")).rejects.toThrow(/permission denied/);
