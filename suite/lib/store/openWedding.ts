@@ -5,7 +5,7 @@ import { migrateLegacyKeys } from "./migrateKeys";
 import { STORAGE_KEY } from "./useKnotworkStore";
 
 /** The wedding this device was last asked to open — read by the next start. */
-const OPEN_KEY = "knotwork.cloud.open";
+export const OPEN_KEY = "knotwork.cloud.open";
 const stashKey = (weddingId: string) => `knotwork.wedding.${weddingId}`;
 
 interface Stash {

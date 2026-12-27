@@ -11,6 +11,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A couple can name a supplier's email, and the wedding is waiting under Your bookings when the supplier signs in with it.
 - The Privacy Policy says the same things in about half the words.
 - With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
+- With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.
 - If your copy of a wedding you left can't be removed from this device, you can try again there and then.
 - If Charis cannot do something or gets it wrong, tell us from under her answer.
 - A supplier can keep the wedding you sent them in an account of their own, and find it under Your bookings.

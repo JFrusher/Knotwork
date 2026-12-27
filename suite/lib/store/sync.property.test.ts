@@ -12,8 +12,12 @@
 import * as fc from "fast-check";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => void settle(undefined),
+}));
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
-vi.mock("./openWedding", () => ({ isAside: async () => false, readOpenChoice: async () => null }));
+vi.mock("./openWedding", () => ({ OPEN_KEY: "knotwork.cloud.open", isAside: async () => false, readOpenChoice: async () => null }));
 vi.mock("@/lib/documents/assets", () => ({ syncAssets: async () => ({ uploaded: 0, downloaded: 0 }) }));
 vi.mock("@/lib/sentry/report", () => ({ reportError: () => {}, reportProblem: () => {} }));
 
@@ -84,6 +88,7 @@ async function device(account: Account, start: Raw): Promise<Device> {
   const self = { online: true } as Device;
   vi.resetModules();
   vi.doMock("@/lib/documents/cloudSync", () => ({
+    LINK_KEY: "knotwork.cloud.link",
     fetchWeddings: async () => ({ ok: true, weddings: [] }),
     fetchCloudDocument: async (_id: string, since?: number) => (self.online ? account.fetch(since) : { ok: false, reason: "unreachable" }),
     pushDocument: async (_id: string, document: Raw, version: number) =>

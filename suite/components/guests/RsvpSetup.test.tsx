@@ -10,6 +10,10 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { RsvpLinkCard } from "./RsvpLinkCard";
 import { RsvpSetup } from "./RsvpSetup";
 
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => void settle(undefined),
+}));
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 vi.mock("@/lib/accounts/browserClient", () => ({ browserClient: () => ({}) }));
 

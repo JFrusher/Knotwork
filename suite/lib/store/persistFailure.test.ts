@@ -12,6 +12,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 const refused = new Error("IndexedDB is unavailable");
 const { set, reportProblem } = vi.hoisted(() => ({ set: vi.fn<() => Promise<void>>(), reportProblem: vi.fn() }));
 vi.mock("@/lib/sentry/report", () => ({ reportError: vi.fn(), reportProblem }));
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async () => set(),
+}));
 vi.mock("idb-keyval", () => ({
   get: async () => undefined,
   set,
@@ -43,12 +47,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("a browser that refuses IndexedDB is reported, not thrown past", () => {
+test("a browser that refuses IndexedDB is reported, not thrown past", async () => {
   useKnotworkStore.getState().setSlice("event", { coupleNames: "Charis & Jacob" });
 
   // Would be an uncaught exception rather than a returning call if the write
   // were not guarded.
-  expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+  await vi.advanceTimersByTimeAsync(1000);
 
   const { saveError, error, savedAt } = useKnotworkStore.getState();
   expect(saveError).toContain(refused.message);

@@ -8,6 +8,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
  * what survives one.
  */
 const idb = new Map<string, unknown>();
+vi.mock("@/lib/store/device", () => ({
+  device: undefined,
+  saveSettled: async (key: string, mine: unknown, besides: string[], settle: (...seen: unknown[]) => unknown) => void idb.set(key, structuredClone(settle(structuredClone(idb.get(key)), ...besides.map((other) => idb.get(other))))),
+}));
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => structuredClone(idb.get(key)),
   set: async (key: string, value: unknown) => void idb.set(key, structuredClone(value)),
