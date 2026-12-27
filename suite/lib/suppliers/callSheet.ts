@@ -4,7 +4,7 @@ import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
 import { dietaryMeta, DIETARY_META } from "@/lib/model/dietary";
 import { isComing, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
-import { arrivalOf } from "./arrivals";
+import { arrivalOf, withCards } from "./arrivals";
 import { sharedRoom, sharedTables, type SharedRoom, type SharedTable } from "@/lib/share/snapshot";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
@@ -81,7 +81,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
       .filter((job) => job.blockId === null)
       .map((job) => ({ label: job.label, by: job.dueOn ? longDate(job.dueOn) : "" })),
     // No tag, no blocks of theirs: the same nothing the Timeline has for them.
-    calendar: team.tag === null ? { couple: "", tagLabel: "", events: [] } : calendarDay(timeline, team.tag),
+    calendar: team.tag === null ? { couple: "", tagLabel: "", events: [] } : calendarDay({ ...timeline, tagDetails: withCards(timeline.tagDetails, crew.teams) }, team.tag),
   };
 }
 

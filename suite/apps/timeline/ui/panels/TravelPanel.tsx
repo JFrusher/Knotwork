@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { pairKey, travelPairs } from "../../core/schedule/travel";
-import { useSchedule, useStore, useTimelineDoc } from "../../state/store";
+import { useCardedDoc, useSchedule, useStore } from "../../state/store";
 import { Button, Panel } from "@/components/ui/fields";
 import { NumberInput } from "@/components/ui/NumberInput";
 import fields from "@/components/ui/fields.module.css";
@@ -14,7 +14,7 @@ import styles from "./TravelPanel.module.css";
  * right for two rooms next door to each other.
  */
 export function TravelPanel() {
-  const doc = useTimelineDoc();
+  const doc = useCardedDoc();
   const { resolved } = useSchedule();
   const setJourney = useStore((state) => state.setJourney);
   const { used, unused } = useMemo(() => travelPairs(resolved, doc), [resolved, doc]);
