@@ -16,17 +16,16 @@ export const SHEET_MESSAGE_CHARS = 2_000;
 /** Public already, but for the email and phone, which never go to her. */
 export function venueFacts(page: VenuePage | null): string {
   if (!page) return "They have not published a venue page yet.";
-  return withoutContacts(
-    JSON.stringify({
-      name: page.name,
-      mostGuestsSeated: page.maxGuests,
-      tables: page.stock.map((row) => ({ kind: TABLE_KIND_NAMES[row.type], size: row.size, seats: row.seats, quantity: row.quantity })),
-      suggestedLayouts: page.layouts.map(({ name, room }) => {
-        const tables = Object.values(room.tables ?? {});
-        return { name, tables: tables.length, seats: tables.reduce((sum, table) => sum + (table.capacity ?? 0), 0) };
-      }),
+  // Cleaned field by field: a link in one must not take the rest of the page with it.
+  return JSON.stringify({
+    name: withoutContacts(page.name),
+    mostGuestsSeated: page.maxGuests,
+    tables: page.stock.map((row) => ({ kind: TABLE_KIND_NAMES[row.type], size: withoutContacts(row.size), seats: row.seats, quantity: row.quantity })),
+    suggestedLayouts: page.layouts.map(({ name, room }) => {
+      const tables = Object.values(room.tables ?? {});
+      return { name: withoutContacts(name), tables: tables.length, seats: tables.reduce((sum, table) => sum + (table.capacity ?? 0), 0) };
     }),
-  );
+  });
 }
 
 /**

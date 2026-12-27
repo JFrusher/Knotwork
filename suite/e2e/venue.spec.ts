@@ -93,7 +93,7 @@ test("on a venue's own screen Charis talks to the venue, and sends the venue pag
   await page.route("**/api/venues", (route) => route.fulfill({ json: { page: { content: PAGE } } }));
   await page.route("**/api/assistant/sheet", (route) => {
     sent.push(route.request().postData()!);
-    return route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ text: "Your page has two layouts." })}\n` });
+    return route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ text: "Your page has two layouts. [[show:tables]]" })}\n` });
   });
   await page.goto("/your-venue");
   await page.getByRole("button", { name: /Ask Charis/ }).click();

@@ -20,7 +20,7 @@ interface Exchange {
 }
 
 /** The small Charis on a supplier's sheet. She reads that sheet and nothing else; nothing is kept. */
-export function SheetCharis({ sheet, token }: { sheet: CallSheet; token: string }) {
+export function SheetCharis({ sheet, token, publishedAt }: { sheet: CallSheet; token: string; publishedAt: string }) {
   const [said, setSaid] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,11 +45,12 @@ export function SheetCharis({ sheet, token }: { sheet: CallSheet; token: string 
         body: JSON.stringify({
           who: "supplier",
           token,
+          publishedAt,
           facts,
           messages: [
             ...past.flatMap((e) => [
               { role: "user", content: e.coded },
-              { role: "assistant", content: e.answer.slice(0, SHEET_MESSAGE_CHARS) },
+              { role: "assistant", content: hide(e.answer).slice(0, SHEET_MESSAGE_CHARS) },
             ]),
             { role: "user", content: next.coded },
           ],
@@ -65,6 +66,7 @@ export function SheetCharis({ sheet, token }: { sheet: CallSheet; token: string 
         if ("text" in event) tell({ answer: next.answer + event.text });
         else if ("error" in event) tell({ error: event.error });
       });
+      if (!next.error && !next.answer.trim()) tell({ error: "Charis had nothing to say to that. Try asking another way." });
     } catch (cause) {
       reportError(cause, "asking Charis from a supplier sheet");
       tell({ error: "Charis could not be reached. Check your connection and try again." });

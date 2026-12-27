@@ -9,7 +9,7 @@ import { redact, type Matcher } from "@/lib/assistant/mentions";
 import { withoutContacts } from "@/lib/assistant/guard";
 import { eachEvent } from "@/lib/assistant/events";
 import { SHEET_MESSAGE_CHARS, venueFacts } from "@/lib/assistant/sheet";
-import type { VenuePage } from "@/lib/venues/page";
+import { venuePageSchema, type VenuePage } from "@/lib/venues/page";
 import type { SkillId } from "@/lib/assistant/skills";
 import { aboutOf, aboutQuestion, type Pointed } from "@/lib/assistant/point";
 import { offerIn, type Step } from "@/lib/assistant/actions";
@@ -77,6 +77,8 @@ interface CharisState {
   available: boolean;
   /** The person asking runs a venue: she reads their venue page, never a wedding. */
   venue: boolean;
+  /** While who is asking is still being found out: a question waits for it. */
+  settling: Promise<void> | null;
   open: boolean;
   docked: boolean;
   status: Status;
@@ -141,6 +143,7 @@ function planning(): boolean {
 export const useCharis = create<CharisState>()((set, get) => ({
   available: false,
   venue: false,
+  settling: null,
   open: false,
   docked: false,
   status: "idle",
@@ -175,7 +178,9 @@ export const useCharis = create<CharisState>()((set, get) => ({
 
   ask: async (text, doc, raw, page, { picks = {}, skill, about, inPlace } = {}) => {
     const question = text.trim();
-    if (!question || get().status === "thinking" || get().status === "streaming") return;
+    if (!question) return;
+    if (get().settling) await get().settling;
+    if (get().status === "thinking" || get().status === "streaming") return;
 
     if (get().venue) {
       const past = get().turns.filter((turn) => !turn.error && !turn.aside);
@@ -290,8 +295,9 @@ async function ownVenuePage(signal: AbortSignal): Promise<VenuePage | null> {
   const response = await fetch("/api/venues", { signal });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`venue page: ${response.status}`);
-  const { page } = (await response.json()) as { page: { content: VenuePage } | null };
-  return page?.content ?? null;
+  const { page } = (await response.json()) as { page: { content: unknown; hidden: boolean } | null };
+  // Hidden is not published: nothing of it goes to her.
+  return page && !page.hidden ? venuePageSchema.parse(page.content) : null;
 }
 
 /**

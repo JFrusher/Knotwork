@@ -270,7 +270,7 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
         </section>
       ) : null}
 
-      {charis ? <SheetCharis sheet={sheet} token={token} /> : null}
+      {charis ? <SheetCharis key={publishedAt} sheet={sheet} token={token} publishedAt={publishedAt} /> : null}
 
       <section aria-labelledby="confirm" className="rounded border border-charcoal/10 bg-stone/60 px-4 py-4">
         <h2 id="confirm" className="text-lg text-charcoal">

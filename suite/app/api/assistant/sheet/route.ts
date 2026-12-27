@@ -21,6 +21,8 @@ const askSchema = z.object({
   who: z.enum(["venue", "supplier"]),
   /** A supplier's link: they have no account, so the live link is what lets them ask. */
   token: tokenSchema.optional(),
+  /** When the sheet they are reading was published. */
+  publishedAt: z.string().max(40).optional(),
   facts: z.string().min(1).max(SHEET_CHARS, "That is too much for Charis to read."),
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(SHEET_MESSAGE_CHARS) }))
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
   try {
     const input = check(askSchema, await request.json().catch(() => null));
     if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
-    const { who, token, facts, messages, ownKey } = input.value;
+    const { who, token, publishedAt, facts, messages, ownKey } = input.value;
     const found = contactDetails([facts, ...messages.map((m) => m.content)].join("\n"));
     if (found) return NextResponse.json({ error: `That includes ${found}, which the assistant never sends. Take it out and ask again.` }, { status: 400 });
 
@@ -47,7 +49,9 @@ export async function POST(request: Request) {
       if (!(await currentUser())) return NextResponse.json({ error: "Sign in to ask Charis about your venue.", signIn: true }, { status: 401 });
     } else {
       const client = await serverClient();
-      if (!client || !token || !(await supplierStore(client).read(token))) return NextResponse.json({ error: "This link is not live." }, { status: 404 });
+      const live = client && token ? await supplierStore(client).read(token) : null;
+      if (!live) return NextResponse.json({ error: "This link is not live." }, { status: 404 });
+      if (live.publishedAt !== publishedAt) return NextResponse.json({ error: "This sheet has changed. Reload the page, then ask again." }, { status: 409 });
     }
 
     const allowance = await allowanceFor(request, ownKey, MODELS.small);

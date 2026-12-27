@@ -63,8 +63,9 @@ import { DOCK_WIDTH, fitBox, fitDock, setFrame, SPRING, track, usePanelFrame, ty
 export function Charis() {
   const pathname = usePathname();
   useVenueAsking(pathname);
+  const venue = useCharis((s) => s.venue);
   // On a phone her button sat on the corner of the sign-in button.
-  return useAllow().level === "off" || pathname === "/login" ? null : <CharisPanel />;
+  return useAllow().level === "off" || pathname === "/login" ? null : <CharisPanel key={venue ? "venue" : "wedding"} />;
 }
 
 function CharisPanel() {
@@ -949,7 +950,7 @@ function AssistantTurn({
       <AnswerText text={text} />
       {live ? (
         <span aria-hidden className={styles.caret} />
-      ) : (
+      ) : venue ? null : (
         <>
           {/* `[[show:…]]`: a part of the wedding drawn here, with names; it says more than the cards. */}
           {shown ? <Shows text={turn.text} ids={turn.ids ?? {}} onGo={onGo} /> : null}

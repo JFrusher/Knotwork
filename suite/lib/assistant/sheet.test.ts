@@ -33,7 +33,7 @@ describe("supplierFacts", () => {
 describe("venueFacts", () => {
   it("never sends the page's email or phone, and counts each layout's seats", () => {
     const facts = venueFacts({
-      name: "The Old Granary",
+      name: "The Old Granary www.granary.example.com",
       maxGuests: 120,
       email: "hello@granary.example.com",
       phone: "01234 567890",
@@ -42,6 +42,7 @@ describe("venueFacts", () => {
     } as never);
     expect(facts).not.toContain("granary.example.com");
     expect(facts).not.toContain("567890");
+    expect(JSON.parse(facts).mostGuestsSeated).toBe(120);
     expect(JSON.parse(facts).suggestedLayouts).toEqual([{ name: "Summer", tables: 2, seats: 18 }]);
   });
 });
