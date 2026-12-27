@@ -115,3 +115,44 @@ test("a link shared by email is found by that confirmed account alone, can be re
   await db.query("select remove_member_and_renew_links($1, $2)", [wedding, planner]);
   expect((await db.query("select shared_email from supplier_links")).rows).toEqual([{ shared_email: null }]);
 });
+
+test("connecting from a venue's page puts the sheet on that venue's bookings, and only a member with the key can", async () => {
+  const couple = await userExists(db, "couple@example.com");
+  const venue = await userExists(db, "venue@example.com");
+  const other = await userExists(db, "other@example.com");
+  const connect = async (page: string, token: string, key: string) =>
+    (await db.query<{ ok: boolean }>("select connect_venue($1, $2, $3) as ok", [page, token, key])).rows[0]!.ok;
+
+  await actAs(db, venue);
+  const page = (await db.query<{ token: string }>("insert into venue_pages (content) values ('{}') returning token")).rows[0]!.token;
+
+  await actAs(db, couple);
+  const wedding = (await db.query<{ id: string }>("select create_wedding() as id")).rows[0]!.id;
+  const { token } = (
+    await db.query<{ token: string }>("select * from publish_supplier_link($1, 't1', 'the-key', 'sealed', 'iv', 'print')", [wedding])
+  ).rows[0]!;
+
+  await actAs(db, other);
+  expect(await connect(page, token, "the-key")).toBe(false);
+
+  await actAs(db, couple);
+  expect(await connect(page, token, "wrong")).toBe(false);
+  expect(await connect("no-such-page", token, "the-key")).toBe(false);
+  expect(await connect(page, token, "the-key")).toBe(true);
+
+  await actAs(db, venue);
+  expect(await kept()).toEqual([token]);
+  await db.query("select drop_kept_supplier_link($1)", [token]);
+  await actAs(db, couple);
+  expect(await connect(page, token, "the-key")).toBe(true);
+  await actAs(db, venue);
+  expect(await kept()).toEqual([token]);
+
+  await actAs(db, couple);
+  await db.query("select take_down_supplier_link($1, 't1')", [wedding]);
+  await actAs(db, venue);
+  expect(await kept()).toEqual([]);
+
+  await actAs(db, null);
+  await expect(connect(page, token, "the-key")).rejects.toThrow(/permission denied/);
+});

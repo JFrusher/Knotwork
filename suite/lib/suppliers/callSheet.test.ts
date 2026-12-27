@@ -45,6 +45,12 @@ describe("a supplier's call sheet", () => {
     expect(guests.filter((name) => text.includes(name))).toEqual([]);
   });
 
+  it("names their calendar as their card does, not as the Timeline once did", () => {
+    const teams = (raw.crew.teams as Raw[]).map((entry) => (entry.tag === "photographer" ? { ...entry, name: "Vane & Daughter" } : entry));
+    const sheet = callSheet(migrate({ ...raw, crew: { ...raw.crew, teams } }), team("photographer"), null)!;
+    expect(sheet.calendar.tagLabel).toBe("Vane & Daughter");
+  });
+
   it("changes when their jobs do, and not when a guest's details do", () => {
     const seen = (changed: Raw) => fingerprint(callSheet(migrate(changed), team("photographer"), null));
     const theirs = (raw.crew.jobs as Array<{ id: string; teamId: string | null }>).find(

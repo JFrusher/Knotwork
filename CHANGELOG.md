@@ -9,12 +9,14 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.85.0
 
 - Venues and suppliers can see how often their page or card was opened and used in the last 30 days, never by whom.
+- A couple can press Connect on a venue's page, and the venue has their wedding under its bookings, with no link to send.
 - Knotwork has a new address, knotwork.frusher.co.uk. Old links take you there; if your browser holds a wedding, the old address stays and helps you bring it across.
 - The Privacy Policy now names the email host that delivers sign-in codes.
 - Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.
 - A couple can name a supplier's email, and the wedding is waiting under Your bookings when the supplier signs in with it.
 - With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
 - Settings has one button to save your whole wedding as a file, “Export backup”, next to the one that restores it.
+- A supplier's name and phone number are set once, on their card in Delegation. The Timeline and its printed sheets show what the card says.
 - For planners, the button that opens a client's private notes, fee and to-dos is called “Client record” everywhere on Your weddings.
 - The front page asks you to invite your partner once, not twice, and “Not now” puts it away.
 - With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.

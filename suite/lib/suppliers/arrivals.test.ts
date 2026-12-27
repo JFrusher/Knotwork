@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from "vitest";
-import { arrivalOf, withArrivals } from "./arrivals";
+import { arrivalOf, withArrivals, withCards } from "./arrivals";
 
 const details = [{ tag: "florist", displayName: "Ivy", arrivalMin: 420 }, { tag: "band", arrivalMin: 1080 }];
 
@@ -17,5 +17,25 @@ test("what is read by tag has the cards' times, and keeps a tag no supplier is o
     { tag: "florist", displayName: "Ivy", arrivalMin: 375 },
     { tag: "band", arrivalMin: 1080 },
     { tag: "cake", arrivalMin: 600 },
+  ]);
+});
+
+test("a card's name and phone win over those typed in the Timeline, which fill in only what the card lacks", () => {
+  const typed = [
+    { tag: "florist", displayName: "Ivy", phone: "01632 960001", notes: "Van at the back" },
+    { tag: "band", displayName: "The Wrights", phone: "01632 960002" },
+    { tag: "cars", displayName: "County Cars" },
+  ];
+  const cards = [
+    { tag: "florist", name: "Ivy & Vane", phone: "01632 960009" },
+    { tag: "band", name: "band", phone: "" },
+    { tag: "cake", name: "Crumb", phone: "01632 960003" },
+    { tag: null, name: "Ushers", phone: "" },
+  ];
+  expect(withCards(typed, cards)).toEqual([
+    { tag: "florist", displayName: "Ivy & Vane", phone: "01632 960009", arrivalMin: null, notes: "Van at the back" },
+    { tag: "band", displayName: "The Wrights", phone: "01632 960002", arrivalMin: null },
+    { tag: "cars", displayName: "County Cars" },
+    { tag: "cake", displayName: "Crumb", phone: "01632 960003", arrivalMin: null },
   ]);
 });
