@@ -156,7 +156,7 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         const published = await publishNow(wedding(), useKnotworkStore.getState().doc, teamId, held);
         if (!published) {
           set({ links: others(teamId) });
-          throw new Error("That link has just been taken down. Try again to make a new one.");
+          throw new Error("That link was taken down or renewed on another device. Try again.");
         }
         return { links: [...others(teamId), published] };
       }),
