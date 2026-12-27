@@ -7,6 +7,9 @@ import { TABLE_KIND_NAMES } from "@/lib/venues/page";
 import { drawLayout, useVenuePage } from "./useVenuePage";
 
 /** The page a venue's link opens: what tables it has, and the layouts it suggests. */
+/** "+44 (0)1234 …" dials without the bracketed nought; words and spaces are not dialled. */
+const dialable = (phone: string) => (phone.startsWith("+") ? phone.replace("(0)", "") : phone).replace(/[^\d+]/g, "");
+
 export function VenueView({ token }: { token: string }) {
   const { page, problem } = useVenuePage(token);
   const [shown, setShown] = useState(0);
@@ -28,6 +31,20 @@ export function VenueView({ token }: { token: string }) {
       <header className="mb-8">
         <h1 className="font-display text-3xl text-charcoal sm:text-4xl">{page.name}</h1>
         {page.maxGuests ? <p className="mt-1 text-slate">Seats up to {page.maxGuests} guests.</p> : null}
+        {page.email || page.phone ? (
+          <p className="mt-1 flex flex-wrap justify-center gap-x-4 text-charcoal">
+            {page.email ? (
+              <a className="underline" href={`mailto:${page.email}`}>
+                {page.email}
+              </a>
+            ) : null}
+            {page.phone ? (
+              <a className="underline" href={`tel:${dialable(page.phone)}`}>
+                {page.phone}
+              </a>
+            ) : null}
+          </p>
+        ) : null}
       </header>
 
       {page.stock.length > 0 ? (

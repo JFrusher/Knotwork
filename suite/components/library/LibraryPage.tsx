@@ -11,7 +11,6 @@ import { Button, Empty } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { EYEBROW } from "@/components/ui/eyebrow";
-import { VenuePageEditor } from "./VenuePageEditor";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 
@@ -164,7 +163,9 @@ export function LibraryPage() {
             )}
           </section>
 
-          {listing.status === "ready" ? <VenuePageEditor rooms={listing.items.filter((item) => item.kind === "room")} /> : null}
+          <p className="mt-10 text-sm text-slate">
+            A venue? Your page for couples is on <Link href="/your-venue" className="underline">Your venue</Link>.
+          </p>
         </>
       )}
     </div>

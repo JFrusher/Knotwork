@@ -79,7 +79,12 @@ export function WeddingMenu() {
               </li>
               <li>
                 <Link href="/library" aria-current={pathname === "/library" ? "page" : undefined} className={item}>
-                  Library and venue page
+                  Library
+                </Link>
+              </li>
+              <li>
+                <Link href="/your-venue" aria-current={pathname === "/your-venue" ? "page" : undefined} className={item}>
+                  Your venue
                 </Link>
               </li>
             </ul>
