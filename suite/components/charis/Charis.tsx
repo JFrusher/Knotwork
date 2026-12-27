@@ -30,7 +30,8 @@ import { NowNext } from "./NowNext";
 import { Rehearse } from "./Rehearse";
 import { nextIn } from "@/lib/assistant/next";
 import { offerIn, offers, ON_REQUEST, pinsFor, type ActionId, type Steer } from "@/lib/assistant/actions";
-import { nextMessage, pageName, suggestionsFor, walk } from "./suggestions";
+import { nextMessage, pageName, suggestionsFor, VENUE_SUGGESTIONS, walk } from "./suggestions";
+import { useVenueAsking } from "./useVenueAsking";
 import { siteChangesIn, stylesOffered, unechoed, useCharis, type AskOptions, type Turn } from "./useCharis";
 import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
@@ -61,12 +62,13 @@ import { DOCK_WIDTH, fitBox, fitDock, setFrame, SPRING, track, usePanelFrame, ty
 /** At Off, as this person chose in Settings, there is no Charis at all: nothing to open, nothing sent. */
 export function Charis() {
   const pathname = usePathname();
+  useVenueAsking(pathname);
   // On a phone her button sat on the corner of the sign-in button.
   return useAllow().level === "off" || pathname === "/login" ? null : <CharisPanel />;
 }
 
 function CharisPanel() {
-  const { open, docked, status, turns, show, hide, setDocked, ask, stop } = useCharis();
+  const { open, docked, status, turns, venue, show, hide, setDocked, ask, stop } = useCharis();
   const doc = useKnotworkStore((s) => s.doc);
   const raw = useKnotworkStore((s) => s.raw);
   const pathname = usePathname();
@@ -110,7 +112,8 @@ function CharisPanel() {
     setPicks({});
     setSkill(null);
     speech.hush();
-    const note = toRemember(text);
+    // Nothing of a venue's is kept in a wedding.
+    const note = venue ? null : toRemember(text);
     if (note) remember(text, note, options.picks);
     else void ask(text, doc, raw, pageName(pathname), options);
   };
@@ -245,16 +248,21 @@ function CharisPanel() {
         {!open ? <Orb key="orb" onOpen={show} voice={voice} /> : null}
       </AnimatePresence>
 
-      <RuleWatch />
+      {/* All three are about a couple's own wedding. */}
+      {venue ? null : (
+        <>
+          <RuleWatch />
 
-      <NudgeCard
-        onAsk={(text) => {
-          show();
-          send(text);
-        }}
-      />
+          <NudgeCard
+            onAsk={(text) => {
+              show();
+              send(text);
+            }}
+          />
 
-      <PointLayer onAsk={(text, about) => send(text, { about })} />
+          <PointLayer onAsk={(text, about) => send(text, { about })} />
+        </>
+      )}
 
       <AnimatePresence>
         {open ? (
@@ -424,6 +432,8 @@ function CharisPanel() {
 
 type Voice = ReturnType<typeof useVoice>;
 
+const SUGGESTION = "rounded-full border border-charcoal/10 bg-white/60 px-3.5 py-1.5 text-sm text-charcoal transition-colors hover:border-gold/60 hover:bg-white";
+
 /** The mark in the corner. Tap to open; press and hold to talk. */
 /** What Charis can see needs doing, worked out here: no model, nothing sent. */
 function useNoticed() {
@@ -434,9 +444,11 @@ function useNoticed() {
 
 function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
   const held = useRef<number | null>(null);
-  const noticed = useNoticed().length;
+  const venue = useCharis((s) => s.venue);
+  const found = useNoticed().length;
+  const noticed = venue ? 0 : found;
   // A tip is only shown before a conversation starts, so none is picked, or dotted, after.
-  const tip = useTip(useCharis((s) => s.turns.length === 0)).offered !== null;
+  const tip = useTip(useCharis((s) => s.turns.length === 0 && !s.venue)).offered !== null;
   const talking = useRef(false);
   return (
     <motion.button
@@ -508,6 +520,7 @@ function Bar(props: {
   /** Back to the usual size and place. */
   onHome: () => void;
 }) {
+  const venue = useCharis((s) => s.venue);
   const icon = "grid size-8 place-items-center rounded-full text-slate transition hover:bg-charcoal/5 hover:text-charcoal";
   return (
     <div
@@ -534,13 +547,15 @@ function Bar(props: {
             className="text-xs text-slate/80"
             aria-live="polite"
           >
-            {STATUS_WORDS[props.status] ?? "Your wedding, in one conversation"}
+            {STATUS_WORDS[props.status] ?? (venue ? "Your venue, in one conversation" : "Your wedding, in one conversation")}
           </motion.div>
         </AnimatePresence>
       </div>
-      <button type="button" className={icon} onClick={props.onPoint} aria-label="Point at something to ask about it" title="Point at something to ask about it">
-        <Crosshair size={15} />
-      </button>
+      {venue ? null : (
+        <button type="button" className={icon} onClick={props.onPoint} aria-label="Point at something to ask about it" title="Point at something to ask about it">
+          <Crosshair size={15} />
+        </button>
+      )}
       {props.started ? (
         <button type="button" className={icon} onClick={props.onClear} aria-label="New conversation" title="New conversation">
           <RotateCcw size={15} />
@@ -607,6 +622,25 @@ function Conversation({
     turns.length > 0,
     turns.filter((turn) => turn.role === "user").length,
   );
+
+  const venue = useCharis((s) => s.venue);
+
+  if (turns.length === 0 && venue) {
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-4 [scrollbar-width:thin]">
+        <p className="font-display text-[1.7rem] leading-tight text-charcoal">
+          {greeting()} <span className="text-slate/70">How can I help with your venue?</span>
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {VENUE_SUGGESTIONS.map((text) => (
+            <button key={text} type="button" onClick={() => onAsk(text)} className={SUGGESTION}>
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (turns.length === 0) {
     return (
@@ -694,7 +728,7 @@ function Conversation({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0, transition: { delay: 0.25 + i * 0.07, duration: 0.4, ease: [0.22, 1, 0.36, 1] } }}
               whileHover={{ y: -1 }}
-              className="rounded-full border border-charcoal/10 bg-white/60 px-3.5 py-1.5 text-sm text-charcoal transition-colors hover:border-gold/60 hover:bg-white"
+              className={SUGGESTION}
             >
               {text}
             </motion.button>
@@ -850,6 +884,7 @@ function AssistantTurn({
 }) {
   const doc = useKnotworkStore((s) => s.doc);
   const allow = useAllow();
+  const venue = useCharis((s) => s.venue);
   // `[[action:…]]` is Charis offering to do something: a card, never words.
   // A card only for what this person lets her change: an older answer, or a stray tag, offers nothing more.
   const found = offerIn(turn.text);
@@ -898,7 +933,7 @@ function AssistantTurn({
       <div className="flex items-start gap-3 text-sm text-slate/80" aria-busy>
         <CharisMark state="thinking" size={30} />
         <div className="pt-1">
-          {turn.steps?.length ? <Steps steps={turn.steps} /> : <span className="animate-pulse">Thinking about your wedding…</span>}
+          {turn.steps?.length ? <Steps steps={turn.steps} /> : <span className="animate-pulse">{venue ? "Thinking about your venue…" : "Thinking about your wedding…"}</span>}
         </div>
       </div>
     );
@@ -992,7 +1027,9 @@ function Composer({
   onSend: () => void;
   onStop: () => void;
 }) {
-  const slash = slashMatches(draft);
+  const venue = useCharis((s) => s.venue);
+  // Skills, and who a name means, are about a couple's wedding.
+  const slash = venue ? [] : slashMatches(draft);
   const ready = draft.trim().length > 0 && slash.length === 0;
   // How far back through `sent` the box is showing (0: what is being typed), and what was being typed.
   const [back, setBack] = useState(0);
@@ -1002,7 +1039,7 @@ function Composer({
     setTyping("");
   }
   // The greyed-out next message; → takes it. Not while walking back, or while a skill is being chosen.
-  const ghost = back === 0 && !skill && slash.length === 0 && !draft.includes("\n") ? nextMessage(draft, sent, pathname, follow) : null;
+  const ghost = !venue && back === 0 && !skill && slash.length === 0 && !draft.includes("\n") ? nextMessage(draft, sent, pathname, follow) : null;
   const submit = () => {
     setBack(0);
     onSend();
@@ -1033,7 +1070,7 @@ function Composer({
   return (
     <div className="shrink-0 p-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
       {voice.listening ? null : <SlashMenu matches={slash} onPick={pick} />}
-      {voice.listening || slash.length > 0 ? null : <WhoSheReads draft={draft} picks={picks} setPicks={setPicks} />}
+      {venue || voice.listening || slash.length > 0 ? null : <WhoSheReads draft={draft} picks={picks} setPicks={setPicks} />}
       <div className="flex items-end gap-2 rounded-[1.4rem] border border-charcoal/10 bg-white/80 p-1.5 pl-3 shadow-[inset_0_1px_2px_rgb(28_25_23/0.04)] transition focus-within:border-gold/60 focus-within:shadow-[0_0_0_4px_rgb(212_175_55/0.12)]">
         <div className="mb-1.5 shrink-0">
           <CharisMark state={mark} level={voice.level} size={24} />
@@ -1055,7 +1092,7 @@ function Composer({
             ref={ref}
             rows={1}
             value={draft}
-            placeholder={ghost ? "" : skill ? SKILLS[skill].placeholder : "Ask about your wedding… or / for a skill"}
+            placeholder={ghost ? "" : skill ? SKILLS[skill].placeholder : venue ? "Ask about your venue…" : "Ask about your wedding… or / for a skill"}
             aria-label="Ask Charis"
             onChange={(event) => {
               setBack(0);
@@ -1120,7 +1157,7 @@ function Composer({
         )}
       </div>
       <p className="mt-1.5 hidden text-center text-[0.7rem] text-slate/80 sm:block">
-        Names stay on this device. Charis sees codes, never contact details.
+        {venue ? "She reads your venue page, never a couple's guests." : "Names stay on this device. Charis sees codes, never contact details."}
       </p>
     </div>
   );

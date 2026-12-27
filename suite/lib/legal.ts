@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "375f4c89de82dc41",
+  digest: "a7e5c61a9462ed2e",
   intro:
     "Knotwork is a wedding planning tool that keeps your wedding in your own browser. This page says exactly what is stored, where, for how long, and what I can and cannot see.",
   sections: [
@@ -108,6 +108,7 @@ export const PRIVACY: Policy = {
         "Groq's own terms say it keeps nothing from these requests by default, but may log them for up to 30 days, in the United States, to fix a fault or look into abuse. The server in between keeps nothing: your wedding arrives with the question and is gone with the answer. What it records is how much each question cost to answer, as numbers, not words.",
         "If you add your own AI key in Settings, under Charis, the same question goes to the service you chose instead of Groq — Groq, Anthropic, OpenAI or another you name — under that service's terms, and it bills you. The key is kept only in your browser. It travels with each question to the server, which uses it for that question alone and never writes it down. Removing your wedding from this device removes the key too.",
         "To keep the free demo fair, the questions of someone who is not signed in are counted against their IP address, in the server's memory, for the day. It is not written down anywhere, and it is forgotten when the server restarts.",
+        "A venue asking her, on its venue screen or from an account that is a venue's, sends no wedding. What goes is the question, the last few messages and the venue's published page: its name, the most guests it seats, its tables, and the name of each layout with how many tables and seats it has, not its email address or phone number.",
         "Speaking to her uses your browser's own speech recognition, which may send the sound to the browser's maker to turn it into words — Google, in Chrome; Apple, in Safari. Typing avoids that. Her answers are read aloud only by a voice on your own device.",
       ],
     },
@@ -151,7 +152,8 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "Each supplier can be given a link to their own call sheet: when to arrive, which of their people are named, their jobs with the times, places and dates, and the parts of the day they are in, with times and places, shown on the page and ready to add to their calendar — with the couple's names, the date and the venue, and your planner's name, contact details and logo if they have added them. It never carries the guest list, and nothing of any other supplier's; but what you type into the running order, a job, a main course or a table's label is shown as you typed it, names included. For each supplier you can also tick extras, all off to begin with: how many guests on your list have not said no, how many of those have yet to reply, how many are ticked as children and how many chose each main course; how many of each diet sit at each table, with no names, though one vegan at a small table may still be recognisable to someone who knows your guests; the floor plan, with its tables, their labels and the labelled areas, never who sits where; and the whole running order, with its times and places.",
         "It is sealed the same way as the guest link, under a key in the link's fragment that is also kept with your wedding, and it updates itself as what it shows changes.",
-        "It has one button, Confirm. Pressing it records when, against that link and nothing else, and that date shows on your wedding as the day they confirmed. Taking the link down deletes it outright, and it goes by itself if that supplier is removed from your wedding.",
+        "A supplier can ask Charis about their sheet. Nothing is sent until they ask. Then their question and the words on the sheet go to Groq, on the same terms as a question to Charis, with the couple's names, the supplier's and their people's swapped for codes. The planner's details and the floor plan are left out; any other name typed into a job, a table's label or the running order goes as typed. Neither the question nor the answer is kept on a server.",
+        "Its Confirm button records something. Pressing it records when, against that link and nothing else, and that date shows on your wedding as the day they confirmed. Taking the link down deletes it outright, and it goes by itself if that supplier is removed from your wedding.",
       ],
     },
     {
