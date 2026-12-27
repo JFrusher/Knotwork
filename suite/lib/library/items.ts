@@ -1,8 +1,9 @@
 import { migrate, type SliceName } from "@jfrusher/knotwork";
 import { choices } from "@/lib/bar/actions";
 import { daysUntil } from "@/lib/dates";
-import { emptyBar, publishDay, readBar, readCeremony, readTimeline } from "@/lib/model/slices";
+import { emptyBar, publishDay, readBar, readCeremony, readCrew, readTimeline } from "@/lib/model/slices";
 import type { ShotMember } from "@/lib/model/types";
+import { withArrivals } from "@/lib/suppliers/arrivals";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { readSuite } from "@/apps/stationery/state/sliceBridge";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
@@ -82,12 +83,11 @@ export function extract(kind: Kind, raw: Raw): Raw | null {
       const timeline = record(raw["timeline"]);
       const blocks = Array.isArray(timeline["blocks"]) ? timeline["blocks"] : [];
       if (blocks.length === 0) return null;
+      const doc = migrate(raw);
       return {
         ...pick(timeline, ["lanes", "blocks", "outputs", "styles", "fonts"]),
         // Which supplier does what, without who they are or how to ring them.
-        tagDetails: (Array.isArray(timeline["tagDetails"]) ? timeline["tagDetails"] : []).map((detail) =>
-          pick(record(detail), ["tag", "arrivalMin"]),
-        ),
+        tagDetails: withArrivals(readTimeline(doc).tagDetails, readCrew(doc).teams).map(({ tag, arrivalMin }) => ({ tag, arrivalMin })),
       };
     }
     case "room": {
@@ -243,7 +243,19 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
       ];
     }
     case "day":
-      return [["timeline", { ...record(raw["timeline"]), ...content }]];
+    {
+      // The plan's arrivals replace those on the cards of the suppliers it has.
+      const crew = record(raw["crew"]);
+      const planned = new Set((Array.isArray(content["tagDetails"]) ? content["tagDetails"] : []).map((detail) => record(detail)["tag"]));
+      const teams = (Array.isArray(crew["teams"]) ? crew["teams"] : []).map(record);
+      const replaced = teams.filter((team) => team["arrivalMin"] !== undefined && planned.has(team["tag"]));
+      return [
+        ["timeline", { ...record(raw["timeline"]), ...content }],
+        ...(replaced.length === 0
+          ? []
+          : [["crew", { ...crew, teams: teams.map((team) => (replaced.includes(team) ? { ...team, arrivalMin: undefined } : team)) }] as [SliceName, unknown]]),
+      ];
+    }
     case "room": {
       // The old tables go, so nobody is at one: every guest is unseated.
       const guests = Object.fromEntries(

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { readCrew } from "@/lib/model/slices";
+import { withArrivals } from "@/lib/suppliers/arrivals";
 import type { OutputId } from "../core/model/types";
 import { tagLabel, usedTags } from "../core/model/tags";
 import { blockingConflicts } from "../core/schedule/conflicts";
@@ -19,7 +21,10 @@ const FILENAMES: Record<OutputId, string> = {
 };
 
 export function ExportBar() {
-  const doc = useTimelineDoc();
+  const timeline = useTimelineDoc();
+  const wedding = useKnotworkStore((state) => state.doc);
+  // The printed sheets give each supplier's arrival, which is on their card.
+  const doc = useMemo(() => ({ ...timeline, tagDetails: withArrivals(timeline.tagDetails, readCrew(wedding).teams) }), [timeline, wedding]);
   const schedule = useSchedule();
   const output = useStore((state) => state.ui.sheetOutput);
   const setUi = useStore((state) => state.setUi);
