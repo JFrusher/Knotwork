@@ -96,7 +96,7 @@ test("a passkey signs in and finishes through the callback", async () => {
   at("");
   await act(async () => render(<LoginPage />));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /sign in with a passkey/i })));
-  expect(signInWithPasskey).toHaveBeenCalledWith();
+  expect(signInWithPasskey).toHaveBeenCalledWith({ options: {} });
   expect(window.location.assign).toHaveBeenCalledWith("https://app.example/auth/callback");
 });
 
