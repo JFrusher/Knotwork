@@ -404,3 +404,32 @@ test("With a planner on the wedding, both can change things and my link has both
   await expect(page.getByText("07700 900999")).toBeVisible();
   await shot(page, "s18", { fullPage: true });
 });
+
+test("I can keep the wedding in an account of my own, and it goes when the couple take the link down", async ({ couple, person, anyone }) => {
+  const us = await couple();
+  const app = await crew(us);
+  const url = await makeLink(app, FLORIST);
+
+  const stranger = await open(anyone, url);
+  await stranger.getByRole("button", { name: "Keep this wedding" }).click();
+  await expect(stranger.getByRole("link", { name: "Sign in or make an account" })).toBeVisible();
+
+  const florist = await person("florist");
+  // Signing up on the way to the bookings starts no wedding.
+  await florist.context.request.get("/auth/callback?next=/booked");
+  expect((await florist.call("GET", "/api/accounts/weddings")).weddings).toEqual([]);
+
+  const sheet = await open(async () => florist.context, url);
+  await sheet.getByRole("button", { name: "Keep this wedding" }).click();
+  await sheet.getByRole("link", { name: "Your bookings" }).click();
+  await expect(sheet.getByRole("heading", { name: "Your bookings" })).toBeVisible();
+  await expect(sheet.getByText(`as ${FLORIST}`, { exact: false })).toBeVisible();
+  expect(await sheet.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await shot(sheet, "s-kept", { fullPage: true });
+
+  await (await teamOf(app, FLORIST)).getByRole("button", { name: "Take it down" }).click();
+  await app.getByRole("dialog").or(app.getByRole("alertdialog")).getByRole("button", { name: "Take it down" }).click();
+  await expect((await teamOf(app, FLORIST)).getByRole("button", { name: `Make ${FLORIST} a link` })).toBeVisible();
+  await sheet.reload();
+  await expect(sheet.getByText("Nothing kept yet.", { exact: false })).toBeVisible();
+});
