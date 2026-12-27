@@ -61,10 +61,17 @@ export async function unsavedOnDevice(): Promise<{ here: boolean; elsewhere: boo
  * device's, and stays.
  */
 export async function removeWeddingFromDevice(): Promise<void> {
-  // First: where this fails, the page says that nothing was removed.
-  await forgetEverySpare();
-  for (const key of await keys()) {
-    if (!DEVICE_KEYS.has(String(key))) await del(key);
+  // The page saves once more as it is left, which would put the wedding back.
+  useKnotworkStore.setState({ away: "leaving" });
+  try {
+    // First: where this fails, the page says that nothing was removed.
+    await forgetEverySpare();
+    for (const key of await keys()) {
+      if (!DEVICE_KEYS.has(String(key))) await del(key);
+    }
+  } catch (cause) {
+    useKnotworkStore.setState({ away: false });
+    throw cause;
   }
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith(TAKEN_PREFIX) || key.startsWith(ARRIVED_PREFIX)) localStorage.removeItem(key);

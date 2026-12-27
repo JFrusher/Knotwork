@@ -17,6 +17,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Settings has one button to save your whole wedding as a file, “Export backup”, next to the one that restores it.
 - A supplier's name and phone number are set once, on their card in Delegation. The Timeline and its printed sheets show what the card says.
 - For planners, the button that opens a client's private notes, fee and to-dos is called “Client record” everywhere on Your weddings.
+- After you sign out and remove your wedding from a shared computer, the page being left can no longer save it there again.
 - On a slow phone, a change made just before you reload or close Knotwork is there when you come back.
 - The front page asks you to invite your partner once, not twice, and “Not now” puts it away.
 - With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.
