@@ -221,3 +221,19 @@ test("using a quote from a long-named supplier does not widen a phone screen", a
   await expect(quotes.getByLabel("Supplier in the budget")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test("on a phone each supplier is one line saying what is owed, and opens by keyboard to pay it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page);
+  await page.goto("/money");
+  const row = page.getByRole("button", { name: /^Smith & Doyle Catering/ });
+  await expect(row).toContainText("£7,400 to pay by 18 May 2028");
+  const cost = page.getByLabel("Smith & Doyle Catering: cost");
+  await expect(cost).toBeHidden();
+  await row.press("Enter");
+  await expect(cost).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Balance paid today" }).press("Enter");
+  await expect(row).toContainText("Paid in full");
+});

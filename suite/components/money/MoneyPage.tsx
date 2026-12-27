@@ -6,7 +6,7 @@ import { Check } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { readCrew, readQuotes } from "@/lib/model/slices";
 import { money, type Payment } from "@/lib/money/money";
-import type { Quote } from "@/lib/model/types";
+import type { Quote, Team } from "@/lib/model/types";
 import { drinksEstimate } from "@/lib/money/drinks";
 import { daysUntil, longDate, todayIso } from "@/lib/dates";
 import { applyQuote, changeBudget, changePlan, changeQuotes, changeTeam, type QuoteChoice, type TeamMoney } from "@/lib/money/edit";
@@ -76,7 +76,7 @@ export function MoneyPage() {
       <h1 className="font-display text-3xl text-charcoal">Money</h1>
       <p className="mt-1 text-sm text-slate">What the suppliers cost, what has been paid, and what is still to pay.</p>
 
-      <section aria-label="In all" data-tour="money.totals" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="In all" data-tour="money.totals" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-lg border border-charcoal/10 bg-parchment p-4">
           <span aria-hidden className={`block text-slate ${EYEBROW}`}>
             Budget
@@ -140,7 +140,8 @@ export function MoneyPage() {
         </div>
       ) : (
         <>
-          <section aria-labelledby="to-pay" className="mt-10">
+          {/* On a phone each supplier's row says what is owed, and holds Paid today. */}
+          <section aria-labelledby="to-pay" className="mt-10 max-lg:hidden">
             <h2 id="to-pay" className={`mb-3 text-slate ${EYEBROW}`}>
               To pay
             </h2>
@@ -178,8 +179,8 @@ export function MoneyPage() {
               Suppliers
             </h2>
             <div data-tour="money.suppliers" className="overflow-x-auto rounded-lg border border-charcoal/10">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-stone/60 text-xs tracking-wide text-slate uppercase">
+              <table className="w-full text-left text-sm max-lg:block">
+                <thead className="bg-stone/60 text-xs tracking-wide text-slate uppercase max-lg:sr-only">
                   <tr>
                     {["Supplier", "Cost", "Deposit", "Deposit paid", "Balance", "Balance due", "Balance paid"].map((heading) => (
                       <th key={heading} scope="col" className="px-3 py-2 font-normal">
@@ -188,35 +189,17 @@ export function MoneyPage() {
                     ))}
                   </tr>
                 </thead>
-                <tbody>
-                  {crew.teams.map((team) => {
-                    const balance = accounts.suppliers.find((s) => s.team.id === team.id)?.balance ?? null;
-                    return (
-                      <tr key={team.id} className="border-t border-charcoal/10">
-                        <th scope="row" className="px-3 py-1.5 font-normal text-charcoal">
-                          {team.name}
-                        </th>
-                        <td className="px-3 py-1.5">
-                          <NumberInput label={`${team.name}: cost`} step={0.01} value={team.cost} onCommit={(cost) => change(team.id, { cost })} className={`${CONTROL} w-24`} />
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <NumberInput label={`${team.name}: deposit`} step={0.01} value={team.deposit} onCommit={(deposit) => change(team.id, { deposit })} className={`${CONTROL} w-24`} />
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <DateInput label={`${team.name}: deposit paid on`} value={team.depositPaidOn} onChange={(depositPaidOn) => change(team.id, { depositPaidOn })} />
-                        </td>
-                        <td className="px-3 py-1.5 text-charcoal tabular-nums">{balance === null ? "—" : pounds(balance)}
-                          {team.cost !== null && (team.deposit ?? 0) > team.cost ? <span className="block text-xs text-danger">The deposit is more than the cost</span> : null}
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <DateInput label={`${team.name}: balance due on`} value={team.balanceDueOn} onChange={(balanceDueOn) => change(team.id, { balanceDueOn })} />
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <DateInput label={`${team.name}: balance paid on`} value={team.balancePaidOn} onChange={(balancePaidOn) => change(team.id, { balancePaidOn })} />
-                        </td>
-                      </tr>
-                    );
-                  })}
+                <tbody className="max-lg:block">
+                  {crew.teams.map((team) => (
+                    <SupplierRow
+                      key={team.id}
+                      team={team}
+                      balance={accounts.suppliers.find((s) => s.team.id === team.id)?.balance ?? null}
+                      toPay={accounts.toPay.filter((payment) => payment.teamId === team.id)}
+                      change={(what) => change(team.id, what)}
+                      paid={paid}
+                    />
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -233,6 +216,80 @@ export function MoneyPage() {
 
       {member ? <SupplierFiles key={`${member.wedding}:${member.account}:${uploads}`} {...member} teams={crew.teams} /> : null}
     </div>
+  );
+}
+
+/** A row of the table on a laptop. On a phone, the name, what is owed and the cost, with the rest opened by the name. */
+function SupplierRow({
+  team,
+  balance,
+  toPay,
+  change,
+  paid,
+}: {
+  team: Team;
+  balance: number | null;
+  toPay: Payment[];
+  change: (what: TeamMoney) => void;
+  paid: (payment: Payment) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const owed = toPay.reduce((sum, payment) => sum + payment.amount, 0);
+  const due = toPay.map((payment) => payment.dueOn).filter(Boolean).sort()[0];
+  const late = due !== undefined && daysUntil(due, todayIso()) < 0;
+  const status =
+    team.cost === null ? "No cost" : owed === 0 ? "Paid in full" : `${pounds(owed)} to pay${due ? ` ${late ? "— was due" : "by"} ${longDate(due)}` : ""}`;
+  const folded = open ? "max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-3" : "max-lg:hidden";
+  const label = "text-xs text-slate lg:hidden";
+  return (
+    <tr className="border-t border-charcoal/10 max-lg:block">
+      <th scope="row" className="px-3 py-1.5 font-normal text-charcoal max-lg:block">
+        <span className="max-lg:hidden">{team.name}</span>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left lg:hidden">
+          <span className="min-w-0">
+            {team.name}
+            <span className={`block text-xs ${late ? "text-danger" : "text-slate"}`}>{status}</span>
+          </span>
+          <span className="shrink-0 tabular-nums">{team.cost === null ? "Add" : pounds(team.cost)} {open ? "▾" : "›"}</span>
+        </button>
+      </th>
+      <td className={`px-3 py-1.5 ${folded}`}>
+        <span className={label}>Cost</span>
+        <NumberInput label={`${team.name}: cost`} step={0.01} value={team.cost} onCommit={(cost) => change({ cost })} className={`${CONTROL} w-24`} />
+      </td>
+      <td className={`px-3 py-1.5 ${folded}`}>
+        <span className={label}>Deposit</span>
+        <NumberInput label={`${team.name}: deposit`} step={0.01} value={team.deposit} onCommit={(deposit) => change({ deposit })} className={`${CONTROL} w-24`} />
+      </td>
+      <td className={`px-3 py-1.5 ${folded}`}>
+        <span className={label}>Deposit paid</span>
+        <DateInput label={`${team.name}: deposit paid on`} value={team.depositPaidOn} onChange={(depositPaidOn) => change({ depositPaidOn })} />
+      </td>
+      <td className={`px-3 py-1.5 text-charcoal tabular-nums ${folded}`}>
+        <span className={label}>Balance</span>
+        <span>
+          {balance === null ? "—" : pounds(balance)}
+          {team.cost !== null && (team.deposit ?? 0) > team.cost ? <span className="block text-xs text-danger">The deposit is more than the cost</span> : null}
+        </span>
+      </td>
+      <td className={`px-3 py-1.5 ${folded}`}>
+        <span className={label}>Balance due</span>
+        <DateInput label={`${team.name}: balance due on`} value={team.balanceDueOn} onChange={(balanceDueOn) => change({ balanceDueOn })} />
+      </td>
+      <td className={`px-3 py-1.5 ${folded}`}>
+        <span className={label}>Balance paid</span>
+        <DateInput label={`${team.name}: balance paid on`} value={team.balancePaidOn} onChange={(balancePaidOn) => change({ balancePaidOn })} />
+      </td>
+      {open && toPay.length > 0 ? (
+        <td className="flex flex-wrap gap-2 px-3 py-2 lg:hidden">
+          {toPay.map((payment) => (
+            <Button key={payment.kind} onClick={() => paid(payment)}>
+              {payment.kind === "deposit" ? "Deposit" : "Balance"} paid today
+            </Button>
+          ))}
+        </td>
+      ) : null}
+    </tr>
   );
 }
 
