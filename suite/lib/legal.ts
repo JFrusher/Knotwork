@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "cb5ab1b36d27ecf7",
+  digest: "68dcc378b75c7fb4",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -67,7 +67,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Your guests and suppliers",
       paragraphs: [
-        "What you add about other people is yours to decide. On an account I hold it on your behalf and act only on your instructions: store it, sync it, publish the links you choose and delete it as described here. I will help you answer anyone who asks what you hold about them.",
+        "What you add about other people is yours to decide. On an account I hold it on your behalf and act only on your instructions: store it, sync it, publish the links you choose and delete it as described here. I do not use it for anything else. I will help you answer anyone who asks what you hold about them.",
         "Dietary needs can reveal health or religion, so write what the kitchen needs ('no nuts') rather than a diagnosis. They are never put in a guest link. A supplier's link carries them only if you tick it, as counts by table, never beside a name.",
         "Household postal addresses are kept with the guest list, so everyone on the wedding can see them, including your planner and their assistants, and they are in your downloads. They are never put in a link you publish or sent to Charis or a connected app as an address.",
       ],
@@ -75,7 +75,7 @@ export const PRIVACY: Policy = {
     {
       heading: "About links",
       paragraphs: [
-        "Guest, supplier, helper, RSVP and website links are sealed: encrypted with a key in the part of the link after #, which browsers never send to a server. The key is also kept with your wedding on your account so the link can stay up to date, so whoever can read the wedding on the server can read what the link holds. Taking a link down deletes it. A guest's or helper's device may keep a copy so it works without signal; a taken-down link cannot remove a copy from a phone that stays offline.",
+        "Guest, supplier, helper, RSVP and website links are sealed: encrypted with a key in the part of the link after #, which browsers never send to a server. The key is also kept with your wedding on your account so the link can stay up to date, so whoever can read the wedding on the server can read what the link holds. Taking a link down deletes it. A guest's or helper's device keeps a copy so it works without signal. A guest's copy stays sealed, and taking the link down removes it the next time it is opened with signal. A helper's copy cannot be removed once it is on their phone, even after the link stops.",
       ],
     },
     {
@@ -103,7 +103,7 @@ export const PRIVACY: Policy = {
       heading: "RSVP link",
       paragraphs: [
         "Guests can say whether they are coming (per part of the day if you set parts), give a dietary need or postal address, leave a note, say if they bring a guest and answer your questions. A list of names, if you use one, is in the link. It never carries email addresses, your notes or the seating plan. Anyone with the link can answer for any name on it; there is no guest sign-in and no email.",
-        "Answers are sealed on the guest's phone. In the open the server sees only when each was sent, whether it was late, when it was added to your guest list, which link it came through and a random code. Your browser opens answers next time you or your partner use Knotwork, adding them at once or after you check, as you choose. An address becomes the household's address.",
+        "Answers are sealed on the guest's phone. In the open the server sees only when each was sent, whether it was late, when it was added to your guest list, which link it came through and a random code. The key is kept with your wedding, so whoever can read the wedding on the server can read the answers too, dietary needs included. Your browser opens answers next time you or your partner use Knotwork, adding them at once or after you check, as you choose. An address becomes the household's address.",
         "The guest's browser keeps what they sent (and, if they typed their name, a random code) so they can change it. Anyone using that phone can see it, and clearing browser data removes it. Directions open Google Maps with the venue's name. The last few answers from a guest are kept, and you choose whether the reply-by date refuses late ones or marks them.",
         "An answer is deleted 30 days after it reaches your guest list or 180 days after it was sent, whichever is first; an earlier answer lasts as long as the one replacing it. The link and waiting answers are deleted a little over a day after your wedding date, or with the wedding.",
       ],
@@ -135,7 +135,7 @@ export const PRIVACY: Policy = {
     {
       heading: "A planner's own records",
       paragraphs: [
-        "Only the planner's account can read these: a library of designs, rooms, running orders and checklists (nothing personal goes in it); a supplier address book with contacts, ratings, notes and files (never put on a wedding); client records with names, date, contacts, notes, fee, commission, hours, travel and to-dos; quotes and invoices; bank details, terms and a payment link (copied onto new invoices); standard jobs and saved messages. Client files and supplier files share a limit of 100, 10 MB each, with download links that last an hour. Records are kept until the planner removes them or deletes their account, even if a wedding is deleted.",
+        "Only the planner's account can read these: a library of designs, rooms, running orders and checklists (nothing personal goes in it); a supplier address book with contacts, ratings, notes and files (never put on a wedding); client records, including couples who have only enquired, with names, date, contacts, notes, fee, commission, hours, travel and to-dos; quotes and invoices; bank details, terms and a payment link (copied onto new invoices); standard jobs and saved messages. Client files and supplier files share a limit of 100, 10 MB each, with download links that last an hour. Records are kept until the planner removes them or deletes their account, even if a wedding is deleted. Your list of weddings also shows a planner how many guest replies and supplier confirmations have arrived, and which plans someone else changed.",
         "A planner can make a private calendar link. Whoever has it, including their calendar service, sees the names and dates of weddings and enquiries, which fees are due and when (not amounts) and to-dos, until the planner stops it or deletes their account.",
         "Charis gets these records only if the planner asks her about all their weddings. The question then goes to Groq, or the service whose key they added, with each wedding as a code and date, with unconfirmed suppliers and other warnings, and fees and to-dos due within a fortnight or late, with amounts and wording, except anything turned off for her in Settings. The browser first removes every word of the couples' names and anything that looks like an email, phone number, link or postcode; other names are not removed. Nothing is kept on a server. A supplier's email pasted there stays in the browser until the planner sends it from that wedding.",
       ],
@@ -144,7 +144,7 @@ export const PRIVACY: Policy = {
       heading: "Charis, the assistant",
       paragraphs: [
         "Nothing is sent until you ask. Then your question, the last few messages and the part of your wedding it needs go to Groq, whose models write the answer. Depending on the question, that can include guests' replies, sides, tables, groups and who to keep apart or together; tables; budget and payments; the running order with places, jobs and who does them; packing boxes; group photos and whether taken; ceremony entrance order; your website's design and words (not the link or address boxes, or Who to ask); your style; checklist and who is doing each task; venue and date; and anything you asked her to remember, which is kept with your wedding.",
-        "First, your browser swaps every person (guests, wedding party, crew, suppliers and you two) for a code and puts names back in the answer. The server refuses a question containing an email, phone number, link or postcode. Dietary needs go as categories, never the guest's words. A code is not anonymity: what you typed into labels goes as written, and names that are on none of your lists go as typed.",
+        "First, your browser swaps every person (guests, wedding party, crew, suppliers and you two) for a code and puts names back in the answer. The server refuses a question containing an email, phone number, link or postcode. Dietary needs go as categories, never the guest's words. A code is not anonymity: what you typed into labels goes as written, except that names the app knows are swapped for codes; names that are on none of your lists go as typed.",
         "Groq says it keeps nothing by default but may log requests for up to 30 days, in the United States, to fix faults or look into abuse. Our server keeps only what each question cost, as numbers. With your own AI key (Settings), questions go to Groq, Anthropic, OpenAI or another service you name, on its terms and at your cost. The key stays in your browser, passes through our server with each question without being written down, and is removed with your wedding from the device.",
         "Speaking to her uses your browser's speech recognition, which may send the sound to Google (Chrome) or Apple (Safari). Typing avoids that. Answers are read aloud only by a voice on your device.",
       ],
@@ -181,16 +181,16 @@ export const PRIVACY: Policy = {
     {
       heading: "Cookies, counting visits and storage",
       paragraphs: [
-        "No advertising, tracking pixels or cross-site tracking. The hosted site counts visits with Vercel Web Analytics (page address, referring site, country, browser, system and device) and measures load speed with Vercel Speed Insights. Before an address is sent, link tokens, wedding, quote and invoice ids and everything after ? or # are cut. No cookie is set for this and nothing is stored on your device; a code that changes daily tells visits apart.",
+        "No advertising, tracking pixels or cross-site tracking. The hosted site counts visits with Vercel Web Analytics (page address, referring site, country, browser, system and device) and measures load speed with Vercel Speed Insights. Before an address is sent, link tokens, wedding, quote and invoice ids and everything after ? or # are cut. Nothing from your wedding is in it. No cookie is set for this and nothing is stored on your device; a code that changes daily tells visits apart.",
         "Cookies are set only when you sign in: a short-lived one during sign-in, then one that keeps you signed in until you sign out. On a shared computer, sign out.",
-        "Your browser stores your wedding, images and fonts (IndexedDB) and small settings such as whether you have seen the tour, photo ticks, Charis permissions, front page and feedback prompts, and when a planner last marked their wedding list as seen. Enquiry details and a supplier email waiting for Charis are held in sessionStorage until used or the tab closes. Your wedding also keeps a tally of your own use (time, edits, days and hours, seat moves by internal id) for your Wrapped pictures; it is synced and deleted with the wedding.",
+        "Your browser stores your wedding, images and fonts (IndexedDB) and small settings such as whether you have seen the tour, photo ticks, Charis permissions, front page and feedback prompts, and when a planner last marked their wedding list as seen. Enquiry details and a supplier email waiting for Charis are held in sessionStorage until used or the tab closes. Your wedding also keeps a tally of your own use (time, edits, days and hours, seat moves by internal id) for your Wrapped pictures; it is synced and deleted with the wedding and goes nowhere else.",
         "To limit abuse, your IP address is counted in server memory only, never written down: for Charis questions when signed out (for the day), RSVP answers, website views and feedback (for an hour).",
       ],
     },
     {
       heading: "Error reports",
       paragraphs: [
-        "When something breaks, a report may go to Sentry: which part failed, where in the code and the error's wording. There is no session recording, personal data or console output. Words not on a fixed list of technical words are cut, along with long numbers, button labels and the part of web addresses after #. A name that is also a listed word could get through.",
+        "When something breaks, or a save, download or link fails, a report may go to Sentry: which part failed, where in the code and the error's wording. There is no session recording, personal data or console output. Words not on a fixed list of technical words are cut, along with long numbers, button labels and the part of web addresses after #. A name that is also a listed word could get through. It sets no cookies and reads nothing from your device.",
       ],
     },
     {
@@ -211,7 +211,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Your rights",
       paragraphs: [
-        "Accounts are processed to provide what you asked for. Visit counts, error reports and feedback rest on legitimate interest (knowing what is used, keeping it working and improving it). Blog stories rest on your consent, which you can withdraw.",
+        "Accounts, Charis and quote reading are processed to provide what you asked for. Visit counts, error reports and feedback rest on legitimate interest (knowing what is used, keeping it working and improving it). Blog stories rest on your consent, which you can withdraw.",
         "Under UK GDPR you can access, correct, erase, restrict and move your data, and object to anything based on legitimate interest, which then stops unless there is a compelling reason that outweighs yours. Export backup, Download my wedding (account page) and the delete buttons do most of this.",
         `For anything else, write to ${CONTROLLER.email}. You can also complain to the Information Commissioner's Office. The date at the top is when these words last changed.`,
       ],
