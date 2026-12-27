@@ -24,6 +24,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - If you delete your account, the wedding on your device stays yours to open.
 - Opening Knotwork with a poor signal never takes down a supplier's or helper's link your partner has just made.
 - A supplier keeps their sheet on the screen when the latest version can't be fetched.
+- Something you add while your wedding is still opening is added to it, instead of asking you to choose between two weddings.
 
 ## 0.81.0
 

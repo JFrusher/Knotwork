@@ -359,6 +359,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // the account's copy would write over the bytes `hydrate` refused to touch.
     if (get().status !== "ready") return;
     set({ cloudStatus: "syncing" });
+    const began = get().raw;
     const [listed, link, chosen] = await Promise.all([fetchWeddings(), readLink(), readOpenChoice()]);
     if (!listed.ok) {
       set({ cloudUnstarted: listed.reason === "unreachable" });
@@ -418,7 +419,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // never pushed into it unasked, even while it is still empty.
     const someoneElses = listed.weddings.find((w) => w.weddingId === result.weddingId)?.role !== "partner";
     const unlinked = link?.weddingId !== result.weddingId;
-    if (someoneElses && unlinked && hasContent(summarise(local)) && !hasContent(summarise(account))) {
+    // Nothing was here when this began, so what is here now was typed while the account's wedding
+    // was opening: changes to that wedding, not a second one to choose between.
+    const agreed = !unlinked ? link!.agreed : link === null && !hasContent(summarise(began)) && !isExampleWedding(local) ? fingerprintParts(began) : null;
+    if (someoneElses && !agreed && hasContent(summarise(local)) && !hasContent(summarise(account))) {
       set({
         cloudStatus: "choosing",
         cloudChoice: { weddingId: result.weddingId, version: result.version, document: account },
@@ -436,10 +440,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       get().replaceDocument(account, { fromCloud: true });
       set({ weddingId: result.weddingId });
       agreeOn(account, result.version);
-    } else if (link !== null && link.weddingId === result.weddingId) {
+    } else if (agreed) {
       // The same wedding: what changed here while the account was out of
       // reach, merged with what changed there, exactly as a poll would.
-      const merged = mergeCloudDocument(local, account, link.agreed, dayOf);
+      const merged = mergeCloudDocument(local, account, agreed, dayOf);
       if (merged.adopted || merged.conflicts.length > 0) get().replaceDocument(merged.raw, { fromCloud: true });
       set({
         weddingId: result.weddingId,

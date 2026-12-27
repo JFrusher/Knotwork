@@ -16,6 +16,8 @@ vi.mock("idb-keyval", () => ({
 }));
 
 const server = {
+  /** Runs while the list of weddings is on its way. */
+  whileListing: null as (() => void) | null,
   reachable: true,
   offline: false,
   weddings: [{ weddingId: "w1", role: "partner" }] as Array<{ weddingId: string; role: string }>,
@@ -36,10 +38,12 @@ const pushDocumentMock = vi.fn(async (document: unknown, expectedVersion: number
 // The transport is faked; the link it stores is the real one, in the Map.
 vi.mock("@/lib/documents/cloudSync", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/documents/cloudSync")>()),
-  fetchWeddings: async () =>
-    server.reachable
+  fetchWeddings: async () => {
+    server.whileListing?.();
+    return server.reachable
       ? { ok: true, weddings: server.weddings.map((w) => ({ names: "", date: "", ...w })) }
-      : { ok: false, reason: server.offline ? "unreachable" : "unavailable" },
+      : { ok: false, reason: server.offline ? "unreachable" : "unavailable" };
+  },
   fetchCloudDocument: async (weddingId: string) => {
     if (!server.reachable) return { ok: false, reason: server.offline ? "unreachable" : "unavailable" };
     const held = weddingId === server.weddingId ? server : server.others[weddingId];
@@ -104,6 +108,7 @@ beforeEach(() => {
   idb.clear();
   pushDocumentMock.mockClear();
   Object.assign(server, {
+    whileListing: null,
     reachable: true,
     offline: false,
     weddings: [{ weddingId: "w1", role: "partner" }],
@@ -413,4 +418,16 @@ test("changes not yet sent come back after someone else signs in here and out ag
   expect(guestsOnDevice()).toEqual(["a1", "a2"]);
   expect(server.document?.["guests"]).toHaveProperty("a2");
   vi.unstubAllGlobals();
+});
+
+test.each(["partner", "assistant"])("a guest a %s adds while the wedding is still opening joins it, and nothing is asked", async (role) => {
+  server.weddings = [{ weddingId: "w1", role }];
+  server.document = wedding("Ann & Al", { a1: { id: "a1", firstName: "Ann" } });
+  server.version = 1;
+  server.whileListing = () => useKnotworkStore.getState().setSlice("guests", { z1: { id: "z1", firstName: "Zed" } }, { label: "adding a guest" });
+  await reload();
+  expect(useKnotworkStore.getState().cloudStatus).toBe("idle");
+  expect(guestsOnDevice().sort()).toEqual(["a1", "z1"]);
+  expect(Object.keys(server.document?.["guests"] as object).sort()).toEqual(["a1", "z1"]);
+  expect((server.document!["event"] as Raw)["coupleNames"]).toBe("Ann & Al");
 });
