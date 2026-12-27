@@ -16,6 +16,7 @@ import { readStyle, siteStyle } from "@/lib/style/style";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { readRsvp } from "@/lib/rsvp/settings";
+import { readCrew } from "@/lib/model/slices";
 import { reportError } from "@/lib/sentry/report";
 import { keepPhoto, photoBytes } from "@/lib/site/photo";
 import { replyLink } from "@/lib/site/snapshot";
@@ -413,6 +414,7 @@ function SectionFields({ section }: { section: Section }) {
       {kind.address ? <TextField label="Address or postcode, for the map" value={section.address} onChange={(address) => patch({ address })} /> : null}
       {kind.text ? <TextArea label="Words" value={section.text} onChange={(text) => patch({ text })} /> : null}
       {kind.link ? <LinkField label="Link to your gift list" value={section.link} onChange={(link) => patch({ link })} /> : null}
+      {kind.teams ? <ThanksList ticked={section.teams} onChange={(teams) => patch({ teams })} /> : null}
       {kind.items ? (
         <>
           <ul ref={list} tabIndex={-1} aria-label={`${kind.heading}: entries`} className="flex flex-col gap-3">
@@ -452,6 +454,33 @@ function SectionFields({ section }: { section: Section }) {
         </>
       ) : null}
     </>
+  );
+}
+
+/** Every supplier, unticked until the couple say. */
+function ThanksList({ ticked, onChange }: { ticked: string[]; onChange: (teams: string[]) => void }) {
+  const { teams } = readCrew(useKnotworkStore((s) => s.doc));
+  if (teams.length === 0) {
+    return (
+      <p className="text-slate">
+        Add your suppliers in{" "}
+        <Link href="/delegation" className="text-charcoal underline">
+          Delegation
+        </Link>{" "}
+        first.
+      </p>
+    );
+  }
+  return (
+    <fieldset>
+      <legend className="mb-1 text-xs text-slate">Who to thank</legend>
+      {teams.map((team) => (
+        <label key={team.id} className="flex min-h-11 items-center gap-2 text-charcoal">
+          <input type="checkbox" checked={ticked.includes(team.id)} onChange={(event) => onChange(event.target.checked ? [...ticked, team.id] : ticked.filter((id) => id !== team.id))} />
+          {team.name}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

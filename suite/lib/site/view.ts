@@ -2,7 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { mapLink } from "@/lib/assistant/reach";
 import { formatClock } from "@/lib/minutes";
 import { wordsOf, type Words } from "@/lib/words/words";
-import { dayPlaces, readTimeline } from "@/lib/model/slices";
+import { dayPlaces, readCrew, readTimeline } from "@/lib/model/slices";
 import type { LetteringId, Palette } from "@/lib/style/kit";
 import { paletteOf, siteStyle } from "@/lib/style/style";
 import { KINDS, readLook, readSections, webLink, type Look, type SectionId } from "./site";
@@ -62,7 +62,7 @@ export function siteView(doc: Knotwork): SiteView {
       const kind = KINDS[section.id];
       const place = [venue, section.address.trim()].filter(Boolean).join(", ");
       const link = kind.link ? webLink(section.link) : null;
-      const items: SiteViewItem[] = section.id === "day" ? dayItems(doc, section.layout === "full") : [];
+      const items: SiteViewItem[] = section.id === "day" ? dayItems(doc, section.layout === "full") : kind.teams ? thanked(doc, section.teams) : [];
       if (kind.items) {
         for (const item of section.items) {
           const shown = { time: "", title: item.title.trim(), text: item.text.trim(), link: kind.items.link ? webLink(item.link) : null };
@@ -74,6 +74,13 @@ export function siteView(doc: Knotwork): SiteView {
       return { id: section.id, heading: section.heading.trim() || kind.heading, text, button, items, empty: section.id !== "reply" && section.id !== "seats" && !text && !button && items.length === 0 };
     }),
   };
+}
+
+/** The ticked suppliers: a name and what they did. */
+function thanked(doc: Knotwork, ids: string[]): SiteViewItem[] {
+  return readCrew(doc)
+    .teams.filter((team) => ids.includes(team.id))
+    .map((team) => ({ time: "", title: team.name, text: team.tag ? team.tag.charAt(0).toUpperCase() + team.tag.slice(1) : "", link: null }));
 }
 
 /** The parts of the day guests are shown. */

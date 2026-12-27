@@ -67,3 +67,10 @@ test("the published page carries the style, and one published before there was a
   expect(siteSchema.parse(before)).toEqual(before);
   expect(siteSchema.safeParse({ ...page, style: { ...page.style, palette: { ...page.style!.palette, line: "red;}" } } }).success).toBe(false);
 });
+
+test("Who made our day names only the suppliers the couple ticked, and nothing to reach them by", () => {
+  expect(sectionOf({ ...raw, site: patchSection({}, "thanks", { on: true }) }, "thanks")).toMatchObject({ items: [], empty: true });
+  const florist = raw["crew"].teams.find((team: { tag: string }) => team.tag === "florist");
+  const thanks = sectionOf({ ...raw, site: patchSection({}, "thanks", { on: true, teams: [florist.id, "gone"] }) }, "thanks")!;
+  expect(thanks.items).toEqual([{ time: "", title: florist.name, text: "Florist", link: null }]);
+});
