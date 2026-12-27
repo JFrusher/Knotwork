@@ -114,3 +114,21 @@ test("a link that has been taken down says so", async ({ page }) => {
   await page.goto(`/supplier/${TOKEN}#k=anything`);
   await expect(page.getByText("This link is not live. Ask whoever sent it for a new one.")).toBeVisible();
 });
+
+test("a supplier asks Charis about their sheet, and no name leaves the browser", async ({ page }) => {
+  const { key } = await aSealedSheet(page, null);
+  const sent: string[] = [];
+  await page.route("**/api/assistant/sheet", (route) => {
+    sent.push(route.request().postData()!);
+    return route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ text: "Be there at **07:45**, S1." })}\n` });
+  });
+  await page.goto(`/supplier/${TOKEN}#k=${key}`);
+  await page.getByRole("textbox", { name: "Ask Charis about your sheet" }).fill("When is Maya due, for Alex?");
+  await page.keyboard.press("Enter");
+
+  const charis = page.getByRole("region", { name: "Ask Charis" });
+  await expect(charis).toContainText("Be there at 07:45, Eleanor Vane Photography.");
+  expect(sent).toHaveLength(1);
+  for (const name of ["Maya", "Alex", "Sam", "Eleanor"]) expect(sent[0]).not.toContain(name);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

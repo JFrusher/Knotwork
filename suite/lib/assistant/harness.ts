@@ -107,6 +107,14 @@ const asking = (turn: Turn, call: string, model: Ask["model"], effort: Ask["effo
 });
 
 export function answer(turn: Omit<Turn, "pause">, log: (error: unknown) => void): ReadableStream<string> {
+  return events((send, pause) => run({ ...turn, pause }, send), log);
+}
+
+/** `work` as a stream of events, one a line, with its failures said in words. */
+export function events(
+  work: (send: (event: HarnessEvent) => void, pause: (seconds: number) => void) => Promise<void>,
+  log: (error: unknown) => void,
+): ReadableStream<string> {
   // The reader has gone (Stop, or the tab closed): stop asking the provider for words nobody will read.
   let gone = false;
   return new ReadableStream<string>({
@@ -119,7 +127,7 @@ export function answer(turn: Omit<Turn, "pause">, log: (error: unknown) => void)
         controller.enqueue(`${JSON.stringify(event)}\n`);
       };
       try {
-        await run({ ...turn, pause: (seconds) => send({ step: `Catching my breath, back in ${seconds} seconds` }) }, send);
+        await work(send, (seconds) => send({ step: `Catching my breath, back in ${seconds} seconds` }));
       } catch (error) {
         if (gone) return;
         const resting = error instanceof ProviderError && error.resting;

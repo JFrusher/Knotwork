@@ -15,6 +15,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - The front page asks you to invite your partner once, not twice, and “Not now” puts it away.
 - With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.
 - If your copy of a wedding you left can't be removed from this device, you can try again there and then.
+- Charis knows she is helping a venue: she reads your venue page and no longer talks to you as if you were getting married.
+- Suppliers can ask Charis about the sheet they were sent, such as what time to arrive.
 - A supplier can keep the wedding you sent them in an account of their own, and find it under Your bookings.
 
 ## 0.84.0
