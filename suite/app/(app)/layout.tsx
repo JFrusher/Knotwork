@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Footer } from "@/components/shell/Footer";
+import { AppFooter } from "@/components/shell/AppFooter";
 import { Header } from "@/components/shell/Header";
 import { StoreHydrator } from "@/lib/store/StoreHydrator";
 import { LiveWedding } from "@/components/shell/LiveWedding";
@@ -61,7 +61,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <MovedNotice />
             {children}
           </main>
-          <Footer />
+          <AppFooter />
           <TourOverlay />
           <FeedbackPrompt />
           {/* Only where she can answer: a model key, and accounts to limit her by. */}
