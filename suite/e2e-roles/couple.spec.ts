@@ -171,7 +171,8 @@ test("When you remove your planner, they lose access at once, on every device", 
   await mine.getByRole("dialog").getByRole("button", { name: "Remove, keep links" }).click();
   await expect(mine.getByText(`${planner.email} no longer has access.`)).toBeVisible();
   await expect(planner.call("GET", `/api/documents?wedding=${us.weddingId}`)).rejects.toThrow();
-  // Their open screen, then the same device opened again.
+  // Their open screen leaves by itself, then the same device opened again.
+  await theirs.waitForURL((url) => url.pathname === "/weddings");
   await theirs.reload();
   await theirs.waitForTimeout(15_000);
   await shot(theirs, "c4");
