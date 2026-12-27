@@ -1,7 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { checklist } from "@/lib/checklist/checklist";
 import { daysUntil, hhmm, longDate } from "@/lib/dates";
-import { dietaryLabel } from "@/lib/model/dietary";
+import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { dayPlaces, personName, readCrew, readGuests } from "@/lib/model/slices";
 import { money } from "@/lib/money/money";
 import type { ActionPlan, Step } from "./actions";
@@ -46,7 +46,7 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
   const waiting = guests.filter((g) => g.rsvpStatus === "pending").length;
   const needs = new Map<string, number>();
   // Among the confirmed, as the guest count is: a supplier plans for who is coming.
-  for (const g of guests) if (g.rsvpStatus === "confirmed" && g.dietary) needs.set(g.dietary, (needs.get(g.dietary) ?? 0) + 1);
+  for (const g of guests) if (g.rsvpStatus === "confirmed") for (const key of dietaryNeeds(g)) needs.set(key, (needs.get(key) ?? 0) + 1);
   const dietary = [...needs].map(([key, n]) => `${n} ${dietaryLabel(key).toLowerCase()}`).join(", ");
   const sign = signature(doc);
 

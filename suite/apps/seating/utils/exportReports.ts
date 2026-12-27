@@ -1,4 +1,4 @@
-import { DIETARY_META, dietaryMeta } from '@/lib/model/dietary'
+import { DIETARY_META, dietaryMeta, dietaryNeeds } from '@/lib/model/dietary'
 import { sideShort } from '@/lib/model/partners'
 import { isComing } from '@/lib/model/slices'
 import { getTableType } from './tableTypes'
@@ -21,9 +21,9 @@ export function buildDietaryTotals(state: PlanSource): { headers: string[]; rows
   for (const g of Object.values(guests)) {
     if (!isComing(g) || state.eveningOnly?.has(g.id)) continue
     total++
-    const key = g.dietary || ''
-    if (!key) standard++
-    else counts[key] = (counts[key] || 0) + 1
+    const needs = dietaryNeeds(g)
+    if (needs.length === 0) standard++
+    for (const key of needs) counts[key] = (counts[key] || 0) + 1
   }
   const rows: Array<[string, number]> = []
   rows.push(['Standard / no requirement', standard])
@@ -54,8 +54,8 @@ export function buildPerTableSummary(state: PlanSource): { headers: string[]; ro
     for (const gid of ids) {
       const g = guests[gid]
       if (!g) continue
-      if (g.dietary) {
-        const ab = dietaryMeta(g.dietary)?.abbrev || g.dietary
+      for (const key of dietaryNeeds(g)) {
+        const ab = dietaryMeta(key)?.abbrev || key
         diet[ab] = (diet[ab] || 0) + 1
       }
       if (g.side === 'a') a++

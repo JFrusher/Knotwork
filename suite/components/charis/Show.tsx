@@ -9,7 +9,7 @@ import { showsIn, type Show } from "@/lib/assistant/show";
 import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
 import { neededAt, packing, whereBy } from "@/lib/boxes/view";
 import { walkingOrder } from "@/lib/binder/binder";
-import { dietaryLabel } from "@/lib/model/dietary";
+import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { money } from "@/lib/money/money";
 import { formatClock } from "@/lib/minutes";
 import { hhmm, longDate, todayIso } from "@/lib/dates";
@@ -229,7 +229,7 @@ function BoxCard({ doc, number, onGo }: { doc: Knotwork; number: number; onGo: (
 function Diet({ doc, need, onGo }: { doc: Knotwork; need: string; onGo: () => void }) {
   const tables = readSeating(doc).tables;
   const guests = Object.values(readGuests(doc))
-    .filter((guest) => isComing(guest) && guest.dietary === need)
+    .filter((guest) => isComing(guest) && dietaryNeeds(guest).includes(need))
     .map((guest) => ({ guest, table: guest.assignedTableId ? (tables[guest.assignedTableId]?.label ?? "") : "" }))
     .sort((a, b) => (a.table || "~").localeCompare(b.table || "~", "en", { numeric: true }) || guestName(a.guest).localeCompare(guestName(b.guest), "en"));
   if (guests.length === 0) return null;

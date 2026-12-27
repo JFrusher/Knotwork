@@ -20,6 +20,7 @@ import { readNotes } from "./notes";
 import { readEvents, readRsvp } from "@/lib/rsvp/settings";
 import { walkingOrder } from "@/lib/binder/binder";
 import { dining, eveningOnly } from "@/lib/rsvp/dining";
+import { dietaryNeeds } from "@/lib/model/dietary";
 
 /**
  * What the assistant is told about the wedding, and the key to read its answers.
@@ -179,8 +180,8 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   const evening = eveningOnly(doc);
   const dietary: Record<string, number> = {};
   const dietaryYes: Record<string, number> = {};
-  for (const guest of coming) if (guest.dietary) dietary[guest.dietary] = (dietary[guest.dietary] ?? 0) + 1;
-  for (const guest of coming) if (guest.dietary && guest.rsvpStatus === "confirmed") dietaryYes[guest.dietary] = (dietaryYes[guest.dietary] ?? 0) + 1;
+  for (const guest of coming) for (const key of dietaryNeeds(guest)) dietary[key] = (dietary[key] ?? 0) + 1;
+  for (const guest of coming) if (guest.rsvpStatus === "confirmed") for (const key of dietaryNeeds(guest)) dietaryYes[key] = (dietaryYes[key] ?? 0) + 1;
   const tasks = checklist(crew, today);
   // A job given to a supplier or a team names it too, so it never reads as nobody's.
   const who = (job: Job) => [...job.personIds.map((pid) => personCode.get(pid) ?? "unknown"), ...(job.teamId && supplierCode.has(job.teamId) ? [supplierCode.get(job.teamId)!] : [])];
