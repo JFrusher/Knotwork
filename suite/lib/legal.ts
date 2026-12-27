@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "2b0d3328a104e00a",
+  digest: "9178cbbe8c6104d4",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -93,6 +93,7 @@ export const PRIVACY: Policy = {
         "A supplier can ask Charis about their sheet. Nothing is sent until they ask. Then their question and the words on the sheet go to Groq, on the same terms as a question to Charis, with the couple's names, the supplier's and their people's swapped for codes. The planner's details and the floor plan are left out; any other name typed into a job, a table's label or the running order goes as typed. Neither the question nor the answer is kept on a server.",
         "Pressing Confirm records the date against that link, and your wedding shows it. Removing the supplier deletes the link.",
         "A business you send a link to can keep it in their account. We record which account kept which link, and they can open it until you take the link down.",
+        "If you choose to share a supplier's link by their email, we keep that address with the link, and an account signed in with it can open the link until you take it down.",
       ],
     },
     {

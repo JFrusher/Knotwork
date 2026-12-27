@@ -37,7 +37,10 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
   const canSend = useCanSend();
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const shares = useDelegationDoc().teams.find((team) => team.id === teamId)?.shares ?? [];
+  const shareWith = useSupplierLinks((s) => s.shareWith);
+  const team = useDelegationDoc().teams.find((entry) => entry.id === teamId);
+  const shares = team?.shares ?? [];
+  const email = team?.email.trim() ?? "";
   const updateTeam = useStore((s) => s.updateTeam);
 
   // No accounts on this deployment, so nowhere for a link to live.
@@ -114,6 +117,20 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
                 : `Confirmed ${dayOf(link.confirmedAt)}.`}{" "}
             It updates itself as their jobs change.
           </p>
+          {link.sharedEmail !== null || email !== "" ? (
+            <label className={styles.linkNote}>
+              <input
+                type="checkbox"
+                checked={link.sharedEmail !== null}
+                disabled={busy}
+                onChange={(event) => void run(() => shareWith(teamId, event.target.checked ? email : null))}
+              />{" "}
+              Let them find it by signing in with {link.sharedEmail ?? email}
+            </label>
+          ) : null}
+          {link.sharedEmail !== null ? (
+            <p className={styles.linkNote}>Tell them to sign in at {window.location.origin}/booked with that address. Unticking takes it off their list; only taking the link down stops it opening.</p>
+          ) : null}
           <Button
             variant="quiet"
             disabled={busy}

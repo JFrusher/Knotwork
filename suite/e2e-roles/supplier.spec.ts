@@ -427,3 +427,23 @@ test("I can keep the wedding in an account of my own, and it goes when the coupl
   await sheet.reload();
   await expect(sheet.getByText("Nothing kept yet.", { exact: false })).toBeVisible();
 });
+
+test("when the couple share it with my address, it is waiting for me when I sign in", async ({ couple, person }) => {
+  const us = await couple();
+  const florist = await person("florist");
+  const app = await crew(us);
+  const team = await teamOf(app, FLORIST);
+  await team.getByRole("textbox", { name: "Email" }).fill(florist.email);
+  await makeLink(app, FLORIST);
+  await team.getByRole("checkbox", { name: `Let them find it by signing in with ${florist.email}` }).click();
+  await expect(team.getByText("/booked with that address", { exact: false })).toBeVisible();
+
+  await florist.context.request.get("/auth/callback?next=/booked");
+  const page = await florist.context.newPage();
+  await page.goto("/booked");
+  await expect(page.getByText(`as ${FLORIST}`, { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: /^Remove .* from your bookings/ }).click();
+  await expect(page.getByText("Nothing kept yet.", { exact: false })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Nothing kept yet.", { exact: false })).toBeVisible();
+});
