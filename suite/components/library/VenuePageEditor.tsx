@@ -222,6 +222,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
             <input readOnly className={CONTROL} value={url} onFocus={(event) => event.target.select()} />
           </label>
         ) : null}
+        {url && !hidden ? (
+          <a href={`/venue/${token}/card`} target="_blank" rel="noopener" className="justify-self-start underline">
+            Print a card for show-rounds
+          </a>
+        ) : null}
         {notice ? <p role="status">{notice}</p> : null}
       </div>
     </section>

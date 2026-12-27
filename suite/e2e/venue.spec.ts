@@ -109,3 +109,18 @@ test("on a venue's own screen Charis talks to the venue, and sends the venue pag
   expect(body.wedding).toBeUndefined();
   expect(body.facts).toContain("The Old Granary");
 });
+
+test("a venue prints a show-round card with its name and code", async ({ page }) => {
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
+  await page.goto(`/venue/${TOKEN}/card`);
+  await expect(page.getByRole("heading", { level: 1, name: "The Old Granary" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code for this venue's page" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print the card" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("button", { name: "Print the card" })).toBeHidden();
+  // One A6 sheet, no second page of chrome.
+  const sheets = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g);
+  expect(sheets).toHaveLength(1);
+});

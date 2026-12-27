@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "7811c78863746015",
+  digest: "06ad8e14d147b880",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -59,6 +59,7 @@ export const PRIVACY: Policy = {
       heading: "Accounts",
       paragraphs: [
         "An account lets you plan on more than one device and with other people. It stores your email address: there is no password, profile or name field. You sign in with a code emailed to you. With Continue with Google, Google learns you signed in and gives us your email address and name; the sign-in service keeps the name and the app never reads or shows it. Google never sees your wedding. With a passkey, your device keeps the private half; we keep the public half, its name and when it was added and last used. We also keep when you last looked at the front page and at Charis for each wedding, to show what has changed. Signing up from the venues page marks the account as a venue's.",
+        "Signing in, or starting without an account, runs a check by Cloudflare (Turnstile) to keep bots out. It receives your IP address and browser details, not your wedding.",
         "You can make a link without signing up. That makes an account with no email, which only that browser can reach. Clear the browser or sign out and nobody can get back in, so the wedding is deleted with other unused ones. Adding your email in Settings keeps the account.",
         "Your wedding is stored as one document, encrypted at rest and unreadable to other accounts. This is not encryption I cannot undo: I do not read weddings and have no tool for browsing them, but I run the database, so I could. Earlier versions are kept so mistakes can be undone: one for every ten minutes each of you spends changing it and, after a month, one for each day it changed.",
         "An invite link works once, for 14 days. Whoever accepts it first, signed in, joins, whatever their email address, so send it only to the person it is for. An invite you email goes to the address you name. A planner sends a couple's invite themselves; the couple's names, the date and the planner's name and business sit in the part of the link after #, which browsers do not send to us. A planner can add assistants, who can read and edit as the planner does but invite nobody. You can see everyone with access and remove your planner or any assistant. People with the wedding open see each other's email address and current page.",
@@ -198,7 +199,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Who handles the data, and where",
       paragraphs: [
-        "Vercel hosts the site; Supabase holds the database and sends sign-in emails; Groq answers Charis and reads quotes; Resend sends countdown emails; GitHub makes and keeps backups; Sentry receives error reports; Google or Microsoft deliver mail you send if you connect them.",
+        "Vercel hosts the site; Supabase holds the database and sends sign-in emails; Cloudflare checks that whoever signs in is a person; Groq answers Charis and reads quotes; Resend sends countdown emails; GitHub makes and keeps backups; Sentry receives error reports; Google or Microsoft deliver mail you send if you connect them.",
         "The database is in Ireland, in the EU, which UK law treats as adequate. These companies, and Apple for speech, are US companies and may process data in the United States, under the UK–US data bridge or the UK's approved contract terms.",
       ],
     },

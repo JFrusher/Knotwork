@@ -47,6 +47,11 @@ test("connect-src names Sentry only when a DSN is configured", () => {
   expect(contentSecurityPolicy).not.toContain("connect-src *");
 });
 
+test("Cloudflare's captcha is allowed only when a site key is configured", () => {
+  expect(contentSecurityPolicy).toContain("frame-src 'self'");
+  expect(contentSecurityPolicy).not.toContain("cloudflare.com");
+});
+
 test("a DSN contributes its origin, and only its origin", () => {
   // Without this the browser refuses every report and the SDK has nowhere to
   // complain to: error reporting would look configured and send nothing.
