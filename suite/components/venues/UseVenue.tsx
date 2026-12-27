@@ -75,7 +75,7 @@ export function UseVenue({ token, index, name }: { token: string; index: number 
         </p>
       ) : null}
       {/* A planner has several, and this changes the one open now. */}
-      {doc.event.coupleNames && !waiting && !unreachable ? <p className="mt-2 text-sm text-charcoal">For the wedding of {doc.event.coupleNames}.</p> : null}
+      {!waiting && !unreachable ? <p className="mt-2 text-sm text-charcoal">{doc.event.coupleNames ? `For the wedding of ${doc.event.coupleNames}.` : "For a wedding with no names yet."}</p> : null}
       {drawn ? <GuestRoom snapshot={drawn} highlight={null} label={`The layout “${layout!.name}”`} zoomLabel="Zoom in" /> : null}
       <p className="mb-4 mt-2 text-sm text-slate">
         {waiting
