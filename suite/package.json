@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "eval:charis": "vitest run -c vitest.eval.config.ts",
     "e2e": "playwright test",
-    "roles": "node roles/start.mjs"
+    "roles": "node roles/start.mjs",
+    "e2e:roles": "playwright test -c playwright.roles.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

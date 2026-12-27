@@ -5,57 +5,18 @@
  *
  * Windows, not tabs: tabs share cookies, so they can only hold one sign-in.
  */
-import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { npm, startStack, suite } from "./stack.mjs";
 
-const suite = fileURLToPath(new URL("..", import.meta.url));
-const workdir = `${suite}.roles`;
 const APP = "http://localhost:3200";
 const PASSWORD = "roles-local-only";
 
-// npm's own file under Node, so this runs the same on Windows.
-const npm = (args, options = { stdio: "inherit" }) => execFileSync(process.execPath, [process.env.npm_execpath, ...args], { cwd: suite, ...options });
-const supabaseArgs = (...args) => ["exec", "--yes", "supabase@3.8.0", "--", ...args, "--workdir", workdir];
-const supabase = (...args) => npm(supabaseArgs(...args));
-
-/* A database with every migration and nothing in it. */
-rmSync(workdir, { recursive: true, force: true });
-mkdirSync(workdir, { recursive: true });
-supabase("init");
-mkdirSync(`${workdir}/supabase/migrations`, { recursive: true });
-for (const file of readdirSync(`${suite}../supabase/migrations`)) {
-  copyFileSync(`${suite}../supabase/migrations/${file}`, `${workdir}/supabase/migrations/${file}`);
-}
-supabase("stop", "--no-backup");
-process.on("exit", () => supabase("stop", "--no-backup"));
-// Without this Ctrl+C skips the line above, and the database keeps running.
-process.on("SIGINT", () => process.exit(130));
-supabase("start", "-x", "studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor");
-
-const status = npm(supabaseArgs("status", "-o", "env"), { encoding: "utf8" });
-const local = (name) => {
-  const found = new RegExp(`^${name}="?([^"\n]+)`, "m").exec(status);
-  if (!found) throw new Error(`supabase status gave no ${name}`);
-  return found[1];
-};
-
-/* The app, built against it. Set over anything in .env files, so no real database is ever reached. */
-const env = {
-  ...process.env,
-  SUPABASE_URL: local("API_URL"),
-  NEXT_PUBLIC_SUPABASE_URL: local("API_URL"),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: local("ANON_KEY"),
-  SUPABASE_SERVICE_ROLE_KEY: local("SERVICE_ROLE_KEY"),
-  NEXT_PUBLIC_SENTRY_DSN: "",
-  NTFY_TOPIC: "",
-  RESEND_API_KEY: "",
-  COUNTDOWN_FROM: "",
-};
+const env = startStack();
 npm(["run", "build"], { stdio: "inherit", env });
 if (await fetch(APP).then(() => true, () => false)) throw new Error(`Something is already running at ${APP}. Stop it first.`);
 // Node on Next's own file, not npx, so that stopping this stops the app too.

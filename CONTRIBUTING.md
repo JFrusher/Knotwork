@@ -113,6 +113,12 @@ else, against a throwaway database on your own machine. The first run downloads
 the database and takes a while. Closing all four, or Ctrl+C, throws the data
 away. Windows, not tabs: tabs share one sign-in.
 
+`npm run e2e:roles -w suite` checks the same four on a database of the same
+kind, without windows: what one of them sends, the others get, and nobody else
+does. It runs on every pull request. A test there is named for the promise it
+holds. One marked `test.fail` is a promise Knotwork does not keep yet: the run
+stays green, and goes red once it is kept, so the fix changes it to `test`.
+
 ### Where things live
 
 ```text
