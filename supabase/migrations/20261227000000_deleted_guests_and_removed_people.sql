@@ -164,6 +164,8 @@ begin
     raise exception 'sign in first' using errcode = '42501';
   end if;
 
+  -- Locked before it is read: a planner who left while this waited is gone, and takes no assistants.
+  perform 1 from public.account_weddings where id = p_wedding_id for update;
   select m.role, m.joined_at into v_target_role, v_joined from public.wedding_members m
    where m.wedding_id = p_wedding_id and m.user_id = p_user_id;
   if v_target_role is null then
@@ -180,7 +182,6 @@ begin
       using errcode = '42501';
   end if;
 
-  perform 1 from public.account_weddings where id = p_wedding_id for update;
   delete from public.wedding_members m
    where m.wedding_id = p_wedding_id
      and (m.user_id = p_user_id

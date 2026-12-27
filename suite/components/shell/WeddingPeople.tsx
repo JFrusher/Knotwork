@@ -72,7 +72,8 @@ export function WeddingPeople({
 
   async function remove(person: PersonRecord) {
     const leaving = person.userId === me;
-    const takesAssistants = !leaving && person.role === "planner" && listed.some((p) => p.role === "assistant" && p.joinedAt >= person.joinedAt);
+    // Said as the rule, not from this list: one may have joined since it was read.
+    const takesAssistants = !leaving && person.role === "planner";
     const yes = await confirm(
       leaving
         ? {
@@ -83,7 +84,7 @@ export function WeddingPeople({
           }
         : {
             title: `Remove ${person.email}?`,
-            body: `They lose access at once, on every device.${takesAssistants ? " So do the assistants they brought in." : ""} They may still have your private links. New links stop the old ones, and any printed QR codes, from working.`,
+            body: `They lose access at once, on every device.${takesAssistants ? " So do any assistants who joined after them." : ""} They may still have your private links. New links stop the old ones, and any printed QR codes, from working.`,
             action: "Remove and make new links",
             alternative: "Remove, keep links",
             tone: "danger",
@@ -92,9 +93,13 @@ export function WeddingPeople({
     if (!yes) return;
     const renewLinks = !leaving && yes === true;
     // Hearing of it before the answer arrives must not move this page on with the copy still here to be removed.
-    const { cloudStatus } = useKnotworkStore.getState();
-    const stay = () => leaving && useKnotworkStore.setState({ cloudStatus });
-    if (leaving) useKnotworkStore.setState({ cloudStatus: "disabled" });
+    const stay = () => {
+      if (!leaving) return;
+      useKnotworkStore.setState({ leaving: false });
+      // Whatever was typed or announced meanwhile was held back.
+      void useKnotworkStore.getState().syncToCloud();
+    };
+    if (leaving) useKnotworkStore.setState({ leaving: true });
     const response = await fetch("/api/accounts/members", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
@@ -116,7 +121,7 @@ export function WeddingPeople({
     }
     // Any link already read on this device still has its old address.
     if (renewLinks) for (const links of [useGuestLink, useSiteLink, useRsvpLinks, useHelperLinks, useSupplierLinks]) void links.getState().load(weddingId);
-    onNotice(`${person.email} no longer has access.${takesAssistants ? " Nor do their assistants." : ""}${renewLinks ? " Your private links are new: send or print them again." : ""}`, "ok");
+    onNotice(`${person.email} no longer has access.${takesAssistants ? " Nor do any assistants who joined after them." : ""}${renewLinks ? " Your private links are new: send or print them again." : ""}`, "ok");
     await load();
   }
 

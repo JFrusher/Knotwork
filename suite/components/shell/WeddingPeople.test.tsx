@@ -123,25 +123,27 @@ test("each view has no accessibility violations", async () => {
   }
 });
 
-test("only assistants who came with this planner are said to go with them", async () => {
-  const earlier = PEOPLE.map((p) => (p.userId === "ash" ? { ...p, joinedAt: "2026-10-01" } : p));
+test("removing a planner says which assistants go too, even with none in the list: one may have joined since", async () => {
+  const earlier = PEOPLE.filter((p) => p.userId !== "ash");
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: earlier })));
   render(
     <ConfirmProvider>
       <WeddingPeople weddingId="w1" me="alice" onNotice={() => {}} />
     </ConfirmProvider>,
   );
-  await screen.findByText("ash@planners.example");
-  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
-  expect(screen.getByText(/They lose access at once/).textContent).not.toContain("assistants");
+  fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  expect(screen.getByText(/They lose access at once/).textContent).toContain("any assistants who joined after them");
 });
 
-test("while leaving, the page hears nothing that could move it on before its copy is removed; a refusal puts that back", async () => {
-  useKnotworkStore.setState({ cloudStatus: "idle" });
-  const during: string[] = [];
+test("while leaving, the page hears nothing that could move it on before its copy is removed; a refusal sends what was held back", async () => {
+  const syncToCloud = vi.fn(async () => {});
+  useKnotworkStore.setState({ cloudStatus: "syncing", syncToCloud });
+  const during: boolean[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.method) return Response.json({ people: PEOPLE });
-    during.push(useKnotworkStore.getState().cloudStatus);
+    during.push(useKnotworkStore.getState().leaving);
+    // A save already out is answered meanwhile.
+    useKnotworkStore.setState({ cloudStatus: "idle" });
     return Response.json({ error: "Not now." }, { status: 500 });
   }));
   render(
@@ -151,6 +153,7 @@ test("while leaving, the page hears nothing that could move it on before its cop
   );
   fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Leave", hidden: true }).at(-1)!);
-  await waitFor(() => expect(during).toEqual(["disabled"]));
-  await waitFor(() => expect(useKnotworkStore.getState().cloudStatus).toBe("idle"));
+  await waitFor(() => expect(during).toEqual([true]));
+  await waitFor(() => expect(syncToCloud).toHaveBeenCalled());
+  expect(useKnotworkStore.getState()).toMatchObject({ leaving: false, cloudStatus: "idle" });
 });

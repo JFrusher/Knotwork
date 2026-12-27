@@ -17,7 +17,8 @@ vi.mock("@/lib/documents/cloudSync", () => ({
   readLink: () => linkMock(),
   writeLink: async () => undefined,
 }));
-vi.mock("./openWedding", () => ({ isAside: async () => false, readOpenChoice: async () => null }));
+const openChoiceMock = vi.fn(async () => null as string | null);
+vi.mock("./openWedding", () => ({ isAside: async () => false, readOpenChoice: () => openChoiceMock() }));
 
 // Mocked rather than left to run: the real module reaches for browserClient
 // and IndexedDB, and *when* it is called is the assertion in two tests below.
@@ -69,6 +70,7 @@ beforeEach(() => {
     cloudAgreed: {},
     cloudError: null,
     cloudUnstarted: false,
+    leaving: false,
     weddingId: "w1",
     cloudChoice: null,
   });
@@ -541,6 +543,42 @@ test.each(["first", "retried"])("taken off the wedding while its first save is o
   await (start === "first" ? useKnotworkStore.getState().startCloudSync() : useKnotworkStore.getState().pullFromCloud());
   await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/open/none?next=/weddings"));
   vi.unstubAllGlobals();
+});
+
+test("another wedding opened in another tab while this one is fetched is never saved into it", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  useKnotworkStore.setState({ weddingId: null });
+  fetchCloudDocumentMock.mockImplementation(async () => {
+    openChoiceMock.mockResolvedValue("w2");
+    useKnotworkStore.setState({ raw: { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } } });
+    return { ok: true, weddingId: "w1", document: null, version: 0 };
+  });
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  await useKnotworkStore.getState().startCloudSync();
+  vi.unstubAllGlobals();
+  openChoiceMock.mockResolvedValue(null);
+  expect(assign).toHaveBeenCalledWith("/open/w2");
+  expect(pushDocumentMock).not.toHaveBeenCalled();
+});
+
+test("nothing is sent, fetched or moved on from while leaving, whatever a save already out answers", async () => {
+  useKnotworkStore.setState({ leaving: true, cloudStatus: "idle", cloudVersion: 1 });
+  await useKnotworkStore.getState().pullFromCloud();
+  await useKnotworkStore.getState().syncToCloud();
+  await useKnotworkStore.getState().startCloudSync();
+  expect(fetchCloudDocumentMock).not.toHaveBeenCalled();
+  expect(pushDocumentMock).not.toHaveBeenCalled();
+  expect(fetchWeddingsMock).not.toHaveBeenCalled();
+});
+
+test("a first save whose answer was lost asks nothing when tried again", async () => {
+  const base = emptyKnotwork() as unknown as Record<string, unknown>;
+  const raw = { ...base, guests: { r1: { id: "r1", firstName: "Robin" } } };
+  useKnotworkStore.setState({ raw, cloudStatus: "queued" });
+  fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: raw, version: 1 });
+  await useKnotworkStore.getState().pullFromCloud();
+  expect(useKnotworkStore.getState()).toMatchObject({ cloudStatus: "idle", cloudVersion: 1, cloudChoice: null });
 });
 
 test("startCloudSync does not push an empty wedding on first sign-in", async () => {

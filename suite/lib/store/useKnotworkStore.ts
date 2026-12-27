@@ -146,6 +146,12 @@ export interface KnotworkState {
    * Until they are, a push would be this device's side overwriting unseen work.
    */
   cloudUnstarted: boolean;
+  /**
+   * This account is leaving the wedding: nothing is sent, fetched or moved on
+   * from until its copy here is removed. Its own flag, since the answer to a
+   * save already out writes `cloudStatus`.
+   */
+  leaving: boolean;
   /** The version this device last confirmed the cloud holds, or null before the first sync. */
   cloudVersion: number | null;
   /** Fingerprint of each part as last agreed with the server — the merge baseline. See `lib/documents/parts`. */
@@ -348,6 +354,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
   cloudStatus: "disabled",
   cloudError: null,
   cloudUnstarted: false,
+  leaving: false,
   cloudVersion: null,
   cloudAgreed: {},
   cloudConflicts: [],
@@ -357,7 +364,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
   startCloudSync: async () => {
     // A document this device could not read is never synced over: adopting
     // the account's copy would write over the bytes `hydrate` refused to touch.
-    if (get().status !== "ready") return;
+    if (get().status !== "ready" || get().leaving) return;
     set({ cloudStatus: "syncing" });
     const began = get().raw;
     const [listed, link, chosen] = await Promise.all([fetchWeddings(), readLink(), readOpenChoice()]);
@@ -396,6 +403,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const gone = [mine, link?.weddingId].some((held) => held && !listed.weddings.some((w) => w.weddingId === held));
     const moved = mine !== null && target !== null && target !== mine;
     if (moved || gone) {
+      if (get().leaving) return;
       window.location.assign(target === null ? "/open/none?next=/weddings" : `/open/${target}`);
       return;
     }
@@ -418,6 +426,13 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       return;
     }
 
+    // Another tab may have opened a different wedding while this one was fetched, and put it on this page.
+    const now = await readOpenChoice();
+    if (now !== null && now !== chosen) {
+      window.location.assign(`/open/${now}`);
+      return;
+    }
+
     const local = get().raw;
     const account = asRecord(result.document);
     // Nothing is replaced silently when both sides have work in them.
@@ -426,8 +441,10 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     const someoneElses = listed.weddings.find((w) => w.weddingId === result.weddingId)?.role !== "partner";
     const unlinked = link?.weddingId !== result.weddingId;
     // Nothing was here when this began, so what is here now was typed while the account's wedding
-    // was opening: changes to that wedding, not a second one to choose between.
-    const agreed = !unlinked ? link!.agreed : link === null && !hasContent(summarise(began)) && !isExampleWedding(local) ? fingerprintParts(began) : null;
+    // was opening: changes to that wedding, not a second one to choose between. Nor is the account
+    // already holding this very document, as after a first save whose answer was lost.
+    const typedSince = link === null && !hasContent(summarise(began)) && !isExampleWedding(local);
+    const agreed = !unlinked ? link!.agreed : typedSince ? fingerprintParts(began) : sameParts(local, account) ? fingerprintParts(account) : null;
     if (someoneElses && !agreed && hasContent(summarise(local)) && !hasContent(summarise(account))) {
       set({
         cloudStatus: "choosing",
@@ -516,6 +533,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   syncToCloud: async () => {
     const state = get();
+    if (state.leaving) return;
     if (state.cloudUnstarted) return startAgain();
     // "conflict" refuses as firmly as "disabled" does. Both conflict paths
     // below call `replaceDocument`, which schedules a persist, whose timer
@@ -565,6 +583,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   pullFromCloud: async () => {
     const before = get();
+    if (before.leaving) return;
     if (before.cloudUnstarted) return startAgain();
     if (before.cloudStatus === "syncing") pullAfterPush = true;
     if (before.cloudStatus === "disabled" || before.cloudStatus === "syncing" || before.cloudStatus === "choosing") {
@@ -749,7 +768,7 @@ function persist(raw: Record<string, unknown>, push = true): void {
       // Whether a failed save clears itself on the next edit is what a fix for it would rest on.
       if (useKnotworkStore.getState().saveError) reportProblem("saving on this device worked again");
       useKnotworkStore.setState({ savedAt: new Date().toISOString(), saveError: null });
-      tabs?.postMessage(null);
+      tabs?.postMessage(useKnotworkStore.getState().weddingId);
       // Only after the local write has landed. Local storage is the record
       // of what the user has if the cloud is unreachable, so it goes first.
       if (push) scheduleCloudPush();
@@ -764,13 +783,27 @@ function persist(raw: Record<string, unknown>, push = true): void {
  * stored document, so a tab that never heard of another's edit would write
  * over it with its next one. A write tells the other tabs, and each reads it in.
  *
+ * Unless the two hold different weddings: the device keeps one, the last opened,
+ * so a tab on that one writes it back and a tab on another goes to it.
+ *
  * shortcut: two edits in the same instant still go to the later write; upgrade
  * to a Web Lock around read-modify-write if that ever shows.
  */
 const tabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(STORAGE_KEY);
-tabs?.addEventListener("message", () => {
-  void idbGet(STORAGE_KEY).then((stored) => {
-    if (useKnotworkStore.getState().status !== "ready" || stored === undefined) return;
+tabs?.addEventListener("message", (event: MessageEvent<string | null>) => {
+  void Promise.all([idbGet(STORAGE_KEY), readOpenChoice()]).then(async ([stored, open]) => {
+    const { status, raw: mine, weddingId, syncToCloud } = useKnotworkStore.getState();
+    if (status !== "ready" || stored === undefined) return;
+    // A tab still starting does not know its wedding yet, only which was asked for.
+    const here = weddingId ?? open;
+    const theirs = event.data ?? open;
+    if (here && theirs && here !== theirs) {
+      if (here === open) return persist(mine, false);
+      // What was last typed here is only on this page: sent before it goes.
+      await syncToCloud();
+      window.location.assign(`/open/${open ?? theirs}`);
+      return;
+    }
     const raw = asRecord(stored);
     // This tab's history predates the other's work, and undoing into it would take that back.
     useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
