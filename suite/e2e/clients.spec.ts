@@ -378,7 +378,7 @@ test("payment details are saved once, and a late invoice can be chased", async (
   await page.route("**/api/planner/bills?*", (route) => route.fulfill({ json: { account: "me", id, version: 1, contact: "gus@example.com", content } }));
 
   await page.goto("/weddings");
-  await page.getByText("Your settings").click();
+  await page.getByText("Your settings").press("Enter");
   await page.getByRole("button", { name: "Your payment details" }).press("Enter");
   const panel = page.getByRole("dialog");
   await panel.getByLabel("Bank details and terms").fill("Sort 00-00-00");

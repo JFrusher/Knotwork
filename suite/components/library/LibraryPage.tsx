@@ -95,7 +95,8 @@ export function LibraryPage() {
   };
 
   // Seven rows of "Nothing here" said nothing: one card says what to do first.
-  const nothingYet = status === "ready" && listing.status === "ready" && listing.items.length === 0 && KINDS.every((kind) => extract(kind, raw) === null);
+  const nothingHere = status === "ready" && KINDS.every((kind) => extract(kind, raw) === null);
+  const nothingYet = nothingHere && listing.status === "ready" && listing.items.length === 0;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -121,6 +122,9 @@ export function LibraryPage() {
             to use it.
           </Empty>
         </div>
+      ) : nothingHere && listing.status === "loading" ? (
+        // Which view to draw is not known yet: the long one would only be swapped away.
+        <p className="mt-8 text-sm text-slate">Loading…</p>
       ) : nothingYet ? (
         <section aria-labelledby="first-title" className="mt-8 rounded-lg border border-charcoal/10 bg-parchment p-5">
           <h2 id="first-title" className="font-display text-xl text-charcoal">Your first room</h2>
