@@ -6,9 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.86.5
+## 0.87.1
 
 - Boxes and Group shots open on the first box or shot, so the page starts with something to do.
+
+## 0.87.0
+
+- Choose your own currency in Settings; Money, the Bar and Charis follow it. Pounds until you do.
 
 ## 0.86.4
 

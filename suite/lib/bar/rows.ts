@@ -3,7 +3,7 @@ import type { Bar, Shop } from "@/lib/model/types";
 import { SHOPS } from "@/lib/model/types";
 import { SHOP_NAMES } from "./defaults";
 import type { BarSum, LineSum } from "./sum";
-import { pounds } from "@/lib/money/pounds";
+import { cashIn } from "@/lib/money/pounds";
 
 /** "42 bottles", and "7 cases of 6" when buying whole cases. The page, the list and the CSV all say it this way. */
 export function buyWords(bar: Bar, line: LineSum): { amount: string; cases: string } {
@@ -46,10 +46,10 @@ export const forWords = (sum: BarSum): string =>
   `For ${sum.heads.people} coming${sum.heads.evening > 0 ? `, and ${sum.heads.evening} in the evening` : ""}`;
 
 /** "About 1,206 for what has a price; 4 to buy with no price yet." */
-export function spendWords(sum: BarSum): string {
+export function spendWords(sum: BarSum, event: Parameters<typeof cashIn>[0]): string {
   if (sum.spend === 0) return "Type prices for an estimate.";
   const unpriced = sum.unpriced > 0 ? `; ${sum.unpriced} to buy with no price yet` : "";
-  return `About ${pounds(Math.round(sum.spend))} for what has a price${unpriced}.`;
+  return `About ${cashIn(event)(Math.round(sum.spend))} for what has a price${unpriced}.`;
 }
 
 const price = (n: number | null) => (n === null ? "" : n.toFixed(2));

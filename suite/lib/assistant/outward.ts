@@ -6,7 +6,7 @@ import { dayPlaces, personName, readCrew, readGuests } from "@/lib/model/slices"
 import { money } from "@/lib/money/money";
 import type { ActionPlan, Step } from "./actions";
 import { calendar, call, message } from "./reach";
-import { pounds } from "@/lib/money/pounds";
+import { cashIn } from "@/lib/money/pounds";
 
 /**
  * Plans that reach people outside Knotwork: every supplier the final details,
@@ -36,6 +36,7 @@ function dayLine(doc: Knotwork, job: { blockId: string | null; label: string }):
 
 /** Every supplier the final numbers and their part of the day, and when they confirmed; the caterer the dietary needs too. */
 export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | null {
+  const cash = cashIn(doc.event);
   const crew = readCrew(doc);
   const accounts = money(crew);
   const suppliers = accounts.suppliers.map((s) => s.team).filter((team) => !leave.has(team.id));
@@ -65,7 +66,7 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
       `- Guests: ${yes} confirmed${waiting ? `, ${waiting} still to reply` : ""}`,
       feeds && dietary ? `- Dietary needs: ${dietary}` : "",
       ...(theirs.length ? ["- Your part of the day:", ...theirs.map((line) => `  - ${line}`)] : []),
-      ...owed.map((p) => `- ${p.kind === "deposit" ? "Deposit" : "Balance"} of ${pounds(p.amount)}${p.dueOn ? ` due ${longDate(p.dueOn)}` : ""}`),
+      ...owed.map((p) => `- ${p.kind === "deposit" ? "Deposit" : "Balance"} of ${cash(p.amount)}${p.dueOn ? ` due ${longDate(p.dueOn)}` : ""}`),
       "",
       "Could you let us know you have everything you need?",
       "",
@@ -94,7 +95,7 @@ export function supplierDesk(doc: Knotwork, leave: Set<string>): ActionPlan | nu
     done: "Copied every message",
     steps,
     text: suppliers.map((team) => `To ${team.name}${team.email ? ` <${team.email}>` : ""}\n\n${letter(team)}`).join("\n\n---\n\n"),
-    reach: due.length ? [calendar(due.map((p) => ({ title: `Pay ${p.team}: ${p.kind} of ${pounds(p.amount)}`, date: p.dueOn })), "wedding-payments.ics")] : undefined,
+    reach: due.length ? [calendar(due.map((p) => ({ title: `Pay ${p.team}: ${p.kind} of ${cash(p.amount)}`, date: p.dueOn })), "wedding-payments.ics")] : undefined,
   };
 }
 

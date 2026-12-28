@@ -5,9 +5,9 @@ import { Check } from "lucide-react";
 import type { Crew, Quote } from "@/lib/model/types";
 import type { QuoteChoice } from "@/lib/money/edit";
 import { quoteSum } from "@/lib/money/quotes";
-import { pounds } from "@/lib/money/pounds";
 import { longDate } from "@/lib/dates";
 import { Button } from "@/components/ui/controls";
+import { useCash } from "@/lib/money/useCash";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 
@@ -23,6 +23,7 @@ function notReady(quote: Quote): string | null {
 
 /** Choosing a quote: what will change is shown first, and nothing does until Save. */
 export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: (quote: Quote, choice: QuoteChoice) => void }) {
+  const cash = useCash();
   const [choice, setChoice] = useState<QuoteChoice | null>(null);
   const [said, setSaid] = useState("");
   const box = useRef<HTMLDivElement>(null);
@@ -82,15 +83,15 @@ export function UseQuote({ quote, crew, use }: { quote: Quote; crew: Crew; use: 
       </label>
       <ul className="flex flex-col gap-1 text-charcoal tabular-nums">
         <li>
-          Cost {pounds(sum.total)}
-          {was(team?.cost == null ? null : pounds(team.cost))}
+          Cost {cash(sum.total)}
+          {was(team?.cost == null ? null : cash(team.cost))}
         </li>
         {team?.depositPaidOn ? (
-          <li>Deposit {team.deposit === null ? "" : `${pounds(team.deposit)} `}is already paid, so it stays.</li>
+          <li>Deposit {team.deposit === null ? "" : `${cash(team.deposit)} `}is already paid, so it stays.</li>
         ) : sum.deposit === null ? null : (
           <li>
-            Deposit {pounds(sum.deposit)}
-            {was(team?.deposit == null ? null : pounds(team.deposit))}
+            Deposit {cash(sum.deposit)}
+            {was(team?.deposit == null ? null : cash(team.deposit))}
           </li>
         )}
         {quote.balanceDueOn ? (

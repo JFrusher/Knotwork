@@ -11,11 +11,12 @@ import { newId } from "@/lib/model/ids";
 import { quoteSum } from "@/lib/money/quotes";
 import { readQuotes } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { pounds } from "@/lib/money/pounds";
 import { longDate } from "@/lib/dates";
 import { Button } from "@/components/ui/controls";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { useCash } from "@/lib/money/useCash";
+import { symbolOf } from "@/lib/money/pounds";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 const BIN = "inline-flex size-11 items-center justify-center rounded text-slate hover:text-charcoal";
@@ -121,12 +122,13 @@ const vatWords = (quote: Quote) =>
 const beforeTax = (quote: Quote) => quote.vat === "added" && quote.vatPercent === null;
 
 function Compare({ quotes }: { quotes: Quote[] }) {
+  const cash = useCash();
   const sums = quotes.map(quoteSum);
   const rows: Array<[string, Array<string | null>]> = [
-    ["You will pay", sums.map((sum, i) => `${pounds(sum.total)}${beforeTax(quotes[i]!) ? " before tax" : ""}`)],
+    ["You will pay", sums.map((sum, i) => `${cash(sum.total)}${beforeTax(quotes[i]!) ? " before tax" : ""}`)],
     ["VAT or tax", quotes.map(vatWords)],
     ["Service charge", quotes.map((q) => (q.servicePercent === null ? null : `${q.servicePercent}%`))],
-    ["Deposit", sums.map((sum) => (sum.deposit === null ? null : pounds(sum.deposit)))],
+    ["Deposit", sums.map((sum) => (sum.deposit === null ? null : cash(sum.deposit)))],
     ["Price held until", quotes.map((q) => (q.goodUntil ? longDate(q.goodUntil) : null))],
   ];
   return (
@@ -185,6 +187,8 @@ function QuoteCard({
   member: Member | null;
   onKept: () => void;
 }) {
+  const symbol = useKnotworkStore((s) => symbolOf(s.doc.event));
+  const cash = useCash();
   // A new one starts open; typing its name must not snap it shut.
   const [open] = useState(startOpen);
   const sum = quoteSum(quote);
@@ -204,7 +208,7 @@ function QuoteCard({
         </span>
         {expired ? <span className="text-danger">Price ran out on {longDate(quote.goodUntil)}</span> : null}
         <span className="text-slate">
-          You will pay <span className="text-lg text-charcoal tabular-nums">{pounds(sum.total)}</span>
+          You will pay <span className="text-lg text-charcoal tabular-nums">{cash(sum.total)}</span>
         </span>
       </summary>
 
@@ -282,7 +286,7 @@ function QuoteCard({
                 className={CONTROL}
               >
                 <option value="percent">%</option>
-                <option value="amount">£</option>
+                <option value="amount">{symbol}</option>
               </select>
             </span>
           </Field>
@@ -347,10 +351,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function Sum({ name, value }: { name: string; value: number }) {
+  const cash = useCash();
   return (
     <>
       <dt>{name}</dt>
-      <dd className="text-right text-charcoal">{pounds(value)}</dd>
+      <dd className="text-right text-charcoal">{cash(value)}</dd>
     </>
   );
 }

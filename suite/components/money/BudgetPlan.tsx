@@ -7,7 +7,7 @@ import { planned, usualPlan } from "@/lib/money/plan";
 import { Button } from "@/components/ui/controls";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { EYEBROW } from "@/components/ui/eyebrow";
-import { pounds } from "@/lib/money/pounds";
+import { useCash } from "@/lib/money/useCash";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
@@ -21,6 +21,7 @@ export function BudgetPlan({
   budget: number | null;
   write: (plan: BudgetLine[], label: string) => void;
 }) {
+  const cash = useCash();
   const total = planned(plan);
   const change = (id: string, edit: Partial<BudgetLine>) => write(plan.map((line) => (line.id === id ? { ...line, ...edit } : line)), "the plan");
 
@@ -79,12 +80,12 @@ export function BudgetPlan({
               Add a line
             </Button>
             <span className="tabular-nums" aria-live="polite">
-              Planned {pounds(total)}
+              Planned {cash(total)}
               {budget === null
                 ? "."
                 : total > budget
-                  ? `, ${pounds(total - budget)} more than the budget.`
-                  : `, ${pounds(budget - total)} of the budget not yet planned.`}
+                  ? `, ${cash(total - budget)} more than the budget.`
+                  : `, ${cash(budget - total)} of the budget not yet planned.`}
             </span>
           </div>
         </>

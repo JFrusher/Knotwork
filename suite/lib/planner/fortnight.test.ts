@@ -9,7 +9,7 @@ const wedding = (weddingId: string, date: string, ids: string[]): WeddingListing
   names: weddingId,
   date,
   savedAt: null,
-  state: { left: 0, blocking: 0, next: null, owed: 0, pressing: ids.map((id) => ({ id, message: id, href: "/money" })) },
+  state: { left: 0, blocking: 0, next: null, owed: 0, currency: null, pressing: ids.map((id) => ({ id, message: id, href: "/money" })) },
 });
 
 test("unconfirmed suppliers come first, past weddings are left out, and the planner's own dates follow", () => {

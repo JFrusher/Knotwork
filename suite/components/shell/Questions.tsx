@@ -11,15 +11,18 @@ import { readTimeline } from "@/lib/model/slices";
 import { addToBudget, addToNotes, supplierNamed, type Question, type Questions as Read } from "@/lib/questions/questions";
 import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { symbolOf } from "@/lib/money/pounds";
+import { useCash } from "@/lib/money/useCash";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
 const BLANK = [0, 1, 2];
-const priced = (price: number | null) => (price === null ? "" : ` · £${price.toLocaleString("en-GB")}`);
+const priced = (price: number | null, cash: (amount: number) => string) => (price === null ? "" : ` · ${cash(price)}`);
 
 /** On a planned wedding's front page: the planner asks, the couple answer, and an answer can join the running order. */
 export function Questions() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const doc = useKnotworkStore((s) => s.doc);
+  const cash = useCash();
   const raw = useKnotworkStore((s) => s.raw);
   const [read, setRead] = useState<{ wedding: string; data: Read } | null>(null);
   // Keyed by question id; "new" is the planner's next question.
@@ -115,7 +118,7 @@ export function Questions() {
                 {one.options.map((o) => (
                   <Button key={o.label} disabled={busy} tone={one.answer === o.label ? "primary" : "quiet"} onClick={() => void send("PATCH", { id: one.id, answer: o.label }, one.id)}>
                     {o.label}
-                    {priced(o.price)}
+                    {priced(o.price, cash)}
                     {one.answer === o.label ? " · chosen" : ""}
                   </Button>
                 ))}
@@ -129,7 +132,7 @@ export function Questions() {
               </>
             ) : (
               <>
-                {one.options ? <p className="text-xs text-slate">Offered: {one.options.map((o) => `${o.label}${priced(o.price)}`).join(", ")}</p> : null}
+                {one.options ? <p className="text-xs text-slate">Offered: {one.options.map((o) => `${o.label}${priced(o.price, cash)}`).join(", ")}</p> : null}
                 <p className="text-sm text-slate">{one.answer ?? "Waiting for their answer."}</p>
                 <div className="flex flex-wrap items-end gap-2">
                   {one.options ? (
@@ -169,7 +172,7 @@ export function Questions() {
             {BLANK.map((i) => (
               <div key={i} className="flex gap-2">
                 <TextField label={`Choice ${i + 1}`} value={typed[`label${i}`] ?? ""} onChange={(text) => setTyped((was) => ({ ...was, [`label${i}`]: text }))} />
-                <TextField label={`Price ${i + 1} (£)`} value={typed[`price${i}`] ?? ""} onChange={(text) => setTyped((was) => ({ ...was, [`price${i}`]: text }))} />
+                <TextField label={`Price ${i + 1} (${symbolOf(doc.event)})`} value={typed[`price${i}`] ?? ""} onChange={(text) => setTyped((was) => ({ ...was, [`price${i}`]: text }))} />
               </div>
             ))}
           </fieldset>
