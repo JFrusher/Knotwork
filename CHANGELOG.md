@@ -10,6 +10,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Invite people to the evening only: tick who is asked to what on each guest, or many at once. Chairs and meal counts leave out anyone who is not eating.
 
+## 0.85.3
+
+- On a phone the Charis button shows the whole mark instead of cutting off its right and bottom edges.
+
 ## 0.85.1
 
 - Inside the tools, the footer is one short row, so a phone screen ends where your work does.

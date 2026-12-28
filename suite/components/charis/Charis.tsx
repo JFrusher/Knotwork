@@ -487,7 +487,7 @@ function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {
       className="group fixed right-3 bottom-3 z-50 print:hidden grid size-12 sm:size-14 place-items-center overflow-hidden bg-charcoal shadow-[0_10px_30px_-8px_rgb(28_25_23/0.55),0_0_0_1px_rgb(212_175_55/0.35)] sm:right-6 sm:bottom-6"
     >
       <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgb(212_175_55/0.28),transparent_65%)] opacity-0 transition group-hover:opacity-100" />
-      <CharisMark tile state="idle" size={56} />
+      <CharisMark tile state="idle" size={56} className="size-full" />
       {noticed > 0 ? (
         <motion.span
           initial={{ scale: 0 }}
