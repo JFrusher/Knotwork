@@ -1,0 +1,31 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { switchedOn } from "./switches";
+
+const evaluate = vi.hoisted(() => vi.fn());
+vi.mock("@vercel/flags-core", () => ({ flagsClient: { evaluate } }));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  evaluate.mockReset();
+});
+
+describe("switchedOn", () => {
+  it("is off away from Vercel, without asking", async () => {
+    vi.stubEnv("VERCEL", "");
+    expect(await switchedOn("switch-check", { email: "tester@example.com" })).toBe(false);
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  it("asks for the signed-in email and answers with the switch", async () => {
+    vi.stubEnv("VERCEL", "1");
+    evaluate.mockResolvedValue({ value: true });
+    expect(await switchedOn("switch-check", { email: "Tester@Example.com" })).toBe(true);
+    expect(evaluate).toHaveBeenCalledWith("switch-check", undefined, { user: { email: "tester@example.com" } });
+  });
+
+  it("says so when the switch cannot be read", async () => {
+    vi.stubEnv("VERCEL", "1");
+    evaluate.mockResolvedValue({ value: undefined, errorMessage: "Definition not found" });
+    await expect(switchedOn("switch-check", null)).rejects.toThrow("Definition not found");
+  });
+});
