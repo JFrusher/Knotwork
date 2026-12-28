@@ -78,15 +78,16 @@ export function SeatingPhone() {
       {tables.map((table) => {
         const seated = table.assignedGuestIds.filter((id): id is string => Boolean(id && guests[id])).map((id) => guests[id]!);
         return (
-          <section key={table.id} className="mt-4 rounded-xl border border-charcoal/10 bg-white p-3">
-            <h2 className="flex items-baseline justify-between text-lg">
-              {table.label}
-              <span className={`text-sm ${seated.length > table.capacity ? "text-warn" : "text-slate"}`}>
+          <details key={table.id} className="mt-2 rounded-xl border border-charcoal/10 bg-white px-3">
+            <summary className="min-h-11 cursor-pointer py-2">
+              <span className="text-lg text-charcoal">{table.label}</span>
+              <span className={`float-right text-sm ${seated.length > table.capacity ? "text-warn" : "text-slate"}`}>
                 {seated.length} of {table.capacity}
               </span>
-            </h2>
-            {seated.length ? <ul className="mt-1 divide-y divide-charcoal/5">{seated.map(row)}</ul> : <p className="mt-1 text-sm text-slate">Nobody yet.</p>}
-          </section>
+              <span className="block truncate text-xs text-slate">{seated.length ? seated.map((guest) => guestName(guest).split(" ")[0]).join(", ") : "Nobody yet."}</span>
+            </summary>
+            {seated.length ? <ul className="divide-y divide-charcoal/5 pb-2">{seated.map(row)}</ul> : null}
+          </details>
         );
       })}
       {tables.length === 0 ? <p className="mt-5 text-sm text-slate">No tables yet. Add them on a wider screen, where the room is drawn.</p> : null}

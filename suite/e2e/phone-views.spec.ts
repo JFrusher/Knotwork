@@ -43,11 +43,14 @@ async function storedOnDevice(page: Page, text: string) {
 test("a moment's time typed on a phone moves it, and it stays moved", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/timeline");
-  const first = page.getByLabel(/^When .* starts$/).first();
+  const moment = page.getByRole("list").getByRole("button").first();
+  await moment.press("Enter");
+  const first = page.getByLabel(/^When .* starts$/);
   const name = (await first.getAttribute("aria-label"))!;
   await first.fill("10:05");
   await storedOnDevice(page, '"anchorMin":605');
   await page.reload();
+  await page.getByRole("button", { name: /^10:05/ }).click();
   await expect(page.getByLabel(name)).toHaveValue("10:05");
 });
 
@@ -59,6 +62,8 @@ test("a guest seated on a phone lands at that table", async ({ page }) => {
   const name = (await select.getAttribute("aria-label"))!;
   await select.selectOption({ index: 1 });
   await expect(page.getByRole("heading", { name: "Still to seat · 2" })).toBeVisible();
+  // Their table is closed: open every one to find them.
+  for (const table of await page.locator("details > summary").all()) await table.click();
   await expect(page.getByLabel(name)).not.toHaveValue("");
 });
 

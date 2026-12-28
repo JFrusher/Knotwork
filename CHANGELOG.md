@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.86.1
+
+- On a phone the Timeline and Seating are short lists: open a moment or a table to change it.
+
 ## 0.86.0
 
 - Invite people to the evening only: tick who is asked to what on each guest, or many at once. Chairs and meal counts leave out anyone who is not eating.

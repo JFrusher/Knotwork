@@ -1,8 +1,8 @@
 "use client";
 
 import { ToolUndo } from "@/components/shell/ToolUndo";
-import { useMemo } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { hhmm } from "@/lib/dates";
 import { readTimeline, resolvedDay } from "@/lib/model/slices";
 import { useWriters } from "@/lib/model/useSuite";
@@ -29,19 +29,35 @@ export function TimelinePhone() {
   const byId = new Map(timeline.blocks.map((block) => [block.id, block]));
   const rows = [...day].sort((a, b) => a.startMin - b.startMin);
   const end = rows.at(-1)?.contentEndMin ?? 12 * 60;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const add = () => {
+    const next = addBlock(latest(), end);
+    setTimeline(next, { label: "adding a moment" });
+    setOpenId(next.blocks.at(-1)!.id);
+  };
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-28">
       <ToolUndo />
       <h1 className="text-2xl">The day</h1>
-      <p className="mt-1 text-sm text-slate">A time you type pins that moment to it. The full Timeline, with lanes and the run sheet, is on a wider screen.</p>
-      <ol className="mt-5 space-y-3">
+      <p className="mt-1 text-sm text-slate">Open a moment to change it. A time you type pins it there. The full Timeline, with lanes and the run sheet, is on a wider screen.</p>
+      <ol className="mt-5 divide-y divide-charcoal/10 rounded-xl border border-charcoal/10 bg-white">
         {rows.map((row) => {
           const block = byId.get(row.id);
           if (!block) return null;
           const name = block.label || "this moment";
           return (
-            <li key={row.id} className="rounded-xl border border-charcoal/10 bg-white p-3">
+            <li key={row.id}>
+              <button type="button" aria-expanded={openId === row.id} onClick={() => setOpenId(openId === row.id ? null : row.id)} className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left">
+                <span className="w-11 shrink-0 text-sm text-slate tabular-nums">{hhmm(row.startMin)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-charcoal">{name}</span>
+                  <span className="block truncate text-xs text-slate">{[block.location, `${block.durationMin} min`].filter(Boolean).join(" · ")}</span>
+                </span>
+                {openId === row.id ? <ChevronDown size={16} aria-hidden className="shrink-0 text-slate" /> : <ChevronRight size={16} aria-hidden className="shrink-0 text-slate" />}
+              </button>
+              {openId === row.id ? (
+              <div className="px-3 pb-3">
               <div className="flex gap-2">
                 <input
                   type="time"
@@ -88,6 +104,8 @@ export function TimelinePhone() {
                   <Trash2 size={16} aria-hidden />
                 </button>
               </div>
+              </div>
+              ) : null}
             </li>
           );
         })}
@@ -99,7 +117,7 @@ export function TimelinePhone() {
       </datalist>
       <button
         type="button"
-        onClick={() => setTimeline(addBlock(latest(), end), { label: "adding a moment" })}
+        onClick={add}
         className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-charcoal px-4 text-sm text-parchment"
       >
         <Plus size={16} aria-hidden /> Add a moment at {hhmm(end)}
