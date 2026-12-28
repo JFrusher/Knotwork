@@ -18,6 +18,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - Inside the tools, the footer is one short row, so a phone screen ends where your work does.
 - The front page shows where things stand straight after your next step, two across on a phone; invites, style and links sit under Set up and share.
+- On a phone the Bar starts with what to buy; the figures open with Change, and each drink opens for its price.
 
 ## 0.85.0
 

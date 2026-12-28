@@ -110,6 +110,9 @@ export function BarSheet({
   const { heads, each } = sum;
   // What a figure is until one is typed: fixed, except the evening guests, who are on the list.
   const late = listedEvening(doc);
+  const nobody = heads.people + heads.evening === 0;
+  // On a phone the figures are folded. Decided once: with nobody to buy for they start open, and typing a number must not close them.
+  const [open, setOpen] = useState(nobody);
 
   const field = (id: Figure) => (
     <FigureField
@@ -124,6 +127,20 @@ export function BarSheet({
   return (
     <>
       <div data-tour="bar.figures" className="overflow-y-auto border-charcoal/10 p-4 lg:w-[26rem] lg:shrink-0 lg:border-r">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-charcoal/10 bg-stone/60 px-4 py-2 lg:hidden">
+          <p className="text-sm text-charcoal">
+            {KIND_NAMES[bar.kind]} · {forWords(sum)} · {CROWD_NAMES[bar.crowd]}
+          </p>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="min-h-11 shrink-0 rounded border border-charcoal/15 bg-parchment px-3 text-sm text-charcoal hover:border-charcoal/40"
+          >
+            {open ? "Done" : "Change"}
+          </button>
+        </div>
+        <div className={open ? "max-lg:mt-4" : "max-lg:hidden"}>
         <h2 className="mb-4 font-display text-2xl text-charcoal">The figures</h2>
         <Panel title="Who">
           <div className="flex items-center justify-between gap-2 text-sm text-charcoal">
@@ -200,6 +217,7 @@ export function BarSheet({
             {field("iceKg")}
           </div>
         </Panel>
+        </div>
       </div>
 
       <div className="min-w-0 flex-1 overflow-y-auto p-4">
@@ -212,13 +230,13 @@ export function BarSheet({
           />
         </div>
 
-        {heads.people + heads.evening === 0 ? (
+        {nobody ? (
           <p className="mt-4 text-sm text-slate">Nobody to buy for yet. Add the guests, or type how many are coming.</p>
         ) : (
           <>
             <div className="overflow-x-auto">
-            <table aria-label="What to buy" className="mt-4 w-full text-sm">
-              <thead>
+            <table aria-label="What to buy" className="mt-4 w-full text-sm max-lg:block">
+              <thead className="max-lg:hidden">
                 <tr className="border-b border-charcoal/10 text-left text-xs tracking-wide text-slate">
                   <th className="py-1.5 font-normal">Drink</th>
                   <th className="py-1.5 font-normal whitespace-nowrap">Comes to</th>
@@ -229,7 +247,7 @@ export function BarSheet({
                   <th className="py-1.5 pl-3 font-normal">Where</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-lg:block">
                 {sum.lines.map((line) => (
                   <LineRow key={line.line} bar={bar} line={line} onChange={write} />
                 ))}
@@ -402,14 +420,28 @@ function MixFields({ bar, part, onChange }: { bar: Bar; part: MixedPart; onChang
   );
 }
 
+/** A row of the table on a laptop. On a phone, name, amount and cost, with the rest opened by the name. */
 function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (next: Bar, label: string) => void }) {
+  const [open, setOpen] = useState(false);
   const { info } = line;
   const { amount, cases } = buyWords(bar, line);
+  const folded = open ? "max-lg:order-last max-lg:flex max-lg:w-full max-lg:items-center max-lg:gap-2" : "max-lg:hidden";
+  const label = "text-xs text-slate lg:hidden";
   return (
-    <tr className="border-b border-charcoal/5 align-middle">
-      <td className="py-1.5 pr-2 text-charcoal">{line.name}</td>
-      <td className="py-1.5 pr-2 text-slate tabular-nums">{line.needed === 0 ? "None" : `${Math.ceil(line.needed)} ${info.units}`}</td>
-      <td className="py-1.5 pr-2">
+    <tr className="border-b border-charcoal/5 align-middle max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:py-1">
+      <td className="py-1.5 pr-2 text-charcoal max-lg:min-w-0 max-lg:flex-1">
+        <span className="max-lg:hidden">{line.name}</span>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 w-full text-left lg:hidden">
+          {line.name}
+          <span className="block text-xs text-slate">{[amount || "None to buy", cases].filter(Boolean).join(" · ")}</span>
+        </button>
+      </td>
+      <td className={`py-1.5 pr-2 text-slate tabular-nums ${folded}`}>
+        <span className={label}>Comes to</span>
+        {line.needed === 0 ? "None" : `${Math.ceil(line.needed)} ${info.units}`}
+      </td>
+      <td className={`py-1.5 pr-2 ${folded}`}>
+        <span className={label}>Have</span>
         <NumberInput
           label={`${line.name} you already have, in ${info.units}`}
           value={line.have === 0 ? null : line.have}
@@ -417,11 +449,12 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
           className={`${CONTROL} w-16`}
         />
       </td>
-      <td className="py-1.5 pr-2 text-charcoal tabular-nums">
+      <td className="py-1.5 pr-2 text-charcoal tabular-nums max-lg:hidden">
         {amount || "—"}
         {cases && <span className="block text-xs text-slate">{cases}</span>}
       </td>
-      <td className="py-1.5 pr-2 whitespace-nowrap">
+      <td className={`py-1.5 pr-2 whitespace-nowrap ${folded}`}>
+        <span className={label}>Price</span>
         <NumberInput
           label={`Price of ${line.name.toLowerCase()}, ${info.priceWords}`}
           value={line.price}
@@ -431,8 +464,11 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
         />
         <span className="ml-1 text-xs text-slate">{info.per}</span>
       </td>
-      <td className="py-1.5 text-right text-charcoal tabular-nums">{line.cost === null ? "" : pounds(Math.round(line.cost))}</td>
-      <td className="py-1.5 pl-3">
+      <td className="py-1.5 text-right text-charcoal tabular-nums">
+        {line.cost === null ? line.buy > 0 && <span className="text-slate lg:hidden">no price</span> : pounds(Math.round(line.cost))}
+      </td>
+      <td className={`py-1.5 pl-3 max-lg:pl-0 ${folded}`}>
+        <span className={label}>Where</span>
         <select
           aria-label={`Where ${line.name.toLowerCase()} is bought`}
           value={line.shop}
