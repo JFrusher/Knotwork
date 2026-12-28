@@ -30,6 +30,9 @@ export function GroupShotsBoard() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("shot");
   const inspector = useRevealOnPhone<HTMLDivElement>(selectedId);
+  // The first is opened once, so a wide screen never starts mostly blank. Held by id, so a removal
+  // leaves nothing open rather than putting another under the same buttons.
+  const [openedId, setOpenedId] = useState<string | null>(null);
 
   if (status !== "ready") return null;
 
@@ -56,8 +59,8 @@ export function GroupShotsBoard() {
   }
 
   const all = shots.sections.flatMap((section) => section.shots);
-  // The first is open until another is picked, so a wide screen never starts mostly blank.
-  const selectedShot = all.find((shot) => shot.id === selectedId) ?? all[0];
+  if (openedId === null && all[0]) setOpenedId(all[0].id);
+  const selectedShot = all.find((shot) => shot.id === (selectedId ?? openedId));
 
   return (
     <div className="flex flex-col lg:h-[calc(100dvh-var(--shell-header-h))] lg:flex-row">

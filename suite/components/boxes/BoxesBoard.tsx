@@ -44,12 +44,15 @@ export function BoxesBoard() {
   const [note, setNote] = useState<string | null>(null);
   const found = useMemo(() => find(boxes, query), [boxes, query]);
   const inspector = useRevealOnPhone<HTMLDivElement>(selectedId);
+  // The first is opened once, so a wide screen never starts mostly blank. Held by id, so a removal
+  // leaves nothing open rather than putting another under the same buttons.
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const words = useWords();
 
   if (status !== "ready") return null;
 
-  // The first is open until another is picked, so a wide screen never starts mostly blank.
-  const selected = boxes.boxes.find((box) => box.id === selectedId) ?? boxes.boxes[0] ?? null;
+  if (openedId === null && boxes.boxes[0]) setOpenedId(boxes.boxes[0].id);
+  const selected = boxes.boxes.find((box) => box.id === (selectedId ?? openedId)) ?? null;
   const have = new Set(boxes.boxes.map((box) => box.name.trim().toLowerCase()));
   const usualMissing = USUAL_BOXES.some((usual) => !have.has(usual.name.toLowerCase()));
   // Only while the wedding has a Bar with something to buy, and no drinks box yet.
@@ -162,6 +165,7 @@ export function BoxesBoard() {
                   <button
                     type="button"
                     onClick={() => setSelectedId(box.id)}
+                    aria-current={box.id === selected?.id || undefined}
                     className={`w-full rounded px-2 py-1.5 text-left ${box.id === selected?.id ? "bg-stone" : "hover:bg-stone/50"}`}
                   >
                     <span className="block truncate text-sm text-charcoal">
@@ -189,7 +193,6 @@ export function BoxesBoard() {
             places={places}
             barChanged={selected.name.trim().toLowerCase() === DRINKS.toLowerCase() && !hiddenToolIds(doc).has("bar") && drinksChanged(selected, doc)}
             onChange={setBoxes}
-            onRemoved={() => setSelectedId(null)}
           />
         ) : (
           <div className="hidden h-full items-center justify-center lg:flex">
@@ -209,7 +212,6 @@ function BoxInspector({
   places,
   barChanged,
   onChange,
-  onRemoved,
 }: {
   box: Box;
   boxes: Boxes;
@@ -219,7 +221,6 @@ function BoxInspector({
   /** A drinks box whose list the Bar no longer agrees with. */
   barChanged: boolean;
   onChange: (next: Boxes, options: { label: string }) => void;
-  onRemoved: () => void;
 }) {
   const [newItem, setNewItem] = useState("");
   const { lost } = neededAt(box, places);
@@ -379,7 +380,6 @@ function BoxInspector({
           icon={Trash2}
           onClick={() => {
             onChange(removeBox(boxes, box.id), { label: "removing a box" });
-            onRemoved();
           }}
         >
           Remove this box
