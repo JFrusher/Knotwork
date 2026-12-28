@@ -37,7 +37,7 @@ function Share() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const date = useKnotworkStore((s) => s.doc.event.date);
   const saved = useKnotworkStore(
-    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError })),
+    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError, assetsUnsent: s.assetsUnsent })),
   );
   const link = useSiteLink((s) => s.link);
   const problem = useSiteLink((s) => s.problem);

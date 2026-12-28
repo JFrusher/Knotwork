@@ -10,6 +10,8 @@ import { browserClient } from "@/lib/accounts/browserClient";
 interface AssetSyncResult {
   uploaded: number;
   downloaded: number;
+  /** Held here and refused by the account this time. */
+  unsent: number;
 }
 
 const BUCKET = "wedding-assets";
@@ -35,7 +37,7 @@ export async function allAssetsSent(weddingId: string | null): Promise<boolean> 
 
 export async function syncAssets(weddingId: string): Promise<AssetSyncResult> {
   const client = browserClient();
-  if (!client) return { uploaded: 0, downloaded: 0 };
+  if (!client) return { uploaded: 0, downloaded: 0, unsent: 0 };
   const bucket = client.storage.from(BUCKET);
 
   // A failed list is not "the bucket is empty". Treating it as empty
@@ -47,14 +49,16 @@ export async function syncAssets(weddingId: string): Promise<AssetSyncResult> {
   // Beyond 100 assets for one wedding the rest are invisible: pass
   // `{ limit, offset }` in a loop if a wedding ever gets that many.
   const { data: listed, error: listError } = await bucket.list(weddingId);
-  if (listError) return { uploaded: 0, downloaded: 0 };
+  if (listError) return { uploaded: 0, downloaded: 0, unsent: 0 };
   const onServer = new Set((listed ?? []).map((entry) => entry.name));
 
   let uploaded = 0;
+  let unsent = 0;
   for (const asset of await collectAssets()) {
     if (onServer.has(asset.id)) continue;
     const { error } = await bucket.upload(`${weddingId}/${asset.id}`, asset.bytes, { upsert: true });
-    if (!error) {
+    if (error) unsent += 1;
+    else {
       onServer.add(asset.id);
       uploaded += 1;
     }
@@ -70,5 +74,5 @@ export async function syncAssets(weddingId: string): Promise<AssetSyncResult> {
     downloaded += 1;
   }
 
-  return { uploaded, downloaded };
+  return { uploaded, downloaded, unsent };
 }

@@ -59,7 +59,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const doc = useKnotworkStore((s) => s.doc);
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const saved = useKnotworkStore(
-    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError })),
+    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError, assetsUnsent: s.assetsUnsent })),
   );
   const links = useRsvpLinks((s) => s.links);
   const problem = useRsvpLinks((s) => s.problem);
