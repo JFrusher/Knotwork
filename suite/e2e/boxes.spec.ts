@@ -93,3 +93,10 @@ test("the boxes print as labels and a packing list, and download as CSV", async 
   expect(text.split(/\r?\n/)[0]).toBe("Box,Name,Needed,Taken by,Item,How many,Packed");
   expect(text).toContain("Getting ready");
 });
+
+test("the first box is already open, and its row is marked", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/boxes");
+  await expect(page.getByRole("textbox", { name: "Name" })).not.toHaveValue("");
+  await expect(page.getByRole("button", { name: "Remove this box" })).toBeVisible();
+});

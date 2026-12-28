@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.86.5
+
+- Boxes and Group shots open on the first box or shot, so the page starts with something to do.
+
 ## 0.86.4
 
 - On a phone Delegation shows the parts of the day that have jobs, with a button for the whole day.

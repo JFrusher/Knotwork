@@ -55,7 +55,9 @@ export function GroupShotsBoard() {
     );
   }
 
-  const selectedShot = shots.sections.flatMap((section) => section.shots).find((shot) => shot.id === selectedId);
+  const all = shots.sections.flatMap((section) => section.shots);
+  // The first is open until another is picked, so a wide screen never starts mostly blank.
+  const selectedShot = all.find((shot) => shot.id === selectedId) ?? all[0];
 
   return (
     <div className="flex flex-col lg:h-[calc(100dvh-var(--shell-header-h))] lg:flex-row">
@@ -75,7 +77,7 @@ export function GroupShotsBoard() {
           guests={guests}
           seating={seating}
           event={event}
-          selectedId={selectedId}
+          selectedId={selectedShot?.id ?? null}
           onSelect={(id) => {
             setSelectedId(id);
             setTab("shot");
@@ -103,7 +105,7 @@ export function GroupShotsBoard() {
               <ShotInspector shot={selectedShot} shots={shots} cast={cast} guests={guests} seating={seating} event={event} onChange={setShots} />
             ) : (
               <div className="hidden h-full items-center justify-center lg:flex">
-                <Empty>Pick a shot on the left, or add one.</Empty>
+                <Empty>Add a shot on the left, or seed the classic list.</Empty>
               </div>
             ))}
           {tab === "cast" && <CastPanel cast={cast} guests={guests} event={event} onChange={setCast} />}

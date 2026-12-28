@@ -48,7 +48,8 @@ export function BoxesBoard() {
 
   if (status !== "ready") return null;
 
-  const selected = boxes.boxes.find((box) => box.id === selectedId) ?? null;
+  // The first is open until another is picked, so a wide screen never starts mostly blank.
+  const selected = boxes.boxes.find((box) => box.id === selectedId) ?? boxes.boxes[0] ?? null;
   const have = new Set(boxes.boxes.map((box) => box.name.trim().toLowerCase()));
   const usualMissing = USUAL_BOXES.some((usual) => !have.has(usual.name.toLowerCase()));
   // Only while the wedding has a Bar with something to buy, and no drinks box yet.
@@ -161,7 +162,7 @@ export function BoxesBoard() {
                   <button
                     type="button"
                     onClick={() => setSelectedId(box.id)}
-                    className={`w-full rounded px-2 py-1.5 text-left ${box.id === selectedId ? "bg-stone" : "hover:bg-stone/50"}`}
+                    className={`w-full rounded px-2 py-1.5 text-left ${box.id === selected?.id ? "bg-stone" : "hover:bg-stone/50"}`}
                   >
                     <span className="block truncate text-sm text-charcoal">
                       {box.number}. {box.name || "A box with no name"}
@@ -192,7 +193,7 @@ export function BoxesBoard() {
           />
         ) : (
           <div className="hidden h-full items-center justify-center lg:flex">
-            <Empty>{boxes.boxes.length === 0 ? "The boxes appear on the left." : "Pick a box on the left."}</Empty>
+            <Empty>The boxes appear on the left.</Empty>
           </div>
         )}
       </div>
@@ -236,6 +237,7 @@ function BoxInspector({
 
   return (
     <div className="flex flex-col gap-4 p-4">
+      <h2 className="sr-only">Box {box.number}</h2>
       <Panel title="Box">
         <div className="flex gap-3">
           <div className="w-24">
@@ -368,7 +370,7 @@ function BoxInspector({
       </Panel>
 
       <Panel title="Notes">
-        <TextArea value={box.notes} onChange={(notes) => patch({ notes }, "a box's notes")} />
+        <TextArea label="About this box" value={box.notes} onChange={(notes) => patch({ notes }, "a box's notes")} />
       </Panel>
 
       <div>
