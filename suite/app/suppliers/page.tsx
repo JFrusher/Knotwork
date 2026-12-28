@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Answer, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
+import { Answer, Badges, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
+import { PRIMARY_ACTION } from "@/components/ui/actions";
 import { siteUrl } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -92,6 +93,16 @@ export default function SuppliersPage() {
             says what is kept.
           </Answer>
         </PlainAnswers>
+
+        <section className="mt-14">
+          <h2 className="mb-4 font-display text-3xl text-charcoal">Make your supplier card</h2>
+          <p className="mb-6">Your details and what you need on the day, on one link. Couples add it to their wedding in one tap. Free, with an account.</p>
+          <Link href="/supplier/card" className={PRIMARY_ACTION}>
+            Make your card
+          </Link>
+        </section>
+
+        <Badges who="supplier">Publish your card, then point these pictures at its link.</Badges>
       </div>
 
       <Closing colour={PLUM} title="Booked for a wedding?" lead="Ask the couple for your link.">

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Knotwork } from "@jfrusher/knotwork";
-import { readTimeline } from "@/lib/model/slices";
+import { readCrew, readTimeline } from "@/lib/model/slices";
+import { withCards } from "@/lib/suppliers/arrivals";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DAY_OPENS_MIN, DEFAULT_BLOCK_OUTPUTS } from "../core/model/defaults";
 import { newId } from "@/lib/readableId";
@@ -35,7 +36,7 @@ interface Schedule {
   sun: SunTimes | null;
 }
 
-let cache: { doc: TimelineDoc; schedule: Schedule } | null = null;
+const cache = new WeakMap<TimelineDoc, Schedule>();
 let computeCount = 0;
 
 /**
@@ -44,7 +45,8 @@ let computeCount = 0;
  * PDF cannot disagree because they both read this.
  */
 export function scheduleFor(doc: TimelineDoc): Schedule {
-  if (cache && cache.doc === doc) return cache.schedule;
+  const known = cache.get(doc);
+  if (known) return known;
 
   computeCount += 1;
   const resolved = resolve(doc);
@@ -65,7 +67,7 @@ export function scheduleFor(doc: TimelineDoc): Schedule {
     slack: computeSlack(resolved, doc),
     sun,
   };
-  cache = { doc, schedule };
+  cache.set(doc, schedule);
   return schedule;
 }
 
@@ -126,25 +128,29 @@ interface StoreState {
   cancelPreview: () => void;
 }
 
-let view: { doc: Knotwork; timeline: TimelineDoc } | null = null;
+let view: { doc: Knotwork; timeline: TimelineDoc; carded: TimelineDoc } | null = null;
 
 /**
  * The day as Timeline reads it, from the one wedding. Memoised on the
  * wedding's identity: every edit anywhere replaces it, so a stale view is
  * impossible, and React sees the same object until something changed.
  */
-function timelineDoc(doc: Knotwork): TimelineDoc {
-  if (view?.doc === doc) return view.timeline;
-  view = { doc, timeline: readTimeline(doc) };
-  return view.timeline;
+function viewOf(doc: Knotwork): NonNullable<typeof view> {
+  if (view?.doc === doc) return view;
+  const timeline = readTimeline(doc);
+  view = { doc, timeline, carded: { ...timeline, tagDetails: withCards(timeline.tagDetails, readCrew(doc).teams) } };
+  return view;
 }
+const timelineDoc = (doc: Knotwork): TimelineDoc => viewOf(doc).timeline;
 
 /** The day as it is now, for code outside React. */
 export const currentDoc = (): TimelineDoc => timelineDoc(useKnotworkStore.getState().doc);
 
 /** What Timeline shows: the wedding's day as it is now, wherever it was last changed. */
 export const useTimelineDoc = (): TimelineDoc => useKnotworkStore((state) => timelineDoc(state.doc));
-export const useSchedule = (): Schedule => useKnotworkStore((state) => scheduleFor(timelineDoc(state.doc)));
+/** The same day with each supplier's name, phone and arrival as their card has them. To show or print, never to edit: those are the card's to write. */
+export const useCardedDoc = (): TimelineDoc => useKnotworkStore((state) => viewOf(state.doc).carded);
+export const useSchedule = (): Schedule => useKnotworkStore((state) => scheduleFor(viewOf(state.doc).carded));
 
 function withBlocks(doc: TimelineDoc, blocks: Block[]): TimelineDoc {
   return { ...doc, blocks };

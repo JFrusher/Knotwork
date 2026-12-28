@@ -6,6 +6,7 @@ import { fingerprintParts, type Agreed } from "@/lib/documents/mergeCloudDocumen
 import { allAssetsSent } from "@/lib/documents/assets";
 import { hasContent, summarise } from "@/lib/model/content";
 import { COPIES_KEY } from "./copies";
+import { forgetEverySpare, landedKey, readSpares } from "./spare";
 import { useKnotworkStore } from "./useKnotworkStore";
 
 /**
@@ -44,7 +45,10 @@ export async function unsavedOnDevice(): Promise<{ here: boolean; elsewhere: boo
     const aside = (await get(key)) as { document: unknown; link: { agreed: Agreed } };
     elsewhere ||= unsent(aside.document, aside.link.agreed);
   }
-  const files = !(await allAssetsSent(useKnotworkStore.getState().weddingId));
+  // The last change to one put aside, which its page was closed before it could store.
+  const { weddingId } = useKnotworkStore.getState();
+  for (const [key, spare] of await readSpares()) elsewhere ||= spare.weddingId !== weddingId && !(await get(landedKey(key)));
+  const files = !(await allAssetsSent(weddingId));
   const copies = ((await get(COPIES_KEY)) as unknown[] | undefined)?.length;
   return { here: openUnsent(), elsewhere, files, copies: Boolean(copies) };
 }
@@ -57,8 +61,17 @@ export async function unsavedOnDevice(): Promise<{ here: boolean; elsewhere: boo
  * device's, and stays.
  */
 export async function removeWeddingFromDevice(): Promise<void> {
-  for (const key of await keys()) {
-    if (!DEVICE_KEYS.has(String(key))) await del(key);
+  // The page saves once more as it is left, which would put the wedding back.
+  useKnotworkStore.setState({ away: "leaving" });
+  try {
+    // First: where this fails, the page says that nothing was removed.
+    await forgetEverySpare();
+    for (const key of await keys()) {
+      if (!DEVICE_KEYS.has(String(key))) await del(key);
+    }
+  } catch (cause) {
+    useKnotworkStore.setState({ away: false });
+    throw cause;
   }
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith(TAKEN_PREFIX) || key.startsWith(ARRIVED_PREFIX)) localStorage.removeItem(key);

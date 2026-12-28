@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { PlannedBy } from "@/components/brand/PlannedBy";
 import { GuestRoom } from "@/components/share/GuestRoom";
 import { useEffect, useState } from "react";
+import { StayConnected } from "./StayConnected";
 import { CalendarPlus, Check } from "lucide-react";
 import { calendarFile, slug, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
 import { Button } from "@/components/ui/controls";
@@ -13,6 +15,7 @@ import { importShareKey, unseal } from "@/lib/share/crypto";
 import type { CallSheet } from "@/lib/suppliers/callSheet";
 import type { SealedSheet } from "@/lib/suppliers/store";
 import { reportError, reportProblem } from "@/lib/sentry/report";
+import { SheetCharis } from "./SheetCharis";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
@@ -42,7 +45,7 @@ function Parts({ parts }: { parts: CalendarEvent[] }) {
  * As the guests' page: the key is in the URL fragment, which opening it never
  * sends to a server. The couple's account keeps a copy to republish with.
  */
-export function SupplierSheet({ token }: { token: string }) {
+export function SupplierSheet({ token, charis }: { token: string; charis: boolean }) {
   const [sheet, setSheet] = useState<CallSheet | null>(null);
   const [publishedAt, setPublishedAt] = useState("");
   const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
@@ -269,6 +272,8 @@ export function SupplierSheet({ token }: { token: string }) {
         </section>
       ) : null}
 
+      {charis ? <SheetCharis key={publishedAt} sheet={sheet} token={token} publishedAt={publishedAt} /> : null}
+
       <section aria-labelledby="confirm" className="rounded border border-charcoal/10 bg-stone/60 px-4 py-4">
         <h2 id="confirm" className="text-lg text-charcoal">
           Is this right?
@@ -297,10 +302,18 @@ export function SupplierSheet({ token }: { token: string }) {
         </div>
       </section>
 
+      <StayConnected token={token} />
+
       <footer className="mt-12 text-center text-xs text-slate">
         This page holds what you have been sent for this wedding, and not the guest list. It was updated{" "}
         {dayOf(publishedAt)}, and updates itself when it changes.
       </footer>
+      <p className="mt-3 text-center text-xs text-slate">
+        Are you a supplier?{" "}
+        <Link href="/supplier/card" className="underline">
+          Make your own card
+        </Link>
+      </p>
     </main>
   );
 }

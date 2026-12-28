@@ -239,7 +239,7 @@ export default function WeddingsPage() {
                 </p>
               </div>
               <Reach contact={client.content.contact} name={client.content.name || "this couple"} />
-              <Button onClick={() => setShown({ client, title: client.content.name })}>Open record</Button>
+              <Button onClick={() => setShown({ client, title: client.content.name })}>Client record</Button>
             </li>
           ))}
         </ul>
@@ -315,7 +315,7 @@ export default function WeddingsPage() {
                       {item.text}
                     </p>
                     {"client" in item.at ? (
-                      <Button onClick={() => openRecord((item.at as { client: Client }).client, item.who)}>Open record</Button>
+                      <Button onClick={() => openRecord((item.at as { client: Client }).client, item.who)}>Client record</Button>
                     ) : (
                       // A full load, never a client-side one — see `/open`.
                       <a

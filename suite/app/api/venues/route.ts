@@ -6,6 +6,7 @@ import { check } from "@/lib/server/check";
 import { allow, LIBRARY_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { venuePageSchema } from "@/lib/venues/page";
+import { lastThirtyDays } from "@/lib/partners/counts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     if (who instanceof NextResponse) return who;
     const { data, error } = await who.client.from("venue_pages").select("token, content, hidden, updated_at").eq("owner", who.id).maybeSingle();
     if (error) throw new Error(error.message);
-    return NextResponse.json({ page: data });
+    return NextResponse.json({ page: data, counts: await lastThirtyDays(who.client, who.id, "venue") });
   } catch (error) {
     return failed(request, "GET /api/venues", error);
   }

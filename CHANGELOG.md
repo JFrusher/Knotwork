@@ -6,6 +6,40 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- A guest seat link that could not be read when the app opened is tried again after your next change, and says what went wrong.
+- On a phone the Charis button shows the whole mark instead of cutting off its right and bottom edges.
+- Inside the tools, the footer is one short row, so a phone screen ends where your work does.
+- The front page shows where things stand straight after your next step, two across on a phone; invites, style and links sit under Set up and share.
+- On a phone the Bar starts with what to buy; the figures open with Change, and each drink opens for its price.
+- On a phone, Money shows each supplier on one line with what is owed and when; open it to change it or mark it paid.
+
+## 0.85.0
+
+- A supplier link you take down stays down, even if your partner’s device was just updating it.
+- Venues and suppliers can see how often their page or card was opened and used in the last 30 days, never by whom.
+- A couple can press Connect on a venue's page, and the venue has their wedding under its bookings, with no link to send.
+- Knotwork has a new address, knotwork.frusher.co.uk. Old links take you there; if your browser holds a wedding, the old address stays and helps you bring it across.
+- The Privacy Policy now names the email host that delivers sign-in codes.
+- Suppliers can make a card with their details and what they need on the day, and couples add it to their wedding in one tap.
+- A couple can name a supplier's email, and the wedding is waiting under Your bookings when the supplier signs in with it.
+- With two of your weddings open in several tabs, an older tab can no longer put back a wedding you left, or save over newer changes.
+- Settings has one button to save your whole wedding as a file, “Export backup”, next to the one that restores it.
+- A supplier's name and phone number are set once, on their card in Delegation. The Timeline and its printed sheets show what the card says.
+- For planners, the button that opens a client's private notes, fee and to-dos is called “Client record” everywhere on Your weddings.
+- After you sign out and remove your wedding from a shared computer, the page being left can no longer save it there again.
+- On a slow phone, a change made just before you reload or close Knotwork is there when you come back.
+- “Export backup” and “Export as a template” wait until your wedding has opened, so a quick press can no longer save an empty file.
+- Using a venue’s layout or checking your plan against it says whose wedding it is for, so a planner cannot change the wrong one unknowingly.
+- When something you typed is refused, such as an enquiry with no phone or email, the message no longer starts with a word from our code.
+- Using a venue’s layout can fill in your venue’s name too, so you do not have to type it.
+- The front page asks you to invite your partner once, not twice, and “Not now” puts it away.
+- The link that lets guests find their seat is made in Settings under Links, beside the list of all your links.
+- With your wedding open in two tabs, changing one guest just as the other tab saves another keeps both.
+- If your copy of a wedding you left can't be removed from this device, you can try again there and then.
+- Charis knows she is helping a venue: she reads your venue page and no longer talks to you as if you were getting married.
+- Suppliers can ask Charis about the sheet they were sent, such as what time to arrive.
+- A supplier can keep the wedding you sent them in an account of their own, and find it under Your bookings.
+
 ## 0.84.0
 
 - The Privacy Policy says the same things in about half the words.

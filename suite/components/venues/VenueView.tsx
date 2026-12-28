@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GuestRoom } from "@/components/share/GuestRoom";
+import { countPartner } from "@/lib/partners/count";
 import { TABLE_KIND_NAMES } from "@/lib/venues/page";
 import { drawLayout, useVenuePage } from "./useVenuePage";
 
@@ -13,6 +14,10 @@ const dialable = (phone: string) => (phone.startsWith("+") ? phone.replace("(0)"
 export function VenueView({ token }: { token: string }) {
   const { page, problem } = useVenuePage(token);
   const [shown, setShown] = useState(0);
+  const open = page !== null;
+  useEffect(() => {
+    if (open) countPartner(`/api/venues/${token}`, false);
+  }, [open, token]);
 
   if (!page) {
     return (
@@ -45,6 +50,11 @@ export function VenueView({ token }: { token: string }) {
             ) : null}
           </p>
         ) : null}
+        <p className="mt-4">
+          <Link href={`/venue/${token}/connect`} className="inline-flex min-h-11 items-center rounded border border-charcoal bg-charcoal px-4 text-parchment">
+            Connect with {page.name}
+          </Link>
+        </p>
       </header>
 
       {page.stock.length > 0 ? (

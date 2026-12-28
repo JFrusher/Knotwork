@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2026-12-27",
-  digest: "b52a87f76ee6871c",
+  digest: "1a1f26102c030c30",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -90,7 +90,12 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "The supplier's own call sheet: arrival time, their named people, their jobs and parts of the day with times, places and dates, the couple's names, date and venue, and your planner's name, contacts and logo. Never the guest list or another supplier's details, but anything you type into the running order, a job, a main course or a table label shows as typed, names included.",
         "You can tick extras, all off at first: numbers of guests not declined, yet to reply, marked as children and choosing each main course; diets counted per table without names (one vegan at a small table may still be recognisable); the floor plan without who sits where; and the whole running order.",
+        "A supplier can ask Charis about their sheet. Nothing is sent until they ask. Then their question and the words on the sheet go to Groq, on the same terms as a question to Charis, with the couple's names, the supplier's and their people's swapped for codes. The planner's details and the floor plan are left out; any other name typed into a job, a table's label or the running order goes as typed. Neither the question nor the answer is kept on a server.",
         "Pressing Confirm records the date against that link, and your wedding shows it. Removing the supplier deletes the link.",
+        "A business you send a link to can keep it in their account. We record which account kept which link, and they can open it until you take the link down.",
+        "If you choose to share a supplier's link by their email, we keep that address with the link, and an account signed in with it can open the link until you take it down.",
+        "A supplier can publish a card with their business name, work, phone, email, website and needs on the day. Anyone with its link can read it until they remove it or delete their account.",
+        "If you press Connect on a venue's page, that venue's account can open the sheet of the numbers you chose to share, until you stop sharing. We record that the two are connected.",
       ],
     },
     {
@@ -147,6 +152,7 @@ export const PRIVACY: Policy = {
         "Nothing is sent until you ask. Then your question, the last few messages and the part of your wedding it needs go to Groq, whose models write the answer. Depending on the question, that can include guests' replies, sides, tables, groups and who to keep apart or together; tables; budget and payments; the running order with places, jobs and who does them; packing boxes; group photos and whether taken; ceremony entrance order; your website's design and words (not the link or address boxes, or Who to ask); your style; checklist and who is doing each task; venue and date; and anything you asked her to remember, which is kept with your wedding.",
         "First, your browser swaps every person (guests, wedding party, crew, suppliers and you two) for a code and puts names back in the answer. The server refuses a question containing an email, phone number, link or postcode. Dietary needs go as categories, never the guest's words. A code is not anonymity: what you typed into labels goes as written, except that names the app knows are swapped for codes; names that are on none of your lists go as typed.",
         "Groq says it keeps nothing by default but may log requests for up to 30 days, in the United States, to fix faults or look into abuse. Our server keeps only what each question cost, as numbers. With your own AI key (Settings), questions go to Groq, Anthropic, OpenAI or another service you name, on its terms and at your cost. The key stays in your browser, passes through our server with each question without being written down, and is removed with your wedding from the device.",
+        "A venue asking her, on its venue screen or from an account that is a venue's, sends no wedding. What goes is the question, the last few messages and the venue's published page: its name, the most guests it seats, its tables, and the name of each layout with how many tables and seats it has, not its email address or phone number.",
         "Speaking to her uses your browser's speech recognition, which may send the sound to Google (Chrome) or Apple (Safari). Typing avoids that. Answers are read aloud only by a voice on your device.",
       ],
     },
@@ -183,6 +189,7 @@ export const PRIVACY: Policy = {
       heading: "Cookies, counting visits and storage",
       paragraphs: [
         "No advertising, tracking pixels or cross-site tracking. The hosted site counts visits with Vercel Web Analytics (page address, referring site, country, browser, system and device) and measures load speed with Vercel Speed Insights. Before an address is sent, link tokens, wedding, quote and invoice ids and everything after ? or # are cut. Nothing from your wedding is in it. No cookie is set for this and nothing is stored on your device; a code that changes daily tells visits apart.",
+        "We count how often each venue page and supplier card is opened and used, by day, and nothing about who did.",
         "Cookies are set only when you sign in: a short-lived one during sign-in, then one that keeps you signed in until you sign out. On a shared computer, sign out.",
         "Your browser stores your wedding, images and fonts (IndexedDB) and small settings such as whether you have seen the tour, photo ticks, Charis permissions, front page and feedback prompts, and when a planner last marked their wedding list as seen. Enquiry details and a supplier email waiting for Charis are held in sessionStorage until used or the tab closes. Your wedding also keeps a tally of your own use (time, edits, days and hours, seat moves by internal id) for your Wrapped pictures; it is synced and deleted with the wedding and goes nowhere else.",
         "To limit abuse, your IP address is counted in server memory only, never written down: for Charis questions when signed out (for the day), RSVP answers, website views and feedback (for an hour).",
@@ -197,8 +204,8 @@ export const PRIVACY: Policy = {
     {
       heading: "Who handles the data, and where",
       paragraphs: [
-        "Vercel hosts the site; Supabase holds the database and sends sign-in emails; Cloudflare checks that whoever signs in is a person; Groq answers Charis and reads quotes; Resend sends countdown emails; GitHub makes and keeps backups; Sentry receives error reports; Google or Microsoft deliver mail you send if you connect them.",
-        "The database is in Ireland, in the EU, which UK law treats as adequate. These companies, and Apple for speech, are US companies and may process data in the United States, under the UK–US data bridge or the UK's approved contract terms.",
+        "Vercel hosts the site; Supabase holds the database; 20i (StackMail), a UK email host, delivers sign-in emails; Cloudflare checks that whoever signs in is a person; Groq answers Charis and reads quotes; Resend sends countdown emails; GitHub makes and keeps backups; Sentry receives error reports; Google or Microsoft deliver mail you send if you connect them.",
+        "The database is in Ireland, in the EU, which UK law treats as adequate. Apart from 20i, these companies, and Apple for speech, are US companies and may process data in the United States, under the UK–US data bridge or the UK's approved contract terms.",
       ],
     },
     {
@@ -213,7 +220,7 @@ export const PRIVACY: Policy = {
       heading: "Your rights",
       paragraphs: [
         "Accounts, Charis and quote reading are processed to provide what you asked for. Visit counts, error reports and feedback rest on legitimate interest (knowing what is used, keeping it working and improving it). Blog stories rest on your consent, which you can withdraw.",
-        "Under UK GDPR you can access, correct, erase, restrict and move your data, and object to anything based on legitimate interest, which then stops unless there is a compelling reason that outweighs yours. Export backup, Download my wedding (account page) and the delete buttons do most of this.",
+        "Under UK GDPR you can access, correct, erase, restrict and move your data, and object to anything based on legitimate interest, which then stops unless there is a compelling reason that outweighs yours. Export backup and the delete buttons (account page) do most of this.",
         `For anything else, write to ${CONTROLLER.email}. You can also complain to the Information Commissioner's Office. The date at the top is when these words last changed.`,
       ],
     },

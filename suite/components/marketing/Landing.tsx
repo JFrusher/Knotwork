@@ -90,6 +90,7 @@ export function PlainAnswers({ children }: { children: React.ReactNode }) {
 const BADGES = {
   venue: { button: 775, words: "Plan your tables in our room" },
   planner: { button: 748, words: "Plan your wedding with us" },
+  supplier: { button: 711, words: "Add us to your wedding" },
 } as const;
 
 /** Pictures a business can put on its own site. It hosts the files, so its visitors never call Knotwork. */

@@ -5,6 +5,7 @@ import { check } from "@/lib/server/check";
 import { allow, SITE_READ_LIMIT } from "@/lib/server/rateLimit";
 import { requestLog } from "@/lib/server/log";
 import { tokenSchema } from "@/lib/suppliers/schemas";
+import { recordCount } from "@/lib/partners/record";
 import { venuePageSchema } from "@/lib/venues/page";
 
 export const runtime = "nodejs";
@@ -35,4 +36,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
     requestLog(request).error({ err: error }, "[venues] GET /api/venues/[token]");
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
+}
+
+export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
+  return recordCount(request, "venue", (await params).token);
 }

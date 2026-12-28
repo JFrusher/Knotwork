@@ -2,5 +2,17 @@
   "env": {
     "ECC_HOOK_PROFILE": "minimal",
     "ECC_SESSION_START_MAX_CHARS": "4000"
+  },
+  "permissions": {
+    "deny": [
+      "mcp__*__apply_migration",
+      "mcp__*__merge_branch",
+      "Bash(supabase db push*)",
+      "Bash(supabase db reset *--linked*)",
+      "Bash(supabase migration up *--linked*)",
+      "Bash(npx *supabase* db push*)",
+      "Bash(npx *supabase* db reset *--linked*)",
+      "Bash(npx *supabase* migration up *--linked*)"
+    ]
   }
 }

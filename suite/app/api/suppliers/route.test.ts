@@ -97,3 +97,10 @@ test("a token that is not one, or a link taken down, is simply not found", async
   expect((await byToken.GET(new Request("http://localhost"), at(token))).status).toBe(404);
   expect((await byToken.POST(confirming("2026-01-01T00:00:00Z"), at(token))).status).toBe(404);
 });
+
+test("a republish of a link taken down says it is gone, and does not bring it back", async () => {
+  const { token } = (await (await put(publishing())).json()) as { token: string };
+  await store.takeDown(WEDDING, "team-photo");
+  expect((await put({ ...publishing(), token })).status).toBe(410);
+  expect(await store.linksOf(WEDDING)).toEqual([]);
+});

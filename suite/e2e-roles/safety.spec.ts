@@ -106,7 +106,7 @@ async function plant(us: Couple) {
 }
 
 async function guestLink(context: BrowserContext) {
-  const page = await open(context, "/settings?tab=account");
+  const page = await open(context, "/settings?tab=links");
   await synced(page);
   await page.getByRole("button", { name: "Publish a link" }).click();
   const field = page.locator("#guest-link input[readonly]");
@@ -734,7 +734,7 @@ test("A planner's client notes changed in one tab are not silently overwritten f
   const tabs = [await open(planner.context, "/weddings"), await open(planner.context, "/weddings")];
   const notes: Locator[] = [];
   for (const tab of tabs) {
-    await tab.getByRole("button", { name: "Open record" }).click();
+    await tab.getByRole("button", { name: "Client record" }).click();
     const box = tab.getByRole("textbox", { name: /notes/i }).first();
     await expect(box).toHaveValue("start");
     notes.push(box);

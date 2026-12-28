@@ -200,6 +200,22 @@ test("Before using a layout a couple is told how many seated guests will be unse
   expect(Object.values<any>(after.guests).map((g) => g.rsvpStatus)).toEqual(Object.values<any>(before.guests).map((g) => g.rsvpStatus));
 });
 
+test("A venue sees how often its page was opened and a layout used, and its own looks do not count", async ({ person, couple }) => {
+  const venue = await person("venue");
+  const token = await publish(venue);
+  const numbers = async () => (await venue.call("GET", "/api/venues")).counts;
+  const own = await open(venue.context, `/venue/${token}`);
+  await expect(own.getByRole("heading", { name: "The Old Granary" })).toBeVisible();
+  const us = await couple();
+  const page = await open(us.context, `/venue/${token}`);
+  await expect.poll(numbers).toEqual({ opened: 1, used: 0 });
+  await page.goto(`/venue/${token}/use?layout=0`);
+  await arrived(page);
+  await useLayout(page);
+  await expect.poll(numbers).toEqual({ opened: 1, used: 1 });
+  await expect((await editor(venue)).getByText("In the last 30 days: opened 1 time, layout used 1 time. We do not record who.")).toBeVisible();
+});
+
 test("On a slow connection a couple cannot use a layout before they are told what it will unseat", async ({ person, couple }) => {
   const venue = await person("venue");
   const token = await publish(venue);
@@ -418,4 +434,22 @@ test("A couple checking a venue's tables on their phone is then shown whether th
   await expect(page.getByRole("heading", { name: /Table 13/ })).toBeVisible();
   await shot(page, "v22", { fullPage: true });
   await expect(page.getByText(/The Old Granary has 10/)).toBeVisible({ timeout: 3000 });
+});
+
+test("A couple presses Connect on a venue's page and the venue sees their wedding, with no link sent", async ({ person, couple }) => {
+  const venue = await person("venue");
+  const token = await publish(venue);
+  const us = await couple();
+  const page = await us.context.newPage();
+  await page.setViewportSize(PHONE);
+  await page.goto(`/venue/${token}`);
+  await page.getByRole("link", { name: "Connect with The Old Granary" }).click();
+  await arrived(page);
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected.")).toBeVisible();
+  await shot(page, "v-connect", { fullPage: true });
+
+  const theirs = await open(venue.context, "/booked");
+  await theirs.getByRole("link", { name: "Alex & Sam" }).click();
+  await expect(theirs.getByText("The Old Granary").first()).toBeVisible();
 });

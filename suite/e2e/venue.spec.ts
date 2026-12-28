@@ -88,6 +88,28 @@ test("an address for a layout the venue has removed changes nothing", async ({ p
   await expect(page.getByRole("button", { name: /Use this layout|Check my plan/ })).toHaveCount(0);
 });
 
+test("on a venue's own screen Charis talks to the venue, and sends the venue page rather than a wedding", async ({ page }) => {
+  const sent: string[] = [];
+  await page.route("**/api/venues", (route) => route.fulfill({ json: { page: { content: PAGE } } }));
+  await page.route("**/api/assistant/sheet", (route) => {
+    sent.push(route.request().postData()!);
+    return route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ text: "Your page has two layouts. [[show:tables]]" })}\n` });
+  });
+  await page.goto("/your-venue");
+  await page.getByRole("button", { name: /Ask Charis/ }).click();
+
+  const charis = page.getByRole("region", { name: "Charis, your wedding assistant" });
+  await expect(charis).toContainText("How can I help with your venue?");
+  await expect(charis.getByRole("button", { name: "Point at something to ask about it" })).toHaveCount(0);
+  await charis.getByRole("button", { name: "Check my page for anything missing" }).press("Enter");
+  await expect(charis).toContainText("Your page has two layouts.");
+
+  const body = JSON.parse(sent[0]!) as Record<string, unknown>;
+  expect(body.who).toBe("venue");
+  expect(body.wedding).toBeUndefined();
+  expect(body.facts).toContain("The Old Granary");
+});
+
 test("a venue prints a show-round card with its name and code", async ({ page }) => {
   await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
   await page.goto(`/venue/${TOKEN}/card`);
@@ -101,4 +123,13 @@ test("a venue prints a show-round card with its name and code", async ({ page })
   // One A6 sheet, no second page of chrome.
   const sheets = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g);
   expect(sheets).toHaveLength(1);
+});
+
+test("a couple with no account is offered one from the venue's Connect button", async ({ page }) => {
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: PAGE } }));
+  await page.goto(`/venue/${TOKEN}`);
+  await page.getByRole("link", { name: "Connect with The Old Granary" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "go on without signing up" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

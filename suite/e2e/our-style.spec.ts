@@ -136,6 +136,7 @@ test("cards wear the style by keyboard, follow each change, say when a print is 
 test("from the front page to a sheet for suppliers, by keyboard", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/");
+  await page.getByText("Set up and share").press("Enter");
   await expect(page.getByRole("link", { name: "Make our style" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("link", { name: "Make our style" }).press("Enter");
@@ -154,6 +155,7 @@ test("from the front page to a sheet for suppliers, by keyboard", async ({ page 
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
 
   await page.goto("/");
+  await page.getByText("Set up and share").press("Enter");
   await expect(page.getByRole("link", { name: "Change our style" })).toBeVisible();
 });
 

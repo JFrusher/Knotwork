@@ -116,12 +116,20 @@ export function WeddingPeople({
       return;
     }
     if (leaving) {
-      try {
-        await closeWedding(weddingId);
-      } catch (cause) {
-        reportError(cause, "removing a left wedding from this device");
-        onNotice("You have left the wedding, but its copy on this device could not be removed. Clearing this site's data in your browser removes it.", "error");
-        return;
+      // The page has nothing left to save, so there is no going back to it, only on.
+      while (true) {
+        try {
+          await closeWedding(weddingId);
+          break;
+        } catch (cause) {
+          reportError(cause, "removing a left wedding from this device");
+          const again = await confirm({
+            title: "Its copy is still on this device",
+            body: "You have left the wedding, but its copy on this device could not be removed. If trying again does not help, clearing this site's data in your browser removes it.",
+            action: "Try again",
+          });
+          if (!again) break;
+        }
       }
       window.location.assign("/");
       return;

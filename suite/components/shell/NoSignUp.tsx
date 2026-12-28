@@ -7,7 +7,7 @@ import { startWithoutSigningUp } from "@/lib/accounts/anonymous";
 import { reportError } from "@/lib/sentry/report";
 
 /** Where a link would go before there is an account: make one with no email, or sign in. */
-export function NoSignUp({ to, className }: { to: string; className?: string }) {
+export function NoSignUp({ to, next, className }: { to: string; next?: string; className?: string }) {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function NoSignUp({ to, className }: { to: string; className?: string }) 
         go on without signing up
       </button>{" "}
       or{" "}
-      <Link href="/login" className="underline decoration-gold">
+      <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="underline decoration-gold">
         sign in
       </Link>
       .{problem ? <span role="alert" className="mt-1 block text-warn">{problem}</span> : null}

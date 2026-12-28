@@ -33,6 +33,7 @@ test("the overview lists the next tasks, late ones first", async ({ page }) => {
 test("the overview leads to the page of private links, reachable by keyboard", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/");
+  await page.getByText("Set up and share").press("Enter");
   const link = page.getByRole("link", { name: "Your private links, and which are on" });
   await link.focus();
   await page.keyboard.press("Enter");
@@ -55,4 +56,16 @@ test("the next step can be given to somebody with a day, by keyboard, and lands 
   await expect(next).toContainText("by 1 March 2028");
   await next.getByRole("link", { name: "Checklist" }).click();
   await expect(page.locator('li[data-charis^="job:next-"]')).toHaveCount(1);
+});
+
+test("on a phone the figures are on the first screen, two across", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page);
+  await page.goto("/");
+  const cards = page.getByRole("region", { name: "Where things stand" }).getByRole("listitem");
+  const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+  expect(first!.y).toBeLessThan(844);
+  // Beside, not below. The cards rise in one after another, so their tops are not exactly level.
+  expect(second!.x).toBeGreaterThan(first!.x + first!.width - 1);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

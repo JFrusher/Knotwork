@@ -4,7 +4,7 @@ import { currentUser, serverClient } from "@/lib/accounts/serverClient";
 import { isOnWedding, requestedWedding } from "@/lib/accounts/requestedWedding";
 import { check } from "@/lib/server/check";
 import { allow, SHARE_LIMIT } from "@/lib/server/rateLimit";
-import { publishSchema, takeDownSchema } from "@/lib/suppliers/schemas";
+import { publishSchema, shareEmailSchema, takeDownSchema } from "@/lib/suppliers/schemas";
 import { supplierStore } from "@/lib/suppliers/supabaseStore";
 import { requestLog } from "@/lib/server/log";
 
@@ -51,10 +51,32 @@ export async function PUT(request: Request) {
     const { weddingId, ...publish } = input.value;
     if (!(await isOnWedding(client, user.id, weddingId))) return notYours();
     const published = await supplierStore(client).publish(weddingId, publish);
-    if (!published) return NextResponse.json({ error: "The link was published from elsewhere." }, { status: 409 });
+    if (!published) {
+      return publish.token === undefined
+        ? NextResponse.json({ error: "The link was published from elsewhere." }, { status: 409 })
+        : NextResponse.json({ error: "That link has been taken down." }, { status: 410 });
+    }
     return NextResponse.json(published);
   } catch (error) {
     return failed(request, "PUT /api/suppliers", error);
+  }
+}
+
+/** Name the address this supplier signs in with, so their account finds the link; null stops it. */
+export async function PATCH(request: Request) {
+  try {
+    if (!accountsConfigured()) return unconfigured();
+    const user = await currentUser();
+    if (!user) return unauthenticated();
+    const input = check(shareEmailSchema, await request.json().catch(() => null));
+    if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
+    const client = await serverClient();
+    if (!client) return unconfigured();
+    if (!(await isOnWedding(client, user.id, input.value.weddingId))) return notYours();
+    await supplierStore(client).shareWith(input.value.weddingId, input.value.teamId, input.value.email);
+    return NextResponse.json({});
+  } catch (error) {
+    return failed(request, "PATCH /api/suppliers", error);
   }
 }
 

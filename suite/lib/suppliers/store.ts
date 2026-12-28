@@ -16,6 +16,8 @@ export interface SupplierLink {
   publishedAt: string;
   /** When the supplier confirmed through their link, or null. */
   confirmedAt: string | null;
+  /** The address whose account finds this link by signing in, if the couple named one. */
+  sharedEmail: string | null;
 }
 
 export interface PublishSheet {
@@ -24,6 +26,8 @@ export interface PublishSheet {
   ciphertext: string;
   iv: string;
   fingerprint: string;
+  /** The link being republished. Absent to make one: a republish never does, so a link taken down stays down. */
+  token?: string | undefined;
 }
 
 /** What a supplier's link fetches: the sealed sheet, and when it was published and confirmed. */
@@ -36,9 +40,11 @@ export interface SealedSheet {
 
 export interface SupplierStore {
   linksOf(weddingId: string): Promise<SupplierLink[]>;
-  /** Null when this supplier's link is already published under a different key. */
+  /** Null when this supplier's link is already published under a different key, or the one named by `token` is gone. */
   publish(weddingId: string, input: PublishSheet): Promise<{ token: string; publishedAt: string } | null>;
   takeDown(weddingId: string, teamId: string): Promise<void>;
+  /** Null stops sharing by email. */
+  shareWith(weddingId: string, teamId: string, email: string | null): Promise<void>;
   read(token: string): Promise<SealedSheet | null>;
   /** When they confirmed, or null for no such link. */
   confirm(token: string): Promise<string | null>;
@@ -51,18 +57,23 @@ export function memoryStore(): SupplierStore {
     async linksOf(weddingId) {
       return [...links.values()]
         .filter((link) => link.weddingId === weddingId)
-        .map(({ teamId, token, key, fingerprint, publishedAt, confirmedAt }) => ({ teamId, token, key, fingerprint, publishedAt, confirmedAt }));
+        .map(({ teamId, token, key, fingerprint, publishedAt, confirmedAt, sharedEmail }) => ({ teamId, token, key, fingerprint, publishedAt, confirmedAt, sharedEmail }));
     },
     async publish(weddingId, input) {
       const held = links.get(id(weddingId, input.teamId));
+      if (input.token !== undefined && held?.token !== input.token) return null;
       if (held && held.key !== input.key) return null;
       const publishedAt = new Date().toISOString();
       const token = held?.token ?? crypto.randomUUID().replace(/-/g, "");
-      links.set(id(weddingId, input.teamId), { weddingId, token, publishedAt, confirmedAt: held?.confirmedAt ?? null, ...input });
+      links.set(id(weddingId, input.teamId), { weddingId, token, publishedAt, confirmedAt: held?.confirmedAt ?? null, sharedEmail: held?.sharedEmail ?? null, ...input });
       return { token, publishedAt };
     },
     async takeDown(weddingId, teamId) {
       links.delete(id(weddingId, teamId));
+    },
+    async shareWith(weddingId, teamId, email) {
+      const link = links.get(id(weddingId, teamId));
+      if (link) link.sharedEmail = email;
     },
     async read(token) {
       const link = [...links.values()].find((entry) => entry.token === token);
@@ -76,3 +87,6 @@ export function memoryStore(): SupplierStore {
     },
   };
 }
+
+/** A link a business kept in its account: the sheet, still sealed, and the key that opens it. */
+export type KeptSheet = SealedSheet & { token: string; key: string };

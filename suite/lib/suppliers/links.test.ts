@@ -37,7 +37,7 @@ vi.stubGlobal(
     }
     puts(body);
     const published = await server.publish(WEDDING, body);
-    return published ? Response.json(published) : Response.json({ error: "elsewhere" }, { status: 409 });
+    return published ? Response.json(published) : Response.json({ error: "no" }, { status: body.token === undefined ? 409 : 410 });
   }) as unknown as typeof fetch,
 );
 
@@ -181,4 +181,18 @@ test("a link taken down while the links are being brought up to date stays down"
   await updating;
   expect(await server.linksOf(WEDDING)).toEqual([]);
   expect(useSupplierLinks.getState().links).toEqual([]);
+});
+
+test("a link taken down while another device is republishing it stays down", async () => {
+  open(example);
+  await useSupplierLinks.getState().publish(PHOTO);
+
+  open(relabelled("Photograph the vows"));
+  // The partner takes it down after this device has read it, before its new sheet arrives.
+  puts.mockImplementationOnce(() => void server.takeDown(WEDDING, PHOTO));
+  await useSupplierLinks.getState().keepCurrent();
+
+  expect(await server.linksOf(WEDDING)).toEqual([]);
+  expect(useSupplierLinks.getState().links).toEqual([]);
+  expect(useSupplierLinks.getState().problem).toBeNull();
 });

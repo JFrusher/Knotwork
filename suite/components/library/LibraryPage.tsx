@@ -153,7 +153,7 @@ export function LibraryPage() {
                         {KIND_NAMES[item.kind]} · kept {longDate(item.createdAt.slice(0, 10))}
                       </span>
                     </span>
-                    <Button onClick={() => void use(item)}>Use in this wedding</Button>
+                    <Button onClick={() => void use(item)} disabled={status !== "ready"}>Use in this wedding</Button>
                     <Button tone="danger" onClick={() => void remove(item)}>
                       Remove
                     </Button>

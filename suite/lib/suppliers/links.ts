@@ -51,8 +51,8 @@ async function fetchLinks(weddingId: string): Promise<SupplierLink[]> {
   return (await readJson<{ links: SupplierLink[] }>(await fetch(`/api/suppliers?wedding=${encodeURIComponent(weddingId)}`))).links;
 }
 
-/** Seal this supplier's sheet as it is now and publish it — under their link's own key, once it has one. */
-async function publishNow(weddingId: string, doc: Knotwork, teamId: string, held: SupplierLink | null): Promise<SupplierLink> {
+/** Seal this supplier's sheet as it is now and publish it — under their link's own key, once it has one. Null when that link has been taken down. */
+async function publishNow(weddingId: string, doc: Knotwork, teamId: string, held: SupplierLink | null): Promise<SupplierLink | null> {
   const sheet = callSheet(doc, teamId, await fetchBrand(weddingId));
   if (!sheet) throw new Error("That supplier is no longer on the wedding.");
   const key = held?.key ?? (await newShareKey()).encoded;
@@ -62,8 +62,10 @@ async function publishNow(weddingId: string, doc: Knotwork, teamId: string, held
   const response = await fetch("/api/suppliers", {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ weddingId, teamId, key, fingerprint: seen, ...sealed }),
+    body: JSON.stringify({ weddingId, teamId, key, token: held?.token, fingerprint: seen, ...sealed }),
   });
+  // Taken down since this device read it: it stays down.
+  if (response.status === 410) return null;
   if (response.status === 409) {
     // Published first from another device, under its key: use that one.
     const published = (await fetchLinks(weddingId)).find((link) => link.teamId === teamId);
@@ -71,7 +73,7 @@ async function publishNow(weddingId: string, doc: Knotwork, teamId: string, held
     return publishNow(weddingId, doc, teamId, published);
   }
   const { token, publishedAt } = await readJson<{ token: string; publishedAt: string }>(response);
-  return { teamId, token, key, fingerprint: seen, publishedAt, confirmedAt: held?.confirmedAt ?? null };
+  return { teamId, token, key, fingerprint: seen, publishedAt, confirmedAt: held?.confirmedAt ?? null, sharedEmail: held?.sharedEmail ?? null };
 }
 
 async function takeDownNow(weddingId: string, teamId: string): Promise<void> {
@@ -109,6 +111,8 @@ interface SupplierLinksState {
   load: (weddingId: string) => Promise<void>;
   publish: (teamId: string) => Promise<void>;
   takeDown: (teamId: string) => Promise<void>;
+  /** Null stops sharing by email. */
+  shareWith: (teamId: string, email: string | null) => Promise<void>;
   /** Republish each link whose sheet has changed since it was published. */
   keepCurrent: () => Promise<void>;
 }
@@ -150,12 +154,27 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
       attempt(async () => {
         const held = get().links?.find((link) => link.teamId === teamId) ?? null;
         const published = await publishNow(wedding(), useKnotworkStore.getState().doc, teamId, held);
+        if (!published) {
+          set({ links: others(teamId) });
+          throw new Error("That link was taken down or renewed on another device. Try again.");
+        }
         return { links: [...others(teamId), published] };
       }),
     takeDown: (teamId) =>
       attempt(async () => {
         await takeDownNow(wedding(), teamId);
         return { links: others(teamId) };
+      }),
+    shareWith: (teamId, email) =>
+      attempt(async () => {
+        await readJson(
+          await fetch("/api/suppliers", {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ weddingId: wedding(), teamId, email }),
+          }),
+        );
+        return { links: (get().links ?? []).map((link) => (link.teamId === teamId ? { ...link, sharedEmail: email } : link)) };
       }),
     keepCurrent: () =>
       attempt(async () => {
@@ -181,7 +200,10 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         for (const link of kept) {
           const sheet = callSheet(doc, link.teamId, null);
           if (!sheet || fingerprint(sheet) === link.fingerprint) links.push(link);
-          else links.push(await publishNow(weddingId, doc, link.teamId, link));
+          else {
+            const published = await publishNow(weddingId, doc, link.teamId, link);
+            if (published) links.push(published);
+          }
         }
         return { links };
       }),

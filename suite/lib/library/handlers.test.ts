@@ -26,6 +26,6 @@ describe("a planner's library", () => {
   it("refuses a kind it does not keep, or no name", async () => {
     const store = memoryStore();
     expect((await saveHandler(store, "p1", { kind: "guests", name: "Everyone", content: {} })).status).toBe(400);
-    expect((await saveHandler(store, "p1", { kind: "day", name: "  ", content: {} })).body).toEqual({ error: "name: Give it a name." });
+    expect((await saveHandler(store, "p1", { kind: "day", name: "  ", content: {} })).body).toEqual({ error: "Give it a name." });
   });
 });

@@ -11,6 +11,7 @@
  */
 const PRIVATE_SEGMENTS: ReadonlyArray<[prefix: string, name: string]> = [
   ["/seat/", "[token]"],
+  ["/supplier/card/", "[token]"],
   ["/supplier/", "[token]"],
   ["/venue/", "[token]"],
   ["/helper/", "[token]"],
@@ -32,6 +33,7 @@ export const PUBLIC_ROUTES: readonly string[] = ["blog/[slug]", "p/[slug]"];
 export function countedUrl(url: string): string {
   const parsed = new URL(url);
   const path = parsed.pathname;
-  const hidden = PRIVATE_SEGMENTS.find(([prefix]) => path.startsWith(prefix));
+  // A supplier's own editor has nothing private in its address.
+  const hidden = path === "/supplier/card" ? undefined : PRIVATE_SEGMENTS.find(([prefix]) => path.startsWith(prefix));
   return `${parsed.origin}${hidden ? `${hidden[0]}${hidden[1]}` : path}`;
 }

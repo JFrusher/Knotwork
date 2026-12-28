@@ -8,6 +8,7 @@ const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { InvitePartner } = await import("./InvitePartner");
 
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -62,4 +63,17 @@ test("with both of the couple there, or a planner whose couple have joined, it s
     expect(container.innerHTML).toBe("");
     cleanup();
   }
+});
+
+test("\"Not now\" puts the invite away, and it stays away when the page is opened again", async () => {
+  wedding([{ userId: "alex", role: "partner" }]);
+  const { container } = render(<InvitePartner />);
+  fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+  expect(container.innerHTML).toBe("");
+  cleanup();
+  const fetch = wedding([{ userId: "alex", role: "partner" }]);
+  const again = render(<InvitePartner />);
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+  expect(again.container.innerHTML).toBe("");
 });

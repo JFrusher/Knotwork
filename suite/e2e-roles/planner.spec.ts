@@ -29,7 +29,7 @@ async function enquiry(page: Page, names: string, more: (panel: ReturnType<Page[
 }
 
 const record = async (page: Page, names: string) => {
-  await page.getByRole("listitem").filter({ hasText: names }).getByRole("button", { name: "Open record" }).last().click();
+  await page.getByRole("listitem").filter({ hasText: names }).getByRole("button", { name: "Client record" }).last().click();
   return page.getByRole("dialog");
 };
 
@@ -41,6 +41,9 @@ async function brand(planner: Person) {
   await expect(page.getByRole("dialog")).toBeHidden();
   return page;
 }
+
+/** Invites and shared files are under this row on the front page, closed until asked for. */
+const setUp = (page: Page) => page.getByText("Set up and share").click();
 
 async function startClient(page: Page, a: string, b: string, date = day(200)) {
   await page.getByRole("button", { name: "Start a client’s wedding" }).click();
@@ -100,7 +103,7 @@ test("The planner's notes and fee are seen by the planner only, not the couple o
   const invite = await planner.call("POST", "/api/accounts/invite", { weddingId: us.weddingId, role: "assistant" });
   await assistant.call("POST", `/api/accounts/invite/${invite.token}`);
   const page = await weddingsPage(planner);
-  await page.getByRole("button", { name: "Notes and fee" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   await page.getByRole("dialog").getByLabel("Your notes").fill("Secret: mother is difficult");
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -109,7 +112,7 @@ test("The planner's notes and fee are seen by the planner only, not the couple o
     await theirs.goto("/weddings");
     await expect(theirs.getByRole("heading", { name: "Your weddings" })).toBeVisible();
     await expect(theirs.getByRole("button", { name: "New enquiry" })).toBeEnabled();
-    await expect(theirs.getByRole("button", { name: "Notes and fee" })).toHaveCount(0);
+    await expect(theirs.getByRole("button", { name: "Client record" })).toHaveCount(0);
     expect(JSON.stringify(await other.call("GET", "/api/planner/clients"))).not.toContain("Secret");
     if (other === assistant) await shot(theirs, "p3", { fullPage: true });
   }
@@ -127,7 +130,7 @@ test("A fee or to-do falling due in the next fortnight shows under Needs you now
   await expect(now).toContainText("Your deposit of £200");
   await expect(now).toContainText("Book tasting, was due");
   await shot(page, "p4", { fullPage: true });
-  await now.getByRole("button", { name: "Open record" }).first().click();
+  await now.getByRole("button", { name: "Client record" }).first().click();
   await expect(page.getByRole("dialog").getByLabel("Names")).toHaveValue("Lena and Max");
 });
 
@@ -157,7 +160,7 @@ test("Turning an enquiry into a wedding keeps the names, date, notes and fee", a
   await page.getByRole("button", { name: "Not now" }).click({ timeout: 8000 }).catch(() => {});
   await page.waitForURL((u) => u.pathname === "/");
   await page.goto("/weddings");
-  await page.getByRole("button", { name: "Notes and fee" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   await expect(page.getByRole("dialog").getByLabel("Your notes")).toHaveValue("Loves dahlias");
   await expect(page.getByRole("dialog").getByLabel("Balance (£)")).toHaveValue("900");
   await expect(page.getByRole("region", { name: "Enquiries and others" })).toHaveCount(0);
@@ -168,6 +171,7 @@ async function invitedCouple(planner: Person, person: (role: string) => Promise<
   const page = await weddingsPage(planner);
   await startClient(page, "Priya", "Tom");
   await planner.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await setUp(page);
   await page.getByRole("button", { name: "Make a link to copy" }).click();
   await page.getByRole("button", { name: "Copy invite" }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
@@ -354,21 +358,23 @@ test("A client's contract stays private until the planner shares it, then the co
   const planner = await person("planner");
   await join(us, planner);
   const page = await weddingsPage(planner);
-  await page.getByRole("button", { name: "Notes and fee" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByRole("button", { name: "Notes and fee" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   const panel = page.getByRole("dialog");
   await panel.getByLabel(/Add a file/).setInputFiles({ name: "contract.txt", mimeType: "text/plain", buffer: Buffer.from("terms") });
   await expect(panel.getByRole("link", { name: "contract.txt" })).toBeVisible();
   const theirs = await us.context.newPage();
   await theirs.goto(`/open/${us.weddingId}`);
   const shared = theirs.getByRole("region", { name: "Shared files" });
+  await setUp(theirs);
   await expect(shared).toContainText("Nothing yet");
   await panel.getByRole("button", { name: /Share.*with the couple/ }).click();
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(panel.getByRole("link", { name: "contract.txt" })).toBeHidden();
   await theirs.reload();
+  await setUp(theirs);
   const link = shared.getByRole("link", { name: "contract.txt" });
   await expect(link).toBeVisible();
   expect(await (await theirs.request.get((await link.getAttribute("href"))!)).text()).toBe("terms");
@@ -380,7 +386,7 @@ test("This week's update email is addressed to the couple and lists what is done
   const planner = await person("planner");
   await join(us, planner);
   const page = await weddingsPage(planner);
-  await page.getByRole("button", { name: "Notes and fee" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   const panel = page.getByRole("dialog");
   await panel.getByLabel(/New to-do/).fill("Confirm florist");
   await panel.getByLabel("By (optional)").fill(day(5));
@@ -414,7 +420,7 @@ test("A client tidied away leaves the lists and stays findable under Tidied away
   const page = await weddingsPage(await person("planner"));
   await startClient(page, "Priya", "Tom", day(-10));
   await listed(page, "Priya");
-  await page.getByRole("button", { name: "Notes and fee" }).click();
+  await page.getByRole("button", { name: "Client record" }).click();
   await page.getByRole("dialog").getByLabel("Tidied away: off my lists").check();
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -473,9 +479,13 @@ test("A room kept from one client's wedding can be put into another's", async ({
   await startClient(page, "Priya", "Tom");
   await page.goto("/library");
   await page.getByRole("listitem").filter({ hasText: "Barn room" }).getByRole("button", { name: "Use in this wedding" }).click();
+  // A slow phone, reloaded at once: the page went before the save had read the wedding, and most rooms were lost.
+  const browser = await planner.context.newCDPSession(page);
+  await browser.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   await page.getByRole("button", { name: "Use it" }).click();
   await expect(page.getByText("is in this wedding now")).toBeVisible();
   await page.reload();
+  await browser.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   await expect(page.getByLabel(/Name for this room/)).toBeVisible();
   await shot(page, "p20", { fullPage: true });
 });

@@ -47,8 +47,11 @@ Preview builds on Vercel lack some Production env vars; say so when a preview ca
 - One change per PR. Branches `fix/`, `feat/`, `docs/`, `refactor/`. Commit messages say what changed for the user, in plain English (not `fix: null check`).
 - PRs are drafts, with auto-merge on (needs non-draft; mark ready first). Label each `bug`, `enhancement` or `documentation`: release notes are grouped by label. Ask before pushing, or touching Vercel, Supabase or Sentry settings.
 - `main` is staging; the live site is built from `production`, and `nightly.yml` releases `main` at 3am UK. Don't open release PRs or merge into `production` unless Jacob asks for a release sooner ("Releasing" in `CONTRIBUTING.md`). One urgent fix goes through `Hotfix release`.
-- Don't apply migrations by hand (Supabase MCP included): the `Database` workflow does it, and a hand-applied one stops the history matching `supabase/migrations/`.
-- Review: under ~200 changed lines run `/code-review` and fix real findings; save `@coderabbitai review` for larger PRs.
+- Don't apply migrations by hand (Supabase MCP included): the `Database` workflow does it, and a hand-applied one stops the history matching `supabase/migrations/`. `.claude/settings.json` refuses `apply_migration`, `merge_branch` and the remote CLI commands; the rule still covers `execute_sql` and `psql`.
+- Review: before marking a PR ready, a fresh agent that didn't write it (not a fork) reviews the diff for design, behaviour, complexity, tests, names, comments and docs. Fix real findings. Save `@coderabbitai review` for PRs over ~200 changed lines.
+- When something breaks for users (outage, data lost or wrong, failed release, rollback), write it up in `docs/incidents/` in the fix PR (its own PR if there is none, or if it is a security hole not yet fixed live).
+- When an agent gets the same thing wrong twice, turn it into a test or lint rule whose error says how to fix it.
+- Tidy as you go, in a separate PR: if you change a `suite/lib` file that has a `no-restricted-imports` disable, move what it needs into `suite/lib` and drop the disable; if you add to a non-test file over 800 lines, split out the part you're working on.
 
 ## ECC plugin defaults overridden here
 
