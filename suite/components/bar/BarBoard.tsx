@@ -84,7 +84,6 @@ export function BarSheet({
   write: (next: Bar, label: string) => void;
 }) {
   const [note, setNote] = useState<string | null>(null);
-  const [changing, setChanging] = useState<boolean | null>(null);
 
   const stem = (coupleNames || "wedding").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "wedding";
   const print = async () => {
@@ -110,8 +109,8 @@ export function BarSheet({
 
   const { heads, each } = sum;
   const nobody = heads.people + heads.evening === 0;
-  // On a phone the figures are folded, except when there is nobody to buy for until one is typed.
-  const open = changing ?? nobody;
+  // On a phone the figures are folded. Decided once: with nobody to buy for they start open, and typing a number must not close them.
+  const [open, setOpen] = useState(nobody);
 
   const field = (id: Figure) => (
     <FigureField
@@ -132,7 +131,7 @@ export function BarSheet({
           <button
             type="button"
             aria-expanded={open}
-            onClick={() => setChanging(!open)}
+            onClick={() => setOpen(!open)}
             className="min-h-11 shrink-0 rounded border border-charcoal/15 bg-parchment px-3 text-sm text-charcoal hover:border-charcoal/40"
           >
             {open ? "Done" : "Change"}
@@ -234,7 +233,7 @@ export function BarSheet({
           <>
             <div className="overflow-x-auto">
             <table aria-label="What to buy" className="mt-4 w-full text-sm max-lg:block">
-              <thead className="max-lg:sr-only">
+              <thead className="max-lg:hidden">
                 <tr className="border-b border-charcoal/10 text-left text-xs tracking-wide text-slate">
                   <th className="py-1.5 font-normal">Drink</th>
                   <th className="py-1.5 font-normal whitespace-nowrap">Comes to</th>
@@ -434,7 +433,10 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
           <span className="block text-xs text-slate">{[amount || "None to buy", cases].filter(Boolean).join(" · ")}</span>
         </button>
       </td>
-      <td className="py-1.5 pr-2 text-slate tabular-nums max-lg:hidden">{line.needed === 0 ? "None" : `${Math.ceil(line.needed)} ${info.units}`}</td>
+      <td className={`py-1.5 pr-2 text-slate tabular-nums ${folded}`}>
+        <span className={label}>Comes to</span>
+        {line.needed === 0 ? "None" : `${Math.ceil(line.needed)} ${info.units}`}
+      </td>
       <td className={`py-1.5 pr-2 ${folded}`}>
         <span className={label}>Have</span>
         <NumberInput

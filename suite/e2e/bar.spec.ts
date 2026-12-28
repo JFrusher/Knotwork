@@ -112,5 +112,16 @@ test("on a phone what to buy comes first, and the figures and a line's price ope
   await expect(price).toBeHidden();
   await fizz.press("Enter");
   await expect(price).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("on a phone a new wedding's figures stay open once a number is typed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/calculators/drinks");
+  const coming = page.getByRole("spinbutton", { name: "How many are coming" });
+  await coming.fill("100");
+  await coming.press("Enter");
+  await expect(page.getByRole("button", { name: /^Fizz/ })).toBeVisible();
+  await expect(coming).toBeVisible();
 });
