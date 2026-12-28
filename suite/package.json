@@ -26,6 +26,7 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/flags-core": "^1.12.3",
     "@vercel/speed-insights": "^2.1.1",
     "clsx": "^2.1.1",
     "fontkit": "^3.1.1",

@@ -9,6 +9,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.87.0
 
 - Choose your own currency in Settings; Money, the Bar and Charis follow it. Pounds until you do.
+## 0.86.4
+
+- On a phone Delegation shows the parts of the day that have jobs, with a button for the whole day.
+
 ## 0.86.3
 
 - The Checklist is one line a task; open one to change its date, who is on it, or what and where.

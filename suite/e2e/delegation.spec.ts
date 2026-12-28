@@ -67,3 +67,25 @@ test("a note on a supplier is typed by keyboard and kept", async ({ page }) => {
   await contact.getByLabel("Notes").fill("");
   await expect(contact.getByLabel("Notes")).toBeVisible();
 });
+
+test("on a phone only the parts with jobs show, until the whole day is asked for by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page);
+  await page.goto("/delegation");
+  const empty = page.getByText("No jobs", { exact: true }).first();
+  await expect(page.getByRole("button", { name: /^Bring the rings/ })).toBeVisible();
+  await expect(empty).toBeHidden();
+  await page.getByRole("button", { name: /^Show the whole day/ }).press("Enter");
+  await expect(empty).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("on a phone the first job put on an empty day leaves the other parts showing", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page, undefined, { crew: { jobs: [], people: [], teams: [] } });
+  await page.goto("/delegation");
+  const empty = page.getByText("No jobs", { exact: true });
+  await expect(empty.last()).toBeVisible();
+  await page.getByRole("button", { name: "+ Job" }).first().press("Enter");
+  await expect(empty.last()).toBeVisible();
+});
