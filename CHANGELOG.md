@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.89.0
+
+- When a page you use is redesigned, a note on it says so and asks what you think.
+
 ## 0.88.1
 
 - Planners see their weddings sooner: the six settings are under Your settings, Ask Charis opens when wanted, and an empty library says what to do first.
