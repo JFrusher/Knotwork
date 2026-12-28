@@ -11,3 +11,22 @@ test("a wedding exported before the rename opens with its shot list", async ({ p
   await expect(page.getByText("The couple, alone")).toBeVisible();
   await expect(page.getByText("Alex with their parents")).toBeVisible();
 });
+
+test("the first shot is already open", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/group-shots");
+  await expect(page.getByText("Add a shot on the left")).toHaveCount(0);
+  await expect(page.locator('[data-tour="groupshots.panel"] input').first()).toBeVisible();
+});
+
+test("a shot just added is the one that is open, so typing does not rename the first", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/group-shots");
+  const label = page.locator('[data-tour="groupshots.panel"] input').first();
+  const before = await label.inputValue();
+  await page.getByRole("button", { name: "Add shot" }).first().press("Enter");
+  await expect(label).toHaveValue("");
+  await label.fill("College friends");
+  await page.getByRole("button", { name: new RegExp(`^1\\. `) }).press("Enter");
+  await expect(label).toHaveValue(before);
+});

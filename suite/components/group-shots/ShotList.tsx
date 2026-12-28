@@ -170,7 +170,11 @@ export function ShotList({
 
               <button
                 type="button"
-                onClick={() => onChange(addShot(shots, section.id))}
+                onClick={() => {
+                  const id = newId("shot");
+                  onChange(addShot(shots, section.id, id));
+                  onSelect(id);
+                }}
                 className="mt-1 flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-xs text-slate hover:text-charcoal"
               >
                 <Plus size={13} /> Add shot
@@ -239,7 +243,7 @@ function ShotRow({
       >
         <GripVertical size={13} />
       </button>
-      <button type="button" onClick={onSelect} className="min-w-0 flex-1 text-left">
+      <button type="button" onClick={onSelect} aria-current={selected || undefined} className="min-w-0 flex-1 text-left">
         <div className="truncate text-sm text-charcoal">
           {number}. {resolved.label}
           {resolved.problems.length > 0 && <span className="ml-1 text-danger">●</span>}
