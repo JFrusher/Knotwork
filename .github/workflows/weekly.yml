@@ -1,11 +1,12 @@
-name: Nightly release
+name: Weekly release
 
-# Puts main live at 3am UK time, if its checks, staging database and staging
+# Puts main live early on Monday UK time, if its checks, staging database and staging
 # build all passed. To hold releases back, disable this workflow in the
 # Actions tab.
 on:
   schedule:
-    - cron: "0 3 * * *"
+    # GitHub starts schedules up to eight hours late, so this lands on Monday morning.
+    - cron: "17 0 * * 1"
       timezone: "Europe/London"
   workflow_dispatch:
 
@@ -13,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-release
+  group: production-release
   cancel-in-progress: false
 
 jobs:
@@ -36,8 +37,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # With nothing to merge the two workflows below still run, so a night
-          # that failed after its merge is finished by the next one.
+          # With nothing to merge the two workflows below still run, so a release
+          # that failed after its merge is finished by running this again.
           if [ "$(git rev-list --count origin/production..HEAD)" = 0 ]; then
             merged="$(git rev-parse origin/production)"
           else
@@ -76,7 +77,7 @@ jobs:
             number="$(gh pr list --base production --head main --json number,isCrossRepository \
               --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
             if [ -z "$number" ]; then
-              url="$(gh pr create --base production --head main --title "$title" --body "Nightly release of $sha.")"
+              url="$(gh pr create --base production --head main --title "$title" --body "Release of $sha.")"
               number="${url##*/}"
             fi
             merged="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
@@ -92,5 +93,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh issue create --title "Nightly release failed" --assignee JFrusher \
+          gh issue create --title "Weekly release failed" --assignee JFrusher \
             --body "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

@@ -12,9 +12,9 @@ on:
 permissions:
   contents: read
 
-# Never alongside the nightly release: both write to production.
+# Never alongside the weekly release: both write to production.
 concurrency:
-  group: nightly-release
+  group: production-release
   cancel-in-progress: false
 
 jobs:

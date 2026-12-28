@@ -4,7 +4,7 @@ name: Release
 on:
   push:
     branches: [production]
-  # For nightly.yml, whose merge starts no push workflows.
+  # For weekly.yml, whose merge starts no push workflows.
   workflow_dispatch:
 
 permissions:

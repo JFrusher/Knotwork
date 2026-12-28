@@ -51,7 +51,7 @@ const STRANDS = [
   ["The problem.", "Planning seats in Excel was painful, and I couldn’t picture the room."],
   ["The app.", "All its tools work from the same wedding."],
   ["The hard parts.", "Automatic seating and live sync."],
-  ["Safety.", "Access rules, tests and nightly releases."],
+  ["Safety.", "Access rules, tests and weekly releases."],
 ] as const;
 
 /** The four skills and the rope they make. Pointing at a skill picks out its cord. */
@@ -254,7 +254,7 @@ export function Gates() {
     : run.done < stop
       ? "Checking…"
       : run.fail === null
-        ? "Merged. Released at 3am."
+        ? "Merged. Released on Monday."
         : "Stopped here. Nothing merges.";
 
   return (

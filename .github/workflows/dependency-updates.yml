@@ -49,6 +49,6 @@ jobs:
           read -r number sha <<< "$pr"
           gh api -X PUT "repos/$GH_REPO/pulls/$number/merge" -f merge_method=squash -f sha="$sha"
           # A merge made with this token starts no push workflows, and the
-          # nightly release needs their checks on main.
+          # weekly release needs their checks on main.
           gh workflow run ci.yml --ref main
           gh workflow run database.yml --ref main

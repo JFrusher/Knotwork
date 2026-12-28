@@ -5,7 +5,7 @@ test("the merge checks can be tried from the keyboard", async ({ page }) => {
   await page.getByRole("button", { name: "Send a broken change" }).press("Enter");
   await expect(page.getByText("Stopped here. Nothing merges.")).toBeVisible();
   await page.getByRole("button", { name: "Send a good change" }).press("Enter");
-  await expect(page.getByText("Merged. Released at 3am.")).toBeVisible();
+  await expect(page.getByText("Merged. Released on Monday.")).toBeVisible();
 });
 
 test("search engines can find the portfolio, and the app does not link to it", async ({ page, request }) => {

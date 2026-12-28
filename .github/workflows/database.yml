@@ -5,7 +5,7 @@ name: Database
 on:
   push:
     branches: [main, production]
-  # For nightly.yml, whose merge starts no push workflows. With a commit, run on
+  # For weekly.yml, whose merge starts no push workflows. With a commit, run on
   # production, it can put that commit's migrations on live before its code.
   workflow_dispatch:
     inputs:
