@@ -13,6 +13,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.85.1
 
 - Inside the tools, the footer is one short row, so a phone screen ends where your work does.
+- The front page shows where things stand straight after your next step, two across on a phone; invites, style and links sit under Set up and share.
 
 ## 0.85.0
 
