@@ -144,12 +144,15 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
     weddingId: null,
     links: undefined,
     problem: null,
-    load: (weddingId) =>
-      attempt(async () => {
+    load: (weddingId) => {
+      // Known before the read, so one that fails is tried again.
+      if (get().weddingId !== weddingId) set({ weddingId, links: undefined, problem: null });
+      return attempt(async () => {
         const links = await fetchLinks(weddingId);
         applyConfirmations(links);
-        return { weddingId, links };
-      }),
+        return get().weddingId === weddingId ? { links } : {};
+      });
+    },
     publish: (teamId) =>
       attempt(async () => {
         const held = get().links?.find((link) => link.teamId === teamId) ?? null;
@@ -184,7 +187,8 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         const held = get().links?.length;
         const current = await fetchLinks(weddingId);
         // Finding none says nothing about one published while this was looking.
-        if (!held && current.length === 0) return {};
+        // Unless the first read failed: then this is the answer to it.
+        if (!held && current.length === 0) return get().links === undefined ? { links: [] } : {};
         // This device's copy may be old until the account answers: it would take down links for people a partner has added since.
         if (useKnotworkStore.getState().cloudUnstarted) return {};
         applyConfirmations(current);

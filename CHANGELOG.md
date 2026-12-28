@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
+
 ## 0.88.2
 
 - Guests is a short list: tap a name for everything about them, find who has not replied or has no table with one button, and choose your own columns.
