@@ -11,7 +11,8 @@ import styles from "./Board.module.css";
  *
  * Not a Gantt: Timeline already draws the day to scale, and what this view is
  * for is working down a list and putting names against it. Blocks with no jobs
- * stay visible, because an empty block is where the next job goes.
+ * stay, because an empty block is where the next job goes; a narrow screen
+ * folds them behind a button.
  */
 export function Board() {
   const doc = useDelegationDoc();
@@ -68,7 +69,7 @@ export function Board() {
   return (
     <div className={styles.board}>
       {foldable && (
-        <button type="button" className={styles.wholeDay} aria-pressed={wholeDay} onClick={() => setWholeDay(!wholeDay)}>
+        <button type="button" className={styles.wholeDay} onClick={() => setWholeDay(!wholeDay)}>
           {wholeDay ? "Only parts with jobs" : `Show the whole day (${blocks.length - busy} with no jobs)`}
         </button>
       )}
@@ -110,7 +111,11 @@ export function Board() {
                 type="button"
                 className={styles.add}
                 title={`Add a job during ${block.label}`}
-                onClick={() => addJob(block.id)}
+                onClick={() => {
+                  // A first job here must not fold away the parts around it.
+                  if (jobs.length === 0) setWholeDay(true);
+                  addJob(block.id);
+                }}
               >
                 + Job
               </button>
