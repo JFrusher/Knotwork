@@ -29,7 +29,7 @@ test.describe("on a phone", () => {
   test("guests can be sorted either way", async ({ page }) => {
     await seedExampleWedding(page);
     await page.goto("/guests");
-    const first = page.getByRole("button", { name: /name, email and address$/ }).first();
+    const first = page.getByRole("button", { name: /^Edit / }).first();
     const top = await first.getAttribute("aria-label");
     await page.getByRole("button", { name: "Reverse order" }).click();
     await expect(first).not.toHaveAttribute("aria-label", top!);
@@ -43,7 +43,7 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: "Untick all" }).click();
 
     await page.getByRole("checkbox", { name: /^Tick / }).nth(50).check();
-    await page.getByRole("button", { name: /name, email and address$/ }).first().click();
+    await page.getByRole("button", { name: /^Edit / }).first().click();
     await page.getByRole("dialog").getByRole("button", { name: "Take off the list" }).click();
     await page.getByRole("dialog", { name: /^Take / }).getByRole("button", { name: /^Take / }).click();
     await expect.poll(async () => (await storedWedding(page)).guests).toBe(105);

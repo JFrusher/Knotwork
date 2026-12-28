@@ -52,11 +52,18 @@ async function guestsPage(context: BrowserContext) {
   return page;
 }
 
-const food = (page: Page, name: string) => page.getByRole("textbox", { name: `What ${name} eats` }).first();
+const edit = (page: Page, name: string) => page.getByRole("button", { name: `Edit ${name}`, exact: true }).first();
+
+/** A guest's line in the list, which shows what they eat. */
+const food = (page: Page, name: string) => page.getByRole("row").filter({ has: edit(page, name) });
 
 async function setFood(page: Page, name: string, value: string) {
-  await food(page, name).fill(value);
-  await food(page, name).press("Tab");
+  await edit(page, name).click();
+  const field = page.getByRole("textbox", { name: `What ${name} eats` });
+  await field.fill(value);
+  await field.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
 }
 
 async function addGuest(page: Page, first: string, last: string) {
@@ -496,8 +503,8 @@ test("When two of you change different things at once, both changes are kept", a
     return ["ZZ-MINE", "ZZ-THEIRS"].filter((food) => saved.includes(food));
   };
   await expect.poll(kept, { timeout: 25_000 }).toEqual(["ZZ-MINE", "ZZ-THEIRS"]);
-  await expect(food(mine, names[7]!)).toHaveValue("ZZ-THEIRS", { timeout: 20_000 });
-  await expect(food(theirs, names[2]!)).toHaveValue("ZZ-MINE", { timeout: 20_000 });
+  await expect(food(mine, names[7]!)).toContainText("ZZ-THEIRS", { timeout: 20_000 });
+  await expect(food(theirs, names[2]!)).toContainText("ZZ-MINE", { timeout: 20_000 });
   await shot(mine, "d3");
 });
 
@@ -667,11 +674,11 @@ test("Undo takes back your own change and not your partner's", async ({ couple, 
   const us = await couple();
   const { mine, theirs, names } = await two(us, person);
   await setFood(mine, names[2]!, "ZZ-MINE");
-  await expect(food(theirs, names[2]!)).toHaveValue("ZZ-MINE", { timeout: 20_000 });
+  await expect(food(theirs, names[2]!)).toContainText("ZZ-MINE", { timeout: 20_000 });
   await setFood(theirs, names[7]!, "ZZ-THEIRS");
-  await expect(food(mine, names[7]!)).toHaveValue("ZZ-THEIRS", { timeout: 20_000 });
+  await expect(food(mine, names[7]!)).toContainText("ZZ-THEIRS", { timeout: 20_000 });
   await mine.getByRole("button", { name: /^Undo/ }).first().click();
-  await expect(food(mine, names[2]!)).not.toHaveValue("ZZ-MINE");
+  await expect(food(mine, names[2]!)).not.toContainText("ZZ-MINE");
   await mine.waitForTimeout(3000);
   await shot(mine, "d13");
   expect(JSON.stringify((await stored(us, us.weddingId)).document)).toContain("ZZ-THEIRS");

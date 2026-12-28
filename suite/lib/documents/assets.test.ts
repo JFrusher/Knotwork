@@ -49,7 +49,7 @@ test("uploads a locally-held asset the server does not have yet", async () => {
     expect.any(Uint8Array),
     expect.objectContaining({ upsert: true }),
   );
-  expect(result).toEqual({ uploaded: 1, downloaded: 0 });
+  expect(result).toEqual({ uploaded: 1, downloaded: 0, unsent: 0 });
 });
 
 test("downloads a server asset this device does not hold yet", async () => {
@@ -62,7 +62,7 @@ test("downloads a server asset this device does not hold yet", async () => {
 
   expect(downloadMock).toHaveBeenCalledWith("wedding-1/font-b2");
   expect(acceptAssetMock).toHaveBeenCalledWith("font-b2", expect.any(Uint8Array));
-  expect(result).toEqual({ uploaded: 0, downloaded: 1 });
+  expect(result).toEqual({ uploaded: 0, downloaded: 1, unsent: 0 });
 });
 
 test("a failed list stops the sync rather than reading as an empty bucket", async () => {
@@ -77,7 +77,7 @@ test("a failed list stops the sync rather than reading as an empty bucket", asyn
 
   expect(uploadMock).not.toHaveBeenCalled();
   expect(downloadMock).not.toHaveBeenCalled();
-  expect(result).toEqual({ uploaded: 0, downloaded: 0 });
+  expect(result).toEqual({ uploaded: 0, downloaded: 0, unsent: null });
 });
 
 test("does nothing when local and server already agree", async () => {
@@ -89,7 +89,7 @@ test("does nothing when local and server already agree", async () => {
 
   expect(uploadMock).not.toHaveBeenCalled();
   expect(downloadMock).not.toHaveBeenCalled();
-  expect(result).toEqual({ uploaded: 0, downloaded: 0 });
+  expect(result).toEqual({ uploaded: 0, downloaded: 0, unsent: 0 });
 });
 
 test("a single upload that does not get there is an error, not a quiet zero", async () => {
@@ -98,4 +98,13 @@ test("a single upload that does not get there is an error, not a quiet zero", as
   expect(uploadMock).toHaveBeenCalledWith("wedding-1/site.photo-1", expect.any(Uint8Array), { upsert: true });
   uploadMock.mockResolvedValueOnce({ error: new Error("refused") });
   await expect(uploadAsset("wedding-1", "site.photo-1", new Uint8Array([1]))).rejects.toThrow(/could not be saved to your account/);
+});
+
+test("an upload that fails is counted, so it can be said and tried again", async () => {
+  listMock.mockResolvedValue({ data: [], error: null });
+  collectAssetsMock.mockResolvedValue([{ id: "font-a1", bytes: new Uint8Array([1]) }]);
+  heldAssetIdsMock.mockResolvedValue(["font-a1"]);
+  uploadMock.mockResolvedValue({ error: new Error("refused") });
+
+  expect(await syncAssets("wedding-1")).toMatchObject({ uploaded: 0, unsent: 1 });
 });

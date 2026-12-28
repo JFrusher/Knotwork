@@ -22,7 +22,7 @@ interface SaveState {
 
 type Inputs = Pick<
   KnotworkState,
-  "status" | "error" | "saveError" | "savedAt" | "cloudStatus" | "cloudError"
+  "status" | "error" | "saveError" | "savedAt" | "cloudStatus" | "cloudError" | "assetsUnsent"
 >;
 
 export function saveState(s: Inputs): SaveState {
@@ -69,6 +69,9 @@ export function saveState(s: Inputs): SaveState {
     case "syncing":
       return { label: "Syncing", tone: "busy", detail: "Saved on this device, and syncing to your account." };
     case "idle":
+      if (s.assetsUnsent) {
+        return { label: "Not synced", tone: "warn", detail: "A font or picture has not reached your account. It is on this device, and is tried again when you reload. A file over 10 MB will not upload." };
+      }
       return { label: "Synced", tone: "ok", detail: "Saved on this device and to your account." };
     case "disabled":
       return {

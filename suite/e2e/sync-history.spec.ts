@@ -131,7 +131,9 @@ test("a partner's change to one guest merges in; the same guest changed on both 
 
   // And here, before this device has seen it.
   await page.getByRole("searchbox").fill("Niamh MacIntyre");
+  await page.getByRole("button", { name: "Edit Niamh MacIntyre" }).click();
   await page.getByLabel("Reply from Niamh MacIntyre").selectOption({ label: "Yes" });
+  await page.getByRole("button", { name: "Done" }).click();
 
   await page.getByRole("button", { name: /^Needs you/ }).click();
   const panel = page.getByRole("dialog", { name: "Sync & history" });
@@ -145,8 +147,11 @@ test("a partner's change to one guest merges in; the same guest changed on both 
   // Theirs for Niamh; Zainab's change came in without a question; and the
   // settled wedding went up.
   await page.getByRole("searchbox").fill("Niamh MacIntyre");
+  await page.getByRole("button", { name: "Edit Niamh MacIntyre" }).click();
   await expect(page.getByLabel("Reply from Niamh MacIntyre")).toHaveValue("declined");
+  await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("searchbox").fill("Zainab Thistlewood");
+  await page.getByRole("button", { name: "Edit Zainab Thistlewood" }).click();
   await expect(page.getByLabel("What Zainab Thistlewood eats")).toHaveValue("Vegan");
   await expect.poll(() => account.version).toBe(3);
   expect(account.document!.guests[niamh]).toMatchObject({ rsvpStatus: "declined" });

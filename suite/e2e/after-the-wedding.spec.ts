@@ -24,9 +24,9 @@ test("a gift and a thank-you are kept", async ({ page }) => {
 test("an address is beside the name to write the note by, with a way to the labels", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/guests");
-  await page.getByRole("button", { name: /name, email and address$/ }).first().press("Enter");
+  await page.getByRole("button", { name: /^Edit / }).first().press("Enter");
   await page.getByRole("dialog").getByLabel("Postal address").fill("14 Mill Lane\nLudlow");
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).press("Enter");
   await page.getByText("Thank-yous").press("Enter");
   await expect(page.getByText("14 Mill Lane, Ludlow").first()).toBeVisible();
   await page.getByRole("link", { name: "Print address labels in Stationery" }).press("Enter");

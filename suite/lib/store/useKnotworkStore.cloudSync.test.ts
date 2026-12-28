@@ -29,7 +29,7 @@ vi.mock("./openWedding", () => ({ OPEN_KEY: "knotwork.cloud.open", isAside: () =
 
 // Mocked rather than left to run: the real module reaches for browserClient
 // and IndexedDB, and *when* it is called is the assertion in two tests below.
-const syncAssetsMock = vi.fn(async (_weddingId: string) => ({ uploaded: 0, downloaded: 0 }));
+const syncAssetsMock = vi.fn(async (_weddingId: string) => ({ uploaded: 0, downloaded: 0, unsent: 0 }));
 vi.mock("@/lib/documents/assets", () => ({
   syncAssets: (weddingId: string) => syncAssetsMock(weddingId),
 }));
@@ -62,6 +62,7 @@ beforeEach(() => {
   // The couple's own wedding, and nothing else: which wedding to open is
   // tested with the rest of signing in, in signingIn.test.ts.
   fetchWeddingsMock.mockResolvedValue({ ok: true, weddings: [{ weddingId: "w1", role: "partner", names: "", date: "" }] });
+  useKnotworkStore.setState({ assetsUnsent: false });
   syncAssetsMock.mockClear();
   const doc = emptyKnotwork();
   useKnotworkStore.setState({
@@ -986,6 +987,27 @@ test.each([401, 413, 501])("a save refused with %s is not sent again on its own"
     await useKnotworkStore.getState().syncToCloud();
     await vi.advanceTimersByTimeAsync(120_000);
     expect(pushDocumentMock).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a font or picture that did not upload is said, and sent again a minute later", async () => {
+  vi.useFakeTimers();
+  try {
+    useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1 });
+    syncAssetsMock.mockResolvedValueOnce({ uploaded: 0, downloaded: 0, unsent: 1 });
+    fetchCloudDocumentMock.mockResolvedValue({ ok: true, weddingId: "w1", document: emptyKnotwork(), version: 2 });
+    await useKnotworkStore.getState().pullFromCloud();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useKnotworkStore.getState().assetsUnsent).toBe(true);
+    // The account cannot be looked at: nothing has arrived, so it is still said.
+    syncAssetsMock.mockResolvedValueOnce({ uploaded: 0, downloaded: 0, unsent: null as unknown as number });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(useKnotworkStore.getState().assetsUnsent).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(useKnotworkStore.getState().assetsUnsent).toBe(false);
+    expect(syncAssetsMock).toHaveBeenCalledTimes(3);
   } finally {
     vi.useRealTimers();
   }

@@ -228,6 +228,7 @@ test("The guest numbers on my link follow the couple's guest list", async ({ cou
   }
   const gone = coming[0];
   await visit(app, "/guests");
+  await app.getByRole("button", { name: `Edit ${gone.firstName} ${gone.lastName}`, exact: true }).click();
   await app.getByRole("combobox", { name: `Reply from ${gone.firstName} ${gone.lastName}` }).selectOption("declined");
   await eventually(page, () => expect(numbers).toContainText(`${coming.length - 1} guests`, { timeout: 1000 }));
   await shot(page, "s8", { fullPage: true });

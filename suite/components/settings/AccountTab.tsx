@@ -118,7 +118,15 @@ export function AccountTab() {
   }
 
   async function signOut(remove: boolean) {
-    await client?.auth.signOut();
+    const failed = (await client?.auth.signOut())?.error;
+    // A session the server has already ended errors too, and is gone from here: that is signed out.
+    const after = failed ? await client!.auth.getSession() : null;
+    if (failed && (after!.data.session || after!.error)) {
+      // Out of reach, the session stays: removing now would bring the wedding back at the next visit.
+      reportError(failed, "signing out");
+      say("Could not reach the server, so you are still signed in and nothing has been removed. Try again when you are online.", "error");
+      return;
+    }
     // Shared computers exist. Kept, the wedding stays on this device and
     // picks up where it left off at the next sign-in.
     if (remove) await removeWeddingFromDevice();
@@ -164,6 +172,9 @@ export function AccountTab() {
         <div className="mt-6 space-y-8">
           {notice && (
             <p
+              // Announced, and brought into view: the button that failed is at the foot of the tab.
+              role={notice.tone === "error" ? "alert" : "status"}
+              ref={(shown) => shown?.scrollIntoView?.({ block: "nearest" })}
               className={`rounded border px-3 py-2 text-sm text-charcoal ${
                 notice.tone === "ok" ? "border-ok/40 bg-ok-soft" : "border-danger/40 bg-danger-soft"
               }`}
