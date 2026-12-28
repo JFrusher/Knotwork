@@ -2,7 +2,13 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { isComing, readGuests } from "@/lib/model/slices";
 import type { Guest } from "@/lib/model/types";
 import { invitedEvents } from "./form";
-import { readEvents } from "./settings";
+import { readEvents, type RsvpEvent } from "./settings";
+
+/** What a guest is invited to. A plus-one with nothing ticked goes where their host goes. */
+export function invitedWith(guest: Guest, guests: Record<string, Guest>, events: RsvpEvent[]): RsvpEvent[] {
+  const host = !guest.invitedTo?.length && guest.plusOneOf ? guests[guest.plusOneOf] : undefined;
+  return invitedEvents(host ?? guest, events);
+}
 
 /**
  * The guests who come only to parts of the day with no meal — the evening
@@ -15,8 +21,7 @@ export function eveningOnly(doc: Knotwork): ReadonlySet<string> {
   return new Set(
     Object.values(guests)
       .filter((guest) => {
-        const host = !guest.invitedTo?.length && guest.plusOneOf ? guests[guest.plusOneOf] : undefined;
-        const invited = invitedEvents(host ?? guest, events);
+        const invited = invitedWith(guest, guests, events);
         return invited.length > 0 && invited.every((event) => !event.meal);
       })
       .map((guest) => guest.id),

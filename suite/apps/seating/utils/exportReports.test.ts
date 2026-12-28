@@ -23,7 +23,7 @@ describe('buildDietaryTotals', () => {
     const map = Object.fromEntries(rows)
     expect(map['Vegan']).toBe(2)
     expect(map['Standard / no requirement']).toBe(1)
-    expect(map['Total attending']).toBe(3) // declined g4 excluded
+    expect(map['Total dining']).toBe(3) // declined g4 excluded
     expect(map['Gluten-free']).toBeUndefined() // only the declined guest had it
   })
 })

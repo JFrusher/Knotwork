@@ -34,7 +34,7 @@ export function buildDietaryTotals(state: PlanSource): { headers: string[]; rows
   Object.keys(counts)
     .filter((k) => !dietaryMeta(k))
     .forEach((k) => rows.push([k, counts[k]]))
-  rows.push(['Total attending', total])
+  rows.push(['Total dining', total])
   return { headers: ['Dietary requirement', 'Guests'], rows }
 }
 

@@ -10,7 +10,8 @@ import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { householdAddress, householdId } from "@/lib/guests/households";
 import { readEvents, readRsvp, type RsvpEvent } from "@/lib/rsvp/settings";
-import { invitedEvents } from "@/lib/rsvp/form";
+import { invitedWith } from "@/lib/rsvp/dining";
+import { useEveningOnly } from "@/lib/rsvp/useEveningOnly";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 import { addOneGuest, NO_GROUP, NO_HOUSEHOLD, changeGuests, dropGuests, editPlace, joinPlaces, makePlace, movePlace, placeGuests, removePlace, seatGuests, type GuestChange, type GuestSlices, type NewPlace } from "@/lib/guests/edit";
@@ -96,6 +97,8 @@ export function GuestsPage() {
       .sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }));
   }, [doc]);
 
+  const evening = useEveningOnly();
+
   if (status !== "ready") return <div className="mx-auto mt-10 h-40 max-w-7xl animate-pulse rounded-lg bg-stone" />;
 
   // Only what can be seen is acted on: a filter changed after ticking must not
@@ -115,7 +118,7 @@ export function GuestsPage() {
   /** How many of the ticked guests would need a chair they do not have yet. */
   const joining = (tableId: string) => chosenRows.filter((row) => row.guest.assignedTableId !== tableId).length;
   const seat = (ids: readonly string[], tableId: string | null) => {
-    const next = seatGuests(stored(), ids, tableId);
+    const next = seatGuests(stored(), tableId === null ? ids : ids.filter((id) => !evening.has(id)), tableId);
     useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "seating" });
   };
   const keep = (next: GuestSlices) => useKnotworkStore.getState().setSlices([["guests", next.guests], ["seating", next.seating]], { label: "groups and households" });
@@ -371,8 +374,10 @@ export function GuestsPage() {
                   aria-label="Invite them to"
                   value="-"
                   onChange={(event) => {
-                    const [how, id] = event.target.value.split(":") as ["only" | "also", string];
-                    change(chosen, how === "only" ? { invitedTo: [id], events } : { alsoInvite: id, events }, "invitations");
+                    // An imported event's id may hold a colon of its own.
+                    const [how, ...rest] = event.target.value.split(":");
+                    const id = rest.join(":");
+                    change(chosen, how === "only" ? { invitedTo: [id] } : { alsoInvite: id, events }, "invitations");
                   }}
                   className={CONTROL}
                 >
@@ -538,6 +543,8 @@ export function GuestsPage() {
                         places={places}
                         onChange={(what, label) => change([row.guest.id], what, label)}
                         onSeat={(tableId) => seat([row.guest.id], tableId)}
+                        guests={everyone}
+                        evening={evening.has(row.guest.id)}
                         onPlace={(value) => choosePlace([row.guest.id], value)}
                         onRename={() => setRenaming(row.guest)}
                       />
@@ -696,6 +703,8 @@ function GuestLine({
   places,
   onChange,
   onSeat,
+  guests,
+  evening,
   onPlace,
   onRename,
 }: {
@@ -707,12 +716,14 @@ function GuestLine({
   tables: Array<{ id: string; label: string; free: number }>;
   onChange: (what: GuestChange, label: string) => void;
   onSeat: (tableId: string | null) => void;
+  guests: Record<string, Guest>;
+  evening: boolean;
   places: Place[];
   onPlace: (value: string) => void;
   onRename: () => void;
 }) {
   const { guest, name } = row;
-  const invited = events.length > 0 ? invitedEvents(guest, events).map((e) => e.id) : [];
+  const invited = events.length > 0 ? invitedWith(guest, guests, events).map((e) => e.id) : [];
   const at = { group: placeOf({ ...guest, familyId: null }, places), household: guest.familyId ?? "" };
   return (
     <tr data-charis={`guest:${guest.id}`} className={`max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:py-2 max-sm:[&>td]:order-2 border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
@@ -767,7 +778,7 @@ function GuestLine({
                   checked={invited.includes(e.id)}
                   // None ticked means "the usual" to every reader, so the last tick stays.
                   disabled={invited.length === 1 && invited[0] === e.id}
-                  onChange={(event) => onChange({ invitedTo: event.target.checked ? [...invited, e.id] : invited.filter((id) => id !== e.id), events }, "an invitation")}
+                  onChange={(event) => onChange({ invitedTo: event.target.checked ? [...invited, e.id] : invited.filter((id) => id !== e.id) }, "an invitation")}
                 />
                 {e.name}
               </label>
@@ -835,7 +846,7 @@ function GuestLine({
       </td>
       <td className="px-3 py-1.5 max-sm:!order-1">
         <CardLabel>Table</CardLabel>
-        <select aria-label={`${name}’s table`} value={guest.assignedTableId ?? ""} onChange={(event) => onSeat(event.target.value === "" ? null : event.target.value)} className={CONTROL}>
+        <select aria-label={`${name}’s table`} disabled={evening} title={evening ? "Evening guests are not given a chair" : undefined} value={guest.assignedTableId ?? ""} onChange={(event) => onSeat(event.target.value === "" ? null : event.target.value)} className={CONTROL}>
           <option value="">No table</option>
           {tables.map((table) => (
             <option key={table.id} value={table.id} disabled={table.free <= 0 && table.id !== guest.assignedTableId}>

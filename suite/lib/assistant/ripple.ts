@@ -34,6 +34,7 @@ export function ripple(wedding: RippleFacts, change: number): Ripple {
   const late = wedding.counts.eveningOnly ?? 0;
   const then = Math.max(0, now + change);
   const delta = then - now;
+  const meals = Math.max(0, then - late);
   const capacity = wedding.tables.reduce((sum, table) => sum + table.capacity, 0);
   const usual = Math.max(1, Math.round(capacity / Math.max(1, wedding.tables.length)));
   const needs = Object.values(wedding.counts.dietary).reduce((sum, n) => sum + n, 0);
@@ -41,7 +42,7 @@ export function ripple(wedding: RippleFacts, change: number): Ripple {
   return {
     change: delta,
     guests: { now, then },
-    seats: wedding.tables.length ? { now: capacity - (now - late), then: capacity - (then - late), tables: capacity >= then - late ? 0 : Math.ceil((then - late - capacity) / usual) } : null,
+    seats: wedding.tables.length ? { now: capacity - (now - late), then: capacity - meals, tables: capacity >= meals ? 0 : Math.ceil((meals - capacity) / usual) } : null,
     spend:
       perGuest > 0
         ? { perGuest: Math.round(perGuest), change: Math.round(perGuest * delta), left: wedding.money.left === null ? null : Math.round(wedding.money.left - perGuest * delta) }
