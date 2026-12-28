@@ -187,7 +187,8 @@ export const useSupplierLinks = create<SupplierLinksState>()((set, get) => {
         const held = get().links?.length;
         const current = await fetchLinks(weddingId);
         // Finding none says nothing about one published while this was looking.
-        if (!held && current.length === 0) return {};
+        // Unless the first read failed: then this is the answer to it.
+        if (!held && current.length === 0) return get().links === undefined ? { links: [] } : {};
         // This device's copy may be old until the account answers: it would take down links for people a partner has added since.
         if (useKnotworkStore.getState().cloudUnstarted) return {};
         applyConfirmations(current);

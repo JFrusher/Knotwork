@@ -163,3 +163,24 @@ test("a first read of the supplier links that fails is tried again after an edit
   await act(() => vi.advanceTimersByTimeAsync(3500));
   expect(asked).toHaveBeenCalledWith("/api/suppliers?wedding=w1");
 });
+
+test("a first read of the supplier links that fails, then one that finds none, ends at none rather than still checking", async () => {
+  useSupplierLinks.setState({ weddingId: null, links: undefined, problem: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("Load failed")).mockImplementation(async () => Response.json({ links: [] })));
+  render(<SupplierLinkKeeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(useSupplierLinks.getState().links).toEqual([]);
+});
+
+test("a link that keeps failing is left until the next edit after five more tries", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetched = vi.fn(async (): Promise<Response> => {
+    throw new TypeError("Load failed");
+  });
+  vi.stubGlobal("fetch", fetched);
+  render(<GuestLinkKeeper />);
+  await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+  // The read on opening, the first try, and five more.
+  expect(fetched).toHaveBeenCalledTimes(7);
+});
