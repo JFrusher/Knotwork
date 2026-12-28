@@ -16,10 +16,12 @@ import { CONTROLLER } from "@/lib/legal";
 // else: nothing from the wedding is sent unless they choose to write it.
 const tellMe = `mailto:${CONTROLLER.email}?subject=${encodeURIComponent("Something missing from Knotwork")}`;
 
+const WHATS_NEW = "https://github.com/JFrusher/Knotwork/blob/main/CHANGELOG.md";
+
 const LINK = "inline-flex min-h-11 items-center sm:min-h-8 underline underline-offset-2 hover:text-charcoal";
 
 /** Room below on a phone, so the Charis button in the corner does not sit on the last links. */
-export function Footer({ guest = false }: { guest?: boolean }) {
+export function Footer({ guest = false, tool = false }: { guest?: boolean; tool?: boolean }) {
   // A guest or supplier came for one thing: whose this is, and what it does with their details.
   if (guest) {
     return (
@@ -30,6 +32,22 @@ export function Footer({ guest = false }: { guest?: boolean }) {
           <Link href="/terms" className={LINK}>Terms</Link>
           {/* The AGPL owes a visitor the source. */}
           <a href="https://github.com/JFrusher/Knotwork" className={LINK}>Source code</a>
+        </nav>
+      </footer>
+    );
+  }
+  // Inside a tool the site's own pages are noise: they are on the front page.
+  if (tool) {
+    return (
+      <footer className="mt-10 border-t border-stone px-4 pt-3 pb-24 text-center text-xs text-slate sm:pb-3 print:hidden">
+        <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-5">
+          <Link href="/blog" className={LINK}>Guides</Link>
+          <FeedbackButton />
+          <a href={WHATS_NEW} className={LINK}>What&apos;s new</a>
+          <Link href="/privacy" className={LINK}>Privacy</Link>
+          <Link href="/terms" className={LINK}>Terms</Link>
+          <a href="https://github.com/JFrusher/Knotwork" className={LINK}>Source code</a>
+          <Version />
         </nav>
       </footer>
     );
@@ -66,7 +84,7 @@ export function Footer({ guest = false }: { guest?: boolean }) {
               <li><Link href="/about" className={LINK}>Who&apos;s behind this</Link></li>
               <li><Link href="/support" className={LINK}>Support</Link></li>
               <li><FeedbackButton /></li>
-              <li><a href="https://github.com/JFrusher/Knotwork/blob/main/CHANGELOG.md" className={LINK}>What&apos;s new</a></li>
+              <li><a href={WHATS_NEW} className={LINK}>What&apos;s new</a></li>
               <li><a href={tellMe} className={LINK}>Something missing? Tell me.</a></li>
             </ul>
           </div>
@@ -85,17 +103,22 @@ export function Footer({ guest = false }: { guest?: boolean }) {
             </ul>
           </div>
         </nav>
-        {/* What to quote in a bug report. The commit links to the exact code. */}
-        <p className="mt-2 text-right text-[11px]" title={`Built ${build.builtAt} · ${build.environment}`}>
-          v{build.version} ·{" "}
-          <a
-            href={`https://github.com/JFrusher/Knotwork/commit/${build.commit}`}
-            className="underline underline-offset-2 hover:text-charcoal"
-          >
-            {build.commit}
-          </a>
+        <p className="mt-2 text-right">
+          <Version />
         </p>
       </div>
     </footer>
+  );
+}
+
+/** What to quote in a bug report. The commit links to the exact code. */
+function Version() {
+  return (
+    <span className="text-[11px]" title={`Built ${build.builtAt} · ${build.environment}`}>
+      v{build.version} ·{" "}
+      <a href={`https://github.com/JFrusher/Knotwork/commit/${build.commit}`} className="underline underline-offset-2 hover:text-charcoal">
+        {build.commit}
+      </a>
+    </span>
   );
 }

@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Inside the tools, the footer is one short row, so a phone screen ends where your work does.
+
 ## 0.85.0
 
 - A supplier link you take down stays down, even if your partner’s device was just updating it.
