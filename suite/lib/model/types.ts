@@ -657,7 +657,7 @@ export interface Boxes {
 
 // table setups ----------------------------------------------------------------
 
-export const SETUP_ITEM_KINDS = ["plate", "side-plate", "fork", "knife", "spoon", "glass", "napkin", "card", "favour", "flowers", "candle", "number", "runner", "other"] as const;
+export const SETUP_ITEM_KINDS = ["plate", "side-plate", "fork", "knife", "spoon", "glass", "napkin", "card", "favour", "cup", "platter", "turntable", "flowers", "candle", "number", "runner", "other"] as const;
 export type SetupItemKind = (typeof SETUP_ITEM_KINDS)[number];
 
 export const BRINGS = ["venue", "us", "supplier"] as const;

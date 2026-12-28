@@ -8,7 +8,7 @@ import { seedExampleWedding } from "./wedding";
  * included: landmarks and headings are how a screen reader user finds their
  * way around, and they are what these pages got wrong.
  */
-const PAGES = ["/", "/guests", "/money", "/checklist", "/library", "/binder", "/seating", "/stationery", "/timeline", "/delegation", "/group-shots", "/ceremony", "/boxes", "/bar", "/website", "/settings?tab=wedding", "/settings?tab=tools", "/settings?tab=account", "/settings?tab=charis", "/settings?tab=links", "/login", "/about", "/portfolio", "/support", "/privacy", "/terms", "/planners", "/venues", "/suppliers", "/couples", "/seating-chart-maker", "/seating-plan-templates", "/connect", "/charis", "/blog", "/blog/giving-notice-of-marriage", "/blog/how-to-make-a-wedding-seating-chart", "/blog/a-wedding-day-timeline-you-can-move", "/blog/print-your-own-place-cards", "/blog/the-family-photo-list", "/blog/who-does-what-on-the-wedding-day", "/blog/import-your-guest-list-from-joy-zola-or-the-knot", "/blog/share", "/calculators", "/calculators/drinks", "/calculators/budget", "/calculators/timeline", "/calculators/tables", "/calculators/family-photos", "/setup", "/weddings", "/your-venue", "/booked"];
+const PAGES = ["/", "/guests", "/money", "/checklist", "/library", "/binder", "/seating", "/stationery", "/timeline", "/delegation", "/group-shots", "/ceremony", "/boxes", "/tables", "/bar", "/website", "/settings?tab=wedding", "/settings?tab=tools", "/settings?tab=account", "/settings?tab=charis", "/settings?tab=links", "/login", "/about", "/portfolio", "/support", "/privacy", "/terms", "/planners", "/venues", "/suppliers", "/couples", "/seating-chart-maker", "/seating-plan-templates", "/connect", "/charis", "/blog", "/blog/giving-notice-of-marriage", "/blog/how-to-make-a-wedding-seating-chart", "/blog/a-wedding-day-timeline-you-can-move", "/blog/print-your-own-place-cards", "/blog/the-family-photo-list", "/blog/who-does-what-on-the-wedding-day", "/blog/import-your-guest-list-from-joy-zola-or-the-knot", "/blog/share", "/calculators", "/calculators/drinks", "/calculators/budget", "/calculators/timeline", "/calculators/tables", "/calculators/family-photos", "/setup", "/weddings", "/your-venue", "/booked"];
 
 for (const path of PAGES) {
   test(`${path} has no accessibility violations`, async ({ page }) => {
@@ -28,7 +28,7 @@ for (const path of PAGES) {
  * The tools that open on a phone (`wide: false` in `lib/tools.ts`), at the
  * width of one: no violations, and nothing pushing the page sideways.
  */
-const PHONE_TOOLS = ["/bar", "/boxes", "/group-shots", "/delegation", "/website"];
+const PHONE_TOOLS = ["/bar", "/boxes", "/tables", "/group-shots", "/delegation", "/website"];
 
 test.describe("at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });

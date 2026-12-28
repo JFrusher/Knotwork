@@ -19,7 +19,7 @@ import { DEFAULT_CHAIR_CM } from "@/apps/seating/utils/seatPositions";
  * kept, and is there again when it is added back. Either is one step on the
  * wedding's history.
  */
-export function ToolsTab() {
+export function ToolsTab({ previews }: { previews: string[] }) {
   const say = useSay();
   const shown = useKnotworkStore((s) => shownTools(s.doc));
   // The store refuses a write before the wedding is read; say so by being off.
@@ -37,7 +37,7 @@ export function ToolsTab() {
       <Panel title="Tools">
     <p className="text-sm text-slate">The tools this wedding uses. Whoever you plan it with sees the same ones.</p>
     <ul className="mt-4 space-y-3">
-      {TOOLS.map((tool) => {
+      {TOOLS.filter((tool) => !tool.preview || previews.includes(tool.id) || shown.includes(tool)).map((tool) => {
         const on = shown.includes(tool);
         return (
           <li key={tool.id} className={`${tool.tokens} flex items-center gap-3 rounded border border-charcoal/10 bg-stone/40 p-3`}>

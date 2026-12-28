@@ -47,7 +47,7 @@ const REACHES: Record<SliceName, Reaches> = {
   style: { charis: true, whatIsLeft: "A style is a choice, not a task.", usage: NOT_COUNTED, example: "A couple starts with no style, so the example does too." },
   quotes: { charis: "Not told yet: Charis sees no quotes.", whatIsLeft: "Comparing quotes is a choice, not a task.", usage: NOT_COUNTED, example: "A couple starts with no quotes." },
   tally: { charis: APP_OWN, whatIsLeft: APP_OWN, usage: NOT_COUNTED, example: true },
-  tableSetups: { charis: "Not told yet: told with the Tables page.", whatIsLeft: "How a table is laid is a choice, not a task.", usage: NOT_COUNTED, example: "Added with the Tables page." },
+  tableSetups: { charis: "Not told yet: the tool is still behind its switch.", whatIsLeft: "How a table is laid is a choice, not a task.", usage: NOT_COUNTED, example: "The tool is still behind its switch, and anybody can open the example." },
   site: { charis: true, whatIsLeft: "Not checked yet.", usage: NOT_COUNTED, example: true },
 };
 
