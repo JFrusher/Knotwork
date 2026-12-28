@@ -69,33 +69,19 @@ export function Overview() {
     <>
       <SignInFailed />
 
-      <Wins areas={everyArea} />
-
       <section aria-label="Next" className="mt-8">
         {next ? <NextStep item={next} /> : all.length > 0 ? null : <NothingLeft />}
         {/* The overdue tasks are the Checklist itself: nothing to add to it. */}
         {next && next.id !== "tasks-overdue" ? <NextPlan key={next.id} item={next} /> : null}
       </section>
 
-      <OurStyleLink saved={readStyle(doc.style) !== null} />
-
-      <InvitePartner />
+      {/* What someone is waiting on stays above the figures; what is only there to be found does not. */}
       <SignOff />
       <Questions />
-      <SharedFiles />
-
       <SinceLast seenKey="frontSeen" partnerOnly />
-
       <Waiting />
 
-      <p className="mt-6 text-sm text-slate">
-        <Link href="/settings?tab=links" className="flex min-h-11 w-fit items-center gap-1.5 text-charcoal underline underline-offset-4">
-          <Link2 size={14} aria-hidden />
-          Your private links, and which are on
-        </Link>
-      </p>
-
-      <section aria-labelledby="areas-heading" className="mt-12">
+      <section aria-labelledby="areas-heading" className="mt-8">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="areas-heading" className={`text-slate ${EYEBROW}`}>
             Where things stand
@@ -112,7 +98,7 @@ export function Overview() {
           </button>
         </div>
         {customising ? <Customise areas={everyArea} /> : null}
-        <ul data-tour="shell.areas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul data-tour="shell.areas" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
           {areas.map((area, i) => (
             <AreaCard key={area.id} area={area} index={i} />
           ))}
@@ -127,6 +113,25 @@ export function Overview() {
         </p>
         <TakeTheTour />
       </section>
+
+      <Wins areas={everyArea} />
+
+      <details className="mt-8 rounded-lg border border-charcoal/10 bg-stone/60 px-4">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm text-charcoal">
+          Set up and share <span className="text-slate">· invites, your style, shared files and links</span>
+        </summary>
+        <div className="pb-4">
+          <InvitePartner />
+          <OurStyleLink saved={readStyle(doc.style) !== null} />
+          <SharedFiles />
+          <p className="mt-3 text-sm text-slate">
+            <Link href="/settings?tab=links" className="flex min-h-11 w-fit items-center gap-1.5 text-charcoal underline underline-offset-4">
+              <Link2 size={14} aria-hidden />
+              Your private links, and which are on
+            </Link>
+          </p>
+        </div>
+      </details>
 
       {rest.length > 0 && !prefs.hideLeft ? (
         <section aria-labelledby="left-heading" className="mt-12">
@@ -274,7 +279,7 @@ function AreaCard({ area, index }: { area: Area; index: number }) {
           event.currentTarget.style.setProperty("--mx", `${event.clientX - box.left}px`);
           event.currentTarget.style.setProperty("--my", `${event.clientY - box.top}px`);
         }}
-        className={`${place.tokens} spot flex h-full items-start justify-between gap-3 rounded-xl border border-charcoal/10 bg-parchment p-4 transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
+        className={`${place.tokens} spot flex h-full items-start justify-between gap-3 rounded-xl border border-charcoal/10 bg-parchment p-3 sm:p-4 transition duration-300 hover:-translate-y-0.5 hover:border-gold hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
       >
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-sm text-slate">
@@ -282,11 +287,15 @@ function AreaCard({ area, index }: { area: Area; index: number }) {
             {place.name}
           </span>
           {/* Lato, not Marcellus: the display face draws 1 and 0 like I and O. */}
-          <span className="mt-2 block text-2xl text-charcoal tabular-nums">{area.summary}</span>
+          <span className="mt-2 block text-lg text-charcoal tabular-nums sm:text-2xl">{area.summary}</span>
           {area.detail ? <span className="mt-1 block text-xs text-slate">{area.detail}</span> : null}
         </span>
         {/* The figures say it in words; the ring is for the eye. */}
-        {area.progress !== null ? <ProgressRing value={area.progress} size={44} stroke={5} /> : null}
+        {area.progress !== null ? (
+          <span className="max-sm:hidden">
+            <ProgressRing value={area.progress} size={44} stroke={5} />
+          </span>
+        ) : null}
       </Link>
     </li>
   );

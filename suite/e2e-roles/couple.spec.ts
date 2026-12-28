@@ -12,6 +12,8 @@ const home = async (who: Person) => {
   await expect(page.getByRole("heading", { name: "Alex & Sam" })).toBeVisible({ timeout: 30_000 });
   return page;
 };
+/** Invites and shared files are under this row on the front page, closed until asked for. */
+const setUp = (page: Page) => page.getByText("Set up and share").click();
 const join = async (us: Couple, them: Person, role: "partner" | "planner") => {
   const invite = await us.call("POST", "/api/accounts/invite", { weddingId: us.weddingId, role });
   await them.call("POST", `/api/accounts/invite/${invite.token}`);
@@ -118,6 +120,7 @@ const account = async (who: Person) => {
 test("Your partner gets the same wedding on their own phone, from a link you send them", async ({ couple, person }) => {
   const us = await couple();
   const mine = await home(us);
+  await setUp(mine);
   await mine.getByRole("region", { name: "Invite your partner" }).getByRole("button", { name: "Invite your partner" }).click();
   await mine.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await mine.getByRole("button", { name: "Copy invite" }).click();
@@ -414,9 +417,11 @@ test("Files you and your planner share can be opened and deleted by both of you"
   await join(us, planner, "planner");
   const mine = await home(us);
   const section = (page: Page) => page.getByRole("region", { name: "Shared files" });
+  await setUp(mine);
   await section(mine).locator("input[type=file]").setInputFiles({ name: "moodboard.txt", mimeType: "text/plain", buffer: Buffer.from("made-up mood board") });
   await expect(section(mine).getByRole("link", { name: "moodboard.txt" })).toBeVisible({ timeout: 20_000 });
   const theirs = await home(planner);
+  await setUp(theirs);
   await expect(section(theirs).getByRole("link", { name: "moodboard.txt" })).toBeVisible({ timeout: 20_000 });
   const link = section(theirs).getByRole("link", { name: /moodboard/ });
   const href = await link.getAttribute("href");
@@ -426,6 +431,7 @@ test("Files you and your planner share can be opened and deleted by both of you"
   await section(theirs).getByRole("button", { name: /Delete moodboard/ }).click();
   await theirs.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await mine.reload();
+  await setUp(mine);
   await expect(section(mine).getByRole("link", { name: "moodboard.txt" })).toBeHidden();
 });
 

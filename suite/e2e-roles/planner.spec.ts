@@ -42,6 +42,9 @@ async function brand(planner: Person) {
   return page;
 }
 
+/** Invites and shared files are under this row on the front page, closed until asked for. */
+const setUp = (page: Page) => page.getByText("Set up and share").click();
+
 async function startClient(page: Page, a: string, b: string, date = day(200)) {
   await page.getByRole("button", { name: "Start a client’s wedding" }).click();
   await page.getByLabel("One of the couple").fill(a);
@@ -168,6 +171,7 @@ async function invitedCouple(planner: Person, person: (role: string) => Promise<
   const page = await weddingsPage(planner);
   await startClient(page, "Priya", "Tom");
   await planner.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await setUp(page);
   await page.getByRole("button", { name: "Make a link to copy" }).click();
   await page.getByRole("button", { name: "Copy invite" }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
@@ -364,11 +368,13 @@ test("A client's contract stays private until the planner shares it, then the co
   const theirs = await us.context.newPage();
   await theirs.goto(`/open/${us.weddingId}`);
   const shared = theirs.getByRole("region", { name: "Shared files" });
+  await setUp(theirs);
   await expect(shared).toContainText("Nothing yet");
   await panel.getByRole("button", { name: /Share.*with the couple/ }).click();
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(panel.getByRole("link", { name: "contract.txt" })).toBeHidden();
   await theirs.reload();
+  await setUp(theirs);
   const link = shared.getByRole("link", { name: "contract.txt" });
   await expect(link).toBeVisible();
   expect(await (await theirs.request.get((await link.getAttribute("href"))!)).text()).toBe("terms");
