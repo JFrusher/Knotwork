@@ -28,3 +28,12 @@ test("the banner goes once the names are the couple's own, though the mark is st
 
   expect(screen.queryByRole("region", { name: "Example wedding" })).toBeNull();
 });
+
+test("the example leads to the demo venue, planner and supplier", () => {
+  useKnotworkStore.setState({ status: "ready", raw: { exampleWedding: true, event: { coupleNames: "Alex & Sam" } } });
+
+  render(<ExampleBanner />);
+
+  const paths = screen.getAllByRole("link").map((link) => new URL(link.getAttribute("href")!).pathname.split("/")[1]);
+  expect(paths).toEqual(["venue", "p", "supplier", "supplier"]);
+});

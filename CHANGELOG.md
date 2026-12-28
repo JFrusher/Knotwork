@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- The example wedding links to a made-up venue, planner and caterer, so you can see what each of them shows and is sent.
 - A guest seat link that could not be read when the app opened is tried again after your next change, and says what went wrong.
 - On a phone the Charis button shows the whole mark instead of cutting off its right and bottom edges.
 - Inside the tools, the footer is one short row, so a phone screen ends where your work does.
