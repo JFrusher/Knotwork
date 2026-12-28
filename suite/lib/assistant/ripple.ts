@@ -24,7 +24,7 @@ export interface Ripple {
   spend: { perGuest: number; change: number; left: number | null } | null;
   /** The bar's estimate, per guest. */
   drinks: number | null;
-  /** Guests with a dietary need, at the share there is now. */
+  /** Dietary needs (a guest can have two), at the share there is now. */
   dietary: number;
 }
 

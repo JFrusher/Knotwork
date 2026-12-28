@@ -71,6 +71,12 @@ describe("what the assistant is told", () => {
     expect(JSON.stringify(plan)).not.toMatch(/Tobias|Okafor/);
   });
 
+  it("gives each guest row every need, so she can say who has the second one", () => {
+    const doc = { ...emptyKnotwork(), guests: { a: { id: "a", firstName: "Ann", dietary: "vegan", dietaryRaw: "vegan, nut allergy" } } };
+    const { wedding } = assistantContext(migrate(doc), doc, "2027-01-01");
+    expect(wedding.guests.rows[0]![2]).toBe("vegan + nut-allergy");
+  });
+
   it("keeps what planning needs", () => {
     expect(context.wedding.guests.rows[1]).toEqual(["G2", "pending", "vegan", "", "Table 1", null, "G1", null, null]);
     expect(context.wedding.guests.rows[0]![2]).toBe("gluten-free");

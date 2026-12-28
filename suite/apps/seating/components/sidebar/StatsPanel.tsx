@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useStore } from '../../store/useStore'
-import { dietaryLabel, dietaryMeta } from '@/lib/model/dietary'
+import { dietaryLabel, dietaryMeta, dietaryNeeds } from '@/lib/model/dietary'
 import { isComing } from '@/lib/model/slices'
 import { fillColour } from '../../utils/seatPositions'
 import styles from './StatsPanel.module.css'
@@ -20,7 +20,7 @@ export default function StatsPanel() {
     const coming = list.filter((g) => isComing(g) && !evening.has(g.id))
     const diet: Record<string, number> = {}
     coming.forEach((g) => {
-      if (g.dietary) diet[g.dietary] = (diet[g.dietary] || 0) + 1
+      for (const key of dietaryNeeds(g)) diet[key] = (diet[key] || 0) + 1
     })
     const dietEntries = Object.entries(diet).sort((a, b) => b[1] - a[1])
     const tableList = Object.values(tables).sort((a, b) =>

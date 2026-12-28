@@ -1,6 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { toCsv } from "@/lib/data/csv";
-import { dietaryText, type DietaryKey } from "@/lib/model/dietary";
+import { dietaryText, type DietaryKey, dietaryNeeds } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { householdAddress } from "./households";
@@ -119,7 +119,7 @@ function matches(row: GuestRow, filter: ListFilter): boolean {
   if (filter.group === "none" && (row.group !== "" || row.family !== "")) return false;
   if (filter.group !== "all" && filter.group !== "none" && ![guest.groupId, guest.subgroupId, guest.familyId].includes(filter.group)) return false;
   if (filter.dietary === "any" && guest.dietary === "") return false;
-  if (filter.dietary !== "all" && filter.dietary !== "any" && guest.dietary !== filter.dietary) return false;
+  if (filter.dietary !== "all" && filter.dietary !== "any" && !dietaryNeeds(guest).includes(filter.dietary)) return false;
   const text = filter.text.trim().toLowerCase();
   if (text === "") return true;
   return [row.name, row.table, row.dietary, row.group, row.family, ...guest.tags].some((field) => field.toLowerCase().includes(text));

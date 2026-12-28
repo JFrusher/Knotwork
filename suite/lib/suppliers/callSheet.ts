@@ -2,7 +2,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import type { Brand } from "@/lib/brand/brand";
 import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
-import { dietaryMeta, DIETARY_META } from "@/lib/model/dietary";
+import { dietaryMeta, DIETARY_META, dietaryNeeds } from "@/lib/model/dietary";
 import { isComing, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import { arrivalOf, withCards } from "./arrivals";
 import { sharedRoom, sharedTables, type SharedRoom, type SharedTable } from "@/lib/share/snapshot";
@@ -118,8 +118,8 @@ function dietsByTable(doc: Knotwork): NonNullable<CallSheet["diets"]> {
     .map(({ table, here }) => {
       const counts = new Map<string, number>();
       // Never the stored string itself: anything that is not a known diet is "Other".
-      for (const { dietary } of here) {
-        const diet = (dietaryMeta(dietary) ?? DIETARY_META.other).label;
+      for (const need of here.flatMap(dietaryNeeds)) {
+        const diet = (dietaryMeta(need) ?? DIETARY_META.other).label;
         counts.set(diet, (counts.get(diet) ?? 0) + 1);
       }
       // Sorted, here and in the plan: an order that differed between devices would read as a change.

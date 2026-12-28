@@ -7,7 +7,7 @@ import { useStore } from '../../store/useStore'
 import Icon from '../ui/Icon'
 import { usePinnedTable } from '../../utils/pinning'
 import { useGuestWarnings } from '../../store/warningsContext'
-import { dietaryMeta } from '@/lib/model/dietary'
+import { dietaryMeta, dietaryNeeds } from '@/lib/model/dietary'
 import { partnerNames, sideLabel } from '@/lib/model/partners'
 import styles from './GuestCard.module.css'
 
@@ -53,7 +53,7 @@ function GuestCardBase({
   const warnings = useGuestWarnings(guest.id)
   const assigned = !!guest.assignedTableId
   const pinned = !!usePinnedTable(guest.id)
-  const diet = guest.dietary ? dietaryMeta(guest.dietary) : null
+  const diets = dietaryNeeds(guest).flatMap((key) => dietaryMeta(key) ?? [])
   const side = guest.side ? sideBadge(guest.side, meta) : null
 
   const handleClick = (e: MouseEvent) => {
@@ -116,12 +116,12 @@ function GuestCardBase({
             <Icon name="alert" size={12} />
           </span>
         )}
-        {showBadges && diet && (
-          <span className={styles.diet} title={diet.label}>
+        {showBadges && diets.map((diet) => (
+          <span key={diet.key} className={styles.diet} title={diet.label}>
             <span className={styles.dietDot} style={{ background: diet.colour }} />
             {diet.abbrev}
           </span>
-        )}
+        ))}
         {side && (
           <span className={styles.side} style={{ background: side.colour }} title={side.label}>
             {side.letter}

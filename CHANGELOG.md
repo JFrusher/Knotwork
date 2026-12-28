@@ -6,9 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.86.2
+## 0.86.3
 
 - The Checklist is one line a task; open one to change its date, who is on it, or what and where.
+
+## 0.86.2
+
+- A guest who names more than one food need now has every one counted and shown, not only the first.
 
 ## 0.86.1
 
