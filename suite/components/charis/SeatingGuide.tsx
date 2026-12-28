@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, Armchair, HelpCircle } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { readGuests } from "@/lib/model/slices";
 import { briefWrite, readSeatingBrief, resetAnswers } from "@/lib/seating/brief";
 import { QUESTIONS, nextQuestion } from "@/lib/seating/questions";
 import { SeatingInterview } from "./SeatingInterview";
