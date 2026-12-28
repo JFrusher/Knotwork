@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { acceptAnswers, openAnswers } from "@/lib/rsvp/inbox";
 import { useRsvpLinks } from "@/lib/rsvp/links";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useRepublish } from "@/lib/share/useRepublish";
 import { reportError } from "@/lib/sentry/report";
 
 /** After the last edit, so an evening on the guest list republishes a few times, not hundreds. */
@@ -32,20 +33,21 @@ async function applyStraight(): Promise<void> {
 
 /** Keeps RSVP links current from whichever page is open, and looks for new answers. */
 export function RsvpLinkKeeper() {
+  const republish = useRepublish(useRsvpLinks);
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useRsvpLinks((s) => s.load);
 
   useEffect(() => {
     if (!weddingId) return;
     // Once on opening, too: a link published by older code is brought up to date without waiting for an edit.
-    void load(weddingId).then(() => useRsvpLinks.getState().keepCurrent());
+    void load(weddingId).then(republish);
     const timer = setInterval(() => {
       // Not yet loaded (the first read failed) is tried again too; a loaded empty list is left alone.
       const { links } = useRsvpLinks.getState();
       if (document.visibilityState === "visible" && (links === undefined || links.length > 0)) void load(weddingId);
     }, ANSWERS_MS);
     return () => clearInterval(timer);
-  }, [weddingId, load]);
+  }, [weddingId, load, republish]);
 
   useEffect(() => useRsvpLinks.subscribe((state, prev) => state.answers !== prev.answers && void applyStraight()), []);
 
@@ -55,13 +57,13 @@ export function RsvpLinkKeeper() {
       // None known to this device is asked about too: a partner may have published since it last looked.
       if (state.doc === prev.doc || !useRsvpLinks.getState().weddingId) return;
       clearTimeout(timer);
-      timer = setTimeout(() => void useRsvpLinks.getState().keepCurrent(), REPUBLISH_DELAY_MS);
+      timer = setTimeout(republish, REPUBLISH_DELAY_MS);
     });
     return () => {
       clearTimeout(timer);
       unsubscribe();
     };
-  }, []);
+  }, [republish]);
 
   return null;
 }

@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
+
 ## 0.89.0
 
 - When a page you use is redesigned, a note on it says so and asks what you think.
