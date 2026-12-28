@@ -11,7 +11,7 @@ test("a task is added, dated and ticked off, and Delegation still counts only th
   await seedExampleWedding(page);
   await page.goto("/checklist");
 
-  await page.getByRole("button", { name: "Add a task" }).click();
+  await page.getByRole("button", { name: "Add a task" }).press("Enter");
   const add = page.getByRole("form", { name: "Add a task" });
   await add.getByLabel("Task").fill("Book the cake tasting");
   await add.getByLabel("Done by").fill("2028-02-01");
@@ -98,4 +98,21 @@ test("a task has something attached from the Checklist, by keyboard", async ({ p
   await expect(row.getByRole("button", { name: "Unlink the blue folder" })).toBeVisible();
   await expect(add).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("a year typed into an open task's date is kept, and the task stays open where it moves to", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/checklist");
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: "Book the band or DJ: done" }) });
+  const line = row.getByRole("button", { name: /^Book the band or DJ/ });
+  await line.press("Enter");
+  const date = row.getByLabel("Book the band or DJ: done by");
+  await date.focus();
+  // Past month and day, to the year.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.type("2029");
+  await page.keyboard.press("Enter");
+  await expect(date).toHaveValue("2029-11-04");
+  await expect(line).toHaveAttribute("aria-expanded", "true");
 });

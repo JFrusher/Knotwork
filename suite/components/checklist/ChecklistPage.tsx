@@ -37,6 +37,8 @@ export function ChecklistPage() {
   const today = todayIso();
   const words = useWords();
   const ticks = useHelperLinks((s) => s.ticks);
+  // Held here, not in the row: a new date or a tick moves a row to another section, which remounts it.
+  const [openIds, setOpenIds] = useState<string[]>([]);
 
   const stored = readCrew(doc);
   // Someone who is also a guest goes by the guest list's spelling, as in Delegation.
@@ -59,6 +61,14 @@ export function ChecklistPage() {
     { title: "Later", tasks: list.later },
     { title: "No date", tasks: list.undated },
   ];
+
+  const rowProps = (task: Job) => ({
+    task,
+    crew,
+    tickedBy: ticks[task.id],
+    open: openIds.includes(task.id),
+    toggle: () => setOpenIds((ids) => (ids.includes(task.id) ? ids.filter((id) => id !== task.id) : [...ids, task.id])),
+  });
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -105,7 +115,7 @@ export function ChecklistPage() {
                 </h2>
                 <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-parchment">
                   {section.tasks.map((task) => (
-                    <TaskRow key={task.id} task={task} crew={crew} tickedBy={ticks[task.id]} />
+                    <TaskRow key={task.id} {...rowProps(task)} />
                   ))}
                 </ul>
               </section>
@@ -117,7 +127,7 @@ export function ChecklistPage() {
               </summary>
               <ul className="mt-2 divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-parchment">
                 {list.done.map((task) => (
-                  <TaskRow key={task.id} task={task} crew={crew} tickedBy={ticks[task.id]} />
+                  <TaskRow key={task.id} {...rowProps(task)} />
                 ))}
               </ul>
             </details>
@@ -211,8 +221,7 @@ function NewTask() {
 }
 
 /** One line to read; opened by its name to change who, what, where and when. */
-function TaskRow({ task, crew, tickedBy }: { task: Job; crew: Crew; tickedBy: string | undefined }) {
-  const [open, setOpen] = useState(false);
+function TaskRow({ task, crew, tickedBy, open, toggle }: { task: Job; crew: Crew; tickedBy: string | undefined; open: boolean; toggle: () => void }) {
   const done = task.status === "done";
   const names = assigneeNames(crew, task);
   return (
@@ -223,7 +232,7 @@ function TaskRow({ task, crew, tickedBy }: { task: Job; crew: Crew; tickedBy: st
         checked={done}
         onChange={() => write((crew) => setJobStatus(crew, task.id, done ? "todo" : "done"), done ? "a task undone" : "a task done")}
       />
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left">
+      <button type="button" aria-expanded={open} onClick={toggle} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left">
         <span className="min-w-0 flex-1">
           <span className={`block text-sm ${done ? "text-slate line-through" : "text-charcoal"}`}>{task.label}</span>
           <span className="block text-xs text-slate">{[task.dueOn ? `By ${longDate(task.dueOn)}` : "No date", ...names].join(" · ")}</span>
@@ -256,10 +265,18 @@ function TaskRow({ task, crew, tickedBy }: { task: Job; crew: Crew; tickedBy: st
               className={`${CONTROL} min-w-48 flex-1`}
             />
             <input
+              // Written on leaving, as the name is: a half-typed year is a date too, and would move the row.
+              key={task.dueOn}
               type="date"
               aria-label={`${task.label}: done by`}
-              value={task.dueOn}
-              onChange={(event) => write((crew) => patchJob(crew, task.id, { dueOn: event.target.value }), "a task's date")}
+              defaultValue={task.dueOn}
+              onBlur={(event) => {
+                const dueOn = event.target.value;
+                if (dueOn !== task.dueOn) write((crew) => patchJob(crew, task.id, { dueOn }), "a task's date");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
               className={CONTROL}
             />
             <button
