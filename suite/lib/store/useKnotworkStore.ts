@@ -67,6 +67,8 @@ const CLOUD_PUSH_DELAY_MS = 250;
 
 /** How long after a save that did not get through before it is sent again. A busy server asks for a minute. */
 const CLOUD_RETRY_MS = 60_000;
+/** Then a refused font or picture waits for the next sync that asks: one too big never gets there. */
+const ASSET_RETRIES = 5;
 
 export type StoreStatus = "idle" | "loading" | "ready" | "error";
 
@@ -150,6 +152,8 @@ export interface KnotworkState {
    */
   cloudStatus: "disabled" | "idle" | "syncing" | "queued" | "conflict" | "choosing" | "error";
   cloudError: string | null;
+  /** A font or picture on this device that the account refused at the last try. */
+  assetsUnsent: boolean;
   /**
    * The start never reached the account, so the two have not been compared.
    * Until they are, a push would be this device's side overwriting unseen work.
@@ -382,6 +386,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   cloudStatus: "disabled",
   cloudError: null,
+  assetsUnsent: false,
   cloudUnstarted: false,
   away: false,
   readAs: null,
@@ -522,7 +527,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       });
       return;
     }
-    void syncAssets(result.weddingId);
+    void sendAssets(result.weddingId);
   },
 
   chooseWedding: async (keep) => {
@@ -560,7 +565,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       set({ cloudChoice: null, weddingId: choice.weddingId });
       applyCloudResult(result, raw);
     }
-    void syncAssets(choice.weddingId);
+    void sendAssets(choice.weddingId);
   },
 
   syncToCloud: async () => {
@@ -691,7 +696,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
     // Something moved elsewhere, so fonts and artwork may have too.
     const { weddingId } = get();
-    if (weddingId) void syncAssets(weddingId);
+    if (weddingId) void sendAssets(weddingId);
   },
 
   resolveConflicts: (keys, choice) => {
@@ -1021,6 +1026,7 @@ function startAgain(): Promise<void> {
 
 let cloudPushTimer: ReturnType<typeof setTimeout> | undefined;
 let cloudRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let assetRetryTimer: ReturnType<typeof setTimeout> | undefined;
 /** A pull was refused because a push was in flight; asked again once it answers. */
 let pullAfterPush = false;
 /**
@@ -1034,6 +1040,16 @@ let pushAsked = false;
 function scheduleCloudPush(): void {
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(() => void useKnotworkStore.getState().syncToCloud(), CLOUD_PUSH_DELAY_MS);
+}
+
+/** Fonts and artwork, to and from the account. One the account refuses is said, and sent again. */
+async function sendAssets(weddingId: string, left = ASSET_RETRIES): Promise<void> {
+  clearTimeout(assetRetryTimer);
+  const { unsent } = await syncAssets(weddingId);
+  // Not being able to look says nothing either way, so what was last said stands.
+  if (unsent !== null) useKnotworkStore.setState({ assetsUnsent: unsent > 0 });
+  clearTimeout(assetRetryTimer);
+  if (unsent !== 0 && left > 0) assetRetryTimer = setTimeout(() => void sendAssets(weddingId, left - 1), CLOUD_RETRY_MS);
 }
 
 function retryCloudPush(): void {
@@ -1208,6 +1224,7 @@ export async function confirmSaved(): Promise<void> {
 export async function flushPersist(): Promise<void> {
   clearTimeout(cloudPushTimer);
   clearTimeout(cloudRetryTimer);
+  clearTimeout(assetRetryTimer);
   if (typeof window === "undefined") return;
   await saveMerged();
   useKnotworkStore.setState({ savedAt: new Date().toISOString() });

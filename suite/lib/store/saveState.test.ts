@@ -8,6 +8,7 @@ const settled = {
   savedAt: null,
   cloudStatus: "disabled" as const,
   cloudError: null,
+  assetsUnsent: false,
 };
 
 describe("what the header says about saving", () => {
@@ -45,4 +46,10 @@ describe("what the header says about saving", () => {
     expect(saveState({ ...settled, cloudStatus: "queued" }).label).toBe("Offline");
     expect(saveState({ ...settled, cloudStatus: "error" }).label).toBe("Not synced");
   });
+});
+
+it("says when a font or picture has not reached the account", () => {
+  const state = saveState({ ...settled, cloudStatus: "idle", assetsUnsent: true });
+  expect(state).toMatchObject({ label: "Not synced", tone: "warn" });
+  expect(state.detail).toContain("font or picture");
 });
