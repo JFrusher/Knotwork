@@ -151,7 +151,7 @@ change, however good the rest is.
    sends, change the Privacy Policy in the same PR.
 6. **Shared code does not depend on tools.** `suite/lib/` never imports from
    `apps/` or `components/` (types are fine). Lint stops new ones. The disabled
-   lines are from before the rule: move the code into `lib/` when you touch it.
+   lines are from before the rule: move the code into `lib/` when you touch it, in its own PR.
 
 ---
 
