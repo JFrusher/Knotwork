@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { assigneeNames, type DelegationDoc, type Job } from "../../core/model/types";
 import type { Warning } from "../../core/jobs/coverage";
 import { formatClock } from "@/lib/minutes";
@@ -11,7 +11,8 @@ import styles from "./Board.module.css";
  *
  * Not a Gantt: Timeline already draws the day to scale, and what this view is
  * for is working down a list and putting names against it. Blocks with no jobs
- * stay visible, because an empty block is where the next job goes.
+ * stay, because an empty block is where the next job goes; a narrow screen
+ * folds them behind a button.
  */
 export function Board() {
   const doc = useDelegationDoc();
@@ -20,6 +21,7 @@ export function Board() {
   const filter = useStore((state) => state.filter);
   const select = useStore((state) => state.select);
   const addJob = useStore((state) => state.addJob);
+  const [wholeDay, setWholeDay] = useState(false);
 
   const blocks = useMemo(
     () => [...(doc.day?.blocks ?? [])].sort((a, b) => a.startMin - b.startMin || a.lane.localeCompare(b.lane)),
@@ -60,8 +62,17 @@ export function Board() {
     );
   }
 
+  // A narrow screen leaves out the parts with no jobs, unless that is every part or the whole day is asked for.
+  const busy = blocks.filter((block) => doc.jobs.some((job) => job.blockId === block.id)).length;
+  const foldable = !filtering && busy > 0 && busy < blocks.length;
+
   return (
     <div className={styles.board}>
+      {foldable && (
+        <button type="button" className={styles.wholeDay} onClick={() => setWholeDay(!wholeDay)}>
+          {wholeDay ? "Only parts with jobs" : `Show the whole day (${blocks.length - busy} with no jobs)`}
+        </button>
+      )}
       {orphans.length > 0 && (
         <section className={styles.orphans}>
           <h2 className={styles.orphanHead}>
@@ -85,7 +96,7 @@ export function Board() {
         if (filtering && jobs.length === 0) return null;
 
         return (
-          <section key={block.id} className={styles.block}>
+          <section key={block.id} className={foldable && !wholeDay && jobs.length === 0 ? `${styles.block} ${styles.bare}` : styles.block}>
             <header className={styles.head}>
               <span className={styles.time}>{formatClock(block.startMin)}</span>
               <span className={styles.label}>
@@ -100,7 +111,11 @@ export function Board() {
                 type="button"
                 className={styles.add}
                 title={`Add a job during ${block.label}`}
-                onClick={() => addJob(block.id)}
+                onClick={() => {
+                  // A first job here must not fold away the parts around it.
+                  if (jobs.length === 0) setWholeDay(true);
+                  addJob(block.id);
+                }}
               >
                 + Job
               </button>
