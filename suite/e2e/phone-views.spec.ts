@@ -20,6 +20,21 @@ for (const path of ["/timeline", "/seating", "/ceremony"]) {
   });
 }
 
+test("on a phone an opened moment and table keep their names as headings and pass axe", async ({ page }) => {
+  const clean = async () => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await seedExampleWedding(page);
+  await page.goto("/timeline");
+  await page.getByRole("list").getByRole("button").first().press("Enter");
+  await expect(page.getByLabel(/^When .* starts$/)).toBeVisible();
+  await clean();
+  await page.goto("/seating");
+  const table = page.locator("details").first();
+  await expect(table.getByRole("heading", { level: 2 })).toBeVisible();
+  await table.locator("summary").press("Enter");
+  await expect(table.getByRole("combobox").first()).toBeVisible();
+  await clean();
+});
+
 /** Reload only once the edit is in IndexedDB: reloading mid-write lost it about one run in five. */
 async function storedOnDevice(page: Page, text: string) {
   await expect

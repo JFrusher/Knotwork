@@ -80,11 +80,11 @@ export function SeatingPhone() {
         return (
           <details key={table.id} className="mt-2 rounded-xl border border-charcoal/10 bg-white px-3">
             <summary className="min-h-11 cursor-pointer py-2">
-              <span className="text-lg text-charcoal">{table.label}</span>
+              <h2 className="inline text-lg text-charcoal">{table.label}</h2>
               <span className={`float-right text-sm ${seated.length > table.capacity ? "text-warn" : "text-slate"}`}>
                 {seated.length} of {table.capacity}
               </span>
-              <span className="block truncate text-xs text-slate">{seated.length ? seated.map((guest) => guestName(guest).split(" ")[0]).join(", ") : "Nobody yet."}</span>
+              <span className="block truncate text-xs text-slate">{seated.length ? seated.map((guest) => guest.firstName || guestName(guest)).join(", ") : "Nobody yet."}</span>
             </summary>
             {seated.length ? <ul className="divide-y divide-charcoal/5 pb-2">{seated.map(row)}</ul> : null}
           </details>

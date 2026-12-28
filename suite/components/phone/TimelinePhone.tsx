@@ -57,54 +57,54 @@ export function TimelinePhone() {
                 {openId === row.id ? <ChevronDown size={16} aria-hidden className="shrink-0 text-slate" /> : <ChevronRight size={16} aria-hidden className="shrink-0 text-slate" />}
               </button>
               {openId === row.id ? (
-              <div className="px-3 pb-3">
-              <div className="flex gap-2">
-                <input
-                  type="time"
-                  aria-label={`When ${name} starts`}
-                  value={hhmm(row.startMin)}
-                  onChange={(event) => event.target.value && setTimeline(patchBlock(latest(), row.id, { anchorMin: minutes(event.target.value) }), { label: "a time" })}
-                  className={`${FIELD} w-[8.5rem] shrink-0`}
-                />
-                <input
-                  aria-label="What happens"
-                  value={block.label}
-                  onChange={(event) => setTimeline(patchBlock(latest(), row.id, { label: event.target.value }), { label: "a moment's name" })}
-                  className={`${FIELD} min-w-0 flex-1`}
-                />
-              </div>
-              <div className="mt-2 flex gap-2">
-                <input
-                  aria-label={`Where ${name} is`}
-                  placeholder="Where"
-                  list="venue-places"
-                  value={block.location}
-                  onChange={(event) => setTimeline(patchBlock(latest(), row.id, { location: event.target.value }), { label: "a place" })}
-                  className={`${FIELD} min-w-0 flex-1`}
-                />
-                <label className="flex shrink-0 items-center gap-1 text-sm text-slate">
+                <div className="px-3 pb-3">
+                <div className="flex gap-2">
                   <input
-                    type="number"
-                    min={0}
-                    step={5}
-                    inputMode="numeric"
-                    aria-label={`How long ${name} lasts, in minutes`}
-                    value={block.durationMin}
-                    onChange={(event) => setTimeline(patchBlock(latest(), row.id, { durationMin: Math.max(0, Number(event.target.value) || 0) }), { label: "a length" })}
-                    className={`${FIELD} w-20`}
+                    type="time"
+                    aria-label={`When ${name} starts`}
+                    value={hhmm(row.startMin)}
+                    onChange={(event) => event.target.value && setTimeline(patchBlock(latest(), row.id, { anchorMin: minutes(event.target.value) }), { label: "a time" })}
+                    className={`${FIELD} w-[8.5rem] shrink-0`}
                   />
-                  min
-                </label>
-                <button
-                  type="button"
-                  aria-label={`Remove ${name}`}
-                  onClick={() => setTimeline(removeBlock(latest(), row.id), { label: "removing a moment" })}
-                  className="grid min-h-11 min-w-11 place-items-center rounded border border-charcoal/10 text-slate hover:border-gold hover:text-charcoal"
-                >
-                  <Trash2 size={16} aria-hidden />
-                </button>
-              </div>
-              </div>
+                  <input
+                    aria-label="What happens"
+                    value={block.label}
+                    onChange={(event) => setTimeline(patchBlock(latest(), row.id, { label: event.target.value }), { label: "a moment's name" })}
+                    className={`${FIELD} min-w-0 flex-1`}
+                  />
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    aria-label={`Where ${name} is`}
+                    placeholder="Where"
+                    list="venue-places"
+                    value={block.location}
+                    onChange={(event) => setTimeline(patchBlock(latest(), row.id, { location: event.target.value }), { label: "a place" })}
+                    className={`${FIELD} min-w-0 flex-1`}
+                  />
+                  <label className="flex shrink-0 items-center gap-1 text-sm text-slate">
+                    <input
+                      type="number"
+                      min={0}
+                      step={5}
+                      inputMode="numeric"
+                      aria-label={`How long ${name} lasts, in minutes`}
+                      value={block.durationMin}
+                      onChange={(event) => setTimeline(patchBlock(latest(), row.id, { durationMin: Math.max(0, Number(event.target.value) || 0) }), { label: "a length" })}
+                      className={`${FIELD} w-20`}
+                    />
+                    min
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${name}`}
+                    onClick={() => setTimeline(removeBlock(latest(), row.id), { label: "removing a moment" })}
+                    className="grid min-h-11 min-w-11 place-items-center rounded border border-charcoal/10 text-slate hover:border-gold hover:text-charcoal"
+                  >
+                    <Trash2 size={16} aria-hidden />
+                  </button>
+                </div>
+                </div>
               ) : null}
             </li>
           );
