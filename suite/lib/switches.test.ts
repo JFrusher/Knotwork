@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetCache } from "./env";
 import { switchedOn } from "./switches";
 
 const evaluate = vi.hoisted(() => vi.fn());
@@ -7,6 +8,7 @@ vi.mock("@vercel/flags-core", () => ({ flagsClient: { evaluate } }));
 afterEach(() => {
   vi.unstubAllEnvs();
   evaluate.mockReset();
+  resetCache();
 });
 
 describe("switchedOn", () => {
