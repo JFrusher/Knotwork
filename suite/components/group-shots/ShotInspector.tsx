@@ -25,6 +25,7 @@ export function ShotInspector({
 }) {
   return (
     <div className="flex flex-col gap-4 p-4">
+      <h2 className="sr-only">The shot</h2>
       <Panel title="Shot">
         <TextField
           label="Label"
@@ -48,7 +49,7 @@ export function ShotInspector({
       </Panel>
 
       <Panel title="Notes">
-        <TextArea value={shot.notes} onChange={(notes) => onChange(patchShot(shots, shot.id, { notes }))} />
+        <TextArea label="About this shot" value={shot.notes} onChange={(notes) => onChange(patchShot(shots, shot.id, { notes }))} />
       </Panel>
     </div>
   );

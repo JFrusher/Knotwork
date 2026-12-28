@@ -30,6 +30,9 @@ export function GroupShotsBoard() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("shot");
   const inspector = useRevealOnPhone<HTMLDivElement>(selectedId);
+  // The first is opened once, so a wide screen never starts mostly blank. Held by id, so a removal
+  // leaves nothing open rather than putting another under the same buttons.
+  const [openedId, setOpenedId] = useState<string | null>(null);
 
   if (status !== "ready") return null;
 
@@ -55,7 +58,9 @@ export function GroupShotsBoard() {
     );
   }
 
-  const selectedShot = shots.sections.flatMap((section) => section.shots).find((shot) => shot.id === selectedId);
+  const all = shots.sections.flatMap((section) => section.shots);
+  if (openedId === null && all[0]) setOpenedId(all[0].id);
+  const selectedShot = all.find((shot) => shot.id === (selectedId ?? openedId));
 
   return (
     <div className="flex flex-col lg:h-[calc(100dvh-var(--shell-header-h))] lg:flex-row">
@@ -75,7 +80,7 @@ export function GroupShotsBoard() {
           guests={guests}
           seating={seating}
           event={event}
-          selectedId={selectedId}
+          selectedId={selectedShot?.id ?? null}
           onSelect={(id) => {
             setSelectedId(id);
             setTab("shot");
@@ -103,7 +108,7 @@ export function GroupShotsBoard() {
               <ShotInspector shot={selectedShot} shots={shots} cast={cast} guests={guests} seating={seating} event={event} onChange={setShots} />
             ) : (
               <div className="hidden h-full items-center justify-center lg:flex">
-                <Empty>Pick a shot on the left, or add one.</Empty>
+                <Empty>Add a shot on the left, or seed the classic list.</Empty>
               </div>
             ))}
           {tab === "cast" && <CastPanel cast={cast} guests={guests} event={event} onChange={setCast} />}

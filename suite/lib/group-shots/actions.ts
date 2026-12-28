@@ -28,8 +28,8 @@ export function reorderSections(shots: Shots, fromIndex: number, toIndex: number
   return { ...shots, sections };
 }
 
-export function addShot(shots: Shots, sectionId: string): Shots {
-  const shot: Shot = { id: newId("shot"), label: "", members: [], notes: "" };
+export function addShot(shots: Shots, sectionId: string, newShotId = newId("shot")): Shots {
+  const shot: Shot = { id: newShotId, label: "", members: [], notes: "" };
   return {
     ...shots,
     sections: shots.sections.map((s) => (s.id === sectionId ? { ...s, shots: [...s.shots, shot] } : s)),
