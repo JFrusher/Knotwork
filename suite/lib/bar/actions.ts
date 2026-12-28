@@ -11,7 +11,7 @@ import { mixOf } from "./sum";
 /** A figure changed, or put back with null. */
 export function setFigure(bar: Bar, id: Figure, value: number | null): Bar {
   const { [id]: _, ...others } = bar.figures;
-  const kept = value === null || value === FIGURE_DEFAULTS[id].value ? others : { ...others, [id]: Math.max(0, value) };
+  const kept = value === null || (value === FIGURE_DEFAULTS[id].value && id !== "eveningGuests") ? others : { ...others, [id]: Math.max(0, value) };
   return { ...bar, figures: kept };
 }
 

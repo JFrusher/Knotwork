@@ -9,7 +9,7 @@ import { pounds } from "@/lib/money/pounds";
  * the card the couple can turn up and down.
  */
 export interface RippleFacts {
-  counts: { yes: number; waiting: number; dietary: Record<string, number> };
+  counts: { yes: number; waiting: number; eveningOnly?: number; dietary: Record<string, number> };
   tables: Array<{ capacity: number; seated: number }>;
   money: { budget: number | null; committed: number; left: number | null; drinksEstimate: number | null };
 }
@@ -30,8 +30,11 @@ export interface Ripple {
 
 export function ripple(wedding: RippleFacts, change: number): Ripple {
   const now = wedding.counts.yes + wedding.counts.waiting;
+  // Evening guests take no seat.
+  const late = wedding.counts.eveningOnly ?? 0;
   const then = Math.max(0, now + change);
   const delta = then - now;
+  const meals = Math.max(0, then - late);
   const capacity = wedding.tables.reduce((sum, table) => sum + table.capacity, 0);
   const usual = Math.max(1, Math.round(capacity / Math.max(1, wedding.tables.length)));
   const needs = Object.values(wedding.counts.dietary).reduce((sum, n) => sum + n, 0);
@@ -39,7 +42,7 @@ export function ripple(wedding: RippleFacts, change: number): Ripple {
   return {
     change: delta,
     guests: { now, then },
-    seats: wedding.tables.length ? { now: capacity - now, then: capacity - then, tables: capacity >= then ? 0 : Math.ceil((then - capacity) / usual) } : null,
+    seats: wedding.tables.length ? { now: capacity - (now - late), then: capacity - meals, tables: capacity >= meals ? 0 : Math.ceil((meals - capacity) / usual) } : null,
     spend:
       perGuest > 0
         ? { perGuest: Math.round(perGuest), change: Math.round(perGuest * delta), left: wedding.money.left === null ? null : Math.round(wedding.money.left - perGuest * delta) }

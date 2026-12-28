@@ -1,3 +1,4 @@
+import { unseatEvening } from "@/lib/rsvp/unseat";
 import { delMany as idbDelMany, get as idbGet } from "idb-keyval";
 import { device, saveSettled } from "./device";
 import { dropSpares, heldSpares, keepSpare, landedKey, readSpares, takeSpare, type Spare } from "./spare";
@@ -281,10 +282,12 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // Refused while the stored document is unreadable. Writing over bytes we
     // could not parse is the one unrecoverable outcome.
     if (state.status !== "ready") return;
-    const raw = entries.reduce<Record<string, unknown>>(
+    const written = entries.reduce<Record<string, unknown>>(
       (acc, [slice, value]) => mergeSlice(acc, slice, value),
       state.raw,
     );
+    // Only these three can leave an evening guest holding a chair.
+    const raw = entries.some(([slice]) => slice === "guests" || slice === "rsvp" || slice === "seating") ? unseatEvening(written) : written;
     if (!options.silent && !options.fromCloud && !isExampleWedding(state.raw)) noteEdit(entries.map(([slice]) => slice), state.raw, raw);
     set({
       raw,

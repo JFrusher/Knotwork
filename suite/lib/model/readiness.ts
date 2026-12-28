@@ -13,6 +13,7 @@ import { checklist } from "@/lib/checklist/checklist";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { storedPieces } from "@/apps/stationery/state/suite";
 import { pounds } from "@/lib/money/pounds";
+import { eveningOnly } from "@/lib/rsvp/dining";
 
 /**
  * What is left to do, across the whole wedding.
@@ -156,7 +157,8 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
 
   // Somebody who is not coming has no seat to find, and no card to print.
   const coming = people.filter(isComing);
-  const unseated = coming.filter((guest) => guest.assignedTableId === null);
+  const evening = eveningOnly(doc);
+  const unseated = coming.filter((guest) => guest.assignedTableId === null && !evening.has(guest.id));
   if (unseated.length > 0 && Object.keys(seating.tables).length > 0) {
     out.push({
       id: "unseated",

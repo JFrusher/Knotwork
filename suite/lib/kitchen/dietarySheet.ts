@@ -10,6 +10,8 @@ import { wrap } from "@/lib/pdf/text";
 import { contentBox, PAGE_SIZES, ptToMm } from "@/lib/pdf/units";
 
 interface SheetOptions {
+  /** Listed apart: they have no seat to be found at. */
+  eveningOnly: ReadonlySet<string>;
   fontSource: FontSource;
   coupleNames: string;
   generatedOn?: string;
@@ -36,7 +38,8 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
   const box = contentBox(size, MARGIN_MM);
 
   const counts = new Map<string, number>();
-  for (const guest of eating) counts.set(dietaryLabel(guest.dietary), (counts.get(dietaryLabel(guest.dietary)) ?? 0) + 1);
+  // Evening guests are named below, but get no plate.
+  for (const guest of eating) if (!options.eveningOnly.has(guest.id)) counts.set(dietaryLabel(guest.dietary), (counts.get(dietaryLabel(guest.dietary)) ?? 0) + 1);
 
   const seated = new Set<string>();
   const groups = Object.values(seating.tables)
@@ -46,7 +49,9 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
       for (const guest of here) seated.add(guest.id);
       return { title: table.label, here };
     });
-  groups.push({ title: "Not seated yet", here: eating.filter((guest) => !seated.has(guest.id)) });
+  const rest = eating.filter((guest) => !seated.has(guest.id));
+  const evening = options.eveningOnly;
+  groups.push({ title: "Not seated yet", here: rest.filter((guest) => !evening.has(guest.id)) }, { title: "Evening only", here: rest.filter((guest) => evening.has(guest.id)) });
 
   // paginate never splits a block, so one longer than a page is cut here, by printed lines, and headed again.
   const room = box.heightMm - HEADER_MM - FOOTER_MM;

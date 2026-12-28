@@ -4,6 +4,7 @@ import Icon from '../ui/Icon'
 import { exportCsv } from '../../utils/exportCsv'
 import { exportReportCsv } from '../../utils/exportReports'
 import styles from './ExportModal.module.css'
+import { useEveningOnly } from '@/lib/rsvp/useEveningOnly'
 
 /**
  * Sheets for the people who need the room but not the app, such as the
@@ -12,15 +13,16 @@ import styles from './ExportModal.module.css'
  */
 export default function ExportModal() {
   const closeModal = useStore((s) => s.closeModal)
+  const eveningOnly = useEveningOnly()
 
   const handleCsv = () => {
     const s = useStore.getState()
-    exportCsv(s, s.meta.weddingName)
+    exportCsv({ ...s, eveningOnly }, s.meta.weddingName)
     closeModal()
   }
   const handleReport = () => {
     const s = useStore.getState()
-    exportReportCsv(s, s.meta.weddingName)
+    exportReportCsv({ ...s, eveningOnly }, s.meta.weddingName)
     closeModal()
   }
 

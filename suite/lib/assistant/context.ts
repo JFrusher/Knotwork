@@ -19,6 +19,7 @@ import { matcher, redact, type Matcher, type Named } from "./mentions";
 import { readNotes } from "./notes";
 import { readEvents, readRsvp } from "@/lib/rsvp/settings";
 import { walkingOrder } from "@/lib/binder/binder";
+import { dining, eveningOnly } from "@/lib/rsvp/dining";
 
 /**
  * What the assistant is told about the wedding, and the key to read its answers.
@@ -53,7 +54,7 @@ export interface AssistantContext {
     couple: string[];
     /** The guest list in figures: enough for most questions without the list itself. */
     /** Worked out here, exactly: the model reads totals rather than counting rows, which it gets wrong. */
-    counts: { guests: number; yes: number; no: number; waiting: number; seated: number; dietary: Record<string, number>; dietaryYes: Record<string, number>; rsvp: { links: number; answeredOnline: number; events: Array<{ name: string; yes: number; no: number }> }; tables: number; seats: number };
+    counts: { guests: number; yes: number; no: number; waiting: number; eveningOnly: number; seated: number; dietary: Record<string, number>; dietaryYes: Record<string, number>; rsvp: { links: number; answeredOnline: number; events: Array<{ name: string; yes: number; no: number }> }; tables: number; seats: number };
     /** One row per guest, in `GUEST_COLUMNS` order: a table, not repeated keys, as it is the biggest thing sent. */
     guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null, string | null, string | null]> };
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
@@ -175,6 +176,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
   const tableLabel = (id: string | null) => (id && seating.tables[id] ? clean(seating.tables[id].label) : null);
   const groupName = (id: string | null) => (id && seating.groups[id] ? clean(seating.groups[id].name) : null);
   const coming = guests.filter(isComing);
+  const evening = eveningOnly(doc);
   const dietary: Record<string, number> = {};
   const dietaryYes: Record<string, number> = {};
   for (const guest of coming) if (guest.dietary) dietary[guest.dietary] = (dietary[guest.dietary] ?? 0) + 1;
@@ -227,7 +229,8 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         yes: guests.filter((guest) => guest.rsvpStatus === "confirmed").length,
         no: guests.length - coming.length,
         waiting: guests.filter((guest) => guest.rsvpStatus === "pending").length,
-        seated: coming.filter((guest) => guest.assignedTableId !== null).length,
+        eveningOnly: coming.filter((guest) => evening.has(guest.id)).length,
+        seated: dining(doc).filter((guest) => guest.assignedTableId !== null).length,
         dietary,
         dietaryYes,
         // The couple's reply link: how many guests answered through it, and per part of the day who is coming.

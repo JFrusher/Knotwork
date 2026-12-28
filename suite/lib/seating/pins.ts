@@ -1,3 +1,4 @@
+import { eveningOnly } from "@/lib/rsvp/dining";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { parseSeatingBrief, readSeatingBrief, type SeatingBrief } from "./brief";
@@ -18,6 +19,7 @@ export function pinGuests(doc: Knotwork, guestIds: readonly string[], tableId: s
     const guest = guests[id];
     if (!guest) return { ok: false, reason: "There is no such guest." };
     if (!isComing(guest)) return { ok: false, reason: `${guestName(guest)} has declined, so there is nothing to pin.` };
+    if (eveningOnly(doc).has(id)) return { ok: false, reason: `${guestName(guest)} comes for the evening only, so there is no chair to pin.` };
   }
   const brief = readSeatingBrief(doc);
   const there = [...new Set([...Object.entries(livePins(doc)).filter(([id, tb]) => tb === tableId && !guestIds.includes(id)).map(([id]) => id), ...guestIds])];
@@ -57,7 +59,7 @@ export function stalePins(doc: Knotwork): StalePin[] {
 
 /** The pins the engine honours: every one that is not stale. */
 export function livePins(doc: Knotwork): Record<string, string> {
-  const stale = new Set(stalePins(doc).map((p) => p.guestId));
+  const stale = new Set([...stalePins(doc).map((p) => p.guestId), ...eveningOnly(doc)]);
   return Object.fromEntries(Object.entries(readSeatingBrief(doc).pins).filter(([id]) => !stale.has(id)));
 }
 
