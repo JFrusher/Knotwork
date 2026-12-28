@@ -228,7 +228,7 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
           <p className="text-sm text-slate">
             {sheet.diets.length === 0
               ? "None recorded."
-              : "Each guest is counted once, by their main need. Some have more than one: check allergies with whoever sent this."}
+              : "A guest with two needs is counted under both. Check allergies with whoever sent this."}
           </p>
           <ul className="divide-y divide-charcoal/10">
             {sheet.diets.map(({ table, counts }, index) => (

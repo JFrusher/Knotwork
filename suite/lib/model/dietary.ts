@@ -4,8 +4,9 @@
  * Two fields on a guest, with one job each:
  *
  * - `dietary` is a key from the small set below — `vegetarian`, `gluten-free`,
- *   `other` — or empty. Filters, badges and counts read it, so "V", "veggie"
- *   and "Vegetarian" are one diet rather than three.
+ *   `other` — or empty. So "V", "veggie" and "Vegetarian" are one diet rather
+ *   than three. Filters, badges and counts read `dietaryNeeds()`, which adds the
+ *   others their words name.
  * - `dietaryRaw` is what the guest actually said: "Coeliac — severe",
  *   "no shellfish please". The caterer and the place card need that, not the
  *   key.
@@ -42,7 +43,7 @@ export const DIETARY_KEYS = Object.keys(DIETARY_META) as DietaryKey[];
 /** Answers that mean "no requirement", which is not a diet called "None". */
 const NONE_VALUES = new Set(["", "none", "n/a", "na", "no", "nil", "-", "standard", "normal"]);
 
-// shortcut: a need none of these name ("no pork") goes uncounted beside one they do; their own words still carry it.
+// shortcut: a need none of these name ("no pork") goes uncounted beside one they do; their own words still carry it, and one said to be fine ("nuts are fine") still counts.
 const PATTERNS: ReadonlyArray<readonly [DietaryKey, RegExp]> = [
   ["vegan", /\bvegan\b|\bvg\b|\bvgn\b/],
   ["vegetarian", /vegetarian|veggie|\bveg\b|\bv\b/],

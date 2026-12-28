@@ -867,7 +867,7 @@ function catererList(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   return {
     id: "caterer-list",
     kind: "copy",
-    title: `Copy ${plural(guests.length, "dietary need")} for the caterer`,
+    title: `Copy the dietary needs of ${plural(guests.length, "guest")} for the caterer`,
     verb: "Copy the list",
     done: "Copied for the caterer",
     steps: guests.map((g) => ({ key: g.id, name: guestName(g), to: where(g), why: dietaryNeeds(g).map(dietaryLabel).join(", ") })),

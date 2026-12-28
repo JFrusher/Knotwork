@@ -253,7 +253,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
           codeOf.get(guest.id)!,
           guest.rsvpStatus,
           // The category only. What the guest actually wrote (`dietaryRaw`) can be medical.
-          guest.dietary,
+          dietaryNeeds(guest).join(" + "),
           guest.side,
           tableLabel(guest.assignedTableId),
           groupName(guest.groupId),

@@ -35,7 +35,7 @@ export function buildDietaryTotals(state: PlanSource): { headers: string[]; rows
     .filter((k) => !dietaryMeta(k))
     .forEach((k) => rows.push([k, counts[k]]))
   rows.push(['Total dining', total])
-  return { headers: ['Dietary requirement', 'Guests'], rows }
+  return { headers: ['Dietary requirement', 'Guests (some have more than one)'], rows }
 }
 
 /** Per-table summary: occupancy, capacity, dietary breakdown, side mix. */
