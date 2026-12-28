@@ -9,6 +9,7 @@ import { readRsvp } from "@/lib/rsvp/settings";
 import { aloneAtTables, planAction } from "./actions";
 import type { SkillId } from "./skills";
 import { pounds } from "@/lib/money/pounds";
+import { dining } from "@/lib/rsvp/dining";
 
 /**
  * What Charis says when you open her: how long to go, then the few things that
@@ -55,7 +56,7 @@ export function brief(doc: Knotwork, today: string): Brief {
   const coming = guests.filter(isComing);
   const waiting = guests.filter((guest) => guest.rsvpStatus === "pending").length;
   const tables = Object.keys(readSeating(doc).tables).length;
-  const unseated = coming.filter((guest) => guest.assignedTableId === null).length;
+  const unseated = dining(doc).filter((guest) => guest.assignedTableId === null).length;
   const crew = readCrew(doc);
   const tasks = checklist(crew, today);
   const due = money(crew).toPay.find((payment) => payment.dueOn !== "" && daysUntil(payment.dueOn, today) <= SOON_DAYS);

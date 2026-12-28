@@ -15,3 +15,8 @@ test("with no events, or none without a meal, everyone eats", () => {
   expect(eveningOnly(doc([], { a: {} })).size).toBe(0);
   expect(eveningOnly(doc([meal], { a: { side: "b" } })).size).toBe(0);
 });
+
+test("a plus-one comes as their host does", () => {
+  const guests = { host: { side: "a", invitedTo: ["eve"] }, plus: { side: "a", plusOneOf: "host" } };
+  expect([...eveningOnly(doc([meal, evening], guests))].sort()).toEqual(["host", "plus"]);
+});

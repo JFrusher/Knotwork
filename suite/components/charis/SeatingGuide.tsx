@@ -3,12 +3,13 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, Armchair, HelpCircle } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { isComing, readGuests } from "@/lib/model/slices";
+import { readGuests } from "@/lib/model/slices";
 import { briefWrite, readSeatingBrief, resetAnswers } from "@/lib/seating/brief";
 import { QUESTIONS, nextQuestion } from "@/lib/seating/questions";
 import { SeatingInterview } from "./SeatingInterview";
 import type { Turn } from "./useCharis";
 import { WishesBox } from "./WishesBox";
+import { dining } from "@/lib/rsvp/dining";
 
 const HOW: Array<[title: string, text: string]> = [
   ["Check your groups", "I use groups, households and plus-ones to keep people together. I will point out anyone left out. I never change them myself."],
@@ -28,7 +29,7 @@ export function SeatingGuide({ onClose, reply }: { onClose: () => void; reply: (
   const [intro, setIntro] = useState(answered === 0);
   // Bumped by Start again so the interview remounts with none of its old local state.
   const [run, setRun] = useState(0);
-  const coming = Object.values(readGuests(doc)).filter(isComing).length;
+  const coming = dining(doc).length;
   const planning = nextQuestion(brief) === null;
   const startAgain = () => {
     const { raw, setSlices } = useKnotworkStore.getState();

@@ -372,7 +372,7 @@ export function GuestsPage() {
                   value="-"
                   onChange={(event) => {
                     const [how, id] = event.target.value.split(":") as ["only" | "also", string];
-                    change(chosen, how === "only" ? { invitedTo: [id] } : { alsoInvite: id, events }, "invitations");
+                    change(chosen, how === "only" ? { invitedTo: [id], events } : { alsoInvite: id, events }, "invitations");
                   }}
                   className={CONTROL}
                 >
@@ -767,7 +767,7 @@ function GuestLine({
                   checked={invited.includes(e.id)}
                   // None ticked means "the usual" to every reader, so the last tick stays.
                   disabled={invited.length === 1 && invited[0] === e.id}
-                  onChange={(event) => onChange({ invitedTo: event.target.checked ? [...invited, e.id] : invited.filter((id) => id !== e.id) }, "an invitation")}
+                  onChange={(event) => onChange({ invitedTo: event.target.checked ? [...invited, e.id] : invited.filter((id) => id !== e.id), events }, "an invitation")}
                 />
                 {e.name}
               </label>

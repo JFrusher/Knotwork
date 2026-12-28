@@ -11,10 +11,12 @@ import { readEvents } from "./settings";
  */
 export function eveningOnly(doc: Knotwork): ReadonlySet<string> {
   const events = readEvents(doc);
+  const guests = readGuests(doc);
   return new Set(
-    Object.values(readGuests(doc))
+    Object.values(guests)
       .filter((guest) => {
-        const invited = invitedEvents(guest, events);
+        const host = !guest.invitedTo?.length && guest.plusOneOf ? guests[guest.plusOneOf] : undefined;
+        const invited = invitedEvents(host ?? guest, events);
         return invited.length > 0 && invited.every((event) => !event.meal);
       })
       .map((guest) => guest.id),

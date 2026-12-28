@@ -240,6 +240,8 @@ test("an evening guest is ticked by keyboard and no longer needs a seat", async 
   await invited.getByRole("checkbox", { name: "Meal" }).press("Space");
   await expect(invited.getByRole("checkbox", { name: "Meal" })).not.toBeChecked();
   await expect(invited.getByRole("checkbox", { name: "Evening" })).toBeDisabled();
+  // Their chair is freed with the tick.
+  await expect(page.getByRole("combobox", { name: "Charis Smith’s table" })).toHaveValue("");
 
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);

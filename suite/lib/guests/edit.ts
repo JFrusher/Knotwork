@@ -65,21 +65,21 @@ export type GuestChange =
   | { gift: string }
   | { thankedOn: string }
   /** The parts of the day they are invited to, ticked on them. */
-  | { invitedTo: string[] }
+  | { invitedTo: string[]; events: RsvpEvent[] }
   /** One more part, on top of what each is already invited to. */
   | { alsoInvite: string; events: RsvpEvent[] };
 
 function patchFor(change: GuestChange, guest: Raw): Raw {
   if ("dietaryRaw" in change) return { dietaryRaw: change.dietaryRaw, dietary: normaliseDietary(change.dietaryRaw) };
   if ("alsoInvite" in change) return { invitedTo: [...new Set([...invitedEvents(guest as unknown as Guest, change.events).map((e) => e.id), change.alsoInvite])] };
+  if ("invitedTo" in change) return { invitedTo: change.invitedTo };
   const tags = Array.isArray(guest["tags"]) ? (guest["tags"] as string[]) : [];
   if ("addTag" in change) return { tags: tags.includes(change.addTag) ? tags : [...tags, change.addTag] };
   if ("removeTag" in change) return { tags: tags.filter((tag) => tag !== change.removeTag) };
   return change;
 }
 
-/** A reply of No also empties their chair, so `seating` can change too. */
-export function changeGuests(slices: GuestSlices, ids: readonly string[], change: GuestChange): GuestSlices {
+function applyChange(slices: GuestSlices, ids: readonly string[], change: GuestChange): GuestSlices {
   return run(
     slices,
     ids.map((id): Action => (plan) => {
@@ -87,6 +87,17 @@ export function changeGuests(slices: GuestSlices, ids: readonly string[], change
       return guest ? updateGuest(id, patchFor(change, guest as unknown as Raw) as Partial<Guest>)(plan) : null;
     }),
   );
+}
+
+/** A reply of No, or an evening-only invitation, also empties their chair, so `seating` can change too. */
+export function changeGuests(slices: GuestSlices, ids: readonly string[], change: GuestChange): GuestSlices {
+  const next = applyChange(slices, ids, change);
+  if (!("events" in change)) return next;
+  const unseated = ids.filter((id) => {
+    const invited = invitedEvents(next.guests[id] as unknown as Guest, change.events);
+    return invited.length > 0 && invited.every((event) => !event.meal);
+  });
+  return unseated.length > 0 ? seatGuests(next, unseated, null) : next;
 }
 
 /** A late addition typed in by hand: on the list, in each group or household named in `placeIds`, and at `tableId` likewise, unless they are not coming. */
