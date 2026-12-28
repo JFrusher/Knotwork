@@ -426,10 +426,10 @@ export const CAST_ROLES: readonly CastRole[] = [
   "b-party",
 ];
 
-/** Roles that hold at most one person. Grandparents and the wedding parties hold many. */
-export const SINGLE_ROLES: ReadonlySet<CastRole> = new Set(["a", "b", "a-mother", "a-father", "b-mother", "b-father"]);
+/** Roles that hold at most one person: the couple. A partner may have two mums, or a dad and a stepdad. */
+export const SINGLE_ROLES: ReadonlySet<CastRole> = new Set(["a", "b"]);
 
-/** Guest ids per role. Singular roles hold 0 or 1; party roles hold many. */
+/** Guest ids per role. Singular roles hold 0 or 1; the rest hold many. */
 export type Cast = Record<CastRole, string[]>;
 
 /** A user-defined role, alongside the fixed cast — e.g. "Me and my family". Always a party role. */

@@ -6,9 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-## 0.87.2
+## 0.88.1
 
 - Planners see their weddings sooner: the six settings are under Your settings, Ask Charis opens when wanted, and an empty library says what to do first.
+
+## 0.88.0
+
+- A partner can have more than one mum or dad: name each in Who's who, for group shots and the ceremony.
 
 ## 0.87.1
 
