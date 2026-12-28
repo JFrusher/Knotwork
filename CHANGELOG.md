@@ -10,6 +10,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
 - A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
 
+## 0.88.2
+
+- Guests is a short list: tap a name for everything about them, find who has not replied or has no table with one button, and choose your own columns.
+
 ## 0.88.1
 
 - Planners see their weddings sooner: the six settings are under Your settings, Ask Charis opens when wanted, and an empty library says what to do first.

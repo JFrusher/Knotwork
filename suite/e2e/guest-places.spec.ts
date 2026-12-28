@@ -107,6 +107,7 @@ test("ticks outlast someone else's drag, a whole group ticked is not offered its
   await expect(page.getByRole("region", { name: "School friends", exact: true }).getByRole("button", { name: /^Put 10 here/ })).toBeVisible();
   await expect(work.getByRole("button", { name: /^Put/ })).toHaveCount(0);
 
+  await page.getByText("Filter, group and columns").click();
   await page.getByRole("search").getByLabel("Group or household").selectOption({ label: "Work" });
   await page.getByRole("button", { name: "Edit Work" }).click();
   await page.getByRole("dialog", { name: "Edit Work" }).getByRole("button", { name: "Remove group" }).click();
