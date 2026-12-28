@@ -37,3 +37,9 @@ test("a sheet that changed but cannot be read again stays on the screen", async 
   expect(await screen.findByText(/new details could not be opened/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy();
 });
+
+test("the sheet tells a venue where to make its page", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ publishedAt: "2026-10-07T12:00:00Z", confirmedAt: null })));
+  render(<SupplierSheet token="token" charis={false} />);
+  expect((await screen.findByRole("link", { name: "Make your venue page" })).getAttribute("href")).toBe("/venues");
+});
