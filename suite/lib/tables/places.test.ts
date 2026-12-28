@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTableGeometry } from "@/apps/seating/utils/seatPositions";
+import { getTableGeometry, SEAT_OFFSET } from "@/apps/seating/utils/seatPositions";
 import { placesAround } from "./places";
 
 /** A point `into` the table from a place, to check the place faces the table. */
@@ -16,9 +16,17 @@ describe("placesAround", () => {
     places.forEach((place, i) => {
       const seat = table.seats[i];
       const at = inward(place, 10);
-      // Ten further from the chair than the edge in front of it is.
-      expect(Math.hypot(at.x - seat.x, at.y - seat.y)).toBeCloseTo(Math.hypot(place.x - seat.x, place.y - seat.y) + 10);
+      // On the edge in front of the chair, and ten in from there is ten further from it.
+      expect(Math.hypot(place.x - seat.x, place.y - seat.y)).toBeCloseTo(SEAT_OFFSET);
+      expect(Math.hypot(at.x - seat.x, at.y - seat.y)).toBeCloseTo(SEAT_OFFSET + 10);
     });
+  });
+
+  it("lays two places side by side at a sweetheart table, which Seating draws without chairs", () => {
+    const [left, right] = placesAround(getTableGeometry({ type: "sweetheart", capacity: 2 }));
+    expect(left.x).toBeCloseTo(-right.x);
+    expect(left.y).toBeCloseTo(right.y);
+    expect(left.y).toBeGreaterThan(0);
   });
 
   it("faces the diner at the bottom of a round table straight up, and the one at the top straight down", () => {

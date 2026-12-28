@@ -25,7 +25,12 @@ const degrees = (inX: number, inY: number) => (Math.atan2(inX, -inY) * 180) / Ma
 export function placesAround(table: Drawn): PlaceAt[] {
   const halfWidth = table.width / 2;
   const halfHeight = table.height / 2;
-  return table.seats.map((seat) => {
+  // Seating draws no chairs at a sweetheart table, the one round table without any: its two sit side by side, facing the room.
+  const seats =
+    table.shape === "circle" && table.seats.length === 0
+      ? [Math.PI * (2 / 3), Math.PI / 3].map((angle) => ({ x: Math.cos(angle) * table.radius, y: Math.sin(angle) * table.radius }))
+      : table.seats;
+  return seats.map((seat) => {
     if (table.shape === "rect") {
       // A chair stands outside one edge; which one says where its place is.
       if (seat.y < -halfHeight) return { x: seat.x, y: -halfHeight, turn: 180 };
