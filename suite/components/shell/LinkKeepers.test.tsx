@@ -101,3 +101,28 @@ test.each([
   await act(() => vi.advanceTimersByTimeAsync(100));
   expect(methods).toContain("DELETE");
 });
+
+test("a first read of the seat link that fails is said as it is, and tried again after an edit", async () => {
+  useGuestLink.setState({ weddingId: null, link: undefined, problem: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    asked(url);
+    throw new TypeError("Load failed");
+  }));
+  render(<GuestLinkKeeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(useGuestLink.getState().problem).toBe("Load failed");
+  asked.mockClear();
+  act(() => useKnotworkStore.setState({ doc: { ...useKnotworkStore.getState().doc } }));
+  await act(() => vi.advanceTimersByTimeAsync(3500));
+  expect(asked).toHaveBeenCalledWith("/api/share?wedding=w1");
+});
+
+test("a failed first read of the seat link, then one that finds none, ends at no link rather than still checking", async () => {
+  useGuestLink.setState({ weddingId: null, link: undefined, problem: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("Load failed")).mockImplementation(async () => Response.json({ link: null })));
+  render(<GuestLinkKeeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(useGuestLink.getState().link).toBeNull();
+});
