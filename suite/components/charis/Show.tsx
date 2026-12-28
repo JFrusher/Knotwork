@@ -78,7 +78,7 @@ function OneTable({ doc, label, onGo }: { doc: Knotwork; label: string; onGo: ()
           {seated.map((guest) => (
             <li key={guest.id} className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{guestName(guest)}</span>
-              {guest.dietary ? <span className="shrink-0 rounded-full bg-stone px-1.5 text-[0.65rem] text-slate">{guest.dietary}</span> : null}
+              {dietaryNeeds(guest).map((key) => <span key={key} className="shrink-0 rounded-full bg-stone px-1.5 text-[0.65rem] text-slate">{key}</span>)}
             </li>
           ))}
           {seated.length === 0 ? <li className="text-slate">Nobody yet</li> : null}
@@ -120,7 +120,7 @@ function Seat({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: 
         />
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-display text-lg text-charcoal">{table.label}</p>
-          {guest.dietary ? <p className="text-xs text-slate">{guest.dietary}</p> : null}
+          {dietaryNeeds(guest).length > 0 ? <p className="text-xs text-slate">{dietaryNeeds(guest).join(", ")}</p> : null}
           <p className="mt-1 text-xs text-slate">
             {beside.length === 0 ? "Nobody else here yet" : `With ${beside.slice(0, 4).join(", ")}${beside.length > 4 ? ` and ${beside.length - 4} more` : ""}`}
           </p>

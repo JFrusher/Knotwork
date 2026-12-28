@@ -1,3 +1,4 @@
+import { dietaryNeeds } from '@/lib/model/dietary'
 import { sideShort } from '@/lib/model/partners'
 import { isComing } from '@/lib/model/slices'
 import type { Guest, Plan } from '../store/types'
@@ -52,7 +53,7 @@ function buildAssignmentTable(state: PlanSource): { headers: string[]; rows: Cel
         g.fullName,
         sideLabel(g.side, state.meta),
         g.rsvpStatus || '',
-        g.dietary || '',
+        dietaryNeeds(g).join('; '),
         ...belongs(g),
         g.notes || '',
       ])
@@ -69,7 +70,7 @@ function buildAssignmentTable(state: PlanSource): { headers: string[]; rows: Cel
         g.fullName,
         sideLabel(g.side, state.meta),
         g.rsvpStatus || '',
-        g.dietary || '',
+        dietaryNeeds(g).join('; '),
         ...belongs(g),
         g.notes || '',
       ])
