@@ -69,7 +69,7 @@ test("a venue publishes its tables and a kept room as a page with a link", async
   await venue.getByRole("button", { name: "Add a table size" }).click();
   await venue.getByLabel("Size", { exact: true }).fill("1.5 m");
   await venue.getByLabel("Add a layout from your kept rooms").selectOption(ID);
-  await expect(venue.getByText("Layout: Dinner")).toBeVisible();
+  await expect(venue.getByRole("textbox", { name: "Layout" })).toHaveValue("Dinner");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await venue.getByRole("button", { name: "Publish the page" }).click();

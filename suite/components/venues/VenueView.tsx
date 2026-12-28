@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GuestRoom } from "@/components/share/GuestRoom";
 import { countPartner } from "@/lib/partners/count";
-import { TABLE_KIND_NAMES } from "@/lib/venues/page";
+import { MAKE_VENUE_PAGE, TABLE_KIND_NAMES } from "@/lib/venues/page";
 import { drawLayout, useVenuePage } from "./useVenuePage";
 
 /** The page a venue's link opens: what tables it has, and the layouts it suggests. */
@@ -115,6 +115,14 @@ export function VenueView({ token }: { token: string }) {
           ) : null}
         </section>
       ) : null}
+
+      <aside className="mt-12 border-t border-charcoal/10 pt-4">
+        <h2 className="text-lg text-charcoal">Do you run a venue?</h2>
+        <p className="mb-3 text-sm text-slate">Make a page like this one for your own tables and layouts. Free.</p>
+        <Link href={MAKE_VENUE_PAGE} className="inline-flex min-h-11 items-center rounded border border-charcoal/30 bg-parchment px-4 text-charcoal">
+          Make your venue page
+        </Link>
+      </aside>
     </main>
   );
 }
