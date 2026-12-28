@@ -221,6 +221,9 @@ update if every check on it is green, so it goes out with that night's release.
 Major versions and action updates are merged by hand.
 
 - **Sooner than 3am:** run `Nightly release` from the Actions tab.
+- **After every release** `Release` signs in to the live site as a test account,
+  changes its made-up wedding and checks the change was saved. It needs the
+  `LIVE_CHECK_EMAIL` and `LIVE_CHECK_PASSWORD` repository secrets.
 - **One urgent fix, without the rest of `main`:** merge it into `main` as
   usual, then run `Hotfix release` from the Actions tab (a phone browser works)
   with its PR number (the fix must be squash-merged). It copies that one commit onto `production`, runs CI
