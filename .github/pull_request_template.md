@@ -3,6 +3,9 @@
 
 Linked issue: #<!-- Required for bug fixes and features -->
 
+## What could break, and how would you notice?
+<!-- The likeliest way this goes wrong for users, and what would show it: a test, a Sentry error, a failed job. -->
+
 ## Architectural invariants check
 Confirm that this PR respects Knotwork's core rules:
 - [ ] **Slice isolation:** Any modified tool writes only its own slice of the wedding document and preserves unknown keys untouched.
