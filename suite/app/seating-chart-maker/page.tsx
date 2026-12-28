@@ -28,6 +28,9 @@ export default function SeatingChartMakerPage() {
           </h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-slate">
             <li>Drag guests between tables and chairs, and keep people who must not sit together apart.</li>
+            <li>
+              Rather start on paper? Take a <Link href="/seating-plan-templates" className="underline underline-offset-2 hover:text-gold">printable template</Link>.
+            </li>
             <li>Print place cards that already know each guest&rsquo;s table.</li>
             <li>
               Import a list from Joy, Zola, The Knot or a CSV on the <Link href="/guests" className="underline underline-offset-2 hover:text-gold">guest list page</Link>.
