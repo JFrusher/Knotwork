@@ -319,6 +319,10 @@ test("half an email or a blank first name keeps the panel open rather than being
   await expect(dialog.getByLabel("Email")).toHaveValue("alex@");
   await page.keyboard.press("Escape");
   await expect(dialog.getByLabel("Email")).toHaveValue("alex@");
+  // Chrome will not be refused twice running.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByLabel("Email")).toHaveValue("alex@");
   await dialog.getByLabel("Email").fill("");
   await dialog.getByLabel("First name").fill("   ");
   await dialog.getByRole("button", { name: "Done" }).click();

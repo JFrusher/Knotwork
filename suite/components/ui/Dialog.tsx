@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * A decision, or a short flow that must be finished or cancelled.
@@ -16,15 +16,12 @@ import { useEffect, useRef, type ReactNode, type SyntheticEvent } from "react";
 export function Dialog({
   open,
   onClose,
-  onCancel,
   labelledBy,
   width = "max-w-2xl",
   children,
 }: {
   open: boolean;
   onClose: () => void;
-  /** Escape, before it closes: `preventDefault` keeps the dialog open. */
-  onCancel?: (event: SyntheticEvent) => void;
   /** The id of the heading inside that names the dialog. */
   labelledBy: string;
   width?: string;
@@ -46,7 +43,6 @@ export function Dialog({
       // Fires for Escape as well as for `close()`, so the owner's state
       // follows however the dialog was dismissed.
       onClose={onClose}
-      onCancel={onCancel}
       // A click on the backdrop lands on the dialog element itself.
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();

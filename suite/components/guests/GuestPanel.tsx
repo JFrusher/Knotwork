@@ -51,27 +51,23 @@ export function GuestPanel({
   };
   /** Points at what was typed and cannot be stored, rather than drop it. */
   const held = () => {
-    const bad = body.current?.querySelector<HTMLInputElement>("input:invalid");
+    const bad = body.current!.querySelector<HTMLInputElement>("input:invalid");
     bad?.focus();
     bad?.reportValidity();
-    return bad != null;
   };
   const close = () => {
-    // Already shut (a browser will not be refused Escape twice): nothing left to point at.
-    if (body.current?.closest("dialog")?.open && held()) return;
+    const dialog = body.current!.closest("dialog")!;
+    if (body.current!.querySelector("input:invalid")) {
+      // Chrome shuts on a second Escape whatever it is told, so open it again; the field keeps what was typed.
+      if (!dialog.open) dialog.showModal();
+      held();
+      return;
+    }
     leaveField();
     onClose();
   };
   return (
-    <Dialog
-      open={row !== null}
-      onClose={close}
-      onCancel={(event) => {
-        if (held()) event.preventDefault();
-      }}
-      labelledBy="guest-panel-title"
-      width="max-w-md max-sm:mb-0 sm:mr-4"
-    >
+    <Dialog open={row !== null} onClose={close} labelledBy="guest-panel-title" width="max-w-md max-sm:mb-0 sm:mr-4">
       <div ref={body}>
         {row ? (
           <Fields
