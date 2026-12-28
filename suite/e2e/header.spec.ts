@@ -64,6 +64,10 @@ test("pressing the wedding's name opens Overview", async ({ page }) => {
  * said it needed a wider screen; Seating has a phone view now.
  */
 test.describe("at 390px", () => {
+  // A tool still behind its switch is named only once a wedding adds it.
+  const NAMED = TOOLS.filter((tool) => !tool.preview);
+
+
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("every tool is named in one list, with every tool added", async ({ page }) => {
@@ -71,8 +75,8 @@ test.describe("at 390px", () => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Tools" });
     await nav.getByRole("button", { name: "All tools" }).click();
-    await expect(nav.getByRole("link")).toHaveCount(TOOLS.length + 2);
-    for (const tool of TOOLS) await expect(nav.getByRole("link", { name: tool.name })).toBeInViewport();
+    await expect(nav.getByRole("link")).toHaveCount(NAMED.length + 2);
+    for (const tool of NAMED) await expect(nav.getByRole("link", { name: tool.name })).toBeInViewport();
   });
 
   test("the list stays on the screen beside a long couple name", async ({ page }) => {
