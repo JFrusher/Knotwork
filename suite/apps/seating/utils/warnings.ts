@@ -38,13 +38,14 @@ export function computeWarnings(state: {
   /** How the room is drawn: what a centimetre is in pixels, and how big a chair is. */
   settings?: { pixelsPerUnit?: number; chairSizeUnits?: number }
   venueStock?: VenueStock
+  eveningOnly?: ReadonlySet<string>
 }): SeatingWarning[] {
   const { guests = {}, tables = {}, constraints = [], families = {}, settings = {}, venueStock } = state
   const guestList = Object.values(guests)
   const tableList = Object.values(tables)
   const out: SeatingWarning[] = []
 
-  const coming = guestList.filter(isComing)
+  const coming = guestList.filter((g) => isComing(g) && !state.eveningOnly?.has(g.id))
   if (venueStock) {
     for (const { id, message } of venueProblems(coming.length, tableList, venueStock)) {
       out.push({ id, level: 'warn', kind: 'venue-stock', tableIds: [], guestIds: [], message })

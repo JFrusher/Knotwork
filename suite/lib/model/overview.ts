@@ -13,6 +13,7 @@ import { barSum } from "@/lib/bar/sum";
 import { LOOK_NAMES, siteChoices, readSections, written } from "@/lib/site/site";
 import { siteView } from "@/lib/site/view";
 import { pounds } from "@/lib/money/pounds";
+import { dining } from "@/lib/rsvp/dining";
 
 /**
  * How far along each part of the wedding is, for the front page.
@@ -102,7 +103,7 @@ function tasks(doc: Knotwork, today: string): Area {
 function seating(doc: Knotwork): Area {
   const tables = Object.keys(readSeating(doc).tables).length;
   if (tables === 0) return { id: "seating", summary: "No tables yet", detail: "", progress: null };
-  const coming = Object.values(readGuests(doc)).filter(isComing);
+  const coming = dining(doc);
   const seated = coming.filter((g) => g.assignedTableId !== null).length;
   return {
     id: "seating",

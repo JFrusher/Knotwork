@@ -10,6 +10,7 @@ import type { PackSection } from "@/lib/export/weddingPack";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { dayPlaces, readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline } from "@/lib/model/slices";
 import { reportError } from "@/lib/sentry/report";
+import { eveningOnly } from "@/lib/rsvp/dining";
 
 /**
  * The one button that produces everything you carry on the day.
@@ -144,6 +145,7 @@ async function kitchenSheet(): Promise<Uint8Array | null> {
   const [{ renderDietarySheet }, { browserFontSource }] = await Promise.all([import("@/lib/kitchen/dietarySheet"), import("@/lib/pdf/fontSource")]);
   const { doc } = useKnotworkStore.getState();
   return renderDietarySheet(readGuests(doc), readSeating(doc), {
+    eveningOnly: eveningOnly(doc),
     fontSource: browserFontSource(),
     coupleNames: doc.event.coupleNames,
     generatedOn: madeWith(),

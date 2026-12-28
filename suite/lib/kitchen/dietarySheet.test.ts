@@ -9,7 +9,7 @@ import { renderDietarySheet } from "./dietarySheet";
 
 const doc = migrate(JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8")));
 const guests = readGuests(doc);
-const options = { fontSource: nodeFontSource, coupleNames: "Alex & Sam" };
+const options = { eveningOnly: new Set<string>(), fontSource: nodeFontSource, coupleNames: "Alex & Sam" };
 
 it("names every guest coming who eats differently, seated or not, and nobody who declined", async () => {
   const needs = Object.values(guests).filter((g) => g.dietary && isComing(g));

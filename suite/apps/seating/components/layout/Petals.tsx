@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { isComing } from '@/lib/model/slices'
 import { useStore } from '../../store/useStore'
 import styles from './Petals.module.css'
+import { useEveningOnly } from '@/lib/rsvp/useEveningOnly'
 
 const COUNT = 36
 const SHOWER_MS = 4800
 
 /** Gold petals, once, when the last person who is coming is given a seat. */
 export default function Petals() {
-  const unseated = useStore((s) => Object.values(s.guests).filter((g) => isComing(g) && !g.assignedTableId).length)
+  const evening = useEveningOnly()
+  const unseated = useStore((s) => Object.values(s.guests).filter((g) => isComing(g) && !evening.has(g.id) && !g.assignedTableId).length)
   // Who is coming, so that declining or removing the last unseated guest is not mistaken for seating them.
-  const coming = useStore((s) => Object.values(s.guests).filter(isComing).length)
+  const coming = useStore((s) => Object.values(s.guests).filter((g) => isComing(g) && !evening.has(g.id)).length)
   const last = useRef({ unseated, coming })
   const [shower, setShower] = useState(0)
 

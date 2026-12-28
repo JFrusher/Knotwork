@@ -8,6 +8,7 @@ import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { Guest } from "@/lib/model/types";
 import { venueProblems, type VenueStock } from "@/lib/venues/page";
+import { useEveningOnly } from "@/lib/rsvp/useEveningOnly";
 
 const FIELD = "min-h-11 max-w-[11rem] rounded border border-charcoal/15 bg-parchment px-2 text-base text-charcoal focus:border-gold";
 
@@ -18,8 +19,9 @@ export function SeatingPhone() {
   const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   // Seating's own part of the wedding, which readSeating does not carry.
   const venueStock = useKnotworkStore((s) => (s.raw["seating"] as { venueStock?: VenueStock } | undefined)?.venueStock);
-  const problems = venueStock ? venueProblems(Object.values(guests).filter(isComing).length, tables, venueStock) : [];
-  const unseated = Object.values(guests).filter((guest) => isComing(guest) && !guest.assignedTableId);
+  const evening = useEveningOnly();
+  const problems = venueStock ? venueProblems(Object.values(guests).filter((guest) => isComing(guest) && !evening.has(guest.id)).length, tables, venueStock) : [];
+  const unseated = Object.values(guests).filter((guest) => isComing(guest) && !evening.has(guest.id) && !guest.assignedTableId);
 
   const places = placesIn(seating, guests);
   const placed = new Map(Object.values(guests).flatMap((guest) => {

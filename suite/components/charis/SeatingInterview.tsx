@@ -15,6 +15,7 @@ import { useStore as useSeatingStore } from "@/apps/seating/store/useStore";
 import { ActionCard } from "./ActionCard";
 import { BriefBox } from "./BriefBox";
 import { SeatingThinking } from "./SeatingThinking";
+import { useEveningOnly } from "@/lib/rsvp/useEveningOnly";
 
 /** Two guests who must not share a table, added the way Seating adds a rule. */
 function Feud({ guests }: { guests: Array<{ id: string; name: string }> }) {
@@ -106,7 +107,8 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
   const brief = readSeatingBrief(doc);
   const seating = readSeating(doc);
   const guests = readGuests(doc);
-  const coming = Object.values(guests).filter(isComing).sort((a, b) => guestName(a).localeCompare(guestName(b)));
+  const evening = useEveningOnly();
+  const coming = Object.values(guests).filter((g) => isComing(g) && !evening.has(g.id)).sort((a, b) => guestName(a).localeCompare(guestName(b)));
   const zones = Object.values(seating.zones);
   const question = nextQuestion(brief);
 

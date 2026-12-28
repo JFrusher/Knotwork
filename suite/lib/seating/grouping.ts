@@ -1,5 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { isComing, readGuests, readSeating } from "@/lib/model/slices";
+import { readSeating } from "@/lib/model/slices";
+import { dining } from "@/lib/rsvp/dining";
 
 /** What is left to do before Charis can seat well. */
 export type Finding =
@@ -15,7 +16,7 @@ export type Finding =
  * asked about on their own. Charis says what she finds; she never edits groups.
  */
 export function groupingReport(doc: Knotwork): Finding[] {
-  const coming = Object.values(readGuests(doc)).filter(isComing);
+  const coming = dining(doc);
   const seating = readSeating(doc);
 
   const ungrouped = coming.filter((g) => !g.groupId && !g.subgroupId && !g.familyId && !g.plusOneOf).map((g) => g.id).sort();
