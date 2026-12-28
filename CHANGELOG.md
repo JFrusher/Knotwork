@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.86.2
+
+- The Checklist is one line a task; open one to change its date, who is on it, or what and where.
+
 ## 0.86.1
 
 - On a phone the Timeline and Seating are short lists: open a moment or a table to change it.

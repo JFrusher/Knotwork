@@ -4,7 +4,7 @@ import { useWords } from "@/lib/words/useWords";
 import { say } from "@/lib/words/words";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ListPlus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ListPlus, Plus, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { personName, readCrew, readGuests } from "@/lib/model/slices";
 import { useHelperLinks } from "@/lib/helpers/links";
@@ -166,12 +166,22 @@ function ErrandRow({ errand }: { errand: Errand }) {
 function NewTask() {
   const [label, setLabel] = useState("");
   const [dueOn, setDueOn] = useState("");
+  const [open, setOpen] = useState(false);
   const add = () => {
     if (!label.trim()) return;
     write((crew) => addTask(crew, label, dueOn), "a task");
     setLabel("");
     setDueOn("");
   };
+  if (!open) {
+    return (
+      <div className="mt-6">
+        <Button icon={Plus} onClick={() => setOpen(true)}>
+          Add a task
+        </Button>
+      </div>
+    );
+  }
   return (
     <form
       aria-label="Add a task"
@@ -183,7 +193,7 @@ function NewTask() {
     >
       <label className="flex flex-col gap-1 text-xs text-slate">
         Task
-        <input value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Book the cake tasting" className={`${CONTROL} w-72`} />
+        <input autoFocus value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Book the cake tasting" className={`${CONTROL} w-72`} />
       </label>
       <label className="flex flex-col gap-1 text-xs text-slate">
         Done by
@@ -200,81 +210,83 @@ function NewTask() {
   );
 }
 
+/** One line to read; opened by its name to change who, what, where and when. */
 function TaskRow({ task, crew, tickedBy }: { task: Job; crew: Crew; tickedBy: string | undefined }) {
+  const [open, setOpen] = useState(false);
   const done = task.status === "done";
+  const names = assigneeNames(crew, task);
   return (
-    <li data-charis={`job:${task.id}`} className="flex flex-wrap items-center gap-3 px-4 py-2">
+    <li data-charis={`job:${task.id}`} className="flex flex-wrap items-center gap-x-3 px-4">
       <input
         type="checkbox"
         aria-label={`${task.label}: done`}
         checked={done}
         onChange={() => write((crew) => setJobStatus(crew, task.id, done ? "todo" : "done"), done ? "a task undone" : "a task done")}
       />
-      <input
-        // Keyed on the stored label, so an undo shows through.
-        key={task.label}
-        aria-label="Task"
-        defaultValue={task.label}
-        onBlur={(event) => {
-          const label = event.target.value.trim();
-          if (label && label !== task.label) write((crew) => patchJob(crew, task.id, { label }), "a task");
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }}
-        className={`min-w-48 flex-1 border-0 bg-transparent px-0 text-sm focus:ring-0 ${done ? "text-slate line-through" : "text-charcoal"}`}
-      />
-      <input
-        type="date"
-        aria-label={`${task.label}: done by`}
-        value={task.dueOn}
-        onChange={(event) => write((crew) => patchJob(crew, task.id, { dueOn: event.target.value }), "a task's date")}
-        className={CONTROL}
-      />
-      <button
-        type="button"
-        aria-label={`Remove “${task.label}”`}
-        title="Remove. Undo brings it back."
-        onClick={() => write((crew) => removeJob(crew, task.id), "removing a task")}
-        className="rounded p-1.5 text-slate transition hover:bg-stone hover:text-danger"
-      >
-        <Trash2 size={15} aria-hidden />
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left">
+        <span className="min-w-0 flex-1">
+          <span className={`block text-sm ${done ? "text-slate line-through" : "text-charcoal"}`}>{task.label}</span>
+          <span className="block text-xs text-slate">{[task.dueOn ? `By ${longDate(task.dueOn)}` : "No date", ...names].join(" · ")}</span>
+        </span>
+        {open ? <ChevronDown size={16} aria-hidden className="shrink-0 text-slate" /> : <ChevronRight size={16} aria-hidden className="shrink-0 text-slate" />}
       </button>
+      <div className="w-full">
+        <JobLinksLine links={task.links} />
+      </div>
       {tickedBy !== undefined ? (
-        <p className="w-full text-xs text-slate">
+        <p className="w-full pb-2 text-xs text-slate">
           ✓ Ticked done on their link by {crew.people.find((person) => person.id === tickedBy)?.name ?? "a helper"}
         </p>
       ) : null}
-      <Who task={task} crew={crew} />
-      <WhatAndWhere task={task} />
+      {open ? (
+        <div className="w-full space-y-3 pb-3 text-xs text-slate">
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              // Keyed on the stored label, so an undo shows through.
+              key={task.label}
+              aria-label="Task"
+              defaultValue={task.label}
+              onBlur={(event) => {
+                const label = event.target.value.trim();
+                if (label && label !== task.label) write((crew) => patchJob(crew, task.id, { label }), "a task");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+              className={`${CONTROL} min-w-48 flex-1`}
+            />
+            <input
+              type="date"
+              aria-label={`${task.label}: done by`}
+              value={task.dueOn}
+              onChange={(event) => write((crew) => patchJob(crew, task.id, { dueOn: event.target.value }), "a task's date")}
+              className={CONTROL}
+            />
+            <button
+              type="button"
+              aria-label={`Remove “${task.label}”`}
+              title="Remove. Undo brings it back."
+              onClick={() => write((crew) => removeJob(crew, task.id), "removing a task")}
+              className="rounded p-1.5 text-slate transition hover:bg-stone hover:text-danger"
+            >
+              <Trash2 size={15} aria-hidden />
+            </button>
+          </div>
+          <Who task={task} crew={crew} />
+          <JobLinksField links={task.links} onChange={(links) => write((current) => patchJob(current, task.id, { links }), "what and where")} />
+        </div>
+      ) : null}
     </li>
-  );
-}
-
-function WhatAndWhere({ task }: { task: Job }) {
-  return (
-    <details className="w-full text-xs text-slate">
-      <summary className="cursor-pointer">
-        <span className="mr-2">What and where</span>
-        <JobLinksLine links={task.links} />
-        <span className="sr-only"> for “{task.label}”</span>
-      </summary>
-      <div className="mt-2">
-        <JobLinksField links={task.links} onChange={(links) => write((current) => patchJob(current, task.id, { links }), "what and where")} />
-      </div>
-    </details>
   );
 }
 
 /** Who is doing a task: a team, people, or both. Nobody is the couple's own. */
 function Who({ task, crew }: { task: Job; crew: Crew }) {
-  const names = assigneeNames(crew, task);
   return (
-    <details className="w-full text-xs text-slate">
-      <summary className="cursor-pointer py-1.5 pointer-coarse:py-3.5">
-        {names.length > 0 ? names.join(", ") : "Who?"}
-        <span className="sr-only"> is doing “{task.label}”</span>
-      </summary>
+    <fieldset className="w-full">
+      <legend>
+        Who<span className="sr-only"> is doing “{task.label}”</span>
+      </legend>
       {crew.teams.length === 0 && crew.people.length === 0 ? (
         <p className="mt-2">
           Nobody to pick yet.{" "}
@@ -314,6 +326,6 @@ function Who({ task, crew }: { task: Job; crew: Crew }) {
           ))}
         </div>
       )}
-    </details>
+    </fieldset>
   );
 }

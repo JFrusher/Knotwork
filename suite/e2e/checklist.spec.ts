@@ -11,13 +11,14 @@ test("a task is added, dated and ticked off, and Delegation still counts only th
   await seedExampleWedding(page);
   await page.goto("/checklist");
 
+  await page.getByRole("button", { name: "Add a task" }).click();
   const add = page.getByRole("form", { name: "Add a task" });
   await add.getByLabel("Task").fill("Book the cake tasting");
   await add.getByLabel("Done by").fill("2028-02-01");
   await add.getByRole("button", { name: "Add" }).click();
 
   const later = page.getByRole("region", { name: "Later" });
-  await expect(later.getByRole("textbox", { name: "Task" }).and(page.locator('[value="Book the cake tasting"]'))).toBeVisible();
+  await expect(later.getByRole("button", { name: /^Book the cake tasting/ })).toBeVisible();
   // Ticked, it moves to Done — so a click, not a check that waits on the row it left.
   await later.getByRole("checkbox", { name: "Book the cake tasting: done" }).click();
   await expect(later.getByRole("checkbox", { name: "Book the cake tasting: done" })).toHaveCount(0);
@@ -35,11 +36,11 @@ test("a task is given to someone on the Checklist, by keyboard, and Delegation s
   const row = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: "Set the budget: done" }) });
   // The example has it done, so it is folded away under Done.
   await page.getByText(/^Done \(/).click();
-  await row.locator("summary", { hasText: "is doing" }).focus();
-  await page.keyboard.press("Enter");
+  const line = row.getByRole("button", { name: /^Set the budget/ });
+  await line.press("Enter");
   await row.getByRole("checkbox", { name: "Ines Ashdown" }).focus();
   await page.keyboard.press("Space");
-  await expect(row.locator("summary", { hasText: "is doing" })).toContainText("Ines Ashdown");
+  await expect(line).toContainText("Ines Ashdown");
   await expect
     .poll(async () => ((await storedDocument(page)).crew.jobs as Array<{ label: string; personIds: string[] }>).find((job) => job.label === "Set the budget")?.personIds)
     .toEqual(["p_ex00q"]);
@@ -58,10 +59,11 @@ test("the usual tasks come dated back from the day, and only once", async ({ pag
   // The example already has them all.
   await expect(page.getByRole("button", { name: "Add the usual tasks" })).toHaveCount(0);
 
+  await page.getByRole("button", { name: /^Order the cake(?!:)/ }).click();
   await page.getByRole("button", { name: "Remove “Order the cake”" }).click();
   await page.getByRole("button", { name: "Add the usual tasks" }).click();
   await expect(page.getByRole("checkbox", { name: "Order the cake: done" })).toHaveCount(1);
-  await expect(page.getByLabel("Order the cake: done by")).toHaveValue("2028-02-02");
+  await expect(page.getByRole("button", { name: /^Order the cake(?!:)/ })).toContainText("By 2 February 2028");
 });
 
 test("the Bar's shopping is on the Checklist, dated back from the day, and ticks off", async ({ page }) => {
@@ -87,7 +89,7 @@ test("a task has something attached from the Checklist, by keyboard", async ({ p
   await page.getByText(/^Done \(/).click();
   const row = page.getByRole("listitem").filter({ has: page.getByRole("checkbox", { name: "Set the budget: done" }) });
 
-  await row.locator("summary", { hasText: "What and where" }).press("Enter");
+  await row.getByRole("button", { name: /^Set the budget/ }).press("Enter");
   const add = row.getByRole("button", { name: "+ anything else" });
   await add.press("Enter");
   await row.getByRole("textbox", { name: "Find something for “Also”" }).fill("the blue folder");
