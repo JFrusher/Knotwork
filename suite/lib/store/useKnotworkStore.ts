@@ -67,7 +67,7 @@ const CLOUD_PUSH_DELAY_MS = 250;
 
 /** How long after a save that did not get through before it is sent again. A busy server asks for a minute. */
 const CLOUD_RETRY_MS = 60_000;
-/** Then a refused font or picture waits for the next start: one too big never gets there. */
+/** Then a refused font or picture waits for the next sync that asks: one too big never gets there. */
 const ASSET_RETRIES = 5;
 
 export type StoreStatus = "idle" | "loading" | "ready" | "error";
@@ -1046,8 +1046,10 @@ function scheduleCloudPush(): void {
 async function sendAssets(weddingId: string, left = ASSET_RETRIES): Promise<void> {
   clearTimeout(assetRetryTimer);
   const { unsent } = await syncAssets(weddingId);
-  useKnotworkStore.setState({ assetsUnsent: unsent > 0 });
-  if (unsent > 0 && left > 0) assetRetryTimer = setTimeout(() => void sendAssets(weddingId, left - 1), CLOUD_RETRY_MS);
+  // Not being able to look says nothing either way, so what was last said stands.
+  if (unsent !== null) useKnotworkStore.setState({ assetsUnsent: unsent > 0 });
+  clearTimeout(assetRetryTimer);
+  if (unsent !== 0 && left > 0) assetRetryTimer = setTimeout(() => void sendAssets(weddingId, left - 1), CLOUD_RETRY_MS);
 }
 
 function retryCloudPush(): void {

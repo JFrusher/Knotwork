@@ -70,7 +70,7 @@ export function saveState(s: Inputs): SaveState {
       return { label: "Syncing", tone: "busy", detail: "Saved on this device, and syncing to your account." };
     case "idle":
       if (s.assetsUnsent) {
-        return { label: "Not synced", tone: "warn", detail: "A font or picture has not reached your account yet. It is on this device." };
+        return { label: "Not synced", tone: "warn", detail: "A font or picture has not reached your account. It is on this device, and is tried again when you reload. A file over 10 MB will not upload." };
       }
       return { label: "Synced", tone: "ok", detail: "Saved on this device and to your account." };
     case "disabled":

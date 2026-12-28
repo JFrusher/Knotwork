@@ -1001,9 +1001,13 @@ test("a font or picture that did not upload is said, and sent again a minute lat
     await useKnotworkStore.getState().pullFromCloud();
     await vi.advanceTimersByTimeAsync(0);
     expect(useKnotworkStore.getState().assetsUnsent).toBe(true);
+    // The account cannot be looked at: nothing has arrived, so it is still said.
+    syncAssetsMock.mockResolvedValueOnce({ uploaded: 0, downloaded: 0, unsent: null as unknown as number });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(useKnotworkStore.getState().assetsUnsent).toBe(true);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(useKnotworkStore.getState().assetsUnsent).toBe(false);
-    expect(syncAssetsMock).toHaveBeenCalledTimes(2);
+    expect(syncAssetsMock).toHaveBeenCalledTimes(3);
   } finally {
     vi.useRealTimers();
   }

@@ -10,8 +10,8 @@ import { browserClient } from "@/lib/accounts/browserClient";
 interface AssetSyncResult {
   uploaded: number;
   downloaded: number;
-  /** Held here and refused by the account this time. */
-  unsent: number;
+  /** Held here and refused by the account this time; null when the account could not be looked at. */
+  unsent: number | null;
 }
 
 const BUCKET = "wedding-assets";
@@ -49,7 +49,7 @@ export async function syncAssets(weddingId: string): Promise<AssetSyncResult> {
   // Beyond 100 assets for one wedding the rest are invisible: pass
   // `{ limit, offset }` in a loop if a wedding ever gets that many.
   const { data: listed, error: listError } = await bucket.list(weddingId);
-  if (listError) return { uploaded: 0, downloaded: 0, unsent: 0 };
+  if (listError) return { uploaded: 0, downloaded: 0, unsent: null };
   const onServer = new Set((listed ?? []).map((entry) => entry.name));
 
   let uploaded = 0;

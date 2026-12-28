@@ -58,8 +58,9 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const title = useId();
   const doc = useKnotworkStore((s) => s.doc);
   const weddingId = useKnotworkStore((s) => s.weddingId);
+  // A font or picture still to upload does not hold back what guests see of the wedding.
   const saved = useKnotworkStore(
-    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError, assetsUnsent: s.assetsUnsent })),
+    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError, assetsUnsent: false })),
   );
   const links = useRsvpLinks((s) => s.links);
   const problem = useRsvpLinks((s) => s.problem);

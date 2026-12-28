@@ -77,7 +77,7 @@ test("a failed list stops the sync rather than reading as an empty bucket", asyn
 
   expect(uploadMock).not.toHaveBeenCalled();
   expect(downloadMock).not.toHaveBeenCalled();
-  expect(result).toEqual({ uploaded: 0, downloaded: 0, unsent: 0 });
+  expect(result).toEqual({ uploaded: 0, downloaded: 0, unsent: null });
 });
 
 test("does nothing when local and server already agree", async () => {
