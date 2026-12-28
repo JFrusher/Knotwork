@@ -9,7 +9,7 @@ import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
 import { editSite, type SiteChange } from "./site";
 import { addJobs, addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
-import { dietaryLabel } from "@/lib/model/dietary";
+import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
 import { isTask } from "@/lib/checklist/checklist";
@@ -863,14 +863,14 @@ function catererList(doc: Knotwork, leave: Set<string>): ActionPlan | null {
   const tables = readSeating(doc).tables;
   const where = (g: Guest) => (g.assignedTableId ? (tables[g.assignedTableId]?.label ?? "No table") : "No table");
   guests.sort((a, b) => where(a).localeCompare(where(b), "en", { numeric: true }));
-  const lines = guests.map((g) => `${where(g)}: ${guestName(g)} — ${dietaryLabel(g.dietary)}${g.dietaryRaw ? ` (${g.dietaryRaw})` : ""}`);
+  const lines = guests.map((g) => `${where(g)}: ${guestName(g)} — ${dietaryNeeds(g).map(dietaryLabel).join(", ")}${g.dietaryRaw ? ` (${g.dietaryRaw})` : ""}`);
   return {
     id: "caterer-list",
     kind: "copy",
-    title: `Copy ${plural(guests.length, "dietary need")} for the caterer`,
+    title: `Copy the dietary needs of ${plural(guests.length, "guest")} for the caterer`,
     verb: "Copy the list",
     done: "Copied for the caterer",
-    steps: guests.map((g) => ({ key: g.id, name: guestName(g), to: where(g), why: dietaryLabel(g.dietary) })),
+    steps: guests.map((g) => ({ key: g.id, name: guestName(g), to: where(g), why: dietaryNeeds(g).map(dietaryLabel).join(", ") })),
     text: `Dietary requirements (${guests.length})\n\n${lines.join("\n")}`,
   };
 }

@@ -4,8 +4,9 @@
  * Two fields on a guest, with one job each:
  *
  * - `dietary` is a key from the small set below — `vegetarian`, `gluten-free`,
- *   `other` — or empty. Filters, badges and counts read it, so "V", "veggie"
- *   and "Vegetarian" are one diet rather than three.
+ *   `other` — or empty. So "V", "veggie" and "Vegetarian" are one diet rather
+ *   than three. Filters, badges and counts read `dietaryNeeds()`, which adds the
+ *   others their words name.
  * - `dietaryRaw` is what the guest actually said: "Coeliac — severe",
  *   "no shellfish please". The caterer and the place card need that, not the
  *   key.
@@ -42,21 +43,33 @@ export const DIETARY_KEYS = Object.keys(DIETARY_META) as DietaryKey[];
 /** Answers that mean "no requirement", which is not a diet called "None". */
 const NONE_VALUES = new Set(["", "none", "n/a", "na", "no", "nil", "-", "standard", "normal"]);
 
+// shortcut: a need none of these name ("no pork") goes uncounted beside one they do; their own words still carry it, and one said to be fine ("nuts are fine") still counts.
+const PATTERNS: ReadonlyArray<readonly [DietaryKey, RegExp]> = [
+  ["vegan", /\bvegan\b|\bvg\b|\bvgn\b/],
+  ["vegetarian", /vegetarian|veggie|\bveg\b|\bv\b/],
+  ["gluten-free", /gluten|coeliac|celiac|\bgf\b/],
+  ["nut-allergy", /\bnut|peanut/],
+  ["dairy-free", /dairy|lactose|\bdf\b/],
+  // Match the actual word — "shellfish" allergy must not read as pescatarian.
+  ["pescatarian", /pescat|pescet/],
+  ["halal", /halal/],
+  ["kosher", /kosher/],
+];
+
+/** Every requirement the words name, the main one first. */
+const named = (raw: string): DietaryKey[] => PATTERNS.filter(([, pattern]) => pattern.test(raw.toLowerCase())).map(([key]) => key);
+
 /** A free-text answer to its key, or "" for no requirement. */
 export function normaliseDietary(raw: string | null | undefined): DietaryKey | "" {
-  if (!raw) return "";
-  const s = String(raw).trim().toLowerCase();
-  if (NONE_VALUES.has(s)) return "";
-  if (/\bvegan\b|\bvg\b|\bvgn\b/.test(s)) return "vegan";
-  if (/vegetarian|veggie|\bveg\b|\bv\b/.test(s)) return "vegetarian";
-  if (/gluten|coeliac|celiac|\bgf\b/.test(s)) return "gluten-free";
-  if (/\bnut|peanut/.test(s)) return "nut-allergy";
-  if (/dairy|lactose|\bdf\b/.test(s)) return "dairy-free";
-  // Match the actual word — "shellfish" allergy must not read as pescatarian.
-  if (/pescat|pescet/.test(s)) return "pescatarian";
-  if (/halal/.test(s)) return "halal";
-  if (/kosher/.test(s)) return "kosher";
-  return "other";
+  if (!raw || NONE_VALUES.has(String(raw).trim().toLowerCase())) return "";
+  return named(String(raw))[0] ?? "other";
+}
+
+/** All of a guest's requirements, to count and badge: "Vegan, nut allergy" is two. */
+export function dietaryNeeds(guest: { dietary?: string; dietaryRaw?: string }): string[] {
+  const found = named(guest.dietaryRaw ?? "");
+  if (found.length > 0 && guest.dietary) return found;
+  return guest.dietary ? [guest.dietary] : [];
 }
 
 export function isDietaryKey(value: string): value is DietaryKey {

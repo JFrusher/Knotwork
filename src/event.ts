@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const CURRENCIES = ["GBP", "USD", "EUR", "CAD", "AUD", "NZD", "ZAR"] as const;
+
 /**
  * The facts every app needs and none uniquely owns: who, where, when.
  *
@@ -43,6 +45,8 @@ export const eventSchema = z.looseObject({
    * follows the browser's language.
    */
   words: z.enum(["uk", "us"]).nullable().default(null),
+  /** The money the couple spend, by its ISO 4217 code. Null until they choose, and then pounds. */
+  currency: z.enum(CURRENCIES).nullable().default(null),
 });
 
 export type Event = z.infer<typeof eventSchema>;

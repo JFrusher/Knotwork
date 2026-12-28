@@ -1,4 +1,4 @@
-import { migrate } from "@jfrusher/knotwork";
+import { migrate, type Event } from "@jfrusher/knotwork";
 import { money } from "@/lib/money/money";
 import { readiness } from "./readiness";
 import { readCrew } from "./slices";
@@ -17,6 +17,8 @@ export interface WeddingState {
   next: string | null;
   /** Still to pay the suppliers. */
   owed: number;
+  /** The money `owed` is in: the couple's own choice, null until they make one. */
+  currency: Event["currency"];
   /** What cannot wait for the planner to open the wedding, suppliers who have not confirmed first. */
   pressing: Array<{ id: string; message: string; href: string }>;
 }
@@ -33,6 +35,7 @@ export function weddingState(document: unknown, today: string): WeddingState {
     blocking: items.filter((item) => item.severity === "blocking").length,
     next: first?.message ?? null,
     owed: money(readCrew(doc)).owed,
+    currency: doc.event.currency,
     pressing: PRESSING.flatMap((id) => items.filter((item) => item.id === id)).map(({ id, message, href }) => ({ id, message, href })),
   };
 }

@@ -8,6 +8,18 @@ import { startYourOwnWedding } from "@/lib/tour/exampleWedding";
 import { reportError } from "@/lib/sentry/report";
 
 /**
+ * A made-up venue, planner and supplier, published from a demo account on the
+ * live site. Full addresses: previews and local copies have no such pages.
+ */
+const LIVE = "https://knotwork.frusher.co.uk";
+const DEMOS = [
+  ["The venue’s page", `${LIVE}/venue/3969ec254e3c4a07844ebcaabb015efd`],
+  ["The planner’s page", `${LIVE}/p/example-planner`],
+  ["The caterer’s card", `${LIVE}/supplier/card/8100bfaa856a47f2ade7291a0961542a`],
+  ["What the caterer is sent", `${LIVE}/supplier/f25e94ffea864fd195848732da863650#k=fIFNBLN-hGk5rbjI8GBAsLpsvHdLqP5geF4JmgKUsXQ`],
+];
+
+/**
  * While the example is open: say so, and offer the way out.
  *
  * Without it, someone who looked around had no way back to an empty wedding
@@ -56,6 +68,18 @@ export function ExampleBanner() {
       >
         Start your own wedding <ArrowRight size={15} aria-hidden />
       </button>
+      <div className="text-sm text-charcoal sm:basis-full">
+        <p>See a made-up venue, planner and caterer (each opens in a new tab):</p>
+        <ul className="flex flex-wrap gap-x-4">
+          {DEMOS.map(([name, href]) => (
+            <li key={href}>
+              <a href={href} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline">
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
       {problem && (
         <p role="alert" className="rounded border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-charcoal sm:basis-full">
           {problem}

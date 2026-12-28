@@ -6,8 +6,28 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.87.0
+
+- Choose your own currency in Settings; Money, the Bar and Charis follow it. Pounds until you do.
+## 0.86.4
+
+- On a phone Delegation shows the parts of the day that have jobs, with a button for the whole day.
+
+## 0.86.3
+
+- The Checklist is one line a task; open one to change its date, who is on it, or what and where.
+
+## 0.86.2
+
+- A guest who names more than one food need now has every one counted and shown, not only the first.
+
+## 0.86.1
+
+- On a phone the Timeline and Seating are short lists: open a moment or a table to change it.
+
 ## 0.86.0
 
+- The example wedding links to a made-up venue, planner and caterer, so you can see what each of them shows and is sent.
 - Invite people to the evening only: tick who is asked to what on each guest, or many at once. Chairs and meal counts leave out anyone who is not eating.
 - A guest seat link that could not be read when the app opened is tried again after your next change, and says what went wrong.
 - On a phone the Charis button shows the whole mark instead of cutting off its right and bottom edges.

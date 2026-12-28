@@ -72,7 +72,7 @@ export default function SuppliersPage() {
             alt="A caterer's sheet: guest numbers, main courses and diets counted by table."
             className="h-auto w-full rounded-lg shadow-2xl"
           />
-          <figcaption className="mt-3 text-sm">Each guest is counted by their main need. Check allergies with whoever sent the link.</figcaption>
+          <figcaption className="mt-3 text-sm">A guest with two needs is counted under both. Check allergies with whoever sent the link.</figcaption>
         </figure>
       </Overlap>
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { dietaryLabel, dietaryMeta, dietaryText, normaliseDietary } from "./dietary";
+import { describe, expect, it, test } from "vitest";
+import { dietaryLabel, dietaryNeeds, dietaryMeta, dietaryText, normaliseDietary } from "./dietary";
 
 describe("normaliseDietary", () => {
   it("maps common free-text values to canonical keys", () => {
@@ -48,4 +48,11 @@ describe("dietaryText", () => {
   it("prints nothing for no requirement, whatever was typed", () => {
     expect(dietaryText({ dietary: "", dietaryRaw: "None" })).toBe("");
   });
+});
+
+test("every need the words name is counted, not only the first", () => {
+  expect(dietaryNeeds({ dietary: "vegan", dietaryRaw: "Vegan, nut allergy" })).toEqual(["vegan", "nut-allergy"]);
+  expect(dietaryNeeds({ dietary: "other", dietaryRaw: "No pork" })).toEqual(["other"]);
+  expect(dietaryNeeds({ dietary: "halal", dietaryRaw: "" })).toEqual(["halal"]);
+  expect(dietaryNeeds({ dietary: "", dietaryRaw: "" })).toEqual([]);
 });

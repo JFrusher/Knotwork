@@ -15,7 +15,7 @@ import { longDate, todayIso } from "@/lib/dates";
 import { useHelperLinks } from "@/lib/helpers/links";
 import { formatClock } from "@/lib/minutes";
 import { assigneeNames, patchJob, setJobStatus, toggleAssignment } from "@/lib/model/crewActions";
-import { dietaryLabel } from "@/lib/model/dietary";
+import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { SLOT_LABELS, viewLinks } from "@/lib/model/jobLinks";
 import { dayPlaces, guestName, personName, readCast, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
 import type { Crew, Guest, Job } from "@/lib/model/types";
@@ -221,7 +221,7 @@ export function Household({ doc, id, onGo }: { doc: Knotwork; id: string | undef
                 <span className="block truncate">{guestName(member)}</span>
                 <span className="block text-xs text-slate">{[table ?? "No table yet", ...yes].join(" · ")}</span>
               </span>
-              {member.dietary ? <Pill>{dietaryLabel(member.dietary)}</Pill> : null}
+              {dietaryNeeds(member).map((key) => <Pill key={key}>{dietaryLabel(key)}</Pill>)}
               <Pill>{SAID[member.rsvpStatus]}</Pill>
             </Row>
           );

@@ -76,6 +76,14 @@ describe("dietary needs in the supplier desk", () => {
     const told = planAction("supplier-desk", doc)!.steps.filter((step) => step.outgoing!.body.includes("Dietary needs"));
     expect(told.map((step) => step.name)).toEqual(["Caterer", "Added by hand", "Food van"]);
   });
+
+  it("count every need a guest names, and say when someone has more than one", () => {
+    const two = wedding({
+      guests: { a: { id: "a", firstName: "Ann", rsvpStatus: "confirmed", dietary: "vegan", dietaryRaw: "vegan, nut allergy" } },
+      crew: { teams: [{ id: "cat", name: "Caterer", tag: "caterer", cost: 1 }] },
+    });
+    expect(planAction("supplier-desk", two)!.steps[0]!.outgoing!.body).toContain("- Dietary needs: 1 vegan, 1 nut allergy (some guests have more than one)");
+  });
 });
 
 describe("texts to helpers", () => {

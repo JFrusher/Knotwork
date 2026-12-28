@@ -9,15 +9,15 @@ import { showsIn, type Show } from "@/lib/assistant/show";
 import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
 import { neededAt, packing, whereBy } from "@/lib/boxes/view";
 import { walkingOrder } from "@/lib/binder/binder";
-import { dietaryLabel } from "@/lib/model/dietary";
+import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { money } from "@/lib/money/money";
 import { formatClock } from "@/lib/minutes";
 import { hhmm, longDate, todayIso } from "@/lib/dates";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { MOST_CHAIRS, TableGlyph } from "./Answer";
-import { pounds } from "@/lib/money/pounds";
 import { Action, Card, Go, StayHere } from "./ShowCard";
 import { Guide, Household, JobCard, Photos, Tasks, Waiting } from "./ShowMore";
+import { cashIn } from "@/lib/money/pounds";
 
 export { StayHere };
 
@@ -78,7 +78,7 @@ function OneTable({ doc, label, onGo }: { doc: Knotwork; label: string; onGo: ()
           {seated.map((guest) => (
             <li key={guest.id} className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{guestName(guest)}</span>
-              {guest.dietary ? <span className="shrink-0 rounded-full bg-stone px-1.5 text-[0.65rem] text-slate">{guest.dietary}</span> : null}
+              {dietaryNeeds(guest).map((key) => <span key={key} className="shrink-0 rounded-full bg-stone px-1.5 text-[0.65rem] text-slate">{key}</span>)}
             </li>
           ))}
           {seated.length === 0 ? <li className="text-slate">Nobody yet</li> : null}
@@ -120,7 +120,7 @@ function Seat({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: 
         />
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-display text-lg text-charcoal">{table.label}</p>
-          {guest.dietary ? <p className="text-xs text-slate">{guest.dietary}</p> : null}
+          {dietaryNeeds(guest).length > 0 ? <p className="text-xs text-slate">{dietaryNeeds(guest).join(", ")}</p> : null}
           <p className="mt-1 text-xs text-slate">
             {beside.length === 0 ? "Nobody else here yet" : `With ${beside.slice(0, 4).join(", ")}${beside.length > 4 ? ` and ${beside.length - 4} more` : ""}`}
           </p>
@@ -132,6 +132,7 @@ function Seat({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: 
 
 /** One supplier, and the quickest way to reach them: ring, text, email, or copy what is shown. */
 function Supplier({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: () => void }) {
+  const cash = cashIn(doc.event);
   const crew = readCrew(doc);
   const team = crew.teams.find((entry) => entry.id === id);
   if (!team) return null;
@@ -142,7 +143,7 @@ function Supplier({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; on
   const facts = [
     arrival !== null ? `Arrives ${formatClock(arrival)}` : "",
     team.confirmedOn ? "Confirmed" : "Not confirmed yet",
-    owed > 0 ? `${pounds(owed)} still to pay` : "",
+    owed > 0 ? `${cash(owed)} still to pay` : "",
   ].filter(Boolean);
   return (
     <Card href="/delegation" title={team.name} detail={team.tag ?? "Supplier"} onGo={onGo}>
@@ -229,7 +230,7 @@ function BoxCard({ doc, number, onGo }: { doc: Knotwork; number: number; onGo: (
 function Diet({ doc, need, onGo }: { doc: Knotwork; need: string; onGo: () => void }) {
   const tables = readSeating(doc).tables;
   const guests = Object.values(readGuests(doc))
-    .filter((guest) => isComing(guest) && guest.dietary === need)
+    .filter((guest) => isComing(guest) && dietaryNeeds(guest).includes(need))
     .map((guest) => ({ guest, table: guest.assignedTableId ? (tables[guest.assignedTableId]?.label ?? "") : "" }))
     .sort((a, b) => (a.table || "~").localeCompare(b.table || "~", "en", { numeric: true }) || guestName(a.guest).localeCompare(guestName(b.guest), "en"));
   if (guests.length === 0) return null;
@@ -334,6 +335,7 @@ function AllTables({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
 
 
 function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
+  const cash = cashIn(doc.event);
   const accounts = useMemo(() => money(readCrew(doc)), [doc]);
   const whole = Math.max(accounts.budget ?? 0, accounts.committed, 1);
   const pct = (n: number) => `${Math.min(100, (n / whole) * 100)}%`;
@@ -341,7 +343,7 @@ function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
     <Card
       href="/money"
       title="Your money"
-      detail={accounts.budget === null ? `${pounds(accounts.committed)} committed` : `${pounds(accounts.left ?? 0)} left of ${pounds(accounts.budget)}`}
+      detail={accounts.budget === null ? `${cash(accounts.committed)} committed` : `${cash(accounts.left ?? 0)} left of ${cash(accounts.budget)}`}
       onGo={onGo}
     >
       <div className="relative h-2.5 overflow-hidden rounded-full bg-charcoal/10" aria-hidden>
@@ -351,11 +353,11 @@ function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
       <div className="mt-1.5 flex gap-3 text-[0.7rem] text-slate">
         <span>
           <span className="mr-1 inline-block size-2 rounded-full bg-charcoal" />
-          {pounds(accounts.paid)} paid
+          {cash(accounts.paid)} paid
         </span>
         <span>
           <span className="mr-1 inline-block size-2 rounded-full bg-gold" />
-          {pounds(accounts.committed - accounts.paid)} still to pay
+          {cash(accounts.committed - accounts.paid)} still to pay
         </span>
       </div>
       {accounts.toPay.length > 0 ? (
@@ -366,7 +368,7 @@ function Money({ doc, onGo }: { doc: Knotwork; onGo: () => void }) {
                 {payment.team} <span className="text-slate">{payment.kind}</span>
               </span>
               <span className="text-xs text-slate">{payment.dueOn ? longDate(payment.dueOn) : "no date yet"}</span>
-              <span className="text-charcoal tabular-nums">{pounds(payment.amount)}</span>
+              <span className="text-charcoal tabular-nums">{cash(payment.amount)}</span>
             </li>
           ))}
         </ul>

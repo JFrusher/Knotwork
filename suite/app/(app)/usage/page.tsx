@@ -5,6 +5,7 @@ import { Bars, Columns, Line, Panel, Stat } from "@/components/usage/Charts";
 import { currentUser } from "@/lib/accounts/serverClient";
 import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
 import { env } from "@/lib/env";
+import { switchedOn } from "@/lib/switches";
 import { funnel } from "@/lib/usage/funnel";
 import { area, average, cumulative, histogram, insights, latest, median, pct, perDay, planningStage, ratingsByTopic, type Night, type Rating } from "@/lib/usage/stats";
 
@@ -30,8 +31,10 @@ const DAYS = 30;
 export default async function Usage() {
   const owner = env().ANALYTICS_OWNER_EMAIL;
   const admin = adminDocumentsClient();
-  if (!owner || !admin || (await currentUser({ inPage: true }))?.email?.toLowerCase() !== owner.toLowerCase()) notFound();
+  const user = await currentUser({ inPage: true });
+  if (!owner || !admin || user?.email?.toLowerCase() !== owner.toLowerCase()) notFound();
 
+  const switchCheck = await switchedOn("switch-check", user);
   const today = new Date();
   const since = new Date(today.getTime() - DAYS * 86_400_000).toISOString();
   // Never `message`, and never an id: stars, topic, page and times only.
@@ -64,6 +67,8 @@ export default async function Usage() {
           Counts only: no names, notes, emails or feedback text. {n} wedding{n === 1 ? "" : "s"} counted nightly{firstSnapshot ? ` since ${firstSnapshot}` : ""}.
         </p>
       </header>
+
+      <p className="text-sm text-slate">Test feature switch: {switchCheck ? "on" : "off"} for you.</p>
 
       <Panel title="What the numbers say">
         <ul className="list-disc space-y-1 pl-5 text-sm text-charcoal">
