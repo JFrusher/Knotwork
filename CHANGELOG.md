@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.86.0
 
+- The example wedding links to a made-up venue, planner and caterer, so you can see what each of them shows and is sent.
 - Invite people to the evening only: tick who is asked to what on each guest, or many at once. Chairs and meal counts leave out anyone who is not eating.
 - A guest seat link that could not be read when the app opened is tried again after your next change, and says what went wrong.
 - On a phone the Charis button shows the whole mark instead of cutting off its right and bottom edges.
