@@ -20,11 +20,12 @@ import type { ChapterId } from "@/lib/tour/steps";
  *   [[show:household:G3]]   everyone in that guest's household
  *   [[show:job:J2]]         one job on the day, who has it and what goes with it
  *   [[show:photos]]         the group photos, and which are still to take
+ *   [[show:setup:T1]]       one way their tables are laid, drawn, with how many of each thing
  *   [[show:guide:seating]]  a walk round one part of the app, on the page itself
  */
 export type Show =
   | { kind: "table"; label: string }
-  | { kind: "seat" | "supplier" | "helper" | "household" | "job"; code: string }
+  | { kind: "seat" | "supplier" | "helper" | "household" | "job" | "setup"; code: string }
   | { kind: "box"; number: number }
   | { kind: "diet"; key: string }
   | { kind: "guide"; id: ChapterId }
@@ -35,8 +36,8 @@ const MOST = 2;
 
 export function showsIn(text: string): Show[] {
   const shows: Show[] = [];
-  for (const [, what, label, seat, supplier, helper, box, diet, household, job, guide] of text.matchAll(
-    /\[\[show:(table:([^\]|]+)|seat:(G\d+)|supplier:(S\d+)|helper:([GP]\d+)|box:(\d+)|diet:([a-z][a-z-]*)|household:(G\d+)|job:(J\d+)|guide:(shell|guests|seating|timeline|place-cards|delegation|group-shots|order-of-service)|tables|money|day|ceremony|tasks|waiting|photos)\]\]/g,
+  for (const [, what, label, seat, supplier, helper, box, diet, household, job, setup, guide] of text.matchAll(
+    /\[\[show:(table:([^\]|]+)|seat:(G\d+)|supplier:(S\d+)|helper:([GP]\d+)|box:(\d+)|diet:([a-z][a-z-]*)|household:(G\d+)|job:(J\d+)|setup:(T\d+)|guide:(shell|guests|seating|timeline|place-cards|delegation|group-shots|order-of-service)|tables|money|day|ceremony|tasks|waiting|photos)\]\]/g,
   )) {
     if (label) shows.push({ kind: "table", label: label.trim() });
     else if (seat) shows.push({ kind: "seat", code: seat });
@@ -46,6 +47,7 @@ export function showsIn(text: string): Show[] {
     else if (diet) shows.push({ kind: "diet", key: diet });
     else if (household) shows.push({ kind: "household", code: household });
     else if (job) shows.push({ kind: "job", code: job });
+    else if (setup) shows.push({ kind: "setup", code: setup });
     else if (guide) shows.push({ kind: "guide", id: guide as ChapterId });
     else shows.push({ kind: what as "tables" | "money" | "day" | "ceremony" | "tasks" | "waiting" | "photos" });
   }

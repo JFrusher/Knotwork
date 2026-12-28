@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { KINDS } from "@/lib/tables/kinds";
 import { placesAround, type PlaceAt } from "@/lib/tables/places";
 import { CHAIR, itemStrokes, tableBounds, tablePath, type Stroke, type TableShape } from "@/lib/tables/shapes";
@@ -97,20 +97,27 @@ function Movable({ item, flip, turn = 0, editing, focusable }: { item: SetupItem
 }
 
 const chair = strokes(CHAIR, "var(--color-stone)");
+/** One thing where it stands, to look at. `order` is its turn to be put down, where the table lays itself. */
+const still = (item: SetupItem, flip: 1 | -1, order?: number) => (
+  <g key={item.id} transform={`translate(${item.x} ${flip * item.y}) rotate(${item.turn})`}>
+    <g {...(order === undefined ? {} : { className: "put-down", style: { "--i": order } as CSSProperties })}>{strokes(itemStrokes(item), item.colour || KINDS[item.kind].colour)}</g>
+  </g>
+);
+
 const frame = (place: PlaceAt) => `translate(${place.x} ${place.y}) rotate(${place.turn})`;
 
-/** A whole table as it will be laid: chairs, the same place at each, and what stands in the middle. */
-export function WholeTable({ table, setup, editing }: { table: TableShape; setup: TableSetup; editing: Editing }) {
+/** A whole table as it will be laid: chairs, the same place at each, and what stands in the middle. With no `editing` it is a picture, and `laying` puts its things down one kind at a time. */
+export function WholeTable({ table, setup, editing, laying }: { table: TableShape; setup: TableSetup; editing?: Editing; laying?: boolean }) {
   const places = placesAround(table);
   const view = tableBounds(table);
   return (
-    <svg viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} role="group" aria-label={`${setup.name}: the whole table`} className="h-full w-full">
+    <svg viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} role={editing ? "group" : "img"} aria-label={`${setup.name}: the whole table`} className="h-full w-full">
       {places.map((place, i) => <g key={i} transform={frame(place)}>{chair}</g>)}
       <path d={tablePath(table)} {...CLOTH} />
-      {setup.middle.map((item) => <Movable key={item.id} item={item} flip={1} editing={editing} focusable />)}
+      {setup.middle.map((item, n) => !editing ? still(item, 1, laying ? setup.place.length + n : undefined) : <Movable key={item.id} item={item} flip={1} editing={editing} focusable />)}
       {places.map((place, i) => (
         <g key={i} transform={frame(place)}>
-          {setup.place.map((item) => <Movable key={item.id} item={item} flip={-1} turn={place.turn} editing={editing} focusable={i === 0} />)}
+          {setup.place.map((item, n) => !editing ? still(item, -1, laying ? n + i / places.length : undefined) : <Movable key={item.id} item={item} flip={-1} turn={place.turn} editing={editing} focusable={i === 0} />)}
         </g>
       ))}
     </svg>

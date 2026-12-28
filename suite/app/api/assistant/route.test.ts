@@ -44,6 +44,7 @@ const WEDDING = {
   boxes: [],
   ceremony: [],
   photos: [],
+  laid: null,
   actions: [],
   day: [],
   plan: { zones: [] },

@@ -4,7 +4,7 @@ import { nextIn } from "./next";
 import { BRIEF, briefProblems, briefReply, MOMENTS, momentProblems, momentsReply, JOBS, jobProblems, jobsReply, type JobsDraft, NUDGE, nudgeProblems, nudgeReply, QUOTE, quoteProblems, quoteReply, type QuoteDraft, TASKS, taskProblems, tasksReply, type BriefDraft, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
-import { focus, SKILL_IDS, SKILLS, type SkillId, type Wedding } from "./skills";
+import { focus, SKILLS, skillsFor, type SkillId, type Wedding } from "./skills";
 import { SITE, siteProblems, siteReply, siteSentSchema, siteWords, type SiteDraft, type SiteFacts } from "./site";
 import { STYLES, styleProblems, styleReply, styleSentSchema, type StyleDraft, type StyleFacts } from "./style";
 import { ripple, rippleLines } from "./ripple";
@@ -44,6 +44,7 @@ export const weddingSchema = z.looseObject({
     drinksEstimate: z.number().nullable(),
     suppliers: z.array(z.looseObject({ code: z.string() })),
   }),
+  laid: z.looseObject({ setups: z.array(z.looseObject({ code: z.string() })), readyMade: z.array(z.looseObject({ id: z.string() })) }).nullable(),
   actions: z.array(z.object({ id: z.string(), does: z.string() })),
   day: z.array(z.looseObject({ time: z.string(), what: z.string(), jobs: z.array(z.looseObject({ code: z.string() })) })),
   helpers: z.array(z.string()),
@@ -287,12 +288,12 @@ export async function route(turn: Turn): Promise<SkillId> {
       type: "object",
       additionalProperties: false,
       required: ["skill"],
-      properties: { skill: { type: "string", enum: [...SKILL_IDS] } },
+      properties: { skill: { type: "string", enum: skillsFor(turn.wedding.laid !== null) } },
     },
   };
   const { skill } = await complete<{ skill: SkillId }>(
     turn.key,
-    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date) }, transcript(turn)],
+    [{ role: "system", content: routerPrompt(turn.wedding.now.date === turn.wedding.date, turn.wedding.laid !== null) }, transcript(turn)],
     asking(turn, "route", "small", "low", PICK_MAX),
     schema,
   );
@@ -335,7 +336,7 @@ const TAGS = ["[[action:", "[[show:", "[[next:", "[[ripple:", "[[style:"];
  * Tags in streamed words, held back until whole and checked: an action the
  * app is offering now, with only the guests and tables that exist, or a part
  * of the wedding to show, a table by its label as the app has it, a guest's seat, a supplier or a helper by a code that exists, a box by its
- * number, a dietary need someone has, or the ceremony when there is one. Any other
+ * number, a way of laying tables by its code, a dietary need someone has, or the ceremony when there is one. Any other
  * tag is dropped. A "[[" that does not begin one is just words.
  */
 export function offerGuard(wedding: Sent): TransformStream<string, string> {
@@ -348,6 +349,8 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
   const diets = new Set(Object.keys(wedding.counts.dietary));
   const labels = new Map(wedding.tables.map((table) => [table.label.trim().toLowerCase(), table.label]));
   const tables = new Set(labels.keys());
+  const setups = new Set(wedding.laid?.setups.map((setup) => setup.code));
+  const ways = new Set([...setups, ...(wedding.laid?.readyMade.map((way) => way.id) ?? [])]);
   const { checklist } = wedding;
   const tasks = new Set([...checklist.overdue, ...checklist.comingUp, ...checklist.later, ...checklist.undated].map((t) => t.task).map((t) => t.toLowerCase()));
   const checked = (tag: string) => {
@@ -365,6 +368,7 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
       if (show.kind === "diet") return diets.has(show.key) ? `[[show:diet:${show.key}]]` : "";
       if (show.kind === "household") return guests.has(show.code) ? `[[show:household:${show.code}]]` : "";
       if (show.kind === "job") return jobs.has(show.code) ? `[[show:job:${show.code}]]` : "";
+      if (show.kind === "setup") return setups.has(show.code) ? `[[show:setup:${show.code}]]` : "";
       if (show.kind === "guide") return `[[show:guide:${show.id}]]`;
       if (show.kind === "photos") return wedding.photos.length ? "[[show:photos]]" : "";
       // Nothing to walk, nothing to show.
@@ -378,6 +382,10 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
     if (offer.id === "tick-tasks") {
       const named = offer.pins.filter(([task]) => tasks.has(task.toLowerCase())).map(([task]) => `|${task}`);
       return named.length ? `[[action:tick-tasks${named.join("")}]]` : "";
+    }
+    if (offer.id === "lay-tables") {
+      const lays = offer.pins.filter(([way, table]) => ways.has(way) && (table === "" || tables.has(table.toLowerCase())));
+      return lays.length ? `[[action:lay-tables${lays.map(([way, table]) => `|${way}${table && `>${table}`}`).join("")}]]` : "";
     }
     const pins = offer.pins.filter(([code, table]) => guests.has(code) && tables.has(table.toLowerCase()));
     return `[[action:${offer.id}${pins.map(([code, table]) => `|${code}>${table}`).join("")}]]`;

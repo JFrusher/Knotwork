@@ -1,5 +1,5 @@
 import { del, get, keys } from "idb-keyval";
-import { ARRIVED_PREFIX, TAKEN_PREFIX } from "@/lib/binder/binder";
+import { ARRIVED_PREFIX, LAID_PREFIX, TAKEN_PREFIX } from "@/lib/binder/binder";
 import { CHANGED_PREFIX } from "@/lib/changed/notes";
 import { forgetAllow } from "@/lib/assistant/useAllow";
 import { setOwnKey } from "@/lib/assistant/useOwnKey";
@@ -75,7 +75,7 @@ export async function removeWeddingFromDevice(): Promise<void> {
     throw cause;
   }
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith(TAKEN_PREFIX) || key.startsWith(ARRIVED_PREFIX) || key.startsWith(CHANGED_PREFIX)) localStorage.removeItem(key);
+    if (key.startsWith(TAKEN_PREFIX) || key.startsWith(ARRIVED_PREFIX) || key.startsWith(LAID_PREFIX) || key.startsWith(CHANGED_PREFIX)) localStorage.removeItem(key);
   }
   forgetAllow();
   setOwnKey(null);

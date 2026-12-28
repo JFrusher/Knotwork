@@ -38,7 +38,7 @@ import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
 import { useFollow } from "./useFollow";
-import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches } from "./Skills";
+import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches, useLaysTables } from "./Skills";
 import { brief } from "@/lib/assistant/brief";
 import { SKILLS, type SkillId } from "@/lib/assistant/skills";
 import { todayIso } from "@/lib/dates";
@@ -919,6 +919,7 @@ function AssistantTurn({
       jobs: pins.map(([block, label]): [string, string] => [reveal(block, turn.names ?? {}), reveal(label, turn.names ?? {})]),
       // Seating wishes: guest codes and zone labels back as ids.
       rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), Object.values(readSeating(doc).tables), (text) => redact(text, people)),
+      lays: pins.map(([how, table]): [string, string] => [turn.ids?.[how] ?? how, reveal(table, turn.names ?? {})]),
       site: siteChangesIn(turn) ?? undefined,
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),
@@ -1038,8 +1039,9 @@ function Composer({
   onStop: () => void;
 }) {
   const venue = useCharis((s) => s.venue);
+  const laysTables = useLaysTables();
   // Skills, and who a name means, are about a couple's wedding.
-  const slash = venue ? [] : slashMatches(draft);
+  const slash = venue ? [] : slashMatches(draft, laysTables);
   const ready = draft.trim().length > 0 && slash.length === 0;
   // How far back through `sent` the box is showing (0: what is being typed), and what was being typed.
   const [back, setBack] = useState(0);

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { seedExampleWedding, storedDocument } from "./wedding";
 
@@ -63,4 +64,42 @@ test("a phone is not shown the tool before its switch is on", async ({ page }) =
   await page.goto("/stationery");
   await expect(page.getByRole("link", { name: "Boxes" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Tables" })).toHaveCount(0);
+});
+
+const THEIRS = { event: { coupleNames: "Jo & Kit", date: "2028-06-10" } };
+const seat = (id: string, kind: string, name: string, x: number, y: number, size: number) => ({ id, kind, name, x, y, width: size, height: size, turn: 0, colour: "", brings: "venue", note: "" });
+
+test("Charis shows how a table is laid, and lays the tables she was asked to, but the one unticked", async ({ page }) => {
+  const laid = [{ id: "s1", name: "Garden", place: [seat("p", "plate", "Plate", 0, 14, 27)], middle: [], tableIds: ["none"] }];
+  await seedExampleWedding(page, ["seating", "tables"], { ...THEIRS, tableSetups: { setups: laid } });
+  await page.route("**/api/assistant", (route) =>
+    route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ text: "Here it is. [[show:setup:T1]] [[action:lay-tables|T1]]" })}\n` }));
+  await page.goto("/tables");
+  await page.getByRole("button", { name: /^Ask Charis/ }).click();
+  const charis = page.getByRole("region", { name: "Charis, your wedding assistant" });
+  await charis.getByRole("textbox").fill("Lay every table the garden way");
+  await page.keyboard.press("Enter");
+  await expect(charis.getByRole("img", { name: "Garden: the whole table" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await charis.getByRole("checkbox").first().uncheck();
+  await charis.getByRole("button", { name: /^Lay all \d+/ }).click();
+  await expect.poll(async () => (await setups(page))[0]!.tableIds.length).toBeGreaterThan(5);
+});
+
+test("the Binder says how each table is laid, and keeps what was checked on this phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page, ["seating", "tables", "binder"], THEIRS);
+  const ids = await page.evaluate(async () => Object.keys((await (await fetch("/fixtures/example-wedding.knotwork.json")).json()).seating.tables));
+  const laid = [{ id: "s1", name: "Garden", place: [seat("p", "plate", "Plate", 0, 14, 27)], middle: [seat("f", "flowers", "Flowers", 0, 0, 20)], tableIds: ids.slice(0, 2) }];
+  await seedExampleWedding(page, ["seating", "tables", "binder"], { ...THEIRS, tableSetups: { setups: laid } });
+  await page.goto("/binder");
+  const part = page.getByRole("navigation", { name: "The Binder" }).getByRole("button", { name: "Tables" });
+  await part.click();
+  const tables = page.getByRole("region", { name: "The tables" });
+  await tables.getByRole("checkbox").first().check();
+  await expect(tables).toContainText("1 of 2 checked");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.reload();
+  await part.click();
+  await expect(tables).toContainText("1 of 2 checked");
 });
