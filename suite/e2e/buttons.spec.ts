@@ -17,12 +17,13 @@ test.describe("on a phone", () => {
   test("a moment removed from the day can be undone", async ({ page }) => {
     await seedExampleWedding(page);
     await page.goto("/timeline");
-    const bins = page.getByRole("main").getByRole("button", { name: /^Remove / });
-    await expect(bins).toHaveCount(27);
-    await bins.first().click();
-    await expect(bins).toHaveCount(26);
+    const moments = page.getByRole("main").getByRole("listitem");
+    await expect(moments).toHaveCount(27);
+    await moments.first().getByRole("button").click();
+    await page.getByRole("button", { name: /^Remove / }).click();
+    await expect(moments).toHaveCount(26);
     await page.getByRole("button", { name: "Undo removing a moment" }).click();
-    await expect(bins).toHaveCount(27);
+    await expect(moments).toHaveCount(27);
   });
 
   test("guests can be sorted either way", async ({ page }) => {

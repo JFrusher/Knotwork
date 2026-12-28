@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.86.1
+
+- On a phone the Timeline and Seating are short lists: open a moment or a table to change it.
+
 ## 0.86.0
 
 - The example wedding links to a made-up venue, planner and caterer, so you can see what each of them shows and is sent.
