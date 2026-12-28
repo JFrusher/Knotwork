@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.87.0
+
+- Choose your own currency in Settings; Money, the Bar and Charis follow it. Pounds until you do.
+
 ## 0.86.2
 
 - A guest who names more than one food need now has every one counted and shown, not only the first.
