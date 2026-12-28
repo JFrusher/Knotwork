@@ -94,6 +94,9 @@ export function LibraryPage() {
     else setNotice("It could not be removed.");
   };
 
+  // Seven rows of "Nothing here" said nothing: one card says what to do first.
+  const nothingYet = status === "ready" && listing.status === "ready" && listing.items.length === 0 && KINDS.every((kind) => extract(kind, raw) === null);
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <ToolUndo />
@@ -118,6 +121,14 @@ export function LibraryPage() {
             to use it.
           </Empty>
         </div>
+      ) : nothingYet ? (
+        <section aria-labelledby="first-title" className="mt-8 rounded-lg border border-charcoal/10 bg-parchment p-5">
+          <h2 id="first-title" className="font-display text-xl text-charcoal">Your first room</h2>
+          <p className="mt-1 text-sm text-slate">Draw it in Seating, then keep it here to use for any wedding. Cards, running orders and lists are kept the same way.</p>
+          <Link href="/seating" className="mt-3 inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 text-sm text-charcoal hover:bg-gold/25">
+            Draw a room
+          </Link>
+        </section>
       ) : (
         <>
           <section aria-labelledby="keep-title" className="mt-8">
@@ -162,11 +173,12 @@ export function LibraryPage() {
               </ul>
             )}
           </section>
-
-          <p className="mt-10 text-sm text-slate">
-            A venue? Your page for couples is on <Link href="/your-venue" className="underline">Your venue</Link>.
-          </p>
         </>
+      )}
+      {listing.status === "signed-out" ? null : (
+        <p className="mt-10 text-sm text-slate">
+          A venue? Your page for couples is on <Link href="/your-venue" className="underline">Your venue</Link>.
+        </p>
       )}
     </div>
   );

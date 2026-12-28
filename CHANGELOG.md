@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.87.2
+
+- Planners see their weddings sooner: the six settings are under Your settings, Ask Charis opens when wanted, and an empty library says what to do first.
+
 ## 0.87.1
 
 - Boxes and Group shots open on the first box or shot, so the page starts with something to do.

@@ -35,6 +35,7 @@ const record = async (page: Page, names: string) => {
 
 async function brand(planner: Person) {
   const page = await weddingsPage(planner);
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your name and logo" }).click();
   await page.getByRole("dialog").getByLabel("Business name").fill("Fern & Field Weddings");
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
@@ -323,6 +324,7 @@ test("Couples enquire on the planner's own public page and it lands in the plann
   const slug = `fern-${Date.now()}`;
   await page.waitForLoadState("networkidle");
   const loaded = page.waitForResponse((r) => r.url().endsWith("/api/planner/page") && r.request().method() === "GET");
+  // Your settings is still open from setting the name and logo.
   await page.getByRole("button", { name: "Your page" }).click();
   await loaded;
   const dialog = page.getByRole("dialog");
@@ -434,6 +436,7 @@ test("A client tidied away leaves the lists and stays findable under Tidied away
 
 test("Usual jobs written once are added to a client's to-dos, dated from their wedding day", async ({ person }) => {
   const page = await weddingsPage(await person("planner"));
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your usual jobs" }).click();
   const jobs = page.getByRole("dialog");
   await jobs.getByRole("button", { name: /Add/ }).first().click();
@@ -499,6 +502,7 @@ test("A supplier saved from one wedding can be rated and given a price list, and
   await page.getByRole("button", { name: /Save this wedding’s suppliers/ }).click();
   await expect(page.getByRole("button", { name: /from your address book/ }).first()).toBeAttached();
   await page.goto("/weddings");
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your suppliers" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("combobox", { name: /^Supplier/ }).selectOption({ label: "Ivy & Vane" });
@@ -509,6 +513,7 @@ test("A supplier saved from one wedding can be rated and given a price list, and
   await dialog.getByLabel(/Add a file/).setInputFiles({ name: "prices.txt", mimeType: "text/plain", buffer: Buffer.from("roses") });
   await expect(dialog.getByRole("link", { name: "prices.txt" })).toBeVisible();
   await page.reload();
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your suppliers" }).click();
   await dialog.getByRole("combobox", { name: /^Supplier/ }).selectOption({ label: "Ivy & Vane ★★★★☆" });
   await expect(dialog.getByLabel("Your notes")).toHaveValue("Lovely peonies");
@@ -585,6 +590,7 @@ test("What a planner types into their public page is not wiped while the page is
     await typed;
     await route.continue();
   });
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your page" }).click();
   const about = page.getByRole("dialog").getByLabel("About you");
   const loaded = page.waitForResponse("**/api/planner/page");

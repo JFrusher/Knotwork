@@ -49,38 +49,44 @@ export function AskCharis({ weddings, clients, due, today }: { weddings: Wedding
 
   const theirs = weddings.filter((w) => w.role !== "partner");
   return (
-    <section aria-label="Ask Charis" className="space-y-2 rounded-lg border border-charcoal/10 p-4 text-sm text-charcoal">
-      <h2 className="font-display text-xl">Ask Charis about all your weddings</h2>
-      <TextArea label="Your question, such as: what is late this week?" value={question} onChange={setQuestion} rows={2} />
-      <Button disabled={busy || !question.trim()} onClick={() => void ask()}>
-        {busy ? "Asking…" : "Ask"}
-      </Button>
-      <p role="status" className="whitespace-pre-line">{answer}</p>
-      {problem ? <p role="alert" className="text-danger">{problem}</p> : null}
-      {theirs.length > 0 ? (
-        <details>
-          <summary className="cursor-pointer text-slate">Got an email from a supplier?</summary>
-          <div className="mt-2 space-y-2">
-            <SelectField
-              label="Which wedding is it about?"
-              value={about}
-              onChange={setAbout}
-              options={[{ value: "", label: "Choose one" }, ...theirs.map((w) => ({ value: w.weddingId, label: w.names || "A wedding with no names yet" }))]}
-            />
-            <TextArea label="The email" value={email} onChange={setEmail} rows={4} />
-            <Button
-              disabled={!about || !email.trim()}
-              onClick={() => {
-                handToCharis(about, email);
-                // A full load, never a client-side one — see `/open`.
-                window.location.assign(`/open/${about}?next=${encodeURIComponent("/timeline")}`);
-              }}
-            >
-              Open their wedding with this
-            </Button>
-          </div>
-        </details>
-      ) : null}
+    <section aria-label="Ask Charis" className="rounded-lg border border-charcoal/10 px-4 text-sm text-charcoal">
+      <details>
+      <summary className="min-h-11 cursor-pointer py-3">
+        <h2 className="inline font-display text-xl">Ask Charis about all your weddings</h2>
+      </summary>
+      <div className="space-y-2 pb-4">
+        <TextArea label="Your question, such as: what is late this week?" value={question} onChange={setQuestion} rows={2} />
+        <Button disabled={busy || !question.trim()} onClick={() => void ask()}>
+          {busy ? "Asking…" : "Ask"}
+        </Button>
+        <p role="status" className="whitespace-pre-line">{answer}</p>
+        {problem ? <p role="alert" className="text-danger">{problem}</p> : null}
+        {theirs.length > 0 ? (
+           <details>
+            <summary className="cursor-pointer text-slate">Got an email from a supplier?</summary>
+            <div className="mt-2 space-y-2">
+              <SelectField
+                label="Which wedding is it about?"
+                value={about}
+                onChange={setAbout}
+                options={[{ value: "", label: "Choose one" }, ...theirs.map((w) => ({ value: w.weddingId, label: w.names || "A wedding with no names yet" }))]}
+              />
+              <TextArea label="The email" value={email} onChange={setEmail} rows={4} />
+              <Button
+                disabled={!about || !email.trim()}
+                onClick={() => {
+                  handToCharis(about, email);
+                  // A full load, never a client-side one — see `/open`.
+                  window.location.assign(`/open/${about}?next=${encodeURIComponent("/timeline")}`);
+                }}
+              >
+                Open their wedding with this
+              </Button>
+            </div>
+           </details>
+        ) : null}
+      </div>
+      </details>
     </section>
   );
 }
