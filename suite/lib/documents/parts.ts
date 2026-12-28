@@ -20,6 +20,7 @@ import { SLICE_NAMES, type SliceName } from "@jfrusher/knotwork";
  *   timeline/blocks#order    the blocks' order
  *   crew, crew/jobs/<id>, crew/jobs#order
  *   boxes, boxes/boxes/<id>, boxes/boxes#order
+ *   tableSetups, tableSetups/setups/<id>, tableSetups/setups#order
  *   ceremony, ceremony/order/<id>, ceremony/order#order
  *   charis, charis/notes/<id>, charis/notes#order
  *   outbox, outbox/messages/<id>, outbox/messages#order
@@ -48,6 +49,8 @@ const KEYED: Partial<Record<SliceName, Keyed>> = {
   crew: { field: "jobs", shape: "list" },
   // Two people packing at once tick things in different boxes.
   boxes: { field: "boxes", shape: "list" },
+  // One lays the guests' tables while the other lays the top table.
+  tableSetups: { field: "setups", shape: "list" },
   // Two people write different readings, or choose different music, at once.
   ceremony: { field: "order", shape: "list" },
   // Each of them tells Charis something to remember.

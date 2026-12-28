@@ -2,7 +2,7 @@ import { migrate } from "@jfrusher/knotwork";
 import { choices } from "@/lib/bar/actions";
 import { readSections, siteChoices, written } from "@/lib/site/site";
 import { readStyle } from "@/lib/style/style";
-import { readBar, readBoxes, readCeremony, readCrew, readQuotes, readGuests, readSeating, readShots } from "./slices";
+import { readBar, readBoxes, readTableSetups, readCeremony, readCrew, readQuotes, readGuests, readSeating, readShots } from "./slices";
 
 /**
  * What a wedding holds, in the terms a person would recognise it by.
@@ -25,6 +25,8 @@ interface WeddingSummary {
   /** Groups in the processional. */
   walking: number;
   boxes: number;
+  /** Ways of laying a table. */
+  setups: number;
   /** Things chosen on the Bar: a figure changed, a price typed. */
   bar: number;
   /** Money's own: the budget, each line of its plan, and each quote. */
@@ -52,6 +54,7 @@ export function summarise(raw: unknown): WeddingSummary {
     shots: readShots(doc).sections.reduce((sum, section) => sum + section.shots.length, 0),
     walking: readCeremony(doc).processional.length,
     boxes: readBoxes(doc).boxes.length,
+    setups: readTableSetups(doc).setups.length,
     bar: choices(readBar(doc)),
     money: (crew.budget === null ? 0 : 1) + crew.plan.length + readQuotes(doc).length,
     site: readSections(doc.site).filter(written).length,
@@ -85,6 +88,7 @@ export function describe(summary: WeddingSummary): string {
     summary.shots && plural(summary.shots, "group shot"),
     summary.walking && `${plural(summary.walking, "group")} in the processional`,
     summary.boxes && plural(summary.boxes, "box", "boxes"),
+    summary.setups && plural(summary.setups, "table setup"),
     summary.bar && plural(summary.bar, "choice", "choices") + " for the bar",
     summary.money && "a budget",
     summary.site ? `${plural(summary.site, "section")} of the website` : summary.siteChoices && "a website design",

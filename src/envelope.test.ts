@@ -48,6 +48,7 @@ describe("SLICE_NAMES", () => {
       "site",
       "style",
       "quotes",
+      "tableSetups",
     ]);
   });
 
