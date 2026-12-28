@@ -29,6 +29,7 @@ import { EXAMPLE_MARK, fingerprintParts, isExampleWedding, mergeCloudDocument, p
 import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { syncAssets } from "@/lib/documents/assets";
+import { isPassing } from "@/lib/documents/refusal";
 import { hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "./copies";
 import { useWeddings } from "./weddings";
@@ -63,6 +64,9 @@ export const STORAGE_KEY = "knotwork.document";
  * become one request. The local write itself is never delayed — see `persist`.
  */
 const CLOUD_PUSH_DELAY_MS = 250;
+
+/** How long after a save that did not get through before it is sent again. A busy server asks for a minute. */
+const CLOUD_RETRY_MS = 60_000;
 
 export type StoreStatus = "idle" | "loading" | "ready" | "error";
 
@@ -588,6 +592,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       return;
     }
     pushing = true;
+    clearTimeout(cloudRetryTimer);
     set({ cloudStatus: "syncing" });
     const pushed = state.raw;
     let result: PushResult;
@@ -1015,6 +1020,7 @@ function startAgain(): Promise<void> {
 }
 
 let cloudPushTimer: ReturnType<typeof setTimeout> | undefined;
+let cloudRetryTimer: ReturnType<typeof setTimeout> | undefined;
 /** A pull was refused because a push was in flight; asked again once it answers. */
 let pullAfterPush = false;
 /**
@@ -1028,6 +1034,11 @@ let pushAsked = false;
 function scheduleCloudPush(): void {
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(() => void useKnotworkStore.getState().syncToCloud(), CLOUD_PUSH_DELAY_MS);
+}
+
+function retryCloudPush(): void {
+  clearTimeout(cloudRetryTimer);
+  cloudRetryTimer = setTimeout(() => void useKnotworkStore.getState().syncToCloud(), CLOUD_RETRY_MS);
 }
 
 /**
@@ -1156,6 +1167,7 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
   }
   if (result.reason === "queued") {
     useKnotworkStore.setState({ cloudStatus: "queued" });
+    retryCloudPush();
     return;
   }
   if (result.reason === "invalid") {
@@ -1169,12 +1181,13 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
   }
   reportProblem(`account could not save: ${result.status}`);
   useKnotworkStore.setState({ cloudStatus: "error", cloudError: unavailableMessage(result.status) });
+  if (isPassing(result.status)) retryCloudPush();
 }
 
 /** What a refused push says: signed out and throttled are not the same as the cloud being down. */
 function unavailableMessage(status: number): string {
   if (status === 401) return "You are signed out, so the cloud did not save this.";
-  if (status === 429) return "Saving too often for the cloud. It saves again on your next change.";
+  if (status === 429) return "Saving too often for the cloud. It is sent again in a minute.";
   return "The cloud could not save this wedding.";
 }
 
@@ -1194,6 +1207,7 @@ export async function confirmSaved(): Promise<void> {
  */
 export async function flushPersist(): Promise<void> {
   clearTimeout(cloudPushTimer);
+  clearTimeout(cloudRetryTimer);
   if (typeof window === "undefined") return;
   await saveMerged();
   useKnotworkStore.setState({ savedAt: new Date().toISOString() });

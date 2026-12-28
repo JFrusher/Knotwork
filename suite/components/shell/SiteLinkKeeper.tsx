@@ -5,19 +5,25 @@ import { useRsvpLinks } from "@/lib/rsvp/links";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { useSiteLink } from "@/lib/site/link";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useRepublish } from "@/lib/share/useRepublish";
 
 /** After the last edit, so an evening on the website republishes a few times, not hundreds. */
 const REPUBLISH_DELAY_MS = 3000;
 
 /** Keeps a published website current from whichever page is open. Nothing is sent while it is not published. */
 export function SiteLinkKeeper() {
+  const republish = useRepublish(useSiteLink);
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useSiteLink((s) => s.load);
 
   useEffect(() => {
     // Once on opening, too: a site published by older code is brought up to date without waiting for an edit.
-    if (weddingId) void load(weddingId).then(() => useSiteLink.getState().link && useSiteLink.getState().keepCurrent());
-  }, [weddingId, load]);
+    if (weddingId) void load(weddingId).then(() => {
+      // A first read that failed left no link to go by, and is tried again too.
+      const { link, problem } = useSiteLink.getState();
+      if (link || problem) republish();
+    });
+  }, [weddingId, load, republish]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -25,7 +31,7 @@ export function SiteLinkKeeper() {
       // Not published as far as this device knows is asked again too: a partner may have published since it last looked.
       if (!useSiteLink.getState().weddingId) return;
       clearTimeout(timer);
-      timer = setTimeout(() => void useSiteLink.getState().keepCurrent(), REPUBLISH_DELAY_MS);
+      timer = setTimeout(republish, REPUBLISH_DELAY_MS);
     };
     const stops = [
       useKnotworkStore.subscribe((state, prev) => {
@@ -45,7 +51,7 @@ export function SiteLinkKeeper() {
       clearTimeout(timer);
       for (const stop of stops) stop();
     };
-  }, []);
+  }, [republish]);
 
   return null;
 }
