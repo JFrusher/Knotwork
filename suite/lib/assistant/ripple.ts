@@ -69,7 +69,7 @@ export function rippleLines(r: Ripple, cash: (amount: number) => string): string
       `Spend: up to ${r.spend.change > 0 ? `${cash(r.spend.change)} more` : `${cash(-r.spend.change)} less`} (estimate), at ${cash(r.spend.perGuest)} a guest agreed so far; costs that do not grow with numbers make it less.${r.spend.left === null ? "" : ` Budget left then: ${cash(r.spend.left)}.`}`,
     );
   }
-  if (r.drinks) lines.push(`Drinks: about ${signed(r.drinks)} on the bar's estimate.`);
+  if (r.drinks) lines.push(`Drinks: about ${r.drinks > 0 ? `${cash(r.drinks)} more` : `${cash(-r.drinks)} less`} on the bar's estimate.`);
   if (r.dietary) lines.push(`Dietary needs: about ${signed(r.dietary)}, at the share there is now.`);
   lines.push(`Invitations: ${signed(r.change)} to ${r.change > 0 ? "send" : "print"}.`);
   return lines;
