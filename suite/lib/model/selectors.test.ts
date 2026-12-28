@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
-import { readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline, resolvedDay, timelineDoc } from "./slices";
+import { readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTableSetups, readTimeline, resolvedDay, timelineDoc } from "./slices";
 import { hiddenToolIds, shownTools } from "./toolbox";
 import { barSum } from "@/lib/bar/sum";
 import { readSeats } from "./seats";
@@ -36,6 +36,7 @@ test.each([
   ["cast", () => readCast(doc)],
   ["ceremony", () => readCeremony(doc)],
   ["boxes", () => readBoxes(doc)],
+  ["tableSetups", () => readTableSetups(doc)],
   ["bar", () => readBar(doc)],
   ["the bar's sum", () => barSum(doc)],
   ["timelineDoc", () => timelineDoc(doc)],

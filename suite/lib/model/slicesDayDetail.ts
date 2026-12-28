@@ -5,7 +5,7 @@
  */
 import type { Knotwork } from "@jfrusher/knotwork";
 import { newMoment } from "@/lib/ceremony/moments";
-import { BAR_KINDS, BAR_LINES, CAST_ROLES, CEREMONY_KINDS, CROWDS, FIGURES, MIXED_PARTS, MOMENT_KINDS, POURS, SHOPS, WORDS_LAYOUTS } from "./types";
+import { BAR_KINDS, BAR_LINES, BRINGS, CAST_ROLES, CEREMONY_KINDS, CROWDS, FIGURES, MIXED_PARTS, MOMENT_KINDS, POURS, SETUP_ITEM_KINDS, SHOPS, WORDS_LAYOUTS } from "./types";
 import type {
   GuestCopy,
   WordsLayout,
@@ -35,6 +35,9 @@ import type {
   ShotMember,
   ShotSection,
   Shots,
+  SetupItem,
+  TableSetup,
+  TableSetups,
 } from "./types";
 import { bool, cached, isRecord, list, num, str } from "./sliceCoerce";
 
@@ -408,5 +411,48 @@ export function readBar(doc: Knotwork): Bar {
       wholeCases: bool(raw["wholeCases"], true),
       spans,
     };
+  });
+}
+
+// table setups ----------------------------------------------------------------
+
+function coerceSetupItem(value: unknown): SetupItem | null {
+  if (!isRecord(value)) return null;
+  const id = str(value["id"]);
+  const kind = SETUP_ITEM_KINDS.find((known) => known === value["kind"]) ?? "other";
+  const width = num(value["width"], 0);
+  const height = num(value["height"], 0);
+  if (!id || width <= 0 || height <= 0) return null;
+  return {
+    id,
+    kind,
+    name: str(value["name"]),
+    x: num(value["x"], 0),
+    y: num(value["y"], 0),
+    width,
+    height,
+    turn: num(value["turn"], 0),
+    colour: str(value["colour"]),
+    brings: BRINGS.find((known) => known === value["brings"]) ?? "venue",
+  };
+}
+
+function coerceSetup(value: unknown): TableSetup | null {
+  if (!isRecord(value)) return null;
+  const id = str(value["id"]);
+  if (!id) return null;
+  return {
+    id,
+    name: str(value["name"]),
+    place: list(value["place"], coerceSetupItem),
+    middle: list(value["middle"], coerceSetupItem),
+    tableIds: list(value["tableIds"], (tableId) => str(tableId) || null),
+  };
+}
+
+export function readTableSetups(doc: Knotwork): TableSetups {
+  return cached(doc, "tableSetups", () => {
+    const slice = doc.tableSetups as Record<string, unknown>;
+    return { setups: list(slice["setups"], coerceSetup) };
   });
 }
