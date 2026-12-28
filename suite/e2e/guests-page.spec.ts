@@ -293,3 +293,58 @@ test("the buttons above the list and the columns chosen on this device, by keybo
 async function openGuest(page: Page, name: string) {
   await page.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
 }
+
+test("closing a guest's panel puts focus back on their name, and taking them off asks on Cancel", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+  const name = page.getByRole("button", { name: "Edit Alex Morgan", exact: true });
+  await name.press("Enter");
+  await page.getByRole("button", { name: "Done" }).press("Enter");
+  await expect(name).toBeFocused();
+  await name.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(name).toBeFocused();
+  await name.press("Enter");
+  await page.getByRole("button", { name: "Take off the list" }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+});
+
+test("half an email or a blank first name keeps the panel open rather than being dropped", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+  await openGuest(page, "Alex Morgan");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Email").fill("alex@");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog.getByLabel("Email")).toHaveValue("alex@");
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByLabel("Email")).toHaveValue("alex@");
+  await dialog.getByLabel("Email").fill("");
+  await dialog.getByLabel("First name").fill("   ");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("First name").fill("Alex");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("the buttons keep what was searched for, and Evening does not outlast a search from elsewhere", async ({ page }) => {
+  await seedExampleWedding(page, undefined, {
+    rsvp: { events: [{ id: "meal", name: "Meal", invited: { kind: "all" } }, { id: "eve", name: "Evening", invited: { kind: "all" }, meal: false }] },
+  });
+  await page.goto("/guests");
+  const show = page.getByRole("group", { name: "Show", exact: true });
+  await page.getByRole("searchbox").fill("Niamh");
+  await show.getByRole("button", { name: "Waiting to reply" }).click();
+  await expect(page.getByRole("searchbox")).toHaveValue("Niamh");
+
+  await show.getByRole("button", { name: "Everyone" }).click();
+  await openGuest(page, "Charis Smith");
+  await page.getByRole("group", { name: "What Charis Smith is invited to" }).getByRole("checkbox", { name: "Meal" }).press("Space");
+  await page.getByRole("button", { name: "Done" }).click();
+  await show.getByRole("button", { name: "Evening" }).click();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /^Find a guest/ }).fill("Niamh MacIntyre");
+  await page.getByRole("option", { name: /^Guest\s*Niamh MacIntyre/ }).click();
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText([/^Niamh MacIntyre/]);
+});

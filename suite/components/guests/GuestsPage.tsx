@@ -75,6 +75,7 @@ export function GuestsPage() {
   const findGuest = useCallback((id: string) => {
     const { doc } = useKnotworkStore.getState();
     const guest = readGuests(doc)[id];
+    setEveningChip(false);
     if (guest) setFilter({ ...NO_FILTER, text: guestName(guest) });
     else if (placesIn(readSeating(doc), readGuests(doc)).some((place) => place.id === id)) setFilter({ ...NO_FILTER, group: id });
   }, []);
@@ -96,9 +97,11 @@ export function GuestsPage() {
   }, [doc]);
 
   const evening = useEveningOnly();
-  // Nobody evening-only any more: the chip is gone, so it filters nothing.
-  const eveningShown = eveningChip && evening.size > 0;
-  const shown = useMemo(() => shownRows(rows, filter, sort).filter((row) => !eveningShown || evening.has(row.guest.id)), [rows, filter, sort, eveningShown, evening]);
+  // Nobody evening-only any more: the chip goes, and so does its filter.
+  useEffect(() => {
+    if (evening.size === 0) setEveningChip(false);
+  }, [evening]);
+  const shown = useMemo(() => shownRows(rows, filter, sort).filter((row) => !eveningChip || evening.has(row.guest.id)), [rows, filter, sort, eveningChip, evening]);
 
   if (status !== "ready") return <div className="mx-auto mt-10 h-40 max-w-7xl animate-pulse rounded-lg bg-stone" />;
 
@@ -220,19 +223,20 @@ export function GuestsPage() {
     { value: "b", label: sideLabel("b", doc.event) },
     { value: "both", label: sideLabel("both", doc.event) },
   ];
-  const unfiltered = JSON.stringify(filter) === JSON.stringify(NO_FILTER);
-  const filtering = eveningShown || !unfiltered;
-  const chips: Array<{ value: string; label: string; filter: ListFilter }> = [
-    { value: "all", label: "Everyone", filter: NO_FILTER },
-    { value: "waiting", label: "Waiting to reply", filter: { ...NO_FILTER, reply: "pending" } },
-    { value: "unseated", label: "No table", filter: { ...NO_FILTER, table: "none" } },
-    { value: "declined", label: "Can’t come", filter: { ...NO_FILTER, reply: "declined" } },
-    ...(evening.size > 0 ? [{ value: "evening", label: "Evening", filter: NO_FILTER }] : []),
+  const filtering = eveningChip || JSON.stringify(filter) !== JSON.stringify(NO_FILTER);
+  // A button asks about reply and table; what was searched for or set below stays.
+  const chips: Array<{ value: string; label: string; reply: ListFilter["reply"]; table: string }> = [
+    { value: "all", label: "Everyone", reply: "all", table: "all" },
+    { value: "waiting", label: "Waiting to reply", reply: "pending", table: "all" },
+    { value: "unseated", label: "No table", reply: "all", table: "none" },
+    { value: "declined", label: "Can’t come", reply: "declined", table: "all" },
+    ...(evening.size > 0 ? [{ value: "evening", label: "Evening", reply: "all" as const, table: "all" }] : []),
   ];
-  const chip = eveningShown ? (unfiltered ? "evening" : "") : (chips.find((c) => c.value !== "evening" && JSON.stringify(c.filter) === JSON.stringify(filter))?.value ?? "");
+  const chip = chips.find((c) => (c.value === "evening") === eveningChip && c.reply === filter.reply && c.table === filter.table)?.value ?? "";
   const pickChip = (value: string) => {
+    const { reply, table } = chips.find((c) => c.value === value)!;
     setEveningChip(value === "evening");
-    setFilter(chips.find((c) => c.value === value)!.filter);
+    setFilter(value === "all" ? NO_FILTER : { ...filter, reply, table });
   };
   const showColumn = (id: ColumnId, on: boolean) => {
     // In the order they are listed, however they were ticked.

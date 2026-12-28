@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/Dialog";
@@ -43,14 +43,46 @@ export function GuestPanel({
   onRemove: () => void;
   onClose: () => void;
 }) {
-  // Safari does not focus a clicked button, so leave the field first or what was typed in it is lost.
+  const body = useRef<HTMLDivElement>(null);
+  // A field is saved as it is left, and Safari does not focus a clicked button. Only a field: a button keeps the focus it was given back.
+  const leaveField = () => {
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && at.matches("input, textarea")) at.blur();
+  };
+  /** Points at what was typed and cannot be stored, rather than drop it. */
+  const held = () => {
+    const bad = body.current?.querySelector<HTMLInputElement>("input:invalid");
+    bad?.focus();
+    bad?.reportValidity();
+    return bad != null;
+  };
   const close = () => {
-    (document.activeElement as HTMLElement | null)?.blur();
+    // Already shut (a browser will not be refused Escape twice): nothing left to point at.
+    if (body.current?.closest("dialog")?.open && held()) return;
+    leaveField();
     onClose();
   };
   return (
-    <Dialog open={row !== null} onClose={close} labelledBy="guest-panel-title" width="max-w-md max-sm:mb-0 sm:mr-4">
-      {row ? <Fields {...{ row, guests, sides, events, tables, places, evening, change, onSeat, onPlace, onRemove, close }} /> : null}
+    <Dialog
+      open={row !== null}
+      onClose={close}
+      onCancel={(event) => {
+        if (held()) event.preventDefault();
+      }}
+      labelledBy="guest-panel-title"
+      width="max-w-md max-sm:mb-0 sm:mr-4"
+    >
+      <div ref={body}>
+        {row ? (
+          <Fields
+            {...{ row, guests, sides, events, tables, places, evening, change, onSeat, onPlace, close }}
+            onRemove={() => {
+              leaveField();
+              onRemove();
+            }}
+          />
+        ) : null}
+      </div>
     </Dialog>
   );
 }
@@ -207,12 +239,14 @@ function Text({ label, value, type = "text", required, onCommit }: { label?: str
       key={value}
       type={type}
       required={required}
+      // Spaces alone are no name.
+      pattern={required ? ".*\\S.*" : undefined}
       aria-label={label}
       defaultValue={value}
       onBlur={(event) => {
         const to = event.target.value.trim();
-        // A name left empty or half an email is pointed out, not stored.
-        if (to !== value && event.target.reportValidity()) onCommit(to);
+        // A blank name or half an email is not stored; closing the panel points at it.
+        if (to !== value && event.target.validity.valid) onCommit(to);
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
