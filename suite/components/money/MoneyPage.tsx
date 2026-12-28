@@ -18,7 +18,7 @@ import { Button, Empty } from "@/components/ui/controls";
 import { ToolUndo } from "@/components/shell/ToolUndo";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { EYEBROW } from "@/components/ui/eyebrow";
-import { pounds } from "@/lib/money/pounds";
+import { useCash } from "@/lib/money/useCash";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
@@ -39,6 +39,7 @@ function storedCrew(): Record<string, unknown> {
  * reads the crew and writes it, on the one undo stack.
  */
 export function MoneyPage() {
+  const cash = useCash();
   const status = useKnotworkStore((s) => s.status);
   const doc = useKnotworkStore((s) => s.doc);
   const member = useMember();
@@ -89,15 +90,15 @@ export function MoneyPage() {
             className={`${CONTROL} mt-2 w-full text-2xl`}
           />
         </div>
-        <Figure label="Committed" value={pounds(accounts.committed)}>
+        <Figure label="Committed" value={cash(accounts.committed)}>
           {accounts.left === null ? null : accounts.left < 0 ? (
-            <span className="text-danger">{pounds(-accounts.left)} over the budget</span>
+            <span className="text-danger">{cash(-accounts.left)} over the budget</span>
           ) : (
-            `${pounds(accounts.left)} of the budget left`
+            `${cash(accounts.left)} of the budget left`
           )}
         </Figure>
-        <Figure label="Paid" value={pounds(accounts.paid)} />
-        <Figure label="Still to pay" value={pounds(accounts.owed)} />
+        <Figure label="Paid" value={cash(accounts.paid)} />
+        <Figure label="Still to pay" value={cash(accounts.owed)} />
       </section>
 
       {drinks === null ? null : (
@@ -107,12 +108,12 @@ export function MoneyPage() {
           <Link href="/bar" className="underline">
             Bar
           </Link>
-          : about {pounds(Math.round(drinks))}, planned rather than committed or paid.
+          : about {cash(Math.round(drinks))}, planned rather than committed or paid.
           {accounts.left === null
             ? null
             : accounts.left - drinks < 0
-              ? ` With them, ${pounds(Math.round(drinks - accounts.left))} over the budget.`
-              : ` With them, ${pounds(Math.round(accounts.left - drinks))} of the budget left.`}
+              ? ` With them, ${cash(Math.round(drinks - accounts.left))} over the budget.`
+              : ` With them, ${cash(Math.round(accounts.left - drinks))} of the budget left.`}
         </p>
       )}
 
@@ -165,7 +166,7 @@ export function MoneyPage() {
                       <span className="min-w-0 flex-1 text-charcoal">
                         {payment.team} — {payment.kind}
                       </span>
-                      <span className="text-charcoal tabular-nums">{pounds(payment.amount)}</span>
+                      <span className="text-charcoal tabular-nums">{cash(payment.amount)}</span>
                       <Button onClick={() => paid(payment)}>Paid today</Button>
                     </li>
                   );
@@ -234,11 +235,12 @@ function SupplierRow({
   paid: (payment: Payment) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const cash = useCash();
   const owed = toPay.reduce((sum, payment) => sum + payment.amount, 0);
   const due = toPay.map((payment) => payment.dueOn).filter(Boolean).sort()[0];
   const late = due !== undefined && daysUntil(due, todayIso()) < 0;
   const status =
-    owed > 0 ? `${pounds(owed)} to pay${due ? ` ${late ? "— was due" : "by"} ${longDate(due)}` : ""}` : team.cost === null ? "No cost" : "Paid in full";
+    owed > 0 ? `${cash(owed)} to pay${due ? ` ${late ? "— was due" : "by"} ${longDate(due)}` : ""}` : team.cost === null ? "No cost" : "Paid in full";
   const folded = open ? "max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-3" : "max-lg:hidden";
   const label = "text-xs text-slate lg:hidden";
   return (
@@ -250,7 +252,7 @@ function SupplierRow({
             {team.name}
             <span className={`block text-xs ${late ? "text-danger" : "text-slate"}`}>{status}</span>
           </span>
-          <span className="shrink-0 tabular-nums">{team.cost === null ? "Add" : pounds(team.cost)} <span aria-hidden>{open ? "▾" : "›"}</span></span>
+          <span className="shrink-0 tabular-nums">{team.cost === null ? "Add" : cash(team.cost)} <span aria-hidden>{open ? "▾" : "›"}</span></span>
         </button>
       </th>
       <td className={`px-3 py-1.5 ${folded}`}>
@@ -268,7 +270,7 @@ function SupplierRow({
       <td className={`px-3 py-1.5 text-charcoal tabular-nums ${folded}`}>
         <span className={label}>Balance</span>
         <span>
-          {balance === null ? "—" : pounds(balance)}
+          {balance === null ? "—" : cash(balance)}
           {team.cost !== null && (team.deposit ?? 0) > team.cost ? <span className="block text-xs text-danger">The deposit is more than the cost</span> : null}
         </span>
       </td>

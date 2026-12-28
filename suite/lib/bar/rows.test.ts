@@ -21,7 +21,7 @@ describe("the shopping list", () => {
     expect(groups[0]!.rows[0]).toEqual({ name: "Fizz", amount: "42 bottles", cases: "7 cases of 6", price: 8.5, cost: 357 });
     expect(groups[1]!.rows.map((row) => row.amount)).toEqual(["240 bottles or cans", "1 70cl bottle"]);
     expect(forWords(sum)).toBe("For 100 coming, and 30 in the evening");
-    expect(spendWords(sum)).toBe("About £1,206 for what has a price; 4 to buy with no price yet.");
+    expect(spendWords(sum, { currency: null })).toBe("About £1,206 for what has a price; 4 to buy with no price yet.");
   });
 
   it("is a spreadsheet, one drink to a row", () => {
@@ -34,7 +34,7 @@ describe("the shopping list", () => {
 
   it("is a page to tick off, with every drink and the estimate", async () => {
     const { text, pages } = await textOf(
-      await renderShoppingList(groups, { fontSource: nodeFontSource, coupleNames: "Alex & Sam", forWhom: forWords(sum), spend: spendWords(sum) }),
+      await renderShoppingList(groups, { fontSource: nodeFontSource, coupleNames: "Alex & Sam", forWhom: forWords(sum), spend: spendWords(sum, { currency: null }) }),
     );
     expect(pages).toBe(1);
     expect(text).toContain("Drinks to buy — Alex & Sam");

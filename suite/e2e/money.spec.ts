@@ -249,3 +249,12 @@ test("on a phone a deposit owed before any cost is agreed still shows on the sup
   await page.getByLabel("Smith & Doyle Catering: deposit paid on").fill("");
   await expect(row).toContainText("£500 to pay");
 });
+
+test("the couple's own currency is chosen in Settings and Money follows", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/settings");
+  await page.getByRole("combobox", { name: "Money" }).selectOption("USD");
+  await page.goto("/money");
+  await expect(page.getByRole("main")).toContainText("$15,865");
+  await expect(page.getByRole("main")).not.toContainText("£");
+});

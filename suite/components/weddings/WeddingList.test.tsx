@@ -10,13 +10,18 @@ const wedding = (over: Partial<WeddingListing>): WeddingListing => ({
   names: "",
   date: "",
   savedAt: "2026-09-28T09:00:00Z",
-  state: { left: 0, blocking: 0, next: null, owed: 0, pressing: [] },
+  state: { left: 0, blocking: 0, next: null, owed: 0, currency: null, pressing: [] },
   ...over,
 });
 
 afterEach(cleanup);
 
 describe("a planner's list of clients", () => {
+  it("shows what a couple still owes in their own currency", () => {
+    render(<WeddingList open={null} weddings={[wedding({ names: "Robin & Kit", state: { left: 0, blocking: 0, next: null, owed: 2000, currency: "USD", pressing: [] } })]} />);
+    expect(screen.getByRole("listitem").textContent).toContain("$2,000 still to pay");
+  });
+
   it("puts the soonest wedding first and one with no date last, each with how it stands", () => {
     render(
       <WeddingList
@@ -28,7 +33,7 @@ describe("a planner's list of clients", () => {
             weddingId: "b",
             names: "Robin & Kit",
             date: "2028-06-01",
-            state: { left: 3, blocking: 1, next: "Two group shots point at someone who no longer exists.", owed: 1700, pressing: [] },
+            state: { left: 3, blocking: 1, next: "Two group shots point at someone who no longer exists.", owed: 1700, currency: null, pressing: [] },
           }),
         ]}
       />,

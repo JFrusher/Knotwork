@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Minus, Plus, Waves } from "lucide-react";
 import { assistantContext } from "@/lib/assistant/context";
 import { ripple, rippleLines } from "@/lib/assistant/ripple";
+import { cashIn } from "@/lib/money/pounds";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
 /**
@@ -20,7 +21,7 @@ export function RippleCard({ start }: { start: number }) {
   const wedding = useMemo(() => assistantContext(doc, raw).wedding, [doc, raw]);
   const [change, setChange] = useState(start);
   const r = ripple(wedding, change);
-  const lines = rippleLines(r);
+  const lines = rippleLines(r, cashIn(doc.event));
 
   return (
     <motion.div
