@@ -1,4 +1,4 @@
-/* Draws the printable templates in public/templates. Run from suite/ after changing it: node scripts/make-templates.mjs */
+/* Draws the printable templates in public/templates. Run from suite/ after changing it: node scripts/make-templates.mjs (needs pdftoppm, from poppler). */
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import fontkit from "@pdf-lib/fontkit";

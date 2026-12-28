@@ -52,3 +52,10 @@ test("the seating chart maker and each calculator's guide are linked, not only l
     await expect(page.locator(`main a[href="/blog/${guide}"]`), calculator).toBeVisible();
   }
 });
+
+test("every template offered for download is there", async ({ page, request }) => {
+  await page.goto("/seating-plan-templates");
+  const files = await page.locator("main a[download]").evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+  expect(files).toHaveLength(4);
+  for (const file of files) expect((await request.get(file)).status(), file).toBe(200);
+});
