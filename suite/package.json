@@ -13,6 +13,7 @@
     "eval:charis": "vitest run -c vitest.eval.config.ts",
     "e2e": "playwright test",
     "roles": "node roles/start.mjs",
+    "e2e:live": "playwright test -c playwright.live.config.ts",
     "e2e:roles": "playwright test -c playwright.roles.config.ts"
   },
   "dependencies": {
