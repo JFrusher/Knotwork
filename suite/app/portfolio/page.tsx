@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 };
 
 const REPO = "https://github.com/JFrusher/Knotwork";
+const LINKEDIN = "https://www.linkedin.com/in/jacob-frusher-44333124b";
 const BUTTON = "inline-flex min-h-11 items-center rounded-md border border-gold px-4 font-bold";
 
 /** Counted from the repository in December 2026. */
@@ -55,6 +56,7 @@ export default function Portfolio() {
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="#stories" className={`${BUTTON} bg-gold text-charcoal`}>Read the three stories</a>
               <a href="https://github.com/JFrusher" className={BUTTON}>GitHub</a>
+              <a href={LINKEDIN} className={BUTTON}>LinkedIn</a>
             </div>
           }
         >
@@ -156,6 +158,7 @@ export default function Portfolio() {
           <h2 className="text-3xl text-parchment">The code is open</h2>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href={REPO} className={BUTTON}>Read the code</a>
+            <a href={LINKEDIN} className={BUTTON}>LinkedIn</a>
           </div>
           <p className="mt-7">Built with Next.js, React, TypeScript, Supabase and Postgres, zod, Playwright, GitHub Actions, Sentry and Vercel.</p>
         </div>
