@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seedExampleWedding, storedDocument } from "./wedding";
 
 /*
@@ -12,8 +12,9 @@ test("the ones still to seat are found, ticked, and seated together; one undo ta
   await page.goto("/guests");
 
   const search = page.getByRole("search");
-  await search.getByLabel("Reply").selectOption({ label: "Yes" });
-  await search.getByLabel("Table").selectOption({ label: "No table yet" });
+  await search.getByText("Filter, group and columns").click();
+  await search.getByRole("combobox", { name: "Reply" }).selectOption({ label: "Yes" });
+  await search.getByRole("combobox", { name: "Table" }).selectOption({ label: "No table yet" });
   const list = page.getByRole("table");
   await expect(list.getByRole("rowheader")).toHaveText(["Bartholomew Pemberton-Blythe", "Zainab Thistlewood"]);
 
@@ -29,8 +30,9 @@ test("the ones still to seat are found, ticked, and seated together; one undo ta
 
   await page.goBack();
   await page.getByRole("button", { name: "Undo seating" }).click();
-  await page.getByRole("search").getByLabel("Reply").selectOption({ label: "Yes" });
-  await page.getByRole("search").getByLabel("Table").selectOption({ label: "No table yet" });
+  await page.getByText("Filter, group and columns").click();
+  await page.getByRole("search").getByRole("combobox", { name: "Reply" }).selectOption({ label: "Yes" });
+  await page.getByRole("search").getByRole("combobox", { name: "Table" }).selectOption({ label: "No table yet" });
   await expect(page.getByRole("table").getByRole("rowheader")).toHaveCount(2);
 });
 
@@ -39,12 +41,15 @@ test("a reply changed in its row is kept", async ({ page }) => {
   await page.goto("/guests");
 
   await page.getByRole("searchbox").fill("Niamh MacIntyre");
+  await openGuest(page, "Niamh MacIntyre");
   await page.getByLabel("Reply from Niamh MacIntyre").selectOption({ label: "Yes" });
   await page.getByLabel("What Niamh MacIntyre eats").fill("Coeliac");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("row", { name: /Niamh MacIntyre/ })).toContainText("Gluten-free");
+  // Left by Escape, not Enter or Done: what was typed is still kept.
   await page.getByLabel("Niamh MacIntyre’s main course").fill("Sea bass");
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("row", { name: /Niamh MacIntyre/ })).toContainText("Gluten-free");
 
   // Stored, and then reloaded into: what a reload reads is what was written.
   const niamh = async () =>
@@ -54,6 +59,7 @@ test("a reply changed in its row is kept", async ({ page }) => {
   await expect.poll(niamh).toMatchObject({ rsvpStatus: "confirmed", dietaryRaw: "Coeliac", entree: "Sea bass" });
   await page.reload();
   await page.getByRole("searchbox").fill("Niamh MacIntyre");
+  await openGuest(page, "Niamh MacIntyre");
   await expect(page.getByLabel("Reply from Niamh MacIntyre")).toHaveValue("confirmed");
   await expect(page.getByLabel("What Niamh MacIntyre eats")).toHaveValue("Coeliac");
   await expect(page.getByLabel("Niamh MacIntyre’s main course")).toHaveValue("Sea bass");
@@ -68,7 +74,9 @@ test("a Yes draws its tick, and the count of yeses counts up to the new number",
   await page.getByRole("searchbox").fill("Niamh MacIntyre");
   const row = page.getByRole("row", { name: /Niamh MacIntyre/ });
   await expect(row.locator("path.animate-tick-draw")).toHaveCount(0);
-  await row.getByLabel("Reply from Niamh MacIntyre").selectOption({ label: "Yes" });
+  await openGuest(page, "Niamh MacIntyre");
+  await page.getByLabel("Reply from Niamh MacIntyre").selectOption({ label: "Yes" });
+  await page.getByRole("button", { name: "Done" }).click();
   await expect(row.locator("path.animate-tick-draw")).toHaveCount(1);
   await expect(yeses).toContainText(`${before + 1} said yes`);
 });
@@ -148,11 +156,14 @@ test("a household made from the ticked guests gathers them, is found again, and 
   await box.getByRole("button", { name: "Make it" }).click();
   await expect(box).toBeHidden();
 
-  // Another joins from their own row.
+  // Another joins from their own panel.
   await search.getByLabel("Find").fill("Niamh MacIntyre");
+  await openGuest(page, "Niamh MacIntyre");
   await page.getByLabel("Niamh MacIntyre’s household").selectOption({ label: "Thistlewood" });
+  await page.getByRole("button", { name: "Done" }).click();
 
   await search.getByRole("button", { name: "Show everyone" }).click();
+  await search.getByText("Filter, group and columns").click();
   await search.getByLabel("Gather by").selectOption({ label: "Household" });
   await expect(list.getByRole("row", { name: /Tick everyone in Thistlewood.*2 guests/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -191,9 +202,10 @@ test("a household typed into the Add guest box is made once, and the next guests
   await box.getByRole("button", { name: "Done" }).click();
 
   await page.getByRole("searchbox").fill("Testington");
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["Teste Testington", "Testf"]);
+  await openGuest(page, "Testf");
   await expect(page.getByLabel("Testf’s household").locator("option:checked")).toHaveText("Testington");
   await expect(page.getByLabel("Testf’s group").locator("option:checked")).toHaveText("Work");
-  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["Teste Testington", "Testf"]);
 });
 
 test("a postal address typed once is the whole household's", async ({ page }) => {
@@ -201,10 +213,10 @@ test("a postal address typed once is the whole household's", async ({ page }) =>
   await page.goto("/guests");
 
   const dialog = page.getByRole("dialog");
-  const open = page.getByRole("button", { name: /name, email and address$/ });
+  const open = page.getByRole("button", { name: /^Edit / });
   await open.first().press("Enter");
   await dialog.getByLabel("Postal address").fill("14 Mill Lane\nLudlow SY8 1AA");
-  await dialog.getByRole("button", { name: "Save" }).press("Enter");
+  await dialog.getByRole("button", { name: "Done" }).press("Enter");
 
   await open.first().press("Enter");
   await expect(dialog.getByLabel("Postal address")).toHaveValue("14 Mill Lane\nLudlow SY8 1AA");
@@ -215,18 +227,18 @@ test("a guest is ticked as a child by keyboard, and unticked", async ({ page }) 
   await page.goto("/guests");
 
   const dialog = page.getByRole("dialog");
-  const open = page.getByRole("button", { name: /name, email and address$/ }).first();
+  const open = page.getByRole("button", { name: /^Edit / }).first();
   const children = async () => Object.values((await storedDocument(page))["guests"] as Record<string, { child?: boolean }>).filter((guest) => guest.child).length;
   await open.press("Enter");
   await dialog.getByLabel("Child").press("Space");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await dialog.getByRole("button", { name: "Save" }).press("Enter");
+  await dialog.getByRole("button", { name: "Done" }).press("Enter");
   await expect.poll(children).toBe(1);
   await expect(page.getByRole("rowheader").first()).toContainText("Child");
 
   await open.press("Enter");
   await dialog.getByLabel("Child").press("Space");
-  await dialog.getByRole("button", { name: "Save" }).press("Enter");
+  await dialog.getByRole("button", { name: "Done" }).press("Enter");
   await expect.poll(children).toBe(0);
 });
 
@@ -236,6 +248,7 @@ test("an evening guest is ticked by keyboard and no longer needs a seat", async 
   });
   await page.goto("/guests");
 
+  await openGuest(page, "Charis Smith");
   const invited = page.getByRole("group", { name: "What Charis Smith is invited to" });
   await invited.getByRole("checkbox", { name: "Meal" }).press("Space");
   await expect(invited.getByRole("checkbox", { name: "Meal" })).not.toBeChecked();
@@ -245,4 +258,38 @@ test("an evening guest is ticked by keyboard and no longer needs a seat", async 
 
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
+
+  // Back on the list they are marked, and the Evening button finds them.
+  await page.keyboard.press("Escape");
+  await page.getByRole("group", { name: "Show", exact: true }).getByRole("button", { name: "Evening" }).press("Enter");
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText([/^Charis Smith.*Evening only/]);
 });
+
+test("the buttons above the list and the columns chosen on this device, by keyboard", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+  const show = page.getByRole("group", { name: "Show", exact: true });
+  const rows = page.getByRole("table").getByRole("rowheader");
+  // Counted once the list is there.
+  await expect(rows.first()).toBeVisible();
+  const everyone = await rows.count();
+
+  await show.getByRole("button", { name: "No table" }).press("Enter");
+  await expect(show.getByRole("button", { name: "No table" })).toHaveAttribute("aria-pressed", "true");
+  await expect(rows).not.toHaveCount(everyone);
+  await show.getByRole("button", { name: "Everyone" }).press("Enter");
+  await expect(rows).toHaveCount(everyone);
+
+  await expect(page.getByRole("columnheader", { name: "Side" })).toHaveCount(0);
+  await page.getByText("Filter, group and columns").press("Enter");
+  await page.getByRole("checkbox", { name: "Side", exact: true }).press("Space");
+  await expect(page.getByRole("columnheader", { name: "Side" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole("columnheader", { name: "Side" })).toBeVisible();
+});
+
+/** A name opens everything about them. */
+async function openGuest(page: Page, name: string) {
+  await page.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
+}

@@ -317,9 +317,11 @@ test("the wedding pack's room is the floor plan as Stationery draws it, on A4", 
 test("a guest known by a name of their own is called it on the plan, whatever the design's format", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/guests");
+  await page.getByRole("button", { name: "Edit Alex Morgan" }).click();
   const knownAs = page.getByRole("textbox", { name: "What the stationery calls Alex Morgan" });
   await knownAs.fill("Granny Jo");
   await knownAs.press("Enter");
+  await page.getByRole("button", { name: "Done" }).click();
   await expect.poll(async () => Object.values((await storedDocument(page)).guests as Record<string, any>).find((g) => g.firstName === "Alex")?.knownAs).toBe("Granny Jo");
 
   await page.getByRole("link", { name: "Stationery" }).click();
@@ -444,9 +446,9 @@ test("the household invitation makes a card a household, and its naming is chose
 test("address labels: a label for each household with an address, on the stock you have, from where you left off", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/guests");
-  await page.getByRole("button", { name: /name, email and address$/ }).first().press("Enter");
+  await page.getByRole("button", { name: /^Edit / }).first().press("Enter");
   await page.getByRole("dialog").getByLabel("Postal address").fill("14 Mill Lane\nLudlow\nSY8 1AA");
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).press("Enter");
 
   await page.goto("/stationery");
   await page.getByRole("button", { name: "Designs", exact: true }).press("Enter");

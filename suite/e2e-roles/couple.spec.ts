@@ -222,6 +222,7 @@ test("Guests reply from a link with no account, and the reply reaches your guest
   await link.page.reload();
   await expect(link.page.getByRole("button", { name: /Add to my list|Add all to my list/ }).first()).toBeVisible({ timeout: 30_000 });
   await link.page.getByRole("button", { name: "Add to my list" }).first().click();
+  await link.page.getByRole("button", { name: "Edit Alex Morgan" }).click();
   await expect(link.page.getByLabel("Reply from Alex Morgan")).toHaveValue("declined", { timeout: 20_000 });
   await link.page.getByLabel("Reply from Alex Morgan").scrollIntoViewIfNeeded();
   await shot(link.page, "c7");
@@ -234,6 +235,7 @@ test("Anyone could answer for someone else, so a changed answer waits for your c
   await reply(prankster, "Alex Morgan", "No, I can’t make it");
   await link.page.reload();
   await expect(link.page.getByRole("button", { name: "Add to my list" }).first()).toBeVisible({ timeout: 30_000 });
+  await link.page.getByRole("button", { name: "Edit Alex Morgan" }).click();
   await expect(link.page.getByLabel("Reply from Alex Morgan")).toHaveValue("confirmed");
   await shot(link.page, "c8");
 });
@@ -258,6 +260,7 @@ test("Guests find their own table from a link, and it stays right when you move 
   await expect(guest.getByText("Alex Morgan").first()).toBeVisible({ timeout: 20_000 });
   await expect(guest.getByText(/Table 12/)).toBeHidden();
   const list = await guests(us);
+  await list.getByRole("button", { name: "Edit Alex Morgan" }).click();
   await list.getByLabel("Alex Morgan’s table").selectOption({ label: "Table 12 — 7 free" });
   await list.waitForTimeout(8000);
   await guest.reload();
@@ -270,6 +273,7 @@ test("The guest link never shows people who said no, or anyone's dietary needs",
   const us = await couple();
   const list = await guests(us);
   await addGuest(list, "Declan", "Saidno");
+  await list.getByRole("button", { name: "Edit Declan Saidno" }).click();
   await list.getByLabel("Reply from Declan Saidno").selectOption("declined");
   await list.waitForTimeout(3000);
   const { url } = await guestLink(us);
@@ -449,6 +453,7 @@ test("Your planner asks for your yes, you give it, and a later change shows as c
   await mine.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
   await expect(row.getByRole("button", { name: /Approve/ })).toBeHidden({ timeout: 20_000 });
   const list = await guests(us);
+  await list.getByRole("button", { name: "Edit Alex Morgan" }).click();
   await list.getByLabel("Alex Morgan’s table").selectOption({ label: "Table 12 — 7 free" });
   await list.waitForTimeout(6000);
   await theirs.reload();
