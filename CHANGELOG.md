@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- On a phone the Charis button shows the whole mark instead of cutting off its right and bottom edges.
 - Inside the tools, the footer is one short row, so a phone screen ends where your work does.
 - The front page shows where things stand straight after your next step, two across on a phone; invites, style and links sit under Set up and share.
 
