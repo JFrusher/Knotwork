@@ -96,3 +96,19 @@ test("a venue hides its page and shows it again on the same link", async ({ page
   await page.keyboard.press("Enter");
   await expect(link).toHaveValue(address);
 });
+
+test("an empty library says the one thing to do first", async ({ page }) => {
+  await page.route("**/api/library", (route) => route.fulfill({ json: { items: [] } }));
+  await page.goto("/library");
+  await expect(page.getByRole("heading", { name: "Your first room" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Draw a room" })).toHaveAttribute("href", "/seating");
+  await expect(page.getByText("Nothing here to keep yet.")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("a library still loading shows only that, not the long view it may not need", async ({ page }) => {
+  await page.route("**/api/library", () => new Promise(() => {}));
+  await page.goto("/library");
+  await expect(page.getByText("Loading…")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Keep from/ })).toHaveCount(0);
+});
