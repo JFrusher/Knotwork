@@ -161,6 +161,9 @@ export function sumBar(bar: Bar, listed: number, words: Words): BarSum {
   };
 }
 
+/** Guests on the list coming for the evening only: the evening number until one is typed. */
+export const listedEvening = (doc: Knotwork) => Object.values(readGuests(doc)).filter(isComing).length - dining(doc).length;
+
 /**
  * The wedding's bar, worked out from its guest list, with the reception's and
  * evening's hours from the Timeline where blocks are picked. Cached per
@@ -168,9 +171,8 @@ export function sumBar(bar: Bar, listed: number, words: Words): BarSum {
  */
 export function barSum(doc: Knotwork): BarSum {
   return cached(doc, "barSum", () => {
-    // Evening guests on the list are the evening number until one is typed.
     const listed = dining(doc).length;
-    const late = Object.values(readGuests(doc)).filter(isComing).length - listed;
+    const late = listedEvening(doc);
     const bar = readBar(doc);
     const day = hoursFromTheDay(doc);
     const figures = { ...(late > 0 ? { eveningGuests: late } : {}), ...bar.figures };

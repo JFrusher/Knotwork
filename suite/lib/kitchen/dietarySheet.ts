@@ -38,7 +38,8 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
   const box = contentBox(size, MARGIN_MM);
 
   const counts = new Map<string, number>();
-  for (const guest of eating) counts.set(dietaryLabel(guest.dietary), (counts.get(dietaryLabel(guest.dietary)) ?? 0) + 1);
+  // Evening guests are named below, but get no plate.
+  for (const guest of eating) if (!options.eveningOnly.has(guest.id)) counts.set(dietaryLabel(guest.dietary), (counts.get(dietaryLabel(guest.dietary)) ?? 0) + 1);
 
   const seated = new Set<string>();
   const groups = Object.values(seating.tables)

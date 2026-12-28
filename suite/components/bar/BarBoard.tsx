@@ -26,7 +26,7 @@ import { hiddenToolIds } from "@/lib/model/toolbox";
 import { formatClock } from "@/lib/minutes";
 import { CROWD_NAMES, FIGURE_DEFAULTS, KIND_NAMES, MIXES, SHOP_NAMES } from "@/lib/bar/defaults";
 import { buyWords, forWords, shoppingCsv, shoppingList, spendWords } from "@/lib/bar/rows";
-import { barSum, figure, mixOf, type BarSum, type LineSum } from "@/lib/bar/sum";
+import { barSum, figure, listedEvening, mixOf, type BarSum, type LineSum } from "@/lib/bar/sum";
 import { download } from "@/lib/data/file";
 import { useBar, useEvent, useStatus, useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -108,12 +108,15 @@ export function BarSheet({
   };
 
   const { heads, each } = sum;
+  // What a figure is until one is typed: fixed, except the evening guests, who are on the list.
+  const late = listedEvening(doc);
 
   const field = (id: Figure) => (
     <FigureField
       key={id}
       bar={bar}
       id={id}
+      usual={id === "eveningGuests" && late > 0 ? late : FIGURE_DEFAULTS[id].value}
       onChange={(value) => write(setFigure(bar, id, value), value === null ? "putting a figure back" : "a figure for the bar")}
     />
   );
@@ -142,7 +145,7 @@ export function BarSheet({
                 </button>
               </>
             ) : (
-              "From the guest list: everyone who has not said no."
+              "From the guest list: everyone who has not said no, evening-only guests aside."
             )}
           </p>}
           <div className="mt-3 flex flex-col gap-2">
@@ -335,7 +338,7 @@ function Each({ children }: { children: React.ReactNode }) {
 }
 
 /** One figure: its value, and — when changed — what it usually is, and a way back to it. */
-function FigureField({ bar, id, onChange }: { bar: Bar; id: Figure; onChange: (value: number | null) => void }) {
+function FigureField({ bar, id, usual, onChange }: { bar: Bar; id: Figure; usual: number; onChange: (value: number | null) => void }) {
   const info = FIGURE_DEFAULTS[id];
   const changed = bar.figures[id] !== undefined;
   return (
@@ -345,17 +348,17 @@ function FigureField({ bar, id, onChange }: { bar: Bar; id: Figure; onChange: (v
         <button
           type="button"
           onClick={() => onChange(null)}
-          aria-label={`Put ${info.label.toLowerCase()} back to ${info.value}`}
-          title={`Usually ${info.value}`}
+          aria-label={`Put ${info.label.toLowerCase()} back to ${usual}`}
+          title={`Usually ${usual}`}
           className="inline-flex items-center gap-1 text-xs text-slate hover:text-charcoal"
         >
           <RotateCcw size={11} aria-hidden />
-          {info.value}
+          {usual}
         </button>
       )}
       <NumberInput
         label={info.label}
-        value={figure(bar, id)}
+        value={changed ? figure(bar, id) : usual}
         step={info.step}
         onCommit={onChange}
         className={`${CONTROL} w-20 ${changed ? "border-gold" : ""}`}
