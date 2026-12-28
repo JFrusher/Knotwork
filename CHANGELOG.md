@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.86.1
+
+- A guest who names more than one food need now has every one counted and shown, not only the first.
+
 ## 0.86.0
 
 - Invite people to the evening only: tick who is asked to what on each guest, or many at once. Chairs and meal counts leave out anyone who is not eating.
