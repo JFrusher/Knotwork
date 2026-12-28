@@ -15,6 +15,7 @@ import { EXAMPLES } from "@/lib/tables/examples";
 import { KINDS, type Where } from "@/lib/tables/kinds";
 import { needs } from "@/lib/tables/needs";
 import { placesAround } from "@/lib/tables/places";
+import { LayItself } from "./LayItself";
 import { Exports } from "./Exports";
 import { inCentimetres } from "./venueSheet";
 import { OnePlace, WholeTable, type Editing } from "./TableDrawing";
@@ -61,7 +62,8 @@ export function TablesBoard() {
       <div data-tour="tables.editor" className="mx-auto max-w-2xl p-6">
         <ToolUndo />
         <h2 className="font-serif text-2xl text-charcoal">Lay your tables</h2>
-        <p className="mt-2 mb-4 text-sm text-slate">Design one place and it is laid at every chair. Start from one of these, then change anything.</p>
+        <div className="my-4"><LayItself /></div>
+        <p className="mb-3 text-sm text-slate">Start from one of these, then change anything.</p>
         {starters}
       </div>
     );
