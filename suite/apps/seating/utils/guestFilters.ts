@@ -1,6 +1,7 @@
 import { sideShort } from '@/lib/model/partners'
 import { isComing } from '@/lib/model/slices'
 import type { Guest, Meta } from '../store/types'
+import { dietaryNeeds } from '@/lib/model/dietary'
 
 /**
  * Filter chips shown beneath the guest search box, and their predicates. The
@@ -28,9 +29,9 @@ const PREDICATES: Record<FilterKey, (guest: Guest) => boolean> = {
   unassigned: (g) => isComing(g) && !g.assignedTableId,
   a: (g) => g.side === 'a' || g.side === 'both',
   b: (g) => g.side === 'b' || g.side === 'both',
-  vegetarian: (g) => g.dietary === 'vegetarian',
-  vegan: (g) => g.dietary === 'vegan',
-  'gluten-free': (g) => g.dietary === 'gluten-free',
+  vegetarian: (g) => dietaryNeeds(g).includes('vegetarian'),
+  vegan: (g) => dietaryNeeds(g).includes('vegan'),
+  'gluten-free': (g) => dietaryNeeds(g).includes('gluten-free'),
   notes: (g) => !!(g.notes && g.notes.trim()),
   family: (g) => !!g.familyId,
 }
@@ -38,9 +39,8 @@ const PREDICATES: Record<FilterKey, (guest: Guest) => boolean> = {
 /**
  * Chips in one category widen the list, and chips in different categories
  * narrow it: Vegetarian + Vegan is everyone on either diet, and Vegan + Alex's
- * is Alex's vegans. A guest has one diet and one side, so ANDing two chips of
- * the same category could only ever show nobody, or just the guests on both
- * sides.
+ * is Alex's vegans. ANDing two chips of the same category would hide most of a
+ * caterer's list: few guests have two diets, and none but plus-ones both sides.
  */
 const CATEGORY: Record<FilterKey, string> = {
   unassigned: 'seat',

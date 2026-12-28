@@ -5,7 +5,7 @@ import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { DIETARY_KEYS, dietaryLabel, type DietaryKey } from "@/lib/model/dietary";
+import { DIETARY_KEYS, dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
 import { householdAddress, householdId } from "@/lib/guests/households";
@@ -825,11 +825,11 @@ function GuestLine({
           className={`${CONTROL} w-36`}
         />
         {/* The requirement read from their words, where it says something the words do not. */}
-        {guest.dietary &&
-        guest.dietary !== "other" &&
-        dietaryLabel(guest.dietary as DietaryKey).toLowerCase() !== guest.dietaryRaw.trim().toLowerCase() ? (
-          <span className="ml-2 text-xs text-slate">{dietaryLabel(guest.dietary as DietaryKey)}</span>
-        ) : null}
+        {dietaryNeeds(guest)
+          .filter((key) => key !== "other" && dietaryLabel(key).toLowerCase() !== guest.dietaryRaw.trim().toLowerCase())
+          .map((key) => (
+            <span key={key} className="ml-2 text-xs text-slate">{dietaryLabel(key)}</span>
+          ))}
         <input
           key={`main ${guest.entree}`}
           aria-label={`${name}’s main course`}

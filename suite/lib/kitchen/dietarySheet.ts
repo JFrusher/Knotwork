@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { dietaryLabel, dietaryText } from "@/lib/model/dietary";
+import { dietaryLabel, dietaryText, dietaryNeeds } from "@/lib/model/dietary";
 import { guestName, isComing } from "@/lib/model/slices";
 import type { Guest, Seating } from "@/lib/model/types";
 import { embedFamily } from "@/lib/pdf/embedFonts";
@@ -39,7 +39,8 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
 
   const counts = new Map<string, number>();
   // Evening guests are named below, but get no plate.
-  for (const guest of eating) if (!options.eveningOnly.has(guest.id)) counts.set(dietaryLabel(guest.dietary), (counts.get(dietaryLabel(guest.dietary)) ?? 0) + 1);
+  const plates = eating.filter((guest) => !options.eveningOnly.has(guest.id));
+  for (const label of plates.flatMap((guest) => dietaryNeeds(guest).map(dietaryLabel))) counts.set(label, (counts.get(label) ?? 0) + 1);
 
   const seated = new Set<string>();
   const groups = Object.values(seating.tables)
@@ -66,12 +67,12 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
     });
   };
   const blocks = [
-    ...block("How many, by main need. Read each name too: some have more than one.", [...counts].map(([diet, n]) => `${diet}: ${n}`)),
+    ...block("How many of each need. Some guests have more than one, so read each name too.", [...counts].map(([diet, n]) => `${diet}: ${n}`)),
     ...groups.flatMap((group) =>
       block(
         group.title,
         group.here.map((guest) => {
-          const label = dietaryLabel(guest.dietary);
+          const label = dietaryNeeds(guest).map(dietaryLabel).join(", ");
           const said = dietaryText(guest);
           return `${guestName(guest)} — ${said.toLowerCase() === label.toLowerCase() ? label : `${label}: ${said}`}`;
         }),
