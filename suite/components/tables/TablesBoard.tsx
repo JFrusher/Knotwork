@@ -6,7 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button, Check, Panel, Segmented, SelectField, TextField } from "@/components/ui/controls";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { ToolUndo } from "@/components/shell/ToolUndo";
-import { deriveSizeUnits, getTableGeometry, type TableGeometry, type TableShapeSource } from "@/apps/seating/utils/seatPositions";
+import type { TableShapeSource } from "@/apps/seating/utils/seatPositions";
 import { TABLE_TYPE_LIST } from "@/apps/seating/utils/tableTypes";
 import { useSeating, useStatus, useTableSetups, useWriters } from "@/lib/model/useSuite";
 import { BRINGS, type Brings, type SetupItem, type SetupItemKind, type TableSetups } from "@/lib/model/types";
@@ -15,15 +15,13 @@ import { EXAMPLES } from "@/lib/tables/examples";
 import { KINDS, type Where } from "@/lib/tables/kinds";
 import { needs } from "@/lib/tables/needs";
 import { placesAround } from "@/lib/tables/places";
+import { Exports } from "./Exports";
+import { inCentimetres } from "./venueSheet";
 import { OnePlace, WholeTable, type Editing } from "./TableDrawing";
 
 const BRINGS_WORDS: Record<Brings, string> = { venue: "The venue", us: "Us", supplier: "A supplier" };
 const SIZE_WORDS = { width: "Width (cm)", height: "Depth (cm)", turn: "Turn (°)" };
 const WHERE_WORDS: Record<Where, string> = { place: "At each place", middle: "In the middle" };
-
-/** A table drawn in real centimetres, whether or not anyone typed its size. */
-const inCentimetres = (table: TableShapeSource, ppu: number): TableGeometry =>
-  getTableGeometry({ ...table, sizeUnits: table.sizeUnits ?? deriveSizeUnits(table, ppu) }, 1);
 
 /**
  * How each table is laid. A place is designed once and drawn at every chair of
@@ -199,6 +197,7 @@ export function TablesBoard() {
             </table>
           </Panel>
         ) : null}
+        <Exports drawing={drawing} setupName={setup.name} />
         <Panel title="Tables laid this way">
           {tables.length === 0 ? (
             <p className="text-sm text-slate">No tables yet. Add them in <Link href="/seating" className="underline">Seating</Link>.</p>

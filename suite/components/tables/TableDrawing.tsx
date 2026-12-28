@@ -1,60 +1,19 @@
 "use client";
 
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { TableGeometry } from "@/apps/seating/utils/seatPositions";
 import { KINDS } from "@/lib/tables/kinds";
 import { placesAround, type PlaceAt } from "@/lib/tables/places";
+import { CHAIR, itemStrokes, tableBounds, tablePath, type Stroke, type TableShape } from "@/lib/tables/shapes";
 import type { SetupItem, TableSetup } from "@/lib/model/types";
 
-/** Table drawings are in centimetres: pass `getTableGeometry` real sizes and a scale of 1. */
+/** Table drawings are in centimetres. */
 
 // Lines keep one weight however close the drawing is looked at.
 const INK = { stroke: "var(--color-slate)", strokeWidth: 1, vectorEffect: "non-scaling-stroke" } as const;
 const CLOTH = { fill: "#f6efe0", ...INK };
 
-/** One thing seen from above, centred on 0,0 with its far end up. */
-function Shape({ item }: { item: SetupItem }) {
-  const { width: w, height: h, kind } = item;
-  const paint = { fill: item.colour || KINDS[kind].colour, ...INK };
-  const detail = { fill: "none", ...INK, strokeOpacity: 0.45 };
-  const l = -w / 2;
-  const t = -h / 2;
-  switch (kind) {
-    case "plate":
-    case "side-plate":
-    case "cup":
-    case "turntable":
-      return <><ellipse rx={w / 2} ry={h / 2} {...paint} /><ellipse rx={w / 3} ry={h / 3} {...detail} /></>;
-    case "glass":
-    case "candle":
-      return <><ellipse rx={w / 2} ry={h / 2} {...paint} /><ellipse rx={w / 6} ry={h / 6} {...detail} /></>;
-    case "flowers":
-      return (
-        <>
-          {[0, 60, 120, 180, 240, 300].map((turn) => <ellipse key={turn} cy={-h / 4} rx={w / 5} ry={h / 4} transform={`rotate(${turn})`} {...paint} />)}
-          <ellipse rx={w / 7} ry={h / 7} {...paint} />
-        </>
-      );
-    case "platter":
-      return <><ellipse rx={w / 2} ry={h / 2} {...paint} /><ellipse rx={w / 2.4} ry={h / 2.6} {...detail} /></>;
-    case "fork":
-      return (
-        <path
-          d={`M ${l} ${t} V ${t + h * 0.25} Q ${l} ${t + h * 0.34} ${-w * 0.16} ${t + h * 0.36} L ${-w * 0.2} ${-t} H ${w * 0.2} L ${w * 0.16} ${t + h * 0.36} Q ${-l} ${t + h * 0.34} ${-l} ${t + h * 0.25} V ${t} H ${w * 0.3} V ${t + h * 0.18} H ${w * 0.1} V ${t} H ${-w * 0.1} V ${t + h * 0.18} H ${-w * 0.3} V ${t} Z`}
-          {...paint}
-        />
-      );
-    case "knife":
-      // The blade faces the plate, so the curve is on the left.
-      return <path d={`M ${-l} ${t} Q ${l} ${t + h * 0.08} ${l} ${t + h * 0.5} H ${-w * 0.1} V ${-t} H ${-l} Z`} {...paint} />;
-    case "spoon":
-      return <><rect x={-w * 0.14} y={t + h * 0.3} width={w * 0.28} height={h * 0.7} {...paint} /><ellipse cy={t + h * 0.18} rx={w / 2} ry={h * 0.18} {...paint} /></>;
-    case "napkin":
-      return <><rect x={l} y={t} width={w} height={h} {...paint} /><line x1={l + w * 0.3} x2={l + w * 0.3} y1={t} y2={-t} {...detail} /></>;
-    default:
-      return <rect x={l} y={t} width={w} height={h} rx={Math.min(w, h) / 8} {...paint} />;
-  }
-}
+const strokes = (parts: Stroke[], fill: string) =>
+  parts.map((part, i) => <path key={i} d={part.d} {...INK} {...(part.detail ? { fill: "none", strokeOpacity: 0.45 } : { fill })} />);
 
 export interface Editing {
   selected: string | null;
@@ -130,34 +89,24 @@ function Movable({ item, flip, turn = 0, editing, focusable }: { item: SetupItem
       className="cursor-grab touch-none outline-none"
     >
       <g transform={`rotate(${item.turn})`}>
-        <Shape item={item} />
-        {editing.selected === item.id ? <rect x={-item.width / 2 - 1.5} y={-item.height / 2 - 1.5} width={item.width + 3} height={item.height + 3} fill="none" stroke="var(--color-charcoal)" strokeWidth={2} vectorEffect="non-scaling-stroke" /> : null}
+        {strokes(itemStrokes(item), item.colour || KINDS[item.kind].colour)}
+        {editing.selected === item.id ? <rect data-picked x={-item.width / 2 - 1.5} y={-item.height / 2 - 1.5} width={item.width + 3} height={item.height + 3} fill="none" stroke="var(--color-charcoal)" strokeWidth={2} vectorEffect="non-scaling-stroke" /> : null}
       </g>
     </g>
   );
 }
 
-/** The chair at a place, in the place's own frame: behind the edge, its back furthest out. */
-function Chair() {
-  const paint = { fill: "var(--color-stone)", ...INK };
-  return <><rect x={-21} y={3} width={42} height={38} rx={6} {...paint} /><rect x={-22} y={38} width={44} height={6} rx={3} {...paint} /></>;
-}
-
+const chair = strokes(CHAIR, "var(--color-stone)");
 const frame = (place: PlaceAt) => `translate(${place.x} ${place.y}) rotate(${place.turn})`;
 
 /** A whole table as it will be laid: chairs, the same place at each, and what stands in the middle. */
-export function WholeTable({ table, setup, editing }: { table: TableGeometry; setup: TableSetup; editing: Editing }) {
+export function WholeTable({ table, setup, editing }: { table: TableShape; setup: TableSetup; editing: Editing }) {
   const places = placesAround(table);
-  const halfW = table.width / 2 + 55;
-  const halfH = (table.shape === "half-circle" ? table.radius : table.height / 2) + 55;
-  const midY = table.shape === "half-circle" ? (table.cy ?? 0) - table.radius / 2 : 0;
-  const { radius: r, cy = 0 } = table;
+  const view = tableBounds(table);
   return (
-    <svg viewBox={`${-halfW} ${midY - halfH} ${halfW * 2} ${halfH * 2}`} role="group" aria-label={`${setup.name}: the whole table`} className="h-full w-full">
-      {places.map((place, i) => <g key={i} transform={frame(place)}><Chair /></g>)}
-      {table.shape === "circle" ? <circle r={r} {...CLOTH} /> : null}
-      {table.shape === "half-circle" ? <path d={`M ${-r} ${cy} A ${r} ${r} 0 0 1 ${r} ${cy} Z`} {...CLOTH} /> : null}
-      {table.shape === "rect" ? <rect x={-table.width / 2} y={-table.height / 2} width={table.width} height={table.height} rx={table.rounded ? 12 : 2} {...CLOTH} /> : null}
+    <svg viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} role="group" aria-label={`${setup.name}: the whole table`} className="h-full w-full">
+      {places.map((place, i) => <g key={i} transform={frame(place)}>{chair}</g>)}
+      <path d={tablePath(table)} {...CLOTH} />
       {setup.middle.map((item) => <Movable key={item.id} item={item} flip={1} editing={editing} focusable />)}
       {places.map((place, i) => (
         <g key={i} transform={frame(place)}>
@@ -173,7 +122,7 @@ export function OnePlace({ setup, editing }: { setup: TableSetup; editing: Editi
   return (
     <svg viewBox="-35.5 -55.5 71 102" role="group" aria-label={`${setup.name}: one place`} className="h-full w-full">
       <rect x={-35} y={-55} width={70} height={55} {...CLOTH} />
-      <Chair />
+      {chair}
       {setup.place.map((item) => <Movable key={item.id} item={item} flip={-1} editing={editing} focusable />)}
     </svg>
   );

@@ -8,7 +8,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { KO_FI_URL } from "@/lib/support";
 import type { PackSection } from "@/lib/export/weddingPack";
 import { hiddenToolIds } from "@/lib/model/toolbox";
-import { dayPlaces, readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline } from "@/lib/model/slices";
+import { dayPlaces, readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTableSetups, readTimeline } from "@/lib/model/slices";
 import { reportError } from "@/lib/sentry/report";
 import { eveningOnly } from "@/lib/rsvp/dining";
 
@@ -47,6 +47,8 @@ export function WeddingPack() {
     // wanted until somebody actually asks for a pack.
     for (const [title, make] of [
       ["The room", floorPlan],
+      // Not even said to be missing where the wedding does not have the tool.
+      ...(hiddenToolIds(useKnotworkStore.getState().doc).has("tables") ? [] : [["The tables", tablesForTheVenue] as const]),
       ["The day", runSheet],
       ["The ceremony", runningOrder],
       ["The jobs", jobList],
@@ -139,6 +141,14 @@ export function WeddingPack() {
 async function floorPlan(): Promise<Uint8Array | null> {
   const { packFloorPlanPdf } = await import("@/apps/stationery/export/packFloorPlan");
   return packFloorPlanPdf(useKnotworkStore.getState());
+}
+
+/** The room again with every table's size, and how each is laid. */
+async function tablesForTheVenue(): Promise<Uint8Array | null> {
+  const { doc } = useKnotworkStore.getState();
+  if (readTableSetups(doc).setups.length === 0) return null;
+  const { venuePackPdf } = await import("@/components/tables/Exports");
+  return venuePackPdf(doc);
 }
 
 async function kitchenSheet(): Promise<Uint8Array | null> {
