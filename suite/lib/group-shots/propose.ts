@@ -47,7 +47,7 @@ function classic(event: Pick<WeddingEvent, "partners">): ClassicSection[] {
       name: "Both families",
       shots: [
         {
-          label: "The couple with all the parents",
+          label: "The couple with all four parents",
           roles: ["a", "b", "a-mother", "a-father", "b-mother", "b-father"],
         },
       ],
