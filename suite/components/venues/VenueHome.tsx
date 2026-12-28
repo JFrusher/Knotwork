@@ -29,8 +29,7 @@ export function VenueHome() {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="font-display text-3xl text-charcoal">Your venue</h1>
       <p className="mt-1 max-w-2xl text-sm text-slate">
-        One page for your couples. To suggest a layout, draw the room in <Link href="/seating" className="underline">Seating</Link> and keep it in your{" "}
-        <Link href="/library" className="underline">library</Link>.
+        One page for your couples. Give it a name and publish: tables and layouts can follow.
       </p>
       {state.status === "loading" ? (
         <p className="mt-8 text-sm text-slate">Loading…</p>

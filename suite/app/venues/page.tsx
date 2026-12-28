@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { MAKE_VENUE_PAGE } from "@/lib/venues/page";
 import { Answer, Badges, BUTTON, Closing, Hero, LINK, List, ON_DARK, Overlap, PlainAnswers, Story } from "@/components/marketing/Landing";
 
 export const metadata: Metadata = {
@@ -10,7 +11,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/venues" },
 };
 
-const START = `/login?next=${encodeURIComponent("/your-venue?from=venues")}`;
 const NAVY = "bg-[#1f315c]";
 const GREEN = "bg-[#183c33]";
 const PLUM = "bg-[#5e2a44]";
@@ -29,7 +29,7 @@ export default function VenuesPage() {
     <main className="text-slate">
       <Hero colour={NAVY} level={1} title="Your room, in every couple’s plan." lead="Free for wedding venues. Send one link with your tables and your layouts, to scale.">
         <p className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link href={START} className={BUTTON}>
+          <Link href={MAKE_VENUE_PAGE} className={BUTTON}>
             Make your venue page
           </Link>
           <Link href="/" className={`${ON_DARK} inline-flex min-h-11 items-center`}>
@@ -96,7 +96,7 @@ export default function VenuesPage() {
       </div>
 
       <Closing colour={NAVY} title="Put your room on one link." lead="Sign in, draw the room, publish the page.">
-        <Link href={START} className={BUTTON}>
+        <Link href={MAKE_VENUE_PAGE} className={BUTTON}>
           Make your venue page
         </Link>
       </Closing>
