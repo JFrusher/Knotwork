@@ -86,9 +86,14 @@ export function weddingGuestBlocks(doc: Knotwork): GuestBlock[] {
 
 /** Each role of the cast with somebody in it, the couple themselves aside: "Sam’s mother: Lucia Reyes". */
 function weddingParty(cast: CastSlice, guests: Record<string, Guest>, event: Knotwork["event"]): string[] {
-  const names = (ids: string[]) =>
-    ids.flatMap((id) => (guests[id] && isComing(guests[id]) ? [guestName(guests[id])] : [])).filter(Boolean).join(", ");
-  const fixed = CAST_ROLES.filter((role) => role !== "a" && role !== "b").map((role) => [roleLabel(role, event), names(cast.roles[role])]);
+  const named = (ids: string[]) => ids.flatMap((id) => (guests[id] && isComing(guests[id]) ? [guestName(guests[id])] : [])).filter(Boolean);
+  const names = (ids: string[]) => named(ids).join(", ");
+  const fixed = CAST_ROLES.filter((role) => role !== "a" && role !== "b").map((role) => {
+    const who = named(cast.roles[role]);
+    // Two mums are "mothers"; "grandparents" and "wedding party" already cover any number.
+    const plural = who.length > 1 && /-(mother|father)$/.test(role) ? "s" : "";
+    return [roleLabel(role, event) + plural, who.join(", ")];
+  });
   const own = cast.customRoles.map((role) => [role.name, names(role.guestIds)]);
   return [...fixed, ...own].filter(([, who]) => who).map(([role, who]) => `${role}: ${who}`);
 }

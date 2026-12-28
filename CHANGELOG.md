@@ -6,6 +6,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+## 0.88.0
+
+- A partner can have more than one mum or dad: name each in Who's who, for group shots and the ceremony.
+
 ## 0.87.1
 
 - Boxes and Group shots open on the first box or shot, so the page starts with something to do.
