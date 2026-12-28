@@ -238,7 +238,7 @@ function SupplierRow({
   const due = toPay.map((payment) => payment.dueOn).filter(Boolean).sort()[0];
   const late = due !== undefined && daysUntil(due, todayIso()) < 0;
   const status =
-    team.cost === null ? "No cost" : owed === 0 ? "Paid in full" : `${pounds(owed)} to pay${due ? ` ${late ? "— was due" : "by"} ${longDate(due)}` : ""}`;
+    owed > 0 ? `${pounds(owed)} to pay${due ? ` ${late ? "— was due" : "by"} ${longDate(due)}` : ""}` : team.cost === null ? "No cost" : "Paid in full";
   const folded = open ? "max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-3" : "max-lg:hidden";
   const label = "text-xs text-slate lg:hidden";
   return (
@@ -250,7 +250,7 @@ function SupplierRow({
             {team.name}
             <span className={`block text-xs ${late ? "text-danger" : "text-slate"}`}>{status}</span>
           </span>
-          <span className="shrink-0 tabular-nums">{team.cost === null ? "Add" : pounds(team.cost)} {open ? "▾" : "›"}</span>
+          <span className="shrink-0 tabular-nums">{team.cost === null ? "Add" : pounds(team.cost)} <span aria-hidden>{open ? "▾" : "›"}</span></span>
         </button>
       </th>
       <td className={`px-3 py-1.5 ${folded}`}>

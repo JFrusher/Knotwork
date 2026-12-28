@@ -237,3 +237,15 @@ test("on a phone each supplier is one line saying what is owed, and opens by key
   await page.getByRole("button", { name: "Balance paid today" }).press("Enter");
   await expect(row).toContainText("Paid in full");
 });
+
+test("on a phone a deposit owed before any cost is agreed still shows on the supplier's line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedExampleWedding(page);
+  await page.goto("/money");
+  const row = page.getByRole("button", { name: /^Smith & Doyle Catering/ });
+  await row.click();
+  await page.getByLabel("Smith & Doyle Catering: cost").fill("");
+  await page.getByLabel("Smith & Doyle Catering: deposit", { exact: true }).fill("500");
+  await page.getByLabel("Smith & Doyle Catering: deposit paid on").fill("");
+  await expect(row).toContainText("£500 to pay");
+});
