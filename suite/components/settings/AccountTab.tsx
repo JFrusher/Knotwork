@@ -118,7 +118,13 @@ export function AccountTab() {
   }
 
   async function signOut(remove: boolean) {
-    await client?.auth.signOut();
+    const failed = (await client?.auth.signOut())?.error;
+    if (failed) {
+      // Out of reach, the session stays: removing now would bring the wedding back at the next visit.
+      reportError(failed, "signing out");
+      say("Could not reach the server, so you are still signed in and nothing has been removed. Try again when you are online.", "error");
+      return;
+    }
     // Shared computers exist. Kept, the wedding stays on this device and
     // picks up where it left off at the next sign-in.
     if (remove) await removeWeddingFromDevice();

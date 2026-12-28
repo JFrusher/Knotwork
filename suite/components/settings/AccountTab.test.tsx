@@ -137,3 +137,12 @@ test.each([
   expect(stored.has("knotwork.cloud.link")).toBe(tied);
   expect(stored.has("knotwork.document")).toBe(true);
 });
+
+test.each(["Sign out and remove it", "Sign out and keep it here"])("'%s' out of reach of the server removes nothing and says so", async (button) => {
+  signOut.mockResolvedValueOnce({ error: new Error("offline") as unknown as null });
+  open();
+  await press("Sign out");
+  await press(button);
+  await screen.findByText(/still signed in/);
+  expect(stored.has("knotwork.document")).toBe(true);
+});
