@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { assigneeNames, type DelegationDoc, type Job } from "../../core/model/types";
 import type { Warning } from "../../core/jobs/coverage";
 import { formatClock } from "@/lib/minutes";
@@ -20,6 +20,7 @@ export function Board() {
   const filter = useStore((state) => state.filter);
   const select = useStore((state) => state.select);
   const addJob = useStore((state) => state.addJob);
+  const [wholeDay, setWholeDay] = useState(false);
 
   const blocks = useMemo(
     () => [...(doc.day?.blocks ?? [])].sort((a, b) => a.startMin - b.startMin || a.lane.localeCompare(b.lane)),
@@ -60,8 +61,17 @@ export function Board() {
     );
   }
 
+  // A narrow screen leaves out the parts with no jobs, unless that is every part or the whole day is asked for.
+  const busy = blocks.filter((block) => doc.jobs.some((job) => job.blockId === block.id)).length;
+  const foldable = !filtering && busy > 0 && busy < blocks.length;
+
   return (
     <div className={styles.board}>
+      {foldable && (
+        <button type="button" className={styles.wholeDay} aria-pressed={wholeDay} onClick={() => setWholeDay(!wholeDay)}>
+          {wholeDay ? "Only parts with jobs" : `Show the whole day (${blocks.length - busy} with no jobs)`}
+        </button>
+      )}
       {orphans.length > 0 && (
         <section className={styles.orphans}>
           <h2 className={styles.orphanHead}>
@@ -85,7 +95,7 @@ export function Board() {
         if (filtering && jobs.length === 0) return null;
 
         return (
-          <section key={block.id} className={styles.block}>
+          <section key={block.id} className={foldable && !wholeDay && jobs.length === 0 ? `${styles.block} ${styles.bare}` : styles.block}>
             <header className={styles.head}>
               <span className={styles.time}>{formatClock(block.startMin)}</span>
               <span className={styles.label}>
