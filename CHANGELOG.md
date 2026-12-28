@@ -6,10 +6,13 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-- Free seating plan templates to print: a round table plan, a table by table list and a guest list.
 - Signing out with no connection now removes nothing and says you are still signed in.
 - A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
 - A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
+
+## 0.90.0
+
+- Free seating plan templates to print: a round table plan, a table by table list and a guest list.
 
 ## 0.89.0
 
