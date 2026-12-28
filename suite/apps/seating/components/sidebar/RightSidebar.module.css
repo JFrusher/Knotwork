@@ -5,3 +5,13 @@
   width: var(--panel-right-width);
   overflow-y: auto;
 }
+
+.back {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--border);
+}
+
+.back a {
+  text-decoration: underline;
+}

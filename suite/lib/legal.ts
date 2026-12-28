@@ -38,8 +38,8 @@ export const RETENTION_MONTHS = 24;
 
 export const PRIVACY: Policy = {
   title: "Privacy",
-  updated: "2026-12-27",
-  digest: "1a1f26102c030c30",
+  updated: "2026-12-28",
+  digest: "897c19b4fe4be2cd",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -58,7 +58,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Accounts",
       paragraphs: [
-        "An account lets you plan on more than one device and with other people. It stores your email address: there is no password, profile or name field. You sign in with a code emailed to you. With Continue with Google, Google learns you signed in and gives us your email address and name; the sign-in service keeps the name and the app never reads or shows it. Google never sees your wedding. With a passkey, your device keeps the private half; we keep the public half, its name and when it was added and last used. We also keep when you last looked at the front page and at Charis for each wedding, to show what has changed. Signing up from the venues page marks the account as a venue's.",
+        "An account lets you plan on more than one device and with other people. It stores your email address: there is no password, profile or name field. You sign in with a code emailed to you. With Continue with Google, Google learns you signed in and gives us your email address and name; the sign-in service keeps the name and the app never reads or shows it. Google never sees your wedding. With a passkey, your device keeps the private half; we keep the public half, its name and when it was added and last used. We also keep when you last looked at the front page and at Charis for each wedding, to show what has changed. Signing up from the venues page, or from a venue's page, marks the account as a venue's.",
         "Signing in, or starting without an account, runs a check by Cloudflare (Turnstile) to keep bots out. It receives your IP address and browser details, not your wedding.",
         "You can make a link without signing up. That makes an account with no email, which only that browser can reach. Clear the browser or sign out and nobody can get back in, so the wedding is deleted with other unused ones. Adding your email in Settings keeps the account.",
         "Your wedding is stored as one document, encrypted at rest and unreadable to other accounts. This is not encryption I cannot undo: I do not read weddings and have no tool for browsing them, but I run the database, so I could. Earlier versions are kept so mistakes can be undone: one for every ten minutes each of you spends changing it and, after a month, one for each day it changed.",
