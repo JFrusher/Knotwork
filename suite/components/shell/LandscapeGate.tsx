@@ -99,7 +99,7 @@ export function LandscapeGate({ tool: href, children }: { tool?: string; childre
 /** What a phone can do instead: a dead end lost the people who arrived from a link on one. */
 function OnAPhone({ name }: { name: string }) {
   const [copied, setCopied] = useState(false);
-  const here = [GUESTS, ...TOOLS.filter((candidate) => worksOnAPhone(candidate.href))];
+  const here = [GUESTS, ...TOOLS.filter((candidate) => !candidate.preview && worksOnAPhone(candidate.href))];
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 px-6 py-16">
       <h1 className="text-2xl">{name} needs a wider screen</h1>

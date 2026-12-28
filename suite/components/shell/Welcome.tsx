@@ -118,7 +118,7 @@ export function Welcome() {
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <ToolTile icon={Users} name="Guests" tagline="The one list every other tool builds on." />
-          {TOOLS.map((tool) => (
+          {TOOLS.filter((tool) => !tool.preview).map((tool) => (
             <ToolTile key={tool.id} icon={tool.icon} name={tool.name} tagline={say(tool.tagline)} />
           ))}
         </ul>

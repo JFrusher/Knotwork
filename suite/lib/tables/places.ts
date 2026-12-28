@@ -28,7 +28,7 @@ export function placesAround(table: Drawn): PlaceAt[] {
   // Seating draws no chairs at a sweetheart table, the one round table without any: its two sit side by side, facing the room.
   const seats =
     table.shape === "circle" && table.seats.length === 0
-      ? [Math.PI * (2 / 3), Math.PI / 3].map((angle) => ({ x: Math.cos(angle) * table.radius, y: Math.sin(angle) * table.radius }))
+      ? [Math.PI * (7 / 9), Math.PI * (2 / 9)].map((angle) => ({ x: Math.cos(angle) * table.radius, y: Math.sin(angle) * table.radius }))
       : table.seats;
   return seats.map((seat) => {
     if (table.shape === "rect") {

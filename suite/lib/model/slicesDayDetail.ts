@@ -432,7 +432,8 @@ function coerceSetupItem(value: unknown): SetupItem | null {
     width,
     height,
     turn: num(value["turn"], 0),
-    colour: str(value["colour"]),
+    // Only a plain colour: it is drawn as written.
+    colour: /^#[0-9a-f]{6}$/i.test(str(value["colour"])) ? str(value["colour"]) : "",
     brings: BRINGS.find((known) => known === value["brings"]) ?? "venue",
   };
 }
