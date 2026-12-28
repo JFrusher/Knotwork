@@ -11,8 +11,9 @@ vi.mock("idb-keyval", () => ({
   keys: async () => [...stored.keys()],
 }));
 const signOut = vi.fn(async () => ({ error: null }));
+const session = { current: null as object | null };
 vi.mock("@/lib/accounts/browserClient", () => ({
-  browserClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "me", is_anonymous: false } } }), signOut } }),
+  browserClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "me", is_anonymous: false } } }), signOut, getSession: async () => ({ data: { session: session.current }, error: null }) } }),
 }));
 // The panels below the wedding have their own tests and their own fetches.
 vi.mock("@/components/shell/SendFrom", () => ({ SendFrom: () => null }));
@@ -37,6 +38,7 @@ const named = (names: string) => {
 beforeEach(() => {
   stored.clear();
   signOut.mockClear();
+  session.current = null;
   download.mockClear();
   onAccount.error = null;
   const raw = named("Alex & Sam");
@@ -136,4 +138,22 @@ test.each([
   await new Promise((done) => setTimeout(done, 0));
   expect(stored.has("knotwork.cloud.link")).toBe(tied);
   expect(stored.has("knotwork.document")).toBe(true);
+});
+
+test.each(["Sign out and remove it", "Sign out and keep it here"])("'%s' out of reach of the server removes nothing and says so", async (button) => {
+  signOut.mockResolvedValueOnce({ error: new Error("offline") as unknown as null });
+  session.current = {};
+  open();
+  await press("Sign out");
+  await press(button);
+  expect((await screen.findByRole("alert")).textContent).toContain("still signed in");
+  expect(stored.has("knotwork.document")).toBe(true);
+});
+
+test("a session the server had already ended is signed out, and the wedding goes", async () => {
+  signOut.mockResolvedValueOnce({ error: new Error("session not found") as unknown as null });
+  open();
+  await press("Sign out");
+  await press("Sign out and remove it");
+  await waitFor(() => expect(stored.has("knotwork.document")).toBe(false));
 });
