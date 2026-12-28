@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getTableGeometry, DEFAULT_PPU, SEAT_OFFSET, SEAT_RADIUS } from "@/apps/seating/utils/seatPositions";
 import { newTable } from "@/lib/model/factories";
 import type { SharedGuest, ShareSnapshot, SharedTable } from "@/lib/share/snapshot";
+import { doorPath, getWallSegments, wallCut } from "@/lib/seating/walls";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import styles from "./GuestRoom.module.css";
 
@@ -79,8 +80,18 @@ export function GuestRoom({
         }
       }
     }
+    // A door that opens outward swings past the walls.
+    for (const wall of snapshot.room?.walls ?? []) {
+      if (wall.type !== "door" || wall.swingInward) continue;
+      const space = spaces.find((sp) => sp.id === wall.spaceId);
+      const seg = space && getWallSegments(space)[wall.wallIndex];
+      const cut = seg && wallCut(wall, seg, ppu);
+      if (!cut) continue;
+      xs.push(cut.cx - 2 * cut.half, cut.cx + 2 * cut.half);
+      ys.push(cut.cy - 2 * cut.half, cut.cy + 2 * cut.half);
+    }
     return { x: Math.min(...xs) - PAD, y: Math.min(...ys) - PAD, w: Math.max(...xs) - Math.min(...xs) + 2 * PAD, h: Math.max(...ys) - Math.min(...ys) + 2 * PAD };
-  }, [boxes, snapshot.room]);
+  }, [boxes, snapshot.room, ppu]);
 
   // One frame shape for every view, so flying in does not shove the page down.
   const ratio = Math.min(2, Math.max(1.2, whole.w / whole.h));
@@ -115,6 +126,30 @@ export function GuestRoom({
               <polygon key={sp.id} points={sp.vertices.map((v) => `${sp.x + v.x},${sp.y + v.y}`).join(" ")} fill="var(--color-parchment)" stroke="var(--color-charcoal)" strokeOpacity={0.3} strokeWidth={2} strokeLinejoin="round" />
             ),
           )}
+          {snapshot.room?.walls?.map((wall) => {
+            const space = snapshot.room?.spaces.find((sp) => sp.id === wall.spaceId);
+            const seg = space && getWallSegments(space)[wall.wallIndex];
+            const cut = seg && wallCut(wall, seg, ppu);
+            if (!cut) return null;
+            const { ux, uy, cx, cy, half, angleDeg, jambA, jambB } = cut;
+            return (
+              <g key={wall.id} data-wall={wall.type}>
+                {/* Paints the wall out where the way through is. */}
+                <rect x={-half} y={-3} width={half * 2} height={6} fill="var(--color-parchment)" transform={`translate(${cx} ${cy}) rotate(${angleDeg})`} />
+                <path
+                  d={
+                    wall.type === "door"
+                      ? doorPath(wall, seg, ppu)
+                      : [jambA, jambB].map((j) => `M ${j.x + uy * 6} ${j.y - ux * 6} L ${j.x - uy * 6} ${j.y + ux * 6}`).join(" ")
+                  }
+                  fill="none"
+                  stroke="var(--color-charcoal)"
+                  strokeOpacity={0.55}
+                  strokeWidth={1.5}
+                />
+              </g>
+            );
+          })}
           {snapshot.room?.zones.map((z, i) => (
             <g key={i} fill="none" stroke="var(--color-charcoal)" strokeOpacity={0.25} strokeDasharray="6 5">
               <rect x={z.x} y={z.y} width={z.width} height={z.height} rx={4} />
