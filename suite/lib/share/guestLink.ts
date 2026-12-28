@@ -128,7 +128,8 @@ export const useGuestLink = create<GuestLinkState>()((set, get) => {
         const held = get().link;
         const current = await fetchGuestLink(wedding());
         // Finding none says nothing about one published while this was looking.
-        if (!current) return held ? { link: null } : {};
+        // Unless the first read failed: then this is the answer to it.
+        if (!current) return held || get().link === undefined ? { link: null } : {};
         const { doc } = useKnotworkStore.getState();
         if (guestView(doc, current.showPlan).fingerprint === current.fingerprint) return { link: current };
         return { link: await publishNow(wedding(), doc, current.key, current.showPlan) };
