@@ -98,7 +98,14 @@ export const useGuestLink = create<GuestLinkState>()((set, get) => {
     weddingId: null,
     link: undefined,
     problem: null,
-    load: (weddingId) => attempt(async () => ({ weddingId, link: await fetchGuestLink(weddingId) })),
+    load: (weddingId) => {
+      // Known before the read, so one that fails is tried again after an edit.
+      if (get().weddingId !== weddingId) set({ weddingId, link: undefined, problem: null });
+      return attempt(async () => {
+        const link = await fetchGuestLink(weddingId);
+        return get().weddingId === weddingId ? { link } : {};
+      });
+    },
     publish: (showPlan) =>
       attempt(async () => ({
         link: await publishNow(wedding(), useKnotworkStore.getState().doc, get().link?.key ?? null, showPlan),
