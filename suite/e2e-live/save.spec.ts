@@ -2,8 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { type Browser, expect, test } from "@playwright/test";
 
 /**
- * Signing in to the live site and saving works, not only that it answers. It
- * uses a test account holding a made-up wedding, never a real couple's.
+ * The live site saves, not only answers. It takes a test account's session
+ * straight from Supabase (the site has no password box), so the login page is
+ * not covered. The account: a password, one made-up wedding that it is a partner
+ * of, with "One of you" filled in. Never a real couple's.
  */
 // Both are public: every browser that opens the site is sent them.
 const SUPABASE_URL = "https://divyddjzzibhayssmgll.supabase.co";
@@ -41,7 +43,11 @@ test("a change made while signed in is saved to the account", async ({ browser, 
   // A second browser with nothing stored can only have read it from the server.
   await expect(async () => {
     const reader = await signedIn(browser, baseURL!);
-    await expect(reader.getByLabel("Venue", { exact: true })).toHaveValue(venue, { timeout: 15_000 });
-    await reader.context().close();
-  }).toPass({ timeout: 60_000 });
+    try {
+      await expect(reader.getByLabel("Venue", { exact: true })).toHaveValue(venue);
+    } finally {
+      await reader.context().close();
+    }
+    // Spaced out: each try signs in again, and Supabase limits how often.
+  }).toPass({ timeout: 60_000, intervals: [5_000] });
 });

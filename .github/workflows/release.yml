@@ -53,6 +53,9 @@ jobs:
   # A live site that answers can still be unable to sign anyone in or save.
   saves:
     needs: tag
+    # Two at once would overwrite each other's change to the one test wedding.
+    concurrency:
+      group: live-check
     # Playwright 1.56.1 has no browsers for ubuntu-latest (see ci.yml).
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -65,7 +68,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
         working-directory: suite
-      - name: Sign in to the live site, change the test wedding and check it saved
+      - name: Change the test wedding on the live site and check it saved
         run: npm run e2e:live -w suite
         env:
           LIVE_CHECK_EMAIL: ${{ secrets.LIVE_CHECK_EMAIL }}
