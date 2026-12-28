@@ -217,7 +217,7 @@ the new commit and tags `v<version>`. A failure at any step fails the run and op
 issue assigned to the maintainer. If it failed after changing the live database,
 fix the cause and release `main` again before running any hotfix.
 
-At 1am `Dependency updates` merges Dependabot's grouped minor and patch npm
+At 1am, every day but Monday, `Dependency updates` merges Dependabot's grouped minor and patch npm
 update if every check on it is green, so it goes out with the next release. A
 security update that cannot wait goes through `Hotfix release`.
 Major versions and action updates are merged by hand.
