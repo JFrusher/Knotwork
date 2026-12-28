@@ -65,13 +65,15 @@ export interface Editing {
 }
 
 const snap = (n: number) => Math.round(n * 2) / 2;
+const tenth = (n: number) => Math.round(n * 10) / 10;
 const NUDGE: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /**
  * One thing that can be picked up and moved. `flip` is -1 at a place, where a
- * thing's `y` is measured away from the diner, so up the page.
+ * thing's `y` is measured away from the diner, so up the page; `turn` is how
+ * far that place is turned.
  */
-function Movable({ item, flip, editing, focusable }: { item: SetupItem; flip: 1 | -1; editing: Editing; focusable: boolean }) {
+function Movable({ item, flip, turn = 0, editing, focusable }: { item: SetupItem; flip: 1 | -1; turn?: number; editing: Editing; focusable: boolean }) {
   const [drag, setDrag] = useState<{ x: number; y: number; fromX: number; fromY: number } | null>(null);
   const x = drag ? drag.x : item.x;
   const y = drag ? drag.y : item.y;
@@ -82,6 +84,9 @@ function Movable({ item, flip, editing, focusable }: { item: SetupItem; flip: 1 
     return new DOMPoint(e.clientX, e.clientY).matrixTransform(frame);
   };
   const down = (e: PointerEvent<SVGGElement>) => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    // Picking another thing swaps the panel, so a size still being typed there is saved first.
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     e.currentTarget.setPointerCapture(e.pointerId);
     editing.onSelect(item.id);
     const at = local(e);
@@ -98,7 +103,13 @@ function Movable({ item, flip, editing, focusable }: { item: SetupItem; flip: 1 
   };
   const key = (e: KeyboardEvent) => {
     const by = NUDGE[e.key];
-    if (by) editing.onMove(item.id, item.x + by[0], item.y + flip * by[1]);
+    if (by) {
+      // An arrow moves the way it points on screen, whichever way this chair faces.
+      const angle = (turn * Math.PI) / 180;
+      const across = by[0] * Math.cos(angle) + by[1] * Math.sin(angle);
+      const down = by[1] * Math.cos(angle) - by[0] * Math.sin(angle);
+      editing.onMove(item.id, tenth(item.x + across), tenth(item.y + flip * down));
+    }
     else if (e.key === "Delete" || e.key === "Backspace") editing.onRemove(item.id);
     else return;
     e.preventDefault();
@@ -150,7 +161,7 @@ export function WholeTable({ table, setup, editing }: { table: TableGeometry; se
       {setup.middle.map((item) => <Movable key={item.id} item={item} flip={1} editing={editing} focusable />)}
       {places.map((place, i) => (
         <g key={i} transform={frame(place)}>
-          {setup.place.map((item) => <Movable key={item.id} item={item} flip={-1} editing={editing} focusable={i === 0} />)}
+          {setup.place.map((item) => <Movable key={item.id} item={item} flip={-1} turn={place.turn} editing={editing} focusable={i === 0} />)}
         </g>
       ))}
     </svg>

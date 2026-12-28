@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Check, Panel, Segmented, SelectField, TextField } from "@/components/ui/controls";
@@ -38,6 +38,7 @@ export function TablesBoard() {
   const [itemId, setItemId] = useState<string | null>(null);
   const [view, setView] = useState<"table" | "place">("table");
   const [shape, setShape] = useState("");
+  const drawing = useRef<HTMLDivElement>(null);
 
   if (status !== "ready") return null;
 
@@ -84,6 +85,8 @@ export function TablesBoard() {
     onRemove: (id) => {
       write(removeItem(slice, setup.id, id), "removing something from the table");
       setItemId(null);
+      // What had the focus is gone, and the top of the page is no place to be sent.
+      drawing.current?.focus();
     },
   };
   const add = (kind: SetupItemKind) => {
@@ -138,7 +141,7 @@ export function TablesBoard() {
             />
           ) : null}
         </div>
-        <div className="h-[70vw] max-h-[60vh] min-h-64 rounded-lg border border-charcoal/10 bg-parchment p-2 lg:h-auto lg:max-h-none lg:flex-1">
+        <div ref={drawing} tabIndex={-1} className="h-[70vw] max-h-[60vh] min-h-64 rounded-lg border border-charcoal/10 bg-parchment p-2 lg:h-auto lg:max-h-none lg:flex-1">
           {view === "table" ? <WholeTable table={inCentimetres(shown, ppu)} setup={setup} editing={editing} /> : <OnePlace setup={setup} editing={editing} />}
         </div>
         <p className="text-xs text-slate">Drag anything to move it, or pick it and use the arrow keys. Moving one thing at a place moves it at every chair.</p>
@@ -159,8 +162,8 @@ export function TablesBoard() {
                       value={item[field]}
                       step={field === "turn" ? 5 : 0.5}
                       className="mt-1 w-full rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold"
-                      // A size of nothing could not be drawn, so it is not one.
-                      onCommit={(value) => (field === "turn" ? patch({ turn: value ?? 0 }) : value ? patch({ [field]: value }) : null)}
+                      // A size of nothing could not be drawn, so it goes back to the usual one.
+                      onCommit={(value) => patch({ [field]: field === "turn" ? (value ?? 0) : value || KINDS[item.kind][field] })}
                     />
                   </label>
                 ))}
