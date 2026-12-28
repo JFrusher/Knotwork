@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useHelperLinks } from "@/lib/helpers/links";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useRepublish } from "@/lib/share/useRepublish";
 
 /** After the last edit, so an evening on the running order republishes a few times, not hundreds. */
 const REPUBLISH_DELAY_MS = 3000;
@@ -16,6 +17,7 @@ const TICKS_MS = 60_000;
  * Before any wedding is on an account, nothing happens.
  */
 export function HelperLinkKeeper() {
+  const republish = useRepublish(useHelperLinks);
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useHelperLinks((s) => s.load);
   const unstarted = useKnotworkStore((s) => s.cloudUnstarted);
@@ -24,12 +26,12 @@ export function HelperLinkKeeper() {
     if (!weddingId) return;
     // Then once on opening: a change made just before the last page closed, or before the links were read, is still to be sent.
     // And again once an account that was out of reach answers: until then `keepCurrent` does nothing.
-    void load(weddingId).then(() => useHelperLinks.getState().keepCurrent());
+    void load(weddingId).then(republish);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible" && useHelperLinks.getState().links?.length) void load(weddingId);
     }, TICKS_MS);
     return () => clearInterval(timer);
-  }, [weddingId, load, unstarted]);
+  }, [weddingId, load, unstarted, republish]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -37,13 +39,13 @@ export function HelperLinkKeeper() {
       // None known to this device is asked about too: a partner may have published since it last looked.
       if (state.doc === prev.doc || !useHelperLinks.getState().weddingId) return;
       clearTimeout(timer);
-      timer = setTimeout(() => void useHelperLinks.getState().keepCurrent(), REPUBLISH_DELAY_MS);
+      timer = setTimeout(republish, REPUBLISH_DELAY_MS);
     });
     return () => {
       clearTimeout(timer);
       unsubscribe();
     };
-  }, []);
+  }, [republish]);
 
   return null;
 }

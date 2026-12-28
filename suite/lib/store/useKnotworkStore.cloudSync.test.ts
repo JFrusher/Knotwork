@@ -125,7 +125,7 @@ test("a rejected write surfaces per-slice conflicts, not an auto-merge", async (
 
 test.each([
   [401, "You are signed out, so the cloud did not save this."],
-  [429, "Saving too often for the cloud. It saves again on your next change."],
+  [429, "Saving too often for the cloud. It is sent again in a minute."],
   [500, "The cloud could not save this wedding."],
 ])("a refused push (%i) says why instead of claiming the cloud is unreachable", async (status, message) => {
   useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1 });
@@ -958,4 +958,35 @@ test("a look that gets through after one that did not takes the warning down", a
   pushDocumentMock.mockResolvedValue({ ok: true, version: 5 });
   await useKnotworkStore.getState().pullFromCloud();
   await vi.waitFor(() => expect(useKnotworkStore.getState().cloudStatus).toBe("idle"));
+});
+
+test.each([
+  ["the server is busy", { ok: false, reason: "unavailable", status: 429 }],
+  ["the server fails", { ok: false, reason: "unavailable", status: 500 }],
+  ["no answer comes", { ok: false, reason: "queued" }],
+])("a save refused because %s is sent again without another edit", async (_, refused) => {
+  vi.useFakeTimers();
+  try {
+    useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1 });
+    pushDocumentMock.mockResolvedValueOnce(refused).mockResolvedValue({ ok: true, version: 2, warnings: [] });
+    await useKnotworkStore.getState().syncToCloud();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(pushDocumentMock).toHaveBeenCalledTimes(2);
+    expect(useKnotworkStore.getState().cloudStatus).toBe("idle");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test.each([401, 413, 501])("a save refused with %s is not sent again on its own", async (status) => {
+  vi.useFakeTimers();
+  try {
+    useKnotworkStore.setState({ cloudStatus: "idle", cloudVersion: 1 });
+    pushDocumentMock.mockResolvedValue({ ok: false, reason: "unavailable", status });
+    await useKnotworkStore.getState().syncToCloud();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(pushDocumentMock).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });

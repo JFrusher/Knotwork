@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useRepublish } from "@/lib/share/useRepublish";
 
 /** After the last edit, so an evening of seating republishes a few times, not hundreds. */
 const REPUBLISH_DELAY_MS = 3000;
@@ -13,13 +14,14 @@ const REPUBLISH_DELAY_MS = 3000;
  * what guests would see changes.
  */
 export function GuestLinkKeeper() {
+  const republish = useRepublish(useGuestLink);
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const load = useGuestLink((s) => s.load);
 
   useEffect(() => {
     // Once on opening, too: a link published by older code is brought up to date without waiting for an edit.
-    if (weddingId) void load(weddingId).then(() => useGuestLink.getState().keepCurrent());
-  }, [weddingId, load]);
+    if (weddingId) void load(weddingId).then(republish);
+  }, [weddingId, load, republish]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -27,13 +29,13 @@ export function GuestLinkKeeper() {
       // None known to this device is asked about too: a partner may have published since it last looked.
       if (state.doc === prev.doc || !useGuestLink.getState().weddingId) return;
       clearTimeout(timer);
-      timer = setTimeout(() => void useGuestLink.getState().keepCurrent(), REPUBLISH_DELAY_MS);
+      timer = setTimeout(republish, REPUBLISH_DELAY_MS);
     });
     return () => {
       clearTimeout(timer);
       unsubscribe();
     };
-  }, []);
+  }, [republish]);
 
   return null;
 }

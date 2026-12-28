@@ -178,7 +178,8 @@ test("a site whose first read failed is still kept current after the next edit",
   const { fingerprint } = (await store.linkOf("w1"))!;
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
-    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    // The read on opening and the one straight after it; the next try is a minute off.
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
     useSiteLink.setState({ link: undefined });
     render(<SiteLinkKeeper />);
     await vi.waitFor(() => expect(useSiteLink.getState().problem).toBe("offline"));

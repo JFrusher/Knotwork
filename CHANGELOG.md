@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
+
 ## 0.88.1
 
 - Planners see their weddings sooner: the six settings are under Your settings, Ask Charis opens when wanted, and an empty library says what to do first.
