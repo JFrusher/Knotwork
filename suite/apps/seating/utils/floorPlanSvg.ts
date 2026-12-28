@@ -23,31 +23,7 @@ interface PlacedSeat {
   guest: Guest | null
 }
 
-interface WallSeg {
-  wallIndex: number
-  x1: number
-  y1: number
-  x2: number
-  y2: number
-}
-
 type Point = { x: number; y: number }
-
-/** Wall segments for a space (absolute canvas coords). */
-export function getWallSegs(sp: Space): WallSeg[] {
-  if (sp.shape === 'polygon') {
-    return sp.vertices.map((v, i) => {
-      const nxt = sp.vertices[(i + 1) % sp.vertices.length]
-      return { wallIndex: i, x1: sp.x + v.x, y1: sp.y + v.y, x2: sp.x + nxt.x, y2: sp.y + nxt.y }
-    })
-  }
-  return [
-    { wallIndex: 0, x1: sp.x, y1: sp.y, x2: sp.x + sp.width, y2: sp.y },
-    { wallIndex: 1, x1: sp.x + sp.width, y1: sp.y, x2: sp.x + sp.width, y2: sp.y + sp.height },
-    { wallIndex: 2, x1: sp.x + sp.width, y1: sp.y + sp.height, x2: sp.x, y2: sp.y + sp.height },
-    { wallIndex: 3, x1: sp.x, y1: sp.y + sp.height, x2: sp.x, y2: sp.y },
-  ]
-}
 
 // ── seats ───────────────────────────────────────────────────────────────────
 

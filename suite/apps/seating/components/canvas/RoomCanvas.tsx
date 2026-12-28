@@ -8,6 +8,7 @@ import RoomSpaces from './RoomSpaces'
 import TableNode from './TableNode'
 import ZoneLabel from './ZoneLabel'
 import AlignmentGuides from './AlignmentGuides'
+import RoomExtras from '../toolbar/RoomExtras'
 import IconButton from '../ui/IconButton'
 import Icon from '../ui/Icon'
 import styles from './RoomCanvas.module.css'
@@ -415,6 +416,10 @@ export default function RoomCanvas() {
           Click anywhere on the canvas to place a structural pillar · Esc to cancel
         </div>
       )}
+
+      <div className={styles.extras}>
+        <RoomExtras />
+      </div>
 
       <CanvasControls zoomIn={zoomIn} zoomOut={zoomOut} fitToScreen={fitToScreen} />
     </div>
