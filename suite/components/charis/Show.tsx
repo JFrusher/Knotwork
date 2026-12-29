@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Check, Copy, Mail, MessageSquare, Phone } from "lucide-react";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { showsIn, type Show } from "@/lib/assistant/show";
-import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating, readTimeline } from "@/lib/model/slices";
+import { dayPlaces, guestName, isComing, readBoxes, readCrew, readGuests, readSeating, readTableSetups, readTimeline } from "@/lib/model/slices";
 import { neededAt, packing, whereBy } from "@/lib/boxes/view";
 import { walkingOrder } from "@/lib/binder/binder";
 import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
@@ -17,6 +17,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { MOST_CHAIRS, TableGlyph } from "./Answer";
 import { Action, Card, Go, StayHere } from "./ShowCard";
 import { Guide, Household, JobCard, Photos, Tasks, Waiting } from "./ShowMore";
+import { SetupPicture, tablesLaid } from "@/components/tables/SetupPicture";
 import { cashIn } from "@/lib/money/pounds";
 
 export { StayHere };
@@ -53,6 +54,7 @@ function Shown({ doc, show, ids, onGo }: { doc: Knotwork; show: Show; ids: Recor
   if (show.kind === "box") return <BoxCard doc={doc} number={show.number} onGo={onGo} />;
   if (show.kind === "diet") return <Diet doc={doc} need={show.key} onGo={onGo} />;
   if (show.kind === "guide") return <Guide id={show.id} onGo={onGo} />;
+  if (show.kind === "setup") return <Laid doc={doc} id={ids[show.code]} onGo={onGo} />;
   if (show.kind === "household") return <Household doc={doc} id={ids[show.code]} onGo={onGo} />;
   if (show.kind === "job") return <JobCard doc={doc} id={ids[show.code]} onGo={onGo} />;
   if (show.kind === "tasks") return <Tasks doc={doc} onGo={onGo} />;
@@ -84,6 +86,18 @@ function OneTable({ doc, label, onGo }: { doc: Knotwork; label: string; onGo: ()
           {seated.length === 0 ? <li className="text-slate">Nobody yet</li> : null}
         </ul>
       </div>
+    </Card>
+  );
+}
+
+/** One way their tables are laid: drawn, with how many of each thing it takes and which tables have it. */
+function Laid({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: () => void }) {
+  const setup = readTableSetups(doc).setups.find((entry) => entry.id === id);
+  if (!setup) return null;
+  const tables = tablesLaid(doc, setup.id);
+  return (
+    <Card href="/tables" title={setup.name || "Unnamed"} detail={tables.length === 0 ? "On no table yet" : tables.map((table) => table.label).join(", ")} onGo={onGo}>
+      <SetupPicture setup={setup} tables={tables} />
     </Card>
   );
 }

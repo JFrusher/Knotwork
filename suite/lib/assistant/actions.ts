@@ -7,6 +7,8 @@ import { calendar, message, type Reach } from "./reach";
 import type { Outgoing } from "@/lib/outbox/outbox";
 import { crewTexts, planningDate, signature, supplierDesk } from "./outward";
 import { fold } from "./mentions";
+import { layTables } from "./lay";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { editSite, type SiteChange } from "./site";
 import { addJobs, addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
 import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
@@ -52,7 +54,8 @@ export type ActionId =
   | "fill-bar"
   | "seed-boxes"
   | "read-quote"
-  | "edit-site";
+  | "edit-site"
+  | "lay-tables";
 
 export interface Step {
   /** What this step is about (a guest's id, a job's, a task's label): the person can leave it out. */
@@ -110,10 +113,11 @@ const ALL: ActionId[] = [
   "seed-boxes",
   "read-quote",
   "edit-site",
+  "lay-tables",
 ];
 
 /** Offers Charis makes when asked, never ones she noticed: always possible, so never news. */
-export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "clear-seating", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes", "read-quote"]);
+export const ON_REQUEST: ReadonlySet<ActionId> = new Set<ActionId>(["reseat-all", "clear-seating", "supplier-desk", "crew-texts", "planning-date", "tick-tasks", "fill-bar", "seed-boxes", "read-quote", "lay-tables"]);
 
 export function isActionId(id: string): id is ActionId {
   return (ALL as string[]).includes(id);
@@ -144,6 +148,8 @@ export interface Steer {
   rules?: NewRule[];
   /** Changes Charis drafted for the website, names already back in. */
   site?: SiteChange[];
+  /** Ways to lay tables: a setup's id or a ready-made one's, then a table's id, or "" for all of them. */
+  lays?: Array<[how: string, tableId: string]>;
   /** What matters most in the seating plan, for this run only: the saved answer is not changed. */
   emphasis?: Emphasis;
   /** Steps the person unticked, by key: the plan is made again without them. */
@@ -224,6 +230,8 @@ export function planAction(id: ActionId, doc: Knotwork, steer: Steer = {}): Acti
       return readQuote(doc, steer.quote ?? {}, leave);
     case "edit-site":
       return editSite(doc, steer.site ?? [], leave);
+    case "lay-tables":
+      return layTables(doc, steer.lays ?? [], leave);
   }
 }
 
@@ -232,6 +240,8 @@ export function offers(doc: Knotwork): Array<{ id: ActionId; does: string }> {
   return ALL.flatMap((id): Array<{ id: ActionId; does: string }> => {
     // Which tasks are done only the couple can say: on offer while any is open.
     if (id === "tick-tasks") return readCrew(doc).jobs.some(isOpenTask) ? [{ id, does: "Tick off checklist tasks they say are done" }] : [];
+    // Which way is theirs to say too.
+    if (id === "lay-tables") return !hiddenToolIds(doc).has("tables") && Object.keys(readSeating(doc).tables).length > 0 ? [{ id, does: "Lay their tables one of the ways in `laid`" }] : [];
     const plan = planAction(id, doc);
     return plan && plan.steps.some((step) => step.to !== null || plan.kind === "copy") ? [{ id, does: plan.title }] : [];
   });

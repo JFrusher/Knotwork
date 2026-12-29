@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Banknote, CalendarPlus, Check, Clock, ListChecks, Mail, Package, PanelsTopLeft, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowRight, Banknote, CalendarPlus, Check, Clock, ListChecks, Mail, Package, PanelsTopLeft, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, Utensils, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
 import { planAction, type ActionId, type ActionPlan, type Steer, type Step } from "@/lib/assistant/actions";
 import { useReplies } from "@/lib/rsvp/useReplies";
@@ -467,6 +467,7 @@ const THING: Partial<Record<ActionId, LucideIcon>> = {
   "seed-boxes": Package,
   "read-quote": Banknote,
   "edit-site": PanelsTopLeft,
+  "lay-tables": Utensils,
 };
 
 /** Where what she made lives, to go and see it. */
@@ -478,4 +479,5 @@ const MADE_IN: Partial<Record<ActionId, { href: string; name: string }>> = {
   "seed-boxes": { href: "/boxes", name: "Boxes" },
   "read-quote": { href: "/money", name: "Money" },
   "edit-site": { href: "/website", name: "your website" },
+  "lay-tables": { href: "/tables", name: "Tables" },
 };

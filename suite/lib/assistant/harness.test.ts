@@ -30,6 +30,7 @@ const WEDDING = {
   plan: { zones: ["Door"] },
   checklist: { overdue: [], comingUp: [{ task: "Book the florist", due: "2027-02-01", who: [] }], later: [], undated: [{ task: "Choose a colour palette", who: [] }] },
   photos: [],
+  laid: null,
 };
 
 const words = (...parts: string[]) =>

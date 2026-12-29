@@ -15,6 +15,7 @@ const BY_PAGE: Record<string, string[]> = {
   "/group-shots": ["Which photos are left to take?", "Who is in no group photo?"],
   "/ceremony": ["Who walks, and in what order?", "Is anything missing from the ceremony?"],
   "/boxes": ["Which boxes has nobody got?", "What is still to pack?"],
+  "/tables": ["Lay every table simply", "What goes on each table?", "Which tables are not laid yet?"],
   "/bar": ["How much will the drinks cost?", "Am I on budget?"],
 };
 

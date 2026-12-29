@@ -16,9 +16,11 @@ import { KIT_GUIDE } from "./style";
 export type Wedding = AssistantContext["wedding"];
 type Slice = keyof Wedding;
 
-export const SKILL_IDS = ["talk", "guests", "seating", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "website", "style", "breathe"] as const;
+export const SKILL_IDS = ["talk", "guests", "seating", "laying", "wishes", "plan", "do", "together", "whatif", "chase", "send", "money", "quote", "day", "timeline", "jobs", "write", "website", "style", "breathe"] as const;
 /** The Binder's own skill: never routed to and never in the picker, only asked for by the Binder. */
 export const BINDER_SKILL = "binder";
+/** The skills there are for a wedding: laying tables only where it has that tool. */
+export const skillsFor = (laysTables: boolean) => SKILL_IDS.filter((id) => id !== "laying" || laysTables);
 export type SkillId = (typeof SKILL_IDS)[number] | typeof BINDER_SKILL;
 
 export interface Skill {
@@ -93,6 +95,24 @@ export const SKILLS: Record<SkillId, Skill> = {
       "`alone` lists guests who know nobody at their table: no family, group or plus-one there. Mention them kindly when it fits; keep-company moves them to their people.",
     ],
     steps: ["Reading your seating plan"],
+    model: "big",
+    effort: "low",
+    max: 1024,
+  },
+  laying: {
+    label: "Lay the tables",
+    hint: "What goes at each place and in the middle",
+    placeholder: "Lay every table simply? What goes on table 3?",
+    when: "What goes on the tables: places, plates, cutlery, glasses, napkins, flowers or candles on a table, how a table is laid, which tables are laid which way, or what to tell the venue about it. Not for who sits where.",
+    reads: ["tables", "laid"],
+    guide: [
+      "`laid.setups` are the ways their tables are laid: `atEachPlace` is put at every chair, `inTheMiddle` once on each table, `tables` are the ones laid that way. A table in none of them is not decided yet: say so when it matters.",
+      "To show one, add a line [[show:setup:T1]] with its code. The card draws it and counts how many of each thing is needed: never work out those numbers yourself, say the card has them. Call a setup by its name, never its code.",
+      "To lay tables, offer [[action:lay-tables|WAY]] for every table, or [[action:lay-tables|WAY>TABLE]] for one, with one | part for each. WAY is a setup's code or a ready-made one's `id` from `laid.readyMade`; TABLE is a label exactly as in `tables`. A later part wins, so every table formal but Table 9 simple is [[action:lay-tables|formal|simple>Table 9]].",
+      "Moving, adding or taking off one thing is done on the Tables page by dragging it: say so, as no action does it.",
+      "For the venue, the Tables page makes one document with the room, every table's size and how each is laid: press Everything for the venue.",
+    ],
+    steps: ["Looking at your tables"],
     model: "big",
     effort: "low",
     max: 1024,
@@ -279,11 +299,11 @@ export const SKILLS: Record<SkillId, Skill> = {
     hint: "The Binder: now and next, who to ring, where someone sits",
     placeholder: "Where is Aunt Jo sitting? Who's the florist?",
     when: "Only the Binder asks for this.",
-    reads: ["guests", "tables", "day", "helpers", "boxes", "money", "ceremony", "photos"],
+    reads: ["guests", "tables", "laid", "day", "helpers", "boxes", "money", "ceremony", "photos"],
     guide: [
       "They are on the wedding day, on a phone, in a hurry, perhaps walking. Always say one short sentence first, then at most one card. Never a card alone, and never more than two sentences.",
       "If the data does not hold the answer, say so in that sentence and show no card: never a card that has nothing to do with what they asked.",
-      "A card where one fits: where someone sits is [[show:seat:CODE]]; a supplier, or who to ring, is [[show:supplier:CODE]] with the code from `money.suppliers` whose `trade` fits; what is on now or next is [[show:day]]; a table is [[show:table:LABEL]]; who walks in the ceremony, or what is second, is [[show:ceremony]] with `ceremony` in order; a box, or where something is packed (find it in each box's `items`), is [[show:box:NUMBER]]; who has a dietary need is [[show:diet:KEY]] with the key as in `counts.dietary`; what a helper is doing, or does next, is [[show:helper:CODE]] with the code from `helpers`; one job, who has it or what goes with it, is [[show:job:CODE]] with the J code in `day`; which group photos are left, or who is in one, is [[show:photos]].",
+      "A card where one fits: where someone sits is [[show:seat:CODE]]; a supplier, or who to ring, is [[show:supplier:CODE]] with the code from `money.suppliers` whose `trade` fits; what is on now or next is [[show:day]]; a table is [[show:table:LABEL]]; who walks in the ceremony, or what is second, is [[show:ceremony]] with `ceremony` in order; a box, or where something is packed (find it in each box's `items`), is [[show:box:NUMBER]]; who has a dietary need is [[show:diet:KEY]] with the key as in `counts.dietary`; what a helper is doing, or does next, is [[show:helper:CODE]] with the code from `helpers`; one job, who has it or what goes with it, is [[show:job:CODE]] with the J code in `day`; which group photos are left, or who is in one, is [[show:photos]]; how a table is laid, or what goes on it, is [[show:setup:CODE]] with the T code in `laid.setups` whose `tables` has it.",
       "Something running late: say what is on next, and show the supplier whose trade fits it as [[show:supplier:CODE]].",
       "Asked who to ring without a name, show the supplier whose trade fits what is on now or next in `day`. Never say a number or an address: the card has them.",
       "Times are against `now` where they are: say what is on now and what is next with the time.",
@@ -445,7 +465,10 @@ export function focus(wedding: Wedding, skill: SkillId): Record<string, unknown>
     const at = guests.columns.flatMap((column, i) => (keep.includes(column) ? [i] : []));
     return rows(at.map((i) => guests.columns[i]!), guests.rows.map((row) => at.map((i) => row[i]!)));
   };
-  return Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, key === "guests" ? guests(wedding) : (AS_TABLE[key]?.(wedding) ?? wedding[key])]));
+  const sent = Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, key === "guests" ? guests(wedding) : (AS_TABLE[key]?.(wedding) ?? wedding[key])]));
+  // Without the ways in front of her, an offer to lay tables could only be a guess.
+  if (keys.has("actions") && !keys.has("laid")) sent["actions"] = wedding.actions?.filter((action) => action.id !== "lay-tables");
+  return sent;
 }
 
 const AS_TABLE: Partial<Record<Slice, (wedding: Wedding) => unknown>> = {

@@ -4,9 +4,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Phone } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { arrivals, arrivedKey, contacts, dayClock, findBoxes, findGuests, nowAndNext, runLate, walkingOrder, runningOrder, takenKey, type BinderBlock } from "@/lib/binder/binder";
+import { arrivals, arrivedKey, contacts, dayClock, findBoxes, findGuests, laidKey, nowAndNext, runLate, walkingOrder, runningOrder, takenKey, type BinderBlock } from "@/lib/binder/binder";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { readCast, readGuests, readSeating, readShots } from "@/lib/model/slices";
+import { hiddenToolIds } from "@/lib/model/toolbox";
+import { placesAt, setupsInUse } from "@/lib/tables/sheet";
+import { SetupPicture } from "@/components/tables/SetupPicture";
+import { venueSheet } from "@/components/tables/venueSheet";
 import { useWriters } from "@/lib/model/useSuite";
 import { formatClock } from "@/lib/minutes";
 import { clockTime, longDate } from "@/lib/dates";
@@ -14,13 +18,14 @@ import { useWords } from "@/lib/words/useWords";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import { keepForOffline } from "@/lib/offline";
 
-type Part = "now" | "day" | "ring" | "find" | "shots";
+type Part = "now" | "day" | "ring" | "find" | "shots" | "tables";
 const PARTS: Array<{ id: Part; name: string }> = [
   { id: "now", name: "Now" },
   { id: "day", name: "Day" },
   { id: "ring", name: "Ring" },
   { id: "find", name: "Find" },
   { id: "shots", name: "Shots" },
+  { id: "tables", name: "Tables" },
 ];
 
 /** A time as the day's own clock gives it: `13:45`, `00:40 +1`. */
@@ -28,7 +33,7 @@ const at = (minute: number) => formatClock(minute);
 
 /**
  * The wedding on the day, on a phone: what is on now and next, the running
- * order, who to ring, where a guest sits, and the shots to tick off.
+ * order, who to ring, where a guest sits, the shots to tick off, and how each table should be laid.
  *
  * The one change it makes to the wedding is running late. Shots and arrivals
  * ticked off are kept on this phone only — two people with the list open should
@@ -65,6 +70,10 @@ export function Binder() {
   const blocks = useMemo(() => runningOrder(doc), [doc]);
   const clock = dayClock(doc, blocks, now);
 
+  const laid = useMemo(() => (hiddenToolIds(doc).has("tables") ? [] : setupsInUse(venueSheet(doc))), [doc]);
+  // Six fit a small phone; a wedding that has not laid any tables keeps its five.
+  const parts = PARTS.filter((entry) => entry.id !== "tables" || laid.length > 0);
+
   if (status !== "ready") return <p className="p-6 text-slate">Opening the wedding…</p>;
 
   return (
@@ -85,8 +94,8 @@ export function Binder() {
         </p>
       </header>
 
-      <nav aria-label="The Binder" className="sticky top-0 z-10 grid grid-cols-5 border-b border-charcoal/10 bg-parchment">
-        {PARTS.map((entry) => (
+      <nav aria-label="The Binder" className="sticky top-0 z-10 grid auto-cols-fr grid-flow-col border-b border-charcoal/10 bg-parchment">
+        {parts.map((entry) => (
           <button
             key={entry.id}
             type="button"
@@ -105,6 +114,7 @@ export function Binder() {
         {part === "ring" ? <Ring /> : null}
         {part === "find" ? <Find /> : null}
         {part === "shots" ? <Shots /> : null}
+        {part === "tables" ? <Tables laid={laid} /> : null}
       </main>
     </div>
   );
@@ -434,6 +444,41 @@ function Shots() {
                   <span className={taken.has(shot.id) ? "text-slate line-through" : "text-charcoal"}>
                     <span className="block">{shot.label}</span>
                     <span className="block text-xs text-slate">{shot.people.map((person) => person.name).join(", ")}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** How each table should be laid, for whoever walks the room before the doors open. */
+function Tables({ laid }: { laid: ReturnType<typeof setupsInUse> }) {
+  const weddingId = useKnotworkStore((s) => s.weddingId);
+  const [checked, toggle] = useTicks(laidKey(weddingId));
+  const all = laid.flatMap(({ tables }) => tables);
+  return (
+    <section aria-label="The tables">
+      <p className="text-sm text-slate">
+        {all.filter((table) => checked.has(table.id)).length} of {all.length} checked. Ticks stay on this phone.
+      </p>
+      {laid.map(({ setup, tables }) => (
+        <div key={setup.id} className="mt-4">
+          <h2 className={`text-slate ${EYEBROW}`}>{setup.name || "Unnamed"}</h2>
+          <div className="mt-2">
+            <SetupPicture setup={setup} tables={tables} />
+          </div>
+          <ul className="mt-2 divide-y divide-charcoal/10">
+            {tables.map((table) => (
+              <li key={table.id}>
+                <label className="flex min-h-12 items-center gap-3 py-2">
+                  <input type="checkbox" checked={checked.has(table.id)} onChange={() => toggle(table.id)} className="size-5" />
+                  <span className={checked.has(table.id) ? "text-slate line-through" : "text-charcoal"}>{table.label}</span>
+                  <span className="ml-auto text-xs text-slate">
+                    {table.kind}, {placesAt(table)} places
                   </span>
                 </label>
               </li>

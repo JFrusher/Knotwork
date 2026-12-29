@@ -235,6 +235,13 @@ export const TAKEN_PREFIX = "knotwork.binder.taken.";
 /** The same, for which suppliers have turned up. */
 export const ARRIVED_PREFIX = "knotwork.binder.arrived.";
 
+/** The same, for which tables have been checked as laid. */
+export const LAID_PREFIX = "knotwork.binder.laid.";
+
+export function laidKey(weddingId: string | null): string {
+  return `${LAID_PREFIX}${weddingId ?? "this-device"}`;
+}
+
 export function arrivedKey(weddingId: string | null): string {
   return `${ARRIVED_PREFIX}${weddingId ?? "this-device"}`;
 }

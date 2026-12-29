@@ -18,7 +18,7 @@ export const LEVELS: Array<{ id: Level; title: string; says: string }> = [
 
 export const AREAS = [
   { id: "guests", title: "Guests", reads: "who is coming, sides, dietary categories, plus-ones" },
-  { id: "seating", title: "Seating", reads: "tables, who sits where, who to keep together or apart" },
+  { id: "seating", title: "Seating", reads: "tables, who sits where, who to keep together or apart, how tables are laid" },
   { id: "money", title: "Money", reads: "budget, what is agreed and paid, what falls due" },
   { id: "checklist", title: "Checklist", reads: "tasks and their dates" },
   { id: "day", title: "The day", reads: "the timeline, its places and who does each job" },
@@ -63,6 +63,7 @@ const ACTION_AREA: Record<ActionId, Area | "outward"> = {
   "seed-boxes": "day",
   "read-quote": "money",
   "edit-site": "website",
+  "lay-tables": "seating",
 };
 
 /** Whether she may offer this action at all. */
@@ -93,6 +94,7 @@ export function within(wedding: AssistantContext["wedding"], allow: Allow): Assi
     },
     alone: reads.guests && reads.seating ? wedding.alone : [],
     tables: reads.seating ? wedding.tables : [],
+    laid: reads.seating ? wedding.laid : null,
     constraints: reads.seating ? wedding.constraints : [],
     plan: reads.guests && reads.seating ? wedding.plan : { tables: [], split: [], unplaced: [], zones: [] },
     money: reads.money ? wedding.money : { budget: null, committed: 0, paid: 0, stillToPay: 0, left: null, drinksEstimate: null, toPay: [], suppliers: [] },

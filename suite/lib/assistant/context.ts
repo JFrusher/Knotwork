@@ -13,6 +13,7 @@ import { money } from "@/lib/money/money";
 import { drinksEstimate } from "@/lib/money/drinks";
 import { seatingFacts, type SeatingFacts } from "@/lib/seating/facts";
 import { aloneAtTables, coupleGuests, offers, type ActionId } from "./actions";
+import { laidSent, type LaidSent } from "./lay";
 import { siteSent, type SiteSent } from "./site";
 import { styleSent, type StyleSent } from "./style";
 import { matcher, redact, type Matcher, type Named } from "./mentions";
@@ -59,6 +60,8 @@ export interface AssistantContext {
     /** One row per guest, in `GUEST_COLUMNS` order: a table, not repeated keys, as it is the biggest thing sent. */
     guests: { columns: typeof GUEST_COLUMNS; rows: Array<[string, string, string, string, string | null, string | null, string | null, string | null, string | null]> };
     tables: Array<{ label: string; capacity: number; seated: number; designation: string | null }>;
+    /** How their tables are laid, or null when they do not use that tool. */
+    laid: LaidSent | null;
     constraints: Array<{ kind: string; guests: string[] }>;
     /** Guests coming who know nobody at their table. */
     alone: string[];
@@ -215,9 +218,11 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
     }),
   );
 
+  const { laid, ids: laidIds } = laidSent(doc, clean);
+
   return {
     names,
-    ids: Object.fromEntries([...codeOf, ...supplierCode, ...jobCode].map(([id, code]) => [code, id])),
+    ids: { ...Object.fromEntries([...codeOf, ...supplierCode, ...jobCode].map(([id, code]) => [code, id])), ...laidIds },
     people,
     wedding: {
       date: doc.event.date,
@@ -268,6 +273,7 @@ export function assistantContext(doc: Knotwork, raw: unknown, today: string = to
         seated: guests.filter((guest) => guest.assignedTableId === table.id).length,
         designation: table.designation,
       })),
+      laid,
       constraints: seating.constraints.map((constraint) => ({
         kind: constraint.kind,
         guests: constraint.guestIds.map((id) => codeOf.get(id) ?? "unknown"),

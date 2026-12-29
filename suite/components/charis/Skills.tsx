@@ -1,8 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Armchair, Banknote, CalendarHeart, CalendarPlus, CircleCheck, ClipboardList, Clock, FileText, Heart, ListChecks, MessageCircle, Palette, PanelsTopLeft, PenLine, Send, Sparkles, Share, Users, Waves, X, type LucideIcon } from "lucide-react";
-import { SKILL_IDS, SKILLS, type SkillId } from "@/lib/assistant/skills";
+import { Armchair, Banknote, CalendarHeart, CalendarPlus, CircleCheck, ClipboardList, Clock, FileText, Heart, ListChecks, MessageCircle, Palette, PanelsTopLeft, PenLine, Send, Sparkles, Share, Users, Utensils, Waves, X, type LucideIcon } from "lucide-react";
+import { hiddenToolIds } from "@/lib/model/toolbox";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { SKILLS, skillsFor, type SkillId } from "@/lib/assistant/skills";
 
 /**
  * The couple's way to steer Charis: pick the skill for the job and she goes
@@ -14,6 +16,7 @@ export const SKILL_ICON: Record<SkillId, LucideIcon> = {
   talk: MessageCircle,
   guests: Users,
   seating: Armchair,
+  laying: Utensils,
   wishes: Sparkles,
   plan: ListChecks,
   do: CircleCheck,
@@ -34,14 +37,18 @@ export const SKILL_ICON: Record<SkillId, LucideIcon> = {
   binder: Clock,
 };
 
+/** Whether the wedding has the Tables tool, and so her skill for it. */
+export const useLaysTables = () => useKnotworkStore((s) => !hiddenToolIds(s.doc).has("tables"));
+
 /** Every skill but plain asking, which needs no picking. */
-const PICKABLE = SKILL_IDS.filter((id) => id !== "talk");
+const pickable = (laysTables: boolean) => skillsFor(laysTables).filter((id) => id !== "talk");
 
 /** A row of skills to start from. */
 export function SkillChips({ onPick }: { onPick: (skill: SkillId) => void }) {
+  const laysTables = useLaysTables();
   return (
     <div className="flex flex-wrap gap-1.5">
-      {PICKABLE.map((id, i) => {
+      {pickable(laysTables).map((id, i) => {
         const Icon = SKILL_ICON[id];
         return (
           <motion.button
@@ -64,10 +71,10 @@ export function SkillChips({ onPick }: { onPick: (skill: SkillId) => void }) {
 }
 
 /** The skills a "/" in the composer could mean, as typed so far. */
-export function slashMatches(draft: string): SkillId[] {
+export function slashMatches(draft: string, laysTables: boolean): SkillId[] {
   const typed = /^\/(\S*)$/.exec(draft)?.[1]?.toLowerCase();
   if (typed === undefined) return [];
-  return PICKABLE.filter((id) => id.startsWith(typed) || SKILLS[id].label.toLowerCase().startsWith(typed));
+  return pickable(laysTables).filter((id) => id.startsWith(typed) || SKILLS[id].label.toLowerCase().startsWith(typed));
 }
 
 /** "/" in the composer: the skills, to pick with a click, or Enter for the first. */
