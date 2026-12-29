@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { useStore } from '../../store/useStore'
+import { BackToVenue } from '@/components/venues/AskVenue'
 import StatsPanel from './StatsPanel'
 import TableInspector from './TableInspector'
 import GuestInspector from './GuestInspector'
@@ -26,5 +27,11 @@ export default function RightSidebar() {
   else if (exists && selection.type === 'space') body = <SpaceInspector spaceId={id} />
   else body = <StatsPanel />
 
-  return <div className={styles.sidebar}>{body}</div>
+  return (
+    <div className={styles.sidebar}>
+      {/* Above whatever is selected: a venue that has just added a table still needs the way back. */}
+      <BackToVenue className={styles.back} />
+      {body}
+    </div>
+  )
 }

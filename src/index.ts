@@ -1,4 +1,4 @@
-export { eventSchema, type Event } from "./event.js";
+export { CURRENCIES, eventSchema, type Event } from "./event.js";
 export {
   DAY_KIND,
   DAY_VERSION,
@@ -31,6 +31,7 @@ export {
   quotesSchema,
   seatingBriefSchema,
   boxesSchema,
+  tableSetupsSchema,
   castSchema,
   ceremonySchema,
   crewSchema,
@@ -50,6 +51,7 @@ export {
   type QuotesSlice,
   type SeatingBriefSlice,
   type BoxesSlice,
+  type TableSetupsSlice,
   type CastSlice,
   type CeremonySlice,
   type Crew,

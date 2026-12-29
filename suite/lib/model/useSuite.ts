@@ -7,9 +7,9 @@ import {
   type KnotworkState,
   type WriteOptions,
 } from "@/lib/store/useKnotworkStore";
-import { publishDay, readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline } from "./slices";
+import { publishDay, readBar, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTableSetups, readTimeline } from "./slices";
 import { coupleTitle } from "./partners";
-import type { Bar, Boxes, CastSlice, Ceremony, Crew, Guest, Seating, Shots } from "./types";
+import type { Bar, Boxes, CastSlice, Ceremony, Crew, Guest, Seating, Shots, TableSetups } from "./types";
 import type { Timeline } from "./timeline";
 
 /**
@@ -29,6 +29,7 @@ export const useShots = (): Shots => useKnotworkStore((s) => readShots(s.doc));
 export const useCast = (): CastSlice => useKnotworkStore((s) => readCast(s.doc));
 export const useCeremony = (): Ceremony => useKnotworkStore((s) => readCeremony(s.doc));
 export const useBoxes = (): Boxes => useKnotworkStore((s) => readBoxes(s.doc));
+export const useTableSetups = (): TableSetups => useKnotworkStore((s) => readTableSetups(s.doc));
 export const useBar = (): Bar => useKnotworkStore((s) => readBar(s.doc));
 export const useStatus = (): KnotworkState["status"] => useKnotworkStore((s) => s.status);
 
@@ -67,6 +68,7 @@ interface SuiteWriters {
   setCeremony: (next: Ceremony, options?: WriteOptions) => void;
   setBoxes: (next: Boxes, options?: WriteOptions) => void;
   setBar: (next: Bar, options?: WriteOptions) => void;
+  setTableSetups: (next: TableSetups, options?: WriteOptions) => void;
   /** Both halves of a seat, as one undo step. */
   setPlan: (
     guests: Record<string, Guest>,
@@ -135,6 +137,10 @@ export function useWriters(): SuiteWriters {
     (next: Bar, options: WriteOptions = { label: "the bar" }) => setSlice("bar", next, options),
     [setSlice],
   );
+  const setTableSetups = useCallback(
+    (next: TableSetups, options: WriteOptions = { label: "the table setups" }) => setSlice("tableSetups", next, options),
+    [setSlice],
+  );
   const setPlan = useCallback(
     (
       guests: Record<string, Guest>,
@@ -151,5 +157,5 @@ export function useWriters(): SuiteWriters {
     [setSlices],
   );
 
-  return { setEvent, setGuests, setSeating, setTimeline, setCrew, setShots, setCast, setCeremony, setBoxes, setBar, setPlan };
+  return { setEvent, setGuests, setSeating, setTimeline, setCrew, setShots, setCast, setCeremony, setBoxes, setBar, setTableSetups, setPlan };
 }

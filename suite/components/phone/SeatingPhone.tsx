@@ -1,6 +1,7 @@
 "use client";
 
 import { ToolUndo } from "@/components/shell/ToolUndo";
+import { AskVenue } from "@/components/venues/AskVenue";
 import { seatGuests } from "@/lib/guests/edit";
 import { placeOf, placesIn } from "@/lib/guests/places";
 import { stored } from "@/components/guests/GuestsPage";
@@ -8,6 +9,7 @@ import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import type { Guest } from "@/lib/model/types";
 import { venueProblems, type VenueStock } from "@/lib/venues/page";
+import { useEveningOnly } from "@/lib/rsvp/useEveningOnly";
 
 const FIELD = "min-h-11 max-w-[11rem] rounded border border-charcoal/15 bg-parchment px-2 text-base text-charcoal focus:border-gold";
 
@@ -18,8 +20,9 @@ export function SeatingPhone() {
   const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   // Seating's own part of the wedding, which readSeating does not carry.
   const venueStock = useKnotworkStore((s) => (s.raw["seating"] as { venueStock?: VenueStock } | undefined)?.venueStock);
-  const problems = venueStock ? venueProblems(Object.values(guests).filter(isComing).length, tables, venueStock) : [];
-  const unseated = Object.values(guests).filter((guest) => isComing(guest) && !guest.assignedTableId);
+  const evening = useEveningOnly();
+  const problems = venueStock ? venueProblems(Object.values(guests).filter((guest) => isComing(guest) && !evening.has(guest.id)).length, tables, venueStock) : [];
+  const unseated = Object.values(guests).filter((guest) => isComing(guest) && !evening.has(guest.id) && !guest.assignedTableId);
 
   const places = placesIn(seating, guests);
   const placed = new Map(Object.values(guests).flatMap((guest) => {
@@ -76,18 +79,20 @@ export function SeatingPhone() {
       {tables.map((table) => {
         const seated = table.assignedGuestIds.filter((id): id is string => Boolean(id && guests[id])).map((id) => guests[id]!);
         return (
-          <section key={table.id} className="mt-4 rounded-xl border border-charcoal/10 bg-white p-3">
-            <h2 className="flex items-baseline justify-between text-lg">
-              {table.label}
-              <span className={`text-sm ${seated.length > table.capacity ? "text-warn" : "text-slate"}`}>
+          <details key={table.id} className="mt-2 rounded-xl border border-charcoal/10 bg-white px-3">
+            <summary className="min-h-11 cursor-pointer py-2">
+              <h2 className="inline text-lg text-charcoal">{table.label}</h2>
+              <span className={`float-right text-sm ${seated.length > table.capacity ? "text-warn" : "text-slate"}`}>
                 {seated.length} of {table.capacity}
               </span>
-            </h2>
-            {seated.length ? <ul className="mt-1 divide-y divide-charcoal/5">{seated.map(row)}</ul> : <p className="mt-1 text-sm text-slate">Nobody yet.</p>}
-          </section>
+              <span className="block truncate text-xs text-slate">{seated.length ? seated.map((guest) => guest.firstName || guestName(guest)).join(", ") : "Nobody yet."}</span>
+            </summary>
+            {seated.length ? <ul className="divide-y divide-charcoal/5 pb-2">{seated.map(row)}</ul> : null}
+          </details>
         );
       })}
       {tables.length === 0 ? <p className="mt-5 text-sm text-slate">No tables yet. Add them on a wider screen, where the room is drawn.</p> : null}
+      <AskVenue className="mt-5 text-sm text-charcoal" />
     </div>
   );
 }

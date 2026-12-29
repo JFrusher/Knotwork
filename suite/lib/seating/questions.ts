@@ -1,6 +1,7 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { isComing, readGuests, readSeating } from "@/lib/model/slices";
+import { readSeating } from "@/lib/model/slices";
 import { readSeatingBrief, type NewRule, type SeatingBrief } from "./brief";
+import { dining } from "@/lib/rsvp/dining";
 
 export interface Question {
   id: string;
@@ -87,5 +88,5 @@ export function nextQuestion(brief: SeatingBrief): Question | null {
 
 /** Worth offering the questions: there are tables, guests coming, and something left to ask. */
 export function wantsInterview(doc: Knotwork): boolean {
-  return Object.keys(readSeating(doc).tables).length > 0 && Object.values(readGuests(doc)).some(isComing) && !readSeatingBrief(doc).skipped && nextQuestion(readSeatingBrief(doc)) !== null;
+  return Object.keys(readSeating(doc).tables).length > 0 && dining(doc).length > 0 && !readSeatingBrief(doc).skipped && nextQuestion(readSeatingBrief(doc)) !== null;
 }

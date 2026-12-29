@@ -58,8 +58,9 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
   const title = useId();
   const doc = useKnotworkStore((s) => s.doc);
   const weddingId = useKnotworkStore((s) => s.weddingId);
+  // A font or picture still to upload does not hold back what guests see of the wedding.
   const saved = useKnotworkStore(
-    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError })),
+    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError, assetsUnsent: false })),
   );
   const links = useRsvpLinks((s) => s.links);
   const problem = useRsvpLinks((s) => s.problem);
@@ -248,7 +249,7 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
         {step === 3 ? (
           <fieldset className="space-y-3">
             <legend className="font-medium text-charcoal">Is it more than one part of the day?</legend>
-            <p className="text-xs text-slate">Skip this for a single day. Add events, like the ceremony and the evening, and each guest answers for the ones they are invited to. Set who is invited to each here; you can change one guest’s on their own card.</p>
+            <p className="text-xs text-slate">Skip this for a single day. Add events, like the ceremony and the evening, and each guest answers for the ones they are invited to. Set who is invited to each here; you can change one guest’s on their own card. Anyone invited only to parts without a meal is not counted for a seat or a plate.</p>
             {events.map((event, i) => (
               <div key={event.id} className="space-y-2 rounded border border-charcoal/10 p-3">
                 <TextField label="Event" value={event.name} onChange={(name) => setEvents(events.map((e, j) => (j === i ? { ...e, name } : e)))} />
@@ -262,10 +263,11 @@ export function RsvpSetup({ open, onClose }: { open: boolean; onClose: () => voi
                     { value: "b", label: sideLabel("b", doc.event) },
                   ]}
                 />
+                <Check label="Guests eat a meal at this one" checked={event.meal} onChange={(meal) => setEvents(events.map((e, j) => (j === i ? { ...e, meal } : e)))} />
                 <Button tone="danger" onClick={() => setEvents(events.filter((_, j) => j !== i))}>Remove {event.name || "event"}</Button>
               </div>
             ))}
-            <Button onClick={() => setEvents([...events, { id: crypto.randomUUID(), name: "", when: "", invited: { kind: "all" } }])}>Add an event</Button>
+            <Button onClick={() => setEvents([...events, { id: crypto.randomUUID(), name: "", when: "", invited: { kind: "all" }, meal: true }])}>Add an event</Button>
           </fieldset>
         ) : null}
         {step === 4 ? (

@@ -8,6 +8,8 @@ import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types
 import { normaliseDietary } from "@/lib/model/dietary";
 import type { RsvpStatus, Side } from "@/lib/model/types";
 import { sitsIn, type PlaceKind } from "./places";
+import { invitedWith } from "@/lib/rsvp/dining";
+import type { RsvpEvent } from "@/lib/rsvp/settings";
 
 /**
  * Changes the Guests page makes, as Seating makes them.
@@ -61,10 +63,16 @@ export type GuestChange =
   | { addTag: string }
   | { removeTag: string }
   | { gift: string }
-  | { thankedOn: string };
+  | { thankedOn: string }
+  /** The parts of the day they are invited to, ticked on them. */
+  | { invitedTo: string[] }
+  /** One more part, on top of what each is already invited to. */
+  | { alsoInvite: string; events: RsvpEvent[] };
 
-function patchFor(change: GuestChange, guest: Raw): Raw {
+function patchFor(change: GuestChange, guest: Raw, guests: Record<string, Guest>): Raw {
   if ("dietaryRaw" in change) return { dietaryRaw: change.dietaryRaw, dietary: normaliseDietary(change.dietaryRaw) };
+  if ("alsoInvite" in change) return { invitedTo: [...new Set([...invitedWith(guest as unknown as Guest, guests as never, change.events).map((e) => e.id), change.alsoInvite])] };
+  if ("invitedTo" in change) return { invitedTo: change.invitedTo };
   const tags = Array.isArray(guest["tags"]) ? (guest["tags"] as string[]) : [];
   if ("addTag" in change) return { tags: tags.includes(change.addTag) ? tags : [...tags, change.addTag] };
   if ("removeTag" in change) return { tags: tags.filter((tag) => tag !== change.removeTag) };
@@ -77,7 +85,7 @@ export function changeGuests(slices: GuestSlices, ids: readonly string[], change
     slices,
     ids.map((id): Action => (plan) => {
       const guest = plan.guests[id];
-      return guest ? updateGuest(id, patchFor(change, guest as unknown as Raw) as Partial<Guest>)(plan) : null;
+      return guest ? updateGuest(id, patchFor(change, guest as unknown as Raw, plan.guests) as Partial<Guest>)(plan) : null;
     }),
   );
 }

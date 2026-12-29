@@ -67,7 +67,7 @@ test("A venue can draw its room in Seating, keep it, publish it and get one link
   await page.getByLabel("Most guests seated").fill("80");
   await page.getByRole("button", { name: "Add a table size" }).click();
   await page.getByLabel("Add a layout from your kept rooms").selectOption({ label: "Barn dinner" });
-  await expect(page.getByText("Layout: Barn dinner")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Layout" })).toHaveValue("Barn dinner");
   await page.getByRole("button", { name: "Publish the page" }).click();
   const link = await page.getByLabel("Link for couples").inputValue();
   await shot(page, "v1", { fullPage: true });
@@ -119,7 +119,7 @@ test("A venue's page carries no guest names and every chair is empty, even from 
   await first.goto("/your-venue");
   await first.getByLabel("Venue name").fill("The Old Granary");
   await first.getByLabel("Add a layout from your kept rooms").selectOption({ label: "Our room" });
-  await expect(first.getByText("Layout: Our room")).toBeVisible();
+  await expect(first.getByRole("textbox", { name: "Layout" })).toHaveValue("Our room");
   await first.getByRole("button", { name: "Publish the page" }).click();
   const link = await first.getByLabel("Link for couples").inputValue();
   const out = await anyone();
@@ -452,4 +452,24 @@ test("A couple presses Connect on a venue's page and the venue sees their weddin
   const theirs = await open(venue.context, "/booked");
   await theirs.getByRole("link", { name: "Alex & Sam" }).click();
   await expect(theirs.getByText("The Old Granary").first()).toBeVisible();
+});
+
+test("a venue page offers to make your own, and a room drawn in Seating goes on it", async ({ person, anyone }) => {
+  const host = await person("venue");
+  const { token } = await host.call("PUT", "/api/venues", { name: "Larkfield Hall", maxGuests: 40, stock: [], layouts: [] });
+  const visitor = await (await anyone()).newPage();
+  await visitor.goto(`/venue/${token}`);
+  await visitor.getByRole("link", { name: "Make your venue page" }).click();
+  await expect(visitor).toHaveURL(/\/login\?next=%2Fyour-venue%3Ffrom%3Dvenues/);
+
+  const page = await (await person("newvenue")).context.newPage();
+  await page.goto("/auth/callback?next=" + encodeURIComponent("/your-venue?from=venues"));
+  await page.getByRole("textbox", { name: "Venue name" }).fill("The Barn");
+  await page.getByRole("link", { name: "draw your room in Seating" }).click();
+  await page.getByRole("button", { name: "Round", exact: true }).press("Enter");
+  await page.getByRole("link", { name: "Add this room to your venue page" }).click();
+  await expect(page.getByRole("textbox", { name: "Venue name" })).toHaveValue("The Barn");
+  await page.getByRole("button", { name: "Add the room drawn in Seating" }).click();
+  await page.getByRole("button", { name: "Publish the page" }).click();
+  await expect(page.getByRole("link", { name: "See your page as couples do" })).toBeVisible();
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { settleChangedNotes } from "@/lib/changed/notes";
 import { reconcileLoadedDocument } from "@/lib/seating/normalise";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import { useKnotworkStore } from "./useKnotworkStore";
@@ -23,7 +24,8 @@ export function StoreHydrator() {
     // user already has on this device.
     void hydrate()
       .then(reconcileLoadedDocument)
-      .then(() => startCloudSync());
+      .then(() => startCloudSync())
+      .then(() => settleChangedNotes(useKnotworkStore.getState()));
   }, [hydrate, startCloudSync]);
 
   useEffect(() => {

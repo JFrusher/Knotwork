@@ -10,6 +10,7 @@ import { useHelperLinks } from "@/lib/helpers/links";
 import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useGuestLink } from "@/lib/share/guestLink";
 import { RsvpLinkKeeper } from "./RsvpLinkKeeper";
+import { SiteLinkKeeper } from "./SiteLinkKeeper";
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
 
@@ -125,4 +126,61 @@ test("a failed first read of the seat link, then one that finds none, ends at no
   render(<GuestLinkKeeper />);
   await act(() => vi.advanceTimersByTimeAsync(100));
   expect(useGuestLink.getState().link).toBeNull();
+});
+
+test.each([
+  ["seat", GuestLinkKeeper, { link: null }],
+  ["website", SiteLinkKeeper, { link: { token: "t", key: "k", fingerprint: "f", photoId: null, publishedAt: "2026-01-01" } }],
+  ["reply", RsvpLinkKeeper, { links: [], answers: [] }],
+  ["helper", HelperLinkKeeper, { links: [], ticks: {} }],
+  ["supplier", SupplierLinkKeeper, { links: [] }],
+])("a %s link that could not be brought up to date is tried again without another edit", async (_, Keeper, found) => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  // Read once on opening, then the read before republishing fails.
+  const fetched = vi.fn(async (_url: string) => Response.json(found));
+  fetched.mockImplementationOnce(async () => Response.json(found)).mockImplementationOnce(async () => {
+    throw new TypeError("Load failed");
+  });
+  vi.stubGlobal("fetch", fetched);
+  render(<Keeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(fetched).toHaveBeenCalledTimes(2);
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(fetched.mock.calls.length).toBeGreaterThan(2);
+});
+
+test("a first read of the supplier links that fails is tried again after an edit", async () => {
+  useSupplierLinks.setState({ weddingId: null, links: undefined, problem: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    asked(url);
+    throw new TypeError("Load failed");
+  }));
+  render(<SupplierLinkKeeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  asked.mockClear();
+  act(() => useKnotworkStore.setState({ doc: { ...useKnotworkStore.getState().doc } }));
+  await act(() => vi.advanceTimersByTimeAsync(3500));
+  expect(asked).toHaveBeenCalledWith("/api/suppliers?wedding=w1");
+});
+
+test("a first read of the supplier links that fails, then one that finds none, ends at none rather than still checking", async () => {
+  useSupplierLinks.setState({ weddingId: null, links: undefined, problem: null });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("Load failed")).mockImplementation(async () => Response.json({ links: [] })));
+  render(<SupplierLinkKeeper />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(useSupplierLinks.getState().links).toEqual([]);
+});
+
+test("a link that keeps failing is left until the next edit after five more tries", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetched = vi.fn(async (): Promise<Response> => {
+    throw new TypeError("Load failed");
+  });
+  vi.stubGlobal("fetch", fetched);
+  render(<GuestLinkKeeper />);
+  await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+  // The read on opening, the first try, and five more.
+  expect(fetched).toHaveBeenCalledTimes(7);
 });

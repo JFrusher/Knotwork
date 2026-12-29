@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { dietaryLabel, dietaryText } from "@/lib/model/dietary";
+import { dietaryLabel, dietaryText, dietaryNeeds } from "@/lib/model/dietary";
 import { guestName, isComing } from "@/lib/model/slices";
 import type { Guest, Seating } from "@/lib/model/types";
 import { embedFamily } from "@/lib/pdf/embedFonts";
@@ -10,6 +10,8 @@ import { wrap } from "@/lib/pdf/text";
 import { contentBox, PAGE_SIZES, ptToMm } from "@/lib/pdf/units";
 
 interface SheetOptions {
+  /** Listed apart: they have no seat to be found at. */
+  eveningOnly: ReadonlySet<string>;
   fontSource: FontSource;
   coupleNames: string;
   generatedOn?: string;
@@ -36,7 +38,9 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
   const box = contentBox(size, MARGIN_MM);
 
   const counts = new Map<string, number>();
-  for (const guest of eating) counts.set(dietaryLabel(guest.dietary), (counts.get(dietaryLabel(guest.dietary)) ?? 0) + 1);
+  // Evening guests are named below, but get no plate.
+  const plates = eating.filter((guest) => !options.eveningOnly.has(guest.id));
+  for (const label of plates.flatMap((guest) => dietaryNeeds(guest).map(dietaryLabel))) counts.set(label, (counts.get(label) ?? 0) + 1);
 
   const seated = new Set<string>();
   const groups = Object.values(seating.tables)
@@ -46,7 +50,9 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
       for (const guest of here) seated.add(guest.id);
       return { title: table.label, here };
     });
-  groups.push({ title: "Not seated yet", here: eating.filter((guest) => !seated.has(guest.id)) });
+  const rest = eating.filter((guest) => !seated.has(guest.id));
+  const evening = options.eveningOnly;
+  groups.push({ title: "Not seated yet", here: rest.filter((guest) => !evening.has(guest.id)) }, { title: "Evening only", here: rest.filter((guest) => evening.has(guest.id)) });
 
   // paginate never splits a block, so one longer than a page is cut here, by printed lines, and headed again.
   const room = box.heightMm - HEADER_MM - FOOTER_MM;
@@ -61,12 +67,12 @@ export async function renderDietarySheet(guests: Record<string, Guest>, seating:
     });
   };
   const blocks = [
-    ...block("How many, by main need. Read each name too: some have more than one.", [...counts].map(([diet, n]) => `${diet}: ${n}`)),
+    ...block("How many of each need. Some guests have more than one, so read each name too.", [...counts].map(([diet, n]) => `${diet}: ${n}`)),
     ...groups.flatMap((group) =>
       block(
         group.title,
         group.here.map((guest) => {
-          const label = dietaryLabel(guest.dietary);
+          const label = dietaryNeeds(guest).map(dietaryLabel).join(", ");
           const said = dietaryText(guest);
           return `${guestName(guest)} — ${said.toLowerCase() === label.toLowerCase() ? label : `${label}: ${said}`}`;
         }),

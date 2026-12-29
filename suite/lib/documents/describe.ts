@@ -38,6 +38,7 @@ const WHOLE: Record<SliceName, string> = {
   tally: "Time spent in each tool, for Wedding Wrapped",
   style: "Our style",
   quotes: "Supplier quotes",
+  tableSetups: "Table setups",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {
@@ -46,6 +47,7 @@ const COLLECTION: Record<string, { one: string; many: string }> = {
   blocks: { one: "block of the day", many: "blocks of the day" },
   jobs: { one: "job or task", many: "jobs and tasks" },
   boxes: { one: "box", many: "boxes" },
+  setups: { one: "table setup", many: "table setups" },
   order: { one: "part of the ceremony", many: "parts of the ceremony" },
   notes: { one: "note for Charis", many: "notes for Charis" },
   sections: { one: "section of the website", many: "sections of the website" },
@@ -107,6 +109,7 @@ const FIELD: Record<string, string> = {
   teamId: "Team",
   coupleNames: "Names",
   venueName: "Venue",
+  currency: "Currency",
 };
 
 const fieldName = (field: string) =>

@@ -6,6 +6,7 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
 import { readSeatingBrief } from "@/lib/seating/brief";
 import { pinGuests, pinsWrite, stalePins, unpinGuests } from "@/lib/seating/pins";
+import { useEveningOnly } from "@/lib/rsvp/useEveningOnly";
 
 const WHY = { declined: "they declined", "no such guest": "that guest is gone", "no such table": "that table is gone" } as const;
 
@@ -24,7 +25,8 @@ export function PinBox() {
   const seating = readSeating(doc);
   const pins = readSeatingBrief(doc).pins;
   const stale = new Map(stalePins(doc).map((p) => [p.guestId, p.why]));
-  const coming = Object.values(guests).filter(isComing);
+  const evening = useEveningOnly();
+  const coming = Object.values(guests).filter((g) => isComing(g) && !evening.has(g.id));
   const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 
   const write = (label: string, next: Record<string, string>) => {

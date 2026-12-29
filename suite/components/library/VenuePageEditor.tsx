@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { PartnerCounts } from "@/components/partners/PartnerCounts";
 import type { Counts } from "@/lib/partners/counts";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/Confirm";
 import { EYEBROW } from "@/components/ui/eyebrow";
+import { extract } from "@/lib/library/items";
 import type { LibraryListing } from "@/lib/library/store";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { reportError } from "@/lib/sentry/report";
 import { TABLE_KINDS, TABLE_KIND_NAMES, tooMany, venuePageSchema, type VenuePage } from "@/lib/venues/page";
 
@@ -14,6 +17,14 @@ const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-s
 const EMPTY: VenuePage = { name: "", maxGuests: null, stock: [], layouts: [] };
 
 type Row = VenuePage["stock"][number];
+
+/** What is typed and not yet published, kept for this tab: drawing the room means leaving this page. */
+const UNSAVED = "knotwork.venue.unsaved";
+/** Only onto the version of the page it was typed over, so it never puts back an older one. */
+function unsavedOver(savedAt: string | null): VenuePage | null {
+  const held = JSON.parse(sessionStorage.getItem(UNSAVED) ?? "null") as { savedAt: string | null; draft: VenuePage } | null;
+  return held && held.savedAt === savedAt ? held.draft : null;
+}
 
 /** A request and its answer. One that never arrives reads as a failed one, so each caller says so. */
 async function ask<Body>(url: string, init?: RequestInit): Promise<{ ok: boolean; body: (Body & { error?: string }) | null }> {
@@ -26,7 +37,14 @@ async function ask<Body>(url: string, init?: RequestInit): Promise<{ ok: boolean
   }
 }
 
-/** For a venue: the page couples can open, made from the rooms kept in this library. */
+/** The first "Layout n" no layout has, so couples never see two the same. */
+function nextName(layouts: VenuePage["layouts"]): string {
+  let n = 1;
+  while (layouts.some((layout) => layout.name === `Layout ${n}`)) n++;
+  return `Layout ${n}`;
+}
+
+/** For a venue: the page couples can open, with layouts from the room drawn in Seating or kept in the library. */
 export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<VenuePage | null>(null);
@@ -38,21 +56,28 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   const [notice, setNotice] = useState<string | null>(null);
   // Publishing and taking down wait for each other, so what is shown is what is live.
   const [busy, setBusy] = useState(false);
+  // The room drawn in Seating on this account, ready to add without keeping it in the library first.
+  const raw = useKnotworkStore((s) => s.raw);
+  const drawn = extract("room", raw) as VenuePage["layouts"][number]["room"] | null;
 
   useEffect(() => {
     void (async () => {
       const { ok, body } = await ask<{ page?: { token: string; content: VenuePage; hidden: boolean; updated_at: string } | null; counts?: Counts }>("/api/venues");
       if (!ok || !body) return setNotice(body?.error ?? "Your venue page could not be loaded.");
       setCounts(body.counts ?? null);
-      if (!body.page) return setDraft(EMPTY);
+      if (!body.page) return setDraft(unsavedOver(null) ?? EMPTY);
       setToken(body.page.token);
       setSavedAt(body.page.updated_at);
       setHidden(body.page.hidden);
       const held = venuePageSchema.safeParse(body.page.content);
       if (!held.success) return setNotice("Your saved venue page cannot be read. Take it down to start again.");
-      setDraft(held.data);
+      setDraft(unsavedOver(body.page.updated_at) ?? held.data);
     })();
   }, []);
+
+  useEffect(() => {
+    if (draft) sessionStorage.setItem(UNSAVED, JSON.stringify({ savedAt, draft }));
+  }, [draft, savedAt]);
 
   const takeDown = async () => {
     const ok = await confirm({ title: "Take your venue page down?", body: <p>The link stops working for good: publishing again makes a new one. To keep the link, hide the page instead.</p>, action: "Take it down", tone: "danger" });
@@ -127,7 +152,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
         Your venue page
       </h2>
       <p className="mb-3 max-w-2xl text-sm text-slate">
-        If you are a venue, say what tables you have and suggest layouts from the rooms you have kept. Anyone with the link can see the page, and the names typed on its tables and areas show as typed, so check them for anybody’s name.
+        Say what tables you have and, if you like, suggest layouts. Anyone with the link can see the page, and the names typed on its tables and areas show as typed, so check them for anybody’s name.
       </p>
       <div className="grid gap-3 rounded-lg border border-charcoal/10 bg-parchment p-4 text-sm text-charcoal">
         <label className="grid gap-1">
@@ -180,7 +205,10 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
 
         {draft.layouts.map((layout, index) => (
           <div key={index} className="flex flex-wrap items-center gap-2">
-            <span className="min-w-48 flex-1">Layout: {layout.name}</span>
+            <label className="flex min-w-48 flex-1 items-center gap-2">
+              Layout
+              <input className={`${CONTROL} flex-1`} value={layout.name} maxLength={120} onChange={(event) => change({ layouts: draft.layouts.map((held, i) => (i === index ? { ...held, name: event.target.value } : held)) })} />
+            </label>
             <Button onClick={() => change({ layouts: draft.layouts.filter((_, i) => i !== index) })}>Remove</Button>
             {tooMany(Object.values(layout.room.tables), draft.stock).map(({ kind, uses, has }) => (
               <p key={kind} className="w-full text-warn">
@@ -189,6 +217,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
             ))}
           </div>
         ))}
+        {drawn && draft.layouts.length < 6 ? (
+          <span>
+            <Button onClick={() => change({ layouts: [...draft.layouts, { name: nextName(draft.layouts), room: drawn }] })}>Add the room drawn in Seating</Button>
+          </span>
+        ) : null}
         {rooms.length > 0 ? (
           <label className="grid gap-1">
             Add a layout from your kept rooms
@@ -201,8 +234,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
               ))}
             </select>
           </label>
-        ) : (
-          <p className="text-slate">To suggest a layout, lay a room out in Seating and keep it in your library.</p>
+        ) : null}
+        {drawn ? null : (
+          <p className="text-slate">
+            To suggest a layout, <Link href="/seating" className="underline">draw your room in Seating</Link> on a computer, then add it here.
+          </p>
         )}
 
         <div className="flex flex-wrap gap-2">
@@ -225,6 +261,11 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
             {hidden ? "Link for couples (hidden just now)" : "Link for couples"}
             <input readOnly className={CONTROL} value={url} onFocus={(event) => event.target.select()} />
           </label>
+        ) : null}
+        {url && !hidden ? (
+          <a href={`/venue/${token}`} target="_blank" rel="noopener" className="justify-self-start underline">
+            See your page as couples do
+          </a>
         ) : null}
         {url && !hidden ? (
           <a href={`/venue/${token}/card`} target="_blank" rel="noopener" className="justify-self-start underline">

@@ -12,7 +12,7 @@ import { ToolUndo } from "@/components/shell/ToolUndo";
 
 
 /** Every setting, one place each, a tab per area. `?tab=` is the address of each. */
-export function SettingsPage({ tab }: { tab: TabId }) {
+export function SettingsPage({ tab, previews }: { tab: TabId; previews: string[] }) {
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
       <ToolUndo />
@@ -35,7 +35,7 @@ export function SettingsPage({ tab }: { tab: TabId }) {
       <h2 className="sr-only">{TABS.find((t) => t.id === tab)!.title}</h2>
       <div className="mt-8">
         {tab === "wedding" ? <WeddingTab /> : null}
-        {tab === "tools" ? <ToolsTab /> : null}
+        {tab === "tools" ? <ToolsTab previews={previews} /> : null}
         {tab === "charis" ? <CharisTab /> : null}
         {tab === "links" ? <LinksTab /> : null}
         {tab === "account" ? (

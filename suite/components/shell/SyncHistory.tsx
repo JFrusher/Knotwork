@@ -50,7 +50,7 @@ export function SyncHistory({ open, onClose }: { open: boolean; onClose: () => v
 function Now() {
   const state = useKnotworkStore(
     useShallow((s) =>
-      saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError }),
+      saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError, assetsUnsent: s.assetsUnsent }),
     ),
   );
   return (

@@ -69,6 +69,7 @@ export function Footer({ guest = false, tool = false }: { guest?: boolean; tool?
             <ul>
               <li><Link href="/calculators" className={LINK}>Calculators</Link></li>
               <li><Link href="/seating-chart-maker" className={LINK}>Seating chart maker</Link></li>
+              <li><Link href="/seating-plan-templates" className={LINK}>Printable templates</Link></li>
               <li><Link href="/couples" className={LINK}>Couples</Link></li>
               <li><Link href="/planners" className={LINK}>Planners</Link></li>
               <li><Link href="/venues" className={LINK}>Venues</Link></li>

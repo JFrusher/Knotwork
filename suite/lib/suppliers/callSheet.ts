@@ -2,12 +2,13 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import type { Brand } from "@/lib/brand/brand";
 import { formatClock } from "@/lib/minutes";
 import { longDate } from "@/lib/dates";
-import { dietaryMeta, DIETARY_META } from "@/lib/model/dietary";
+import { dietaryMeta, DIETARY_META, dietaryNeeds } from "@/lib/model/dietary";
 import { isComing, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import { arrivalOf, withCards } from "./arrivals";
 import { sharedRoom, sharedTables, type SharedRoom, type SharedTable } from "@/lib/share/snapshot";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
+import { dining, eveningOnly } from "@/lib/rsvp/dining";
 
 /**
  * One supplier's own call sheet: when to arrive, who of theirs is named, and
@@ -86,7 +87,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
 }
 
 function headCounts(doc: Knotwork): NonNullable<CallSheet["numbers"]> {
-  const coming = Object.values(readGuests(doc)).filter(isComing);
+  const coming = dining(doc);
   const counts = new Map<string, number>();
   for (const { entree } of coming) if (entree) counts.set(entree, (counts.get(entree) ?? 0) + 1);
   const courses = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([course, count]) => ({ course, count }));
@@ -101,6 +102,7 @@ function headCounts(doc: Knotwork): NonNullable<CallSheet["numbers"]> {
 
 function dietsByTable(doc: Knotwork): NonNullable<CallSheet["diets"]> {
   const eating = Object.values(readGuests(doc)).filter((guest) => guest.dietary && isComing(guest));
+  const evening = eveningOnly(doc);
   const seated = new Set<string>();
   const tables = Object.values(readSeating(doc).tables)
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.id.localeCompare(b.id))
@@ -109,14 +111,15 @@ function dietsByTable(doc: Knotwork): NonNullable<CallSheet["diets"]> {
       for (const guest of here) seated.add(guest.id);
       return { table: table.label, here };
     });
-  tables.push({ table: "Not seated yet", here: eating.filter((guest) => !seated.has(guest.id)) });
+  const rest = eating.filter((guest) => !seated.has(guest.id));
+  tables.push({ table: "Not seated yet", here: rest.filter((guest) => !evening.has(guest.id)) }, { table: "Evening only", here: rest.filter((guest) => evening.has(guest.id)) });
   return tables
     .filter(({ here }) => here.length > 0)
     .map(({ table, here }) => {
       const counts = new Map<string, number>();
       // Never the stored string itself: anything that is not a known diet is "Other".
-      for (const { dietary } of here) {
-        const diet = (dietaryMeta(dietary) ?? DIETARY_META.other).label;
+      for (const need of here.flatMap(dietaryNeeds)) {
+        const diet = (dietaryMeta(need) ?? DIETARY_META.other).label;
         counts.set(diet, (counts.get(diet) ?? 0) + 1);
       }
       // Sorted, here and in the plan: an order that differed between devices would read as a change.

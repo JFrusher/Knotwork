@@ -206,7 +206,7 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
             Numbers
           </h2>
           <p className="text-2xl text-charcoal tabular-nums">{sheet.numbers.coming} {sheet.numbers.coming === 1 ? "guest" : "guests"}</p>
-          <p className="text-sm text-slate">Everyone on the guest list who has not said no.</p>
+          <p className="text-sm text-slate">Everyone on the guest list who has not said no, evening-only guests aside.</p>
           {sheet.numbers.children ? <p className="text-sm text-slate">Including {sheet.numbers.children} {sheet.numbers.children === 1 ? "child" : "children"}.</p> : null}
           {sheet.numbers.toReply > 0 ? <p className="text-sm text-slate">Including {sheet.numbers.toReply} still to reply.</p> : null}
           <ul className="divide-y divide-charcoal/10">
@@ -228,7 +228,7 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
           <p className="text-sm text-slate">
             {sheet.diets.length === 0
               ? "None recorded."
-              : "Each guest is counted once, by their main need. Some have more than one: check allergies with whoever sent this."}
+              : "A guest with two needs is counted under both. Check allergies with whoever sent this."}
           </p>
           <ul className="divide-y divide-charcoal/10">
             {sheet.diets.map(({ table, counts }, index) => (
@@ -312,6 +312,12 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
         Are you a supplier?{" "}
         <Link href="/supplier/card" className="underline">
           Make your own card
+        </Link>
+      </p>
+      <p className="mt-2 text-center text-xs text-slate">
+        Are you the venue?{" "}
+        <Link href="/venues" className="underline">
+          Make your venue page
         </Link>
       </p>
     </main>

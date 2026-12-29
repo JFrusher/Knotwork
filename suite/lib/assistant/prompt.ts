@@ -75,7 +75,7 @@ export function systemPrompt(skill: SkillId, wedding: string, planner = false): 
     "## The app, so you never guess at it",
     "- Its parts are tabs along the top; some are only there once they add them. Name only these:",
     `- ${GUESTS.name}: the guest list, replies and dietary needs.`,
-    ...TOOLS.map((tool) => `- ${tool.name}: ${tool.tagline}`),
+    ...TOOLS.filter((tool) => !tool.preview).map((tool) => `- ${tool.name}: ${tool.tagline}`),
     "- Settings, the gear: their names, the date and the venue.",
     "",
     `## Your job now: ${spec.label}`,

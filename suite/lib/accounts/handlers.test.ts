@@ -339,7 +339,7 @@ describe("listWeddingsHandler", () => {
           names: "Robin & Kit",
           date: "2028-06-01",
           savedAt: expect.any(String),
-          state: { left: 1, blocking: 0, next: "Robin has no table yet.", owed: 1700, pressing: expect.any(Array) },
+          state: { left: 1, blocking: 0, next: "Robin has no table yet.", owed: 1700, currency: null, pressing: expect.any(Array) },
         },
       ],
     });

@@ -26,13 +26,13 @@ import { hiddenToolIds } from "@/lib/model/toolbox";
 import { formatClock } from "@/lib/minutes";
 import { CROWD_NAMES, FIGURE_DEFAULTS, KIND_NAMES, MIXES, SHOP_NAMES } from "@/lib/bar/defaults";
 import { buyWords, forWords, shoppingCsv, shoppingList, spendWords } from "@/lib/bar/rows";
-import { barSum, figure, mixOf, type BarSum, type LineSum } from "@/lib/bar/sum";
+import { barSum, figure, listedEvening, mixOf, type BarSum, type LineSum } from "@/lib/bar/sum";
 import { download } from "@/lib/data/file";
 import { useBar, useEvent, useStatus, useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { BAR_KINDS, CROWDS, POURS, SHOPS, type Bar, type BarKind, type Figure, type MixedPart, type Pour } from "@/lib/model/types";
 import { reportError } from "@/lib/sentry/report";
-import { pounds } from "@/lib/money/pounds";
+import { useCash } from "@/lib/money/useCash";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal tabular-nums focus:border-gold";
 
@@ -97,7 +97,7 @@ export function BarSheet({
         fontSource: browserFontSource(),
         coupleNames,
         forWhom: forWords(sum),
-        spend: spendWords(sum),
+        spend: spendWords(sum, doc.event),
         generatedOn: madeWith(),
       });
       download(`${stem}-drinks.pdf`, new Blob([bytes as BlobPart], { type: "application/pdf" }));
@@ -108,6 +108,8 @@ export function BarSheet({
   };
 
   const { heads, each } = sum;
+  // What a figure is until one is typed: fixed, except the evening guests, who are on the list.
+  const late = listedEvening(doc);
   const nobody = heads.people + heads.evening === 0;
   // On a phone the figures are folded. Decided once: with nobody to buy for they start open, and typing a number must not close them.
   const [open, setOpen] = useState(nobody);
@@ -117,6 +119,7 @@ export function BarSheet({
       key={id}
       bar={bar}
       id={id}
+      usual={id === "eveningGuests" && late > 0 ? late : FIGURE_DEFAULTS[id].value}
       onChange={(value) => write(setFigure(bar, id, value), value === null ? "putting a figure back" : "a figure for the bar")}
     />
   );
@@ -159,7 +162,7 @@ export function BarSheet({
                 </button>
               </>
             ) : (
-              "From the guest list: everyone who has not said no."
+              "From the guest list: everyone who has not said no, evening-only guests aside."
             )}
           </p>}
           <div className="mt-3 flex flex-col gap-2">
@@ -251,7 +254,7 @@ export function BarSheet({
               </tbody>
             </table>
             </div>
-            <p className="mt-4 text-sm text-charcoal">{spendWords(sum)}</p>
+            <p className="mt-4 text-sm text-charcoal">{spendWords(sum, doc.event)}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button icon={ListChecks} onClick={() => void print()}>
                 Shopping list
@@ -353,7 +356,7 @@ function Each({ children }: { children: React.ReactNode }) {
 }
 
 /** One figure: its value, and — when changed — what it usually is, and a way back to it. */
-function FigureField({ bar, id, onChange }: { bar: Bar; id: Figure; onChange: (value: number | null) => void }) {
+function FigureField({ bar, id, usual, onChange }: { bar: Bar; id: Figure; usual: number; onChange: (value: number | null) => void }) {
   const info = FIGURE_DEFAULTS[id];
   const changed = bar.figures[id] !== undefined;
   return (
@@ -363,17 +366,17 @@ function FigureField({ bar, id, onChange }: { bar: Bar; id: Figure; onChange: (v
         <button
           type="button"
           onClick={() => onChange(null)}
-          aria-label={`Put ${info.label.toLowerCase()} back to ${info.value}`}
-          title={`Usually ${info.value}`}
+          aria-label={`Put ${info.label.toLowerCase()} back to ${usual}`}
+          title={`Usually ${usual}`}
           className="inline-flex items-center gap-1 text-xs text-slate hover:text-charcoal"
         >
           <RotateCcw size={11} aria-hidden />
-          {info.value}
+          {usual}
         </button>
       )}
       <NumberInput
         label={info.label}
-        value={figure(bar, id)}
+        value={changed ? figure(bar, id) : usual}
         step={info.step}
         onCommit={onChange}
         className={`${CONTROL} w-20 ${changed ? "border-gold" : ""}`}
@@ -420,6 +423,7 @@ function MixFields({ bar, part, onChange }: { bar: Bar; part: MixedPart; onChang
 /** A row of the table on a laptop. On a phone, name, amount and cost, with the rest opened by the name. */
 function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (next: Bar, label: string) => void }) {
   const [open, setOpen] = useState(false);
+  const cash = useCash();
   const { info } = line;
   const { amount, cases } = buyWords(bar, line);
   const folded = open ? "max-lg:order-last max-lg:flex max-lg:w-full max-lg:items-center max-lg:gap-2" : "max-lg:hidden";
@@ -462,7 +466,7 @@ function LineRow({ bar, line, onChange }: { bar: Bar; line: LineSum; onChange: (
         <span className="ml-1 text-xs text-slate">{info.per}</span>
       </td>
       <td className="py-1.5 text-right text-charcoal tabular-nums">
-        {line.cost === null ? line.buy > 0 && <span className="text-slate lg:hidden">no price</span> : pounds(Math.round(line.cost))}
+        {line.cost === null ? line.buy > 0 && <span className="text-slate lg:hidden">no price</span> : cash(Math.round(line.cost))}
       </td>
       <td className={`py-1.5 pl-3 max-lg:pl-0 ${folded}`}>
         <span className={label}>Where</span>

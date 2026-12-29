@@ -5,6 +5,7 @@ import type { Bar, BarLine, Figure, Mix, MixedPart, Pour, Shop } from "@/lib/mod
 import { BAR_LINES, POURS } from "@/lib/model/types";
 import { wordsOf, type Words } from "@/lib/words/words";
 import { BOTTLE_ML, CROWD_FACTORS, FIGURE_DEFAULTS, linesFor, MIXES, spiritBottleMl, type LineInfo } from "./defaults";
+import { dining } from "@/lib/rsvp/dining";
 
 /**
  * How much to buy, worked out every time from who is coming and the figures —
@@ -160,6 +161,9 @@ export function sumBar(bar: Bar, listed: number, words: Words): BarSum {
   };
 }
 
+/** Guests on the list coming for the evening only: the evening number until one is typed. */
+export const listedEvening = (doc: Knotwork) => Object.values(readGuests(doc)).filter(isComing).length - dining(doc).length;
+
 /**
  * The wedding's bar, worked out from its guest list, with the reception's and
  * evening's hours from the Timeline where blocks are picked. Cached per
@@ -167,10 +171,11 @@ export function sumBar(bar: Bar, listed: number, words: Words): BarSum {
  */
 export function barSum(doc: Knotwork): BarSum {
   return cached(doc, "barSum", () => {
-    const listed = Object.values(readGuests(doc)).filter(isComing).length;
+    const listed = dining(doc).length;
+    const late = listedEvening(doc);
     const bar = readBar(doc);
     const day = hoursFromTheDay(doc);
-    const figures = { ...bar.figures };
+    const figures = { ...(late > 0 ? { eveningGuests: late } : {}), ...bar.figures };
     if (day.reception.hours !== null) figures.receptionHours = day.reception.hours;
     if (day.evening.hours !== null) figures.eveningHours = day.evening.hours;
     return sumBar({ ...bar, figures }, listed, wordsOf(doc.event));

@@ -12,7 +12,8 @@ import { daysUntil, longDate, todayIso } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { storedPieces } from "@/apps/stationery/state/suite";
-import { pounds } from "@/lib/money/pounds";
+import { eveningOnly } from "@/lib/rsvp/dining";
+import { cashIn } from "@/lib/money/pounds";
 
 /**
  * What is left to do, across the whole wedding.
@@ -156,7 +157,8 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
 
   // Somebody who is not coming has no seat to find, and no card to print.
   const coming = people.filter(isComing);
-  const unseated = coming.filter((guest) => guest.assignedTableId === null);
+  const evening = eveningOnly(doc);
+  const unseated = coming.filter((guest) => guest.assignedTableId === null && !evening.has(guest.id));
   if (unseated.length > 0 && Object.keys(seating.tables).length > 0) {
     out.push({
       id: "unseated",
@@ -367,11 +369,12 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
   }
 
   const accounts = money(crew);
+  const cash = cashIn(doc.event);
   if (accounts.budget !== null && accounts.left !== null && accounts.left < 0) {
     out.push({
       id: "over-budget",
       severity: "advisory",
-      message: `Committed ${pounds(accounts.committed)} against a budget of ${pounds(accounts.budget)}.`,
+      message: `Committed ${cash(accounts.committed)} against a budget of ${cash(accounts.budget)}.`,
       href: "/money",
       action: "Look at the costs",
     });
@@ -399,7 +402,7 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
     return days >= 0 && days <= DUE_SOON_DAYS;
   });
   const one = (payment: (typeof balances)[number], tense: "was" | "is") =>
-    `${payment.team}’s balance of ${pounds(payment.amount)} ${tense} due on ${longDate(payment.dueOn)}.`;
+    `${payment.team}’s balance of ${cash(payment.amount)} ${tense} due on ${longDate(payment.dueOn)}.`;
   if (overdue.length > 0) {
     out.push({
       id: "payments-overdue",

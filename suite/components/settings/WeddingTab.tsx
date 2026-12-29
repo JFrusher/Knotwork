@@ -5,6 +5,8 @@ import { Panel, SelectField, TextArea, TextField } from "@/components/ui/control
 import { useWriters } from "@/lib/model/useSuite";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { wordsOf, type Words } from "@/lib/words/words";
+import { CURRENCIES } from "@jfrusher/knotwork";
+import { symbolOf } from "@/lib/money/pounds";
 
 /** Who, when, where, and which English: the facts every tool reads. */
 export function WeddingTab() {
@@ -60,6 +62,12 @@ export function WeddingTab() {
               { value: "uk", label: "UK: order of service, colour" },
               { value: "us", label: "US: program, color" },
             ]}
+          />
+          <SelectField<NonNullable<typeof event.currency>>
+            label="Money"
+            value={event.currency ?? "GBP"}
+            onChange={(currency) => setEvent({ currency })}
+            options={CURRENCIES.map((code) => ({ value: code, label: `${symbolOf({ currency: code })} ${new Intl.DisplayNames(["en-GB"], { type: "currency" }).of(code)}` }))}
           />
         </div>
       </Panel>

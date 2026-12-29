@@ -14,7 +14,7 @@ import type { ActionPlan, Step } from "./actions";
 import { briefWrite, readSeatingBrief, type NewRule, type Rule, WISHES } from "@/lib/seating/brief";
 import { fold } from "./mentions";
 import { MAX_JOBS } from "./drafts";
-import { pounds } from "@/lib/money/pounds";
+import { cashIn } from "@/lib/money/pounds";
 
 /**
  * Charis making things in the other tools: moments on the Timeline, the
@@ -230,6 +230,7 @@ export function seedBoxes(doc: Knotwork, leave: Set<string>): ActionPlan | null 
  * "Bloom Florals (flowers)"). No team, or two, and there is nothing to offer.
  */
 export function readQuote(doc: Knotwork, quote: Record<string, string>, leave: Set<string>): ActionPlan | null {
+  const cash = cashIn(doc.event);
   const teams = readCrew(doc).teams;
   const named = fold((quote["supplier"] ?? "").trim());
   const byName = named.length < 2 ? [] : teams.filter((team) => fold(team.name).includes(named) || named.includes(fold(team.name)));
@@ -244,11 +245,11 @@ export function readQuote(doc: Knotwork, quote: Record<string, string>, leave: S
   const steps: Step[] = [];
   if (cost !== null && !leave.has("cost")) {
     change.cost = cost;
-    steps.push({ key: "cost", name: "Cost", to: pounds(cost), why: team.cost === null ? "None agreed yet" : `Was ${pounds(team.cost)}` });
+    steps.push({ key: "cost", name: "Cost", to: cash(cost), why: team.cost === null ? "None agreed yet" : `Was ${cash(team.cost)}` });
   }
   if (deposit !== null && !leave.has("deposit")) {
     change.deposit = deposit;
-    steps.push({ key: "deposit", name: "Deposit", to: pounds(deposit), why: team.deposit === null ? "None set yet" : `Was ${pounds(team.deposit)}` });
+    steps.push({ key: "deposit", name: "Deposit", to: cash(deposit), why: team.deposit === null ? "None set yet" : `Was ${cash(team.deposit)}` });
   }
   if (due !== null && !leave.has("due")) {
     change.balanceDueOn = due;

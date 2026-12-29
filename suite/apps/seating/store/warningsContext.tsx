@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { useStore } from './useStore'
 import { computeWarnings, buildWarningIndex, type SeatingWarning } from '../utils/warnings'
+import { useEveningOnly } from '@/lib/rsvp/useEveningOnly'
 
 const EMPTY: SeatingWarning[] = []
 
@@ -19,11 +20,12 @@ export function WarningsProvider({ children }: { children: ReactNode }) {
   const families = useStore((s) => s.families)
   const settings = useStore((s) => s.settings)
   const venueStock = useStore((s) => s.venueStock)
+  const eveningOnly = useEveningOnly()
 
   const value = useMemo(() => {
-    const list = computeWarnings({ guests, tables, constraints, families, settings, venueStock })
+    const list = computeWarnings({ guests, tables, constraints, families, settings, venueStock, eveningOnly })
     return { list, ...buildWarningIndex(list) }
-  }, [guests, tables, constraints, families, settings, venueStock])
+  }, [guests, tables, constraints, families, settings, venueStock, eveningOnly])
 
   return <WarningsContext.Provider value={value}>{children}</WarningsContext.Provider>
 }

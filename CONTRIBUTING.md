@@ -177,6 +177,20 @@ real error. Next generates that type into `.next/types` during a build. Run
 
 ---
 
+## Showing a new feature to a few people first
+
+For a big or risky feature only: each switch is extra code to delete later.
+
+1. Add the name to `Switch` in `suite/lib/switches.ts`.
+2. In the Vercel dashboard (project, Flags) create a boolean flag of the same name, off by default, **before** the code is merged: a missing flag is an error.
+3. Ask `switchedOn(name, user)` on the server and keep the old behaviour for `false`.
+4. Turn it on in the dashboard for chosen emails (`user.email`, in lower case), then for everyone.
+5. Once everyone has had it for a while, delete the switch from the code and the dashboard.
+
+Switching off hides a feature. It does not undo what people saved with it, or a database change. Away from Vercel every switch is off.
+
+---
+
 ## Before you write code
 
 - **Comment on the issue first.** Do not open unrequested PRs for open issues. Leave a short comment explaining which files/slices you plan to touch and how you will verify the fix, and wait for a maintainer to assign the issue to you. Unassigned drive-by PRs may be closed without review.
@@ -221,6 +235,11 @@ update if every check on it is green, so it goes out with that night's release.
 Major versions and action updates are merged by hand.
 
 - **Sooner than 3am:** run `Nightly release` from the Actions tab.
+- **After every release** `Release` changes a test account's made-up wedding on
+  the live site and checks the change was saved. It needs the
+  `LIVE_CHECK_EMAIL` and `LIVE_CHECK_PASSWORD` repository secrets. If it fails,
+  the release is already live: re-run the failed job once, and if it fails
+  again treat it as a bad release.
 - **One urgent fix, without the rest of `main`:** merge it into `main` as
   usual, then run `Hotfix release` from the Actions tab (a phone browser works)
   with its PR number (the fix must be squash-merged). It copies that one commit onto `production`, runs CI

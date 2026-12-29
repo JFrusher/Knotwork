@@ -1,3 +1,4 @@
+import type { WallElement } from "@/apps/seating/store/types";
 import type { GuestBlock } from "@/lib/ceremony/guestCopy";
 import { guestName, isComing } from "@/lib/model/slices";
 import { seatsOf } from "@/lib/model/seats";
@@ -49,6 +50,8 @@ export interface SharedRoom {
   zones: Array<{ label: string; x: number; y: number; width: number; height: number }>;
   /** On a venue's own page only: guests are not sent them. */
   pillars?: Array<{ x: number; y: number; r: number }>;
+  /** Doors and openings, on a venue's own page only, as pillars are. */
+  walls?: WallElement[];
 }
 
 /** One part of the order of service, as the guests' booklet prints it. */

@@ -16,6 +16,7 @@ import { Charis } from "@/components/charis/Charis";
 import { charisAvailable } from "@/lib/env";
 import { TallyKeeper } from "@/components/shell/TallyKeeper";
 import { FeedbackPrompt } from "@/components/shell/FeedbackPrompt";
+import { ChangedNote } from "@/components/shell/ChangedNote";
 
 // An empty editor is nothing to find in a search, and an invitation must never be. The front page opts back in.
 export const metadata: Metadata = { robots: { index: false } };
@@ -59,6 +60,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               none, on a page. */}
           <main id="main">
             <MovedNotice />
+            <ChangedNote />
             {children}
           </main>
           <AppFooter />

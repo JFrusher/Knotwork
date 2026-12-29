@@ -2,13 +2,14 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { daysUntil, longDate } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 import { money } from "@/lib/money/money";
-import { isComing, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
+import { readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { groupingReport } from "@/lib/seating/grouping";
 import { readRsvp } from "@/lib/rsvp/settings";
 import { aloneAtTables, planAction } from "./actions";
 import type { SkillId } from "./skills";
-import { pounds } from "@/lib/money/pounds";
+import { dining } from "@/lib/rsvp/dining";
+import { cashIn } from "@/lib/money/pounds";
 
 /**
  * What Charis says when you open her: how long to go, then the few things that
@@ -38,6 +39,7 @@ const PHOTOS_DAYS = 60;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function brief(doc: Knotwork, today: string): Brief {
+  const cash = cashIn(doc.event);
   const days = doc.event.date ? daysUntil(doc.event.date, today) : null;
   const headline =
     days === null ? "" : days > 1 ? `${days} days to go.` : days === 1 ? "Tomorrow's the day." : days === 0 ? "Today's the day." : "";
@@ -52,10 +54,10 @@ export function brief(doc: Knotwork, today: string): Brief {
   if (days !== null && days < 0) return { headline, moments: [] };
 
   const guests = Object.values(readGuests(doc));
-  const coming = guests.filter(isComing);
   const waiting = guests.filter((guest) => guest.rsvpStatus === "pending").length;
   const tables = Object.keys(readSeating(doc).tables).length;
-  const unseated = coming.filter((guest) => guest.assignedTableId === null).length;
+  const dined = dining(doc);
+  const unseated = dined.filter((guest) => guest.assignedTableId === null).length;
   const crew = readCrew(doc);
   const tasks = checklist(crew, today);
   const due = money(crew).toPay.find((payment) => payment.dueOn !== "" && daysUntil(payment.dueOn, today) <= SOON_DAYS);
@@ -72,7 +74,7 @@ export function brief(doc: Knotwork, today: string): Brief {
   if (guests.length > 0 && waiting === 0) {
     good.push({ tone: "celebrate", text: "Every guest has replied.", ask: "Who's coming, in numbers?", skill: "guests" });
   }
-  if (tables > 0 && coming.length > 0 && unseated === 0 && alone === 0) {
+  if (tables > 0 && dined.length > 0 && unseated === 0 && alone === 0) {
     good.push({ tone: "celebrate", text: "Everyone coming has a seat with people they know.", ask: "Is the seating plan finished?", skill: "seating" });
   }
 
@@ -89,7 +91,7 @@ export function brief(doc: Knotwork, today: string): Brief {
   if (due) {
     todo.push({
       tone: "nudge",
-      text: `${pounds(due.amount)} to ${due.team} is due ${daysUntil(due.dueOn, today) < 0 ? "already" : `by ${longDate(due.dueOn)}`}.`,
+      text: `${cash(due.amount)} to ${due.team} is due ${daysUntil(due.dueOn, today) < 0 ? "already" : `by ${longDate(due.dueOn)}`}.`,
       ask: "What payments are coming up?",
       skill: "money",
     });
@@ -97,7 +99,7 @@ export function brief(doc: Knotwork, today: string): Brief {
   if (tables > 0 && unseated > 0) {
     // With a plan under way: seating them moves nobody already seated.
     todo.push(
-      unseated < coming.length
+      unseated < dined.length
         ? { tone: "nudge", text: `${plural(unseated, "guest")} ${unseated === 1 ? "has" : "have"} no seat yet.`, ask: "Seat the new guests", skill: "seating" }
         : { tone: "nudge", text: `${plural(unseated, "guest")} still ${unseated === 1 ? "needs" : "need"} a table.`, ask: "Who's still without a table?", skill: "seating" },
     );

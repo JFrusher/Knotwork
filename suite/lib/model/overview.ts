@@ -12,7 +12,8 @@ import { lengthOf } from "@/lib/ceremony/checks";
 import { barSum } from "@/lib/bar/sum";
 import { LOOK_NAMES, siteChoices, readSections, written } from "@/lib/site/site";
 import { siteView } from "@/lib/site/view";
-import { pounds } from "@/lib/money/pounds";
+import { dining } from "@/lib/rsvp/dining";
+import { cashIn } from "@/lib/money/pounds";
 
 /**
  * How far along each part of the wedding is, for the front page.
@@ -66,15 +67,16 @@ function guests(doc: Knotwork): Area {
 }
 
 function costs(doc: Knotwork): Area {
+  const cash = cashIn(doc.event);
   const accounts = money(readCrew(doc));
   if (accounts.suppliers.length === 0) return { id: "money", summary: "No costs yet", detail: "", progress: null };
   return {
     id: "money",
     summary:
       accounts.budget === null
-        ? `${pounds(accounts.committed)} committed`
-        : `${pounds(accounts.committed)} of ${pounds(accounts.budget)}`,
-    detail: `${pounds(accounts.paid)} paid · ${pounds(accounts.owed)} to pay`,
+        ? `${cash(accounts.committed)} committed`
+        : `${cash(accounts.committed)} of ${cash(accounts.budget)}`,
+    detail: `${cash(accounts.paid)} paid · ${cash(accounts.owed)} to pay`,
     // Paid of what is agreed: how far through the paying the wedding is. A deposit larger than the cost is still all of it.
     progress: accounts.committed > 0 ? Math.min(1, accounts.paid / accounts.committed) : null,
   };
@@ -102,7 +104,7 @@ function tasks(doc: Knotwork, today: string): Area {
 function seating(doc: Knotwork): Area {
   const tables = Object.keys(readSeating(doc).tables).length;
   if (tables === 0) return { id: "seating", summary: "No tables yet", detail: "", progress: null };
-  const coming = Object.values(readGuests(doc)).filter(isComing);
+  const coming = dining(doc);
   const seated = coming.filter((g) => g.assignedTableId !== null).length;
   return {
     id: "seating",
@@ -228,9 +230,10 @@ function boxes(doc: Knotwork): Area {
 }
 
 function bar(doc: Knotwork): Area {
+  const cash = cashIn(doc.event);
   const { heads, spend, unpriced } = barSum(doc);
   if (heads.people + heads.evening === 0) return { id: "bar", summary: "No guests to buy for yet", detail: "", progress: null };
-  const priced = spend > 0 ? `About ${pounds(Math.round(spend))}${unpriced > 0 ? `, ${plural(unpriced, "line", "lines")} with no price` : ""}` : "No prices yet";
+  const priced = spend > 0 ? `About ${cash(Math.round(spend))}${unpriced > 0 ? `, ${plural(unpriced, "line", "lines")} with no price` : ""}` : "No prices yet";
   return {
     id: "bar",
     summary: `Drinks for ${heads.people}${heads.evening > 0 ? `, and ${heads.evening} in the evening` : ""}`,

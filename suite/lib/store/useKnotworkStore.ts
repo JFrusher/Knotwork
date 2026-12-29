@@ -1,3 +1,4 @@
+import { unseatEvening } from "@/lib/rsvp/unseat";
 import { delMany as idbDelMany, get as idbGet } from "idb-keyval";
 import { device, saveSettled } from "./device";
 import { dropSpares, heldSpares, keepSpare, landedKey, readSpares, takeSpare, type Spare } from "./spare";
@@ -28,6 +29,7 @@ import { EXAMPLE_MARK, fingerprintParts, isExampleWedding, mergeCloudDocument, p
 import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { syncAssets } from "@/lib/documents/assets";
+import { isPassing } from "@/lib/documents/refusal";
 import { hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "./copies";
 import { useWeddings } from "./weddings";
@@ -62,6 +64,11 @@ export const STORAGE_KEY = "knotwork.document";
  * become one request. The local write itself is never delayed — see `persist`.
  */
 const CLOUD_PUSH_DELAY_MS = 250;
+
+/** How long after a save that did not get through before it is sent again. A busy server asks for a minute. */
+const CLOUD_RETRY_MS = 60_000;
+/** Then a refused font or picture waits for the next sync that asks: one too big never gets there. */
+const ASSET_RETRIES = 5;
 
 export type StoreStatus = "idle" | "loading" | "ready" | "error";
 
@@ -145,6 +152,8 @@ export interface KnotworkState {
    */
   cloudStatus: "disabled" | "idle" | "syncing" | "queued" | "conflict" | "choosing" | "error";
   cloudError: string | null;
+  /** A font or picture on this device that the account refused at the last try. */
+  assetsUnsent: boolean;
   /**
    * The start never reached the account, so the two have not been compared.
    * Until they are, a push would be this device's side overwriting unseen work.
@@ -281,10 +290,12 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
     // Refused while the stored document is unreadable. Writing over bytes we
     // could not parse is the one unrecoverable outcome.
     if (state.status !== "ready") return;
-    const raw = entries.reduce<Record<string, unknown>>(
+    const written = entries.reduce<Record<string, unknown>>(
       (acc, [slice, value]) => mergeSlice(acc, slice, value),
       state.raw,
     );
+    // Only these three can leave an evening guest holding a chair.
+    const raw = entries.some(([slice]) => slice === "guests" || slice === "rsvp" || slice === "seating") ? unseatEvening(written) : written;
     if (!options.silent && !options.fromCloud && !isExampleWedding(state.raw)) noteEdit(entries.map(([slice]) => slice), state.raw, raw);
     set({
       raw,
@@ -375,6 +386,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
   cloudStatus: "disabled",
   cloudError: null,
+  assetsUnsent: false,
   cloudUnstarted: false,
   away: false,
   readAs: null,
@@ -515,7 +527,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       });
       return;
     }
-    void syncAssets(result.weddingId);
+    void sendAssets(result.weddingId);
   },
 
   chooseWedding: async (keep) => {
@@ -553,7 +565,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       set({ cloudChoice: null, weddingId: choice.weddingId });
       applyCloudResult(result, raw);
     }
-    void syncAssets(choice.weddingId);
+    void sendAssets(choice.weddingId);
   },
 
   syncToCloud: async () => {
@@ -585,6 +597,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
       return;
     }
     pushing = true;
+    clearTimeout(cloudRetryTimer);
     set({ cloudStatus: "syncing" });
     const pushed = state.raw;
     let result: PushResult;
@@ -683,7 +696,7 @@ export const useKnotworkStore = create<KnotworkState>()((set, get) => ({
 
     // Something moved elsewhere, so fonts and artwork may have too.
     const { weddingId } = get();
-    if (weddingId) void syncAssets(weddingId);
+    if (weddingId) void sendAssets(weddingId);
   },
 
   resolveConflicts: (keys, choice) => {
@@ -1012,6 +1025,8 @@ function startAgain(): Promise<void> {
 }
 
 let cloudPushTimer: ReturnType<typeof setTimeout> | undefined;
+let cloudRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let assetRetryTimer: ReturnType<typeof setTimeout> | undefined;
 /** A pull was refused because a push was in flight; asked again once it answers. */
 let pullAfterPush = false;
 /**
@@ -1025,6 +1040,21 @@ let pushAsked = false;
 function scheduleCloudPush(): void {
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(() => void useKnotworkStore.getState().syncToCloud(), CLOUD_PUSH_DELAY_MS);
+}
+
+/** Fonts and artwork, to and from the account. One the account refuses is said, and sent again. */
+async function sendAssets(weddingId: string, left = ASSET_RETRIES): Promise<void> {
+  clearTimeout(assetRetryTimer);
+  const { unsent } = await syncAssets(weddingId);
+  // Not being able to look says nothing either way, so what was last said stands.
+  if (unsent !== null) useKnotworkStore.setState({ assetsUnsent: unsent > 0 });
+  clearTimeout(assetRetryTimer);
+  if (unsent !== 0 && left > 0) assetRetryTimer = setTimeout(() => void sendAssets(weddingId, left - 1), CLOUD_RETRY_MS);
+}
+
+function retryCloudPush(): void {
+  clearTimeout(cloudRetryTimer);
+  cloudRetryTimer = setTimeout(() => void useKnotworkStore.getState().syncToCloud(), CLOUD_RETRY_MS);
 }
 
 /**
@@ -1153,6 +1183,7 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
   }
   if (result.reason === "queued") {
     useKnotworkStore.setState({ cloudStatus: "queued" });
+    retryCloudPush();
     return;
   }
   if (result.reason === "invalid") {
@@ -1166,12 +1197,13 @@ function applyCloudResult(result: PushResult, pushed?: Record<string, unknown>):
   }
   reportProblem(`account could not save: ${result.status}`);
   useKnotworkStore.setState({ cloudStatus: "error", cloudError: unavailableMessage(result.status) });
+  if (isPassing(result.status)) retryCloudPush();
 }
 
 /** What a refused push says: signed out and throttled are not the same as the cloud being down. */
 function unavailableMessage(status: number): string {
   if (status === 401) return "You are signed out, so the cloud did not save this.";
-  if (status === 429) return "Saving too often for the cloud. It saves again on your next change.";
+  if (status === 429) return "Saving too often for the cloud. It is sent again in a minute.";
   return "The cloud could not save this wedding.";
 }
 
@@ -1191,6 +1223,8 @@ export async function confirmSaved(): Promise<void> {
  */
 export async function flushPersist(): Promise<void> {
   clearTimeout(cloudPushTimer);
+  clearTimeout(cloudRetryTimer);
+  clearTimeout(assetRetryTimer);
   if (typeof window === "undefined") return;
   await saveMerged();
   useKnotworkStore.setState({ savedAt: new Date().toISOString() });

@@ -19,6 +19,7 @@ import { pinGuest, unpinGuest } from '../../utils/pinning'
 import type { ShownFamily, ShownGroup, ShownSubgroup } from './tree'
 import type { Guest } from '../../store/types'
 import styles from './GuestPanel.module.css'
+import { useEveningOnly } from '@/lib/rsvp/useEveningOnly'
 
 /**
  * The wedding's names, shown. They are changed in the Data panel only: this
@@ -34,6 +35,7 @@ export default function GuestPanel() {
   // The suite's one importer — Seating's own was removed with its different rules.
   const showImport = useGuestImport((s) => s.show)
   const guests = useStore((s) => s.guests)
+  const evening = useEveningOnly()
   const groups = useStore((s) => s.groups)
   const subgroups = useStore((s) => s.subgroups)
   const families = useStore((s) => s.families)
@@ -94,7 +96,7 @@ export default function GuestPanel() {
     const showEmpty = !search && !filters.length
     const shown = (g: Guest) => {
       const names = [groups[g.groupId ?? '']?.name, subgroups[g.subgroupId ?? '']?.name, families[g.familyId ?? '']?.name]
-      return matchesSearch(g, names, search) && matchesFilters(g, filters)
+      return matchesSearch(g, names, search) && matchesFilters(g, filters, evening)
     }
 
     const vGroups = groupArr
@@ -176,9 +178,9 @@ export default function GuestPanel() {
       standaloneFamilies: standalone,
       ungrouped: ung,
       total: list.length,
-      unassigned: list.filter((g) => isComing(g) && !g.assignedTableId).length,
+      unassigned: list.filter((g) => isComing(g) && !evening.has(g.id) && !g.assignedTableId).length,
     }
-  }, [guests, groups, subgroups, families, search, filters])
+  }, [guests, groups, subgroups, families, search, filters, evening])
 
   const selectedGuestId = selection.type === 'guest' ? selection.id : null
   const selectedSet = useMemo(() => new Set(selectedGuestIds), [selectedGuestIds])

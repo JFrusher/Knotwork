@@ -29,6 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/venues`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/suppliers`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/seating-chart-maker`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${base}/seating-plan-templates`, changeFrequency: "yearly", priority: 0.8 },
     { url: `${base}/calculators`, changeFrequency: "yearly", priority: 0.8 },
     { url: `${base}/calculators/drinks`, changeFrequency: "yearly", priority: 0.8 },
     { url: `${base}/calculators/budget`, changeFrequency: "yearly", priority: 0.8 },

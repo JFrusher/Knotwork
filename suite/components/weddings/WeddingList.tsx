@@ -1,7 +1,7 @@
 import type { WeddingListingWithState as WeddingListing } from "@/lib/accounts/handlers";
 import { daysUntil, longDate, savedStamp, todayIso } from "@/lib/dates";
 import { useWords } from "@/lib/words/useWords";
-import { pounds } from "@/lib/money/pounds";
+import { cashIn } from "@/lib/money/pounds";
 import { NEARNESS, nearness } from "@/lib/planner/couples";
 import { Reach } from "./Reach";
 
@@ -71,7 +71,7 @@ export function WeddingList({
             </p>
             <p className="text-xs text-slate">
               {[
-                wedding.state.owed > 0 ? `${pounds(wedding.state.owed)} still to pay` : "",
+                wedding.state.owed > 0 ? `${cashIn(wedding.state)(wedding.state.owed)} still to pay` : "",
                 wedding.savedAt
                   ? `Last saved ${savedStamp(wedding.savedAt, words)}`
                   : "Nothing saved yet",
