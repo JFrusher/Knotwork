@@ -336,4 +336,13 @@ describe("how tables are laid", () => {
     expect(readTableSetups(migrate({ tableSetups: next })).setups).toHaveLength(2);
     expect(adds("tables")).toBe(true);
   });
+
+  it("adds one that only shares a name beside their own, and not the same one twice", () => {
+    const edited = { tableSetups: { setups: [{ ...theirs.tableSetups.setups[0]!, place: [{ ...plate, width: 30 }] }] } };
+    const content = extract("tables", theirs)!;
+    const [[, next]] = applyTo("tables", content, edited) as [[string, { setups: Array<{ name: string }> }]];
+    expect(next.setups.map((setup) => setup.name)).toEqual(["Garden", "Garden (2)"]);
+    const [[, again]] = applyTo("tables", content, { tableSetups: next }) as [[string, { setups: unknown[] }]];
+    expect(again.setups).toHaveLength(2);
+  });
 });

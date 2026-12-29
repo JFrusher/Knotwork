@@ -51,6 +51,9 @@ const record = (value: unknown): Raw => (isRecord(value) ? value : {});
 const pick = (source: Raw, keys: readonly string[]): Raw =>
   Object.fromEntries(keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]));
 
+/** What of one thing on a table is kept. */
+const SETUP_ITEM = ["kind", "name", "x", "y", "width", "height", "turn", "colour", "brings"] as const;
+
 /** A task as the library keeps it: what to do, and how long before the day, if it said. */
 interface KeptTask {
   label: string;
@@ -174,7 +177,7 @@ export function extract(kind: Kind, raw: Raw): Raw | null {
     case "tables": {
       // How a table is laid, not which of this wedding's tables are.
       const { setups } = readTableSetups(migrate(raw));
-      const items = (from: SetupItem[]) => from.map((item) => pick({ ...item }, ["kind", "name", "x", "y", "width", "height", "turn", "colour", "brings"]));
+      const items = (from: SetupItem[]) => from.map((item) => pick({ ...item }, SETUP_ITEM));
       return setups.length === 0 ? null : { setups: setups.map(({ name, place, middle }) => ({ name, place: items(place), middle: items(middle) })) };
     }
     case "boxes": {
@@ -314,14 +317,21 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
       return [["boxes", { ...current, boxes: [...boxes, ...added] }]];
     }
     case "tables": {
-      // Added, laid on no table yet: only those this wedding has none of by name.
+      // Added, laid on no table yet. One already here the same is left; one that only shares a
+      // name (a starter the couple left as it came) is added beside it with a number.
       const current = record(raw["tableSetups"]);
       const setups = Array.isArray(current["setups"]) ? (current["setups"] as Raw[]) : [];
-      const have = new Set(setups.map((setup) => String(setup["name"] ?? "").trim().toLowerCase()));
+      const named = (setup: Raw) => String(setup["name"] ?? "").trim().toLowerCase();
+      const laid = (setup: Raw) => JSON.stringify([setup["place"], setup["middle"]].map((from) => (from as Raw[] | undefined)?.map((item) => pick(item, SETUP_ITEM))));
       const items = (from: unknown) => (from as Raw[]).map((item) => ({ ...item, id: newId("item") }));
-      const added = (content["setups"] as Raw[])
-        .filter((setup) => !have.has(String(setup["name"]).trim().toLowerCase()))
-        .map((setup) => ({ id: newId("setup"), name: setup["name"], place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] }));
+      const added: Raw[] = [];
+      for (const setup of content["setups"] as Raw[]) {
+        const here = [...setups, ...added];
+        if (here.some((own) => named(own).startsWith(named(setup)) && laid(own) === laid(setup))) continue;
+        let name = String(setup["name"]);
+        for (let n = 2; here.some((own) => named(own) === name.trim().toLowerCase()); n++) name = `${String(setup["name"])} (${n})`;
+        added.push({ id: newId("setup"), name, place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] });
+      }
       return [["tableSetups", { ...current, setups: [...setups, ...added] }]];
     }
     case "bar": {
