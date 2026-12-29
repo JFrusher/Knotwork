@@ -4,7 +4,7 @@ name: Release
 on:
   push:
     branches: [production]
-  # For nightly.yml, whose merge starts no push workflows.
+  # For weekly.yml, whose merge starts no push workflows.
   workflow_dispatch:
 
 permissions:
@@ -40,7 +40,7 @@ jobs:
             echo "$tag is already published"
           else
             gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
-            # Releases run at night, so this one arrives without a sound.
+            # A release is routine, so this one arrives without a sound.
             if [ -n "$NTFY_TOPIC" ]; then
               curl -fsS -m 30 -H "Title: Knotwork $tag is live" -H "Priority: low" \
                 -d "Released and answering." "https://ntfy.sh/$NTFY_TOPIC" \

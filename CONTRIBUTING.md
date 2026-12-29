@@ -220,8 +220,9 @@ Switching off hides a feature. It does not undo what people saved with it, or a 
 ### Releasing
 
 Merging to `main` does not change the live site at once. The live site is
-built from the `production` branch, and the `Nightly release` workflow merges
-`main` into it at 3am UK time, so **anything on `main` goes live that night**.
+built from the `production` branch, and the `Weekly release` workflow merges
+`main` into it early on Monday UK time, so **anything on `main` goes live on
+Monday**. GitHub often starts it hours late.
 
 It releases only if `typecheck`, `lint`, `test`, `build-suite` and the staging
 database migration passed on that commit, and Vercel built it. Then it applies
@@ -230,11 +231,13 @@ the new commit and tags `v<version>`. A failure at any step fails the run and op
 issue assigned to the maintainer. If it failed after changing the live database,
 fix the cause and release `main` again before running any hotfix.
 
-At 1am `Dependency updates` merges Dependabot's grouped minor and patch npm
-update if every check on it is green, so it goes out with that night's release.
+At 1am, every day but Monday, `Dependency updates` merges Dependabot's grouped minor and patch npm
+update if every check on it is green, so it goes out with the next release. A
+security update that cannot wait goes through `Hotfix release`.
 Major versions and action updates are merged by hand.
 
-- **Sooner than 3am:** run `Nightly release` from the Actions tab.
+- **Everything on `main` now:** run `Weekly release` from the Actions tab. After
+  a failed Monday release nothing goes out until you do, or until next Monday.
 - **After every release** `Release` changes a test account's made-up wedding on
   the live site and checks the change was saved. It needs the
   `LIVE_CHECK_EMAIL` and `LIVE_CHECK_PASSWORD` repository secrets. If it fails,
@@ -243,13 +246,13 @@ Major versions and action updates are merged by hand.
 - **One urgent fix, without the rest of `main`:** merge it into `main` as
   usual, then run `Hotfix release` from the Actions tab (a phone browser works)
   with its PR number (the fix must be squash-merged). It copies that one commit onto `production`, runs CI
-  there, merges, applies migrations (after the merge, unlike a nightly release)
+  there, merges, applies migrations (after the merge, unlike a weekly release)
   and checks the live site. It keeps the live
   version number and changelog, so no tag is made. It stops if the fix clashes
   with what is live, or if its migration would jump one still waiting on `main`:
-  release `main` instead. Should a later nightly release report a conflict,
+  release `main` instead. Should a later weekly release report a conflict,
   merge `production` into `main` through a PR.
-- **Hold releases back:** disable `Nightly release` in the Actions tab.
+- **Hold releases back:** disable `Weekly release` in the Actions tab.
 - **A bad release:** roll back in Vercel, disable the workflow, then revert on
   `main`.
 

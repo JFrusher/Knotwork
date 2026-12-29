@@ -138,7 +138,7 @@ export default function Portfolio() {
         <Story title="Agentic coding, with guardrails" show={<Gates />}>
           <p>
             I leveraged agentic coding techniques and put guardrails around them: evidence before a fix, a failing test with each bug fix, and four
-            checks that must pass before anything merges. Each night the live site is updated with what passed.
+            checks that must pass before anything merges. Each Monday the live site is updated with what passed.
           </p>
         </Story>
       </div>

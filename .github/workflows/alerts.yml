@@ -4,7 +4,7 @@ name: Alerts
 # A release that goes live is announced by release.yml.
 on:
   workflow_run:
-    workflows: [Nightly release, Hotfix release, Release, Database]
+    workflows: [Weekly release, Hotfix release, Release, Database]
     types: [completed]
 
 permissions: {}

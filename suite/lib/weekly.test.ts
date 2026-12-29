@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { expect, test } from "vitest"
 
-const workflow = readFileSync(resolve(__dirname, "../../.github/workflows/nightly.yml"), "utf8")
+const workflow = readFileSync(resolve(__dirname, "../../.github/workflows/weekly.yml"), "utf8")
 const step = /- name: Release main\n[\s\S]*?run: \|\n((?: {10}.*\n|\n)+)/.exec(workflow)![1].replace(/^ {10}/gm, "")
 
 // gh stands in for GitHub: run 2 appears once the database workflow is started.
@@ -21,7 +21,7 @@ esac
 `
 
 function release(databaseExit: number, conflict = false) {
-  const dir = mkdtempSync(join(tmpdir(), "nightly-"))
+  const dir = mkdtempSync(join(tmpdir(), "weekly-"))
   const file = (path: string, text: string) => {
     mkdirSync(join(dir, path, ".."), { recursive: true })
     writeFileSync(join(dir, path), text)
