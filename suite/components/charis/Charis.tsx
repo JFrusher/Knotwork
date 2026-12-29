@@ -38,6 +38,7 @@ import { useVoice } from "./useVoice";
 import { useSpeech } from "./useSpeech";
 import { WhoSheReads } from "./WhoSheReads";
 import { useFollow } from "./useFollow";
+import { tableKey } from "@/lib/assistant/lay";
 import { SkillChips, SkillPill, SlashMenu, Steps, slashMatches, useLaysTables } from "./Skills";
 import { brief } from "@/lib/assistant/brief";
 import { SKILLS, type SkillId } from "@/lib/assistant/skills";
@@ -919,7 +920,7 @@ function AssistantTurn({
       jobs: pins.map(([block, label]): [string, string] => [reveal(block, turn.names ?? {}), reveal(label, turn.names ?? {})]),
       // Seating wishes: guest codes and zone labels back as ids.
       rules: briefRulesFrom(pins, turn.ids ?? {}, Object.values(readSeating(doc).zones), Object.values(readSeating(doc).tables), (text) => redact(text, people)),
-      lays: pins.map(([how, table]): [string, string] => [turn.ids?.[how] ?? how, reveal(table, turn.names ?? {})]),
+      lays: pins.map(([how, table]): [string, string] => [turn.ids?.[how] ?? how, table && (turn.ids?.[tableKey(table)] ?? table)]),
       site: siteChangesIn(turn) ?? undefined,
       // A quote's figures; a supplier she named by code is that team's id again.
       quote: Object.fromEntries(pins.map(([key, value]) => [key, key === "supplier" ? (turn.ids?.[value] ?? reveal(value, turn.names ?? {})) : value])),

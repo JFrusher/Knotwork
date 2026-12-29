@@ -14,6 +14,9 @@ export type LaidSent = {
   readyMade: Array<{ id: string; name: string }>;
 };
 
+/** Where `ids` holds the table that was sent under this label. */
+export const tableKey = (label: string) => `table:${label.trim().toLowerCase()}`;
+
 /** Null where the wedding does not have the tool: then she has nothing to say about it and nothing to offer. */
 export function laidSent(doc: Knotwork, clean: (text: string) => string): { laid: LaidSent | null; ids: Record<string, string> } {
   if (hiddenToolIds(doc).has("tables")) return { laid: null, ids: {} };
@@ -31,23 +34,27 @@ export function laidSent(doc: Knotwork, clean: (text: string) => string): { laid
       })),
       readyMade: EXAMPLES.map(({ id, name }) => ({ id, name })),
     },
-    ids: Object.fromEntries(setups.map((setup, i) => [`T${i + 1}`, setup.id])),
+    ids: Object.fromEntries([
+      ...setups.map((setup, i) => [`T${i + 1}`, setup.id]),
+      // A label with a guest's name in it is sent coded, so it is found again by what was sent.
+      ...Object.values(tables).map((table) => [tableKey(clean(table.label)), table.id]),
+    ]),
   };
 }
 
 /**
  * Tables laid the ways she was asked for: each `[how, table]` is a setup's id or
- * a ready-made one's, and a table's label, or "" for every table. A later one
+ * a ready-made one's, and a table's id, or "" for every table. A later one
  * wins, so "all formal, the kids' table simple" is two.
  */
-export function layTables(doc: Knotwork, wanted: Array<[how: string, table: string]>, leave: Set<string>): ActionPlan | null {
+export function layTables(doc: Knotwork, wanted: Array<[how: string, tableId: string]>, leave: Set<string>): ActionPlan | null {
   if (hiddenToolIds(doc).has("tables")) return null;
   const tables = Object.values(readSeating(doc).tables).sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }));
   const now = readTableSetups(doc);
   const chosen = new Map<string, string>();
-  for (const [how, label] of wanted) {
+  for (const [how, tableId] of wanted) {
     if (!now.setups.some((setup) => setup.id === how) && !EXAMPLES.some((example) => example.id === how)) continue;
-    for (const table of tables) if (label === "" || table.label.trim().toLowerCase() === label.trim().toLowerCase()) chosen.set(table.id, how);
+    for (const table of tables) if (tableId === "" || table.id === tableId) chosen.set(table.id, how);
   }
 
   let next = now;

@@ -3,6 +3,7 @@ import { emptyKnotwork, type Knotwork } from "@jfrusher/knotwork";
 import { readTableSetups } from "@/lib/model/slices";
 import { withTool } from "@/lib/model/toolbox";
 import { assistantContext } from "./context";
+import { tableKey } from "./lay";
 import { offers, planAction } from "./actions";
 import { offerGuard } from "./harness";
 
@@ -29,7 +30,7 @@ const FORMAL = "Formal";
 const ways = (doc: Knotwork) => Object.fromEntries(readTableSetups(doc).setups.map(({ name, tableIds }) => [name, [...tableIds].sort()]));
 
 it("lays every table one way, but for the table named after it", () => {
-  const doc = laid(wedding(), [["formal", ""], ["simple", "kids"]]);
+  const doc = laid(wedding(), [["formal", ""], ["simple", "k"]]);
   expect(ways(doc)).toEqual({ [FORMAL]: ["a", "b"], Simple: ["k"] });
 });
 
@@ -42,10 +43,10 @@ it("leaves the tables they unticked, and writes nothing but the table setups", (
 });
 
 it("moves a table to a setup they already have, and has nothing to do for one laid so", () => {
-  const doc = laid(wedding(), [["formal", ""], ["simple", "Kids"]]);
+  const doc = laid(wedding(), [["formal", ""], ["simple", "k"]]);
   const simple = readTableSetups(doc).setups.find(({ name }) => name === "Simple")!.id;
-  expect(ways(laid(doc, [[simple, "Table 1"]]))).toEqual({ [FORMAL]: ["b"], Simple: ["a", "k"] });
-  expect(planAction("lay-tables", doc, { lays: [[simple, "Kids"]] })).toBeNull();
+  expect(ways(laid(doc, [[simple, "a"]]))).toEqual({ [FORMAL]: ["b"], Simple: ["a", "k"] });
+  expect(planAction("lay-tables", doc, { lays: [[simple, "k"]] })).toBeNull();
 });
 
 it("is neither told of nor offered until the wedding has the Tables tool", () => {
@@ -70,4 +71,14 @@ it("lets through only a card and an offer that name a real way and a real table"
   const chunks = new ReadableStream<string>({ start: (c) => (c.enqueue(said), c.close()) });
   const text = await new Response(chunks.pipeThrough(offerGuard({ ...sent, actions: [{ id: "lay-tables", does: "" }] } as never)).pipeThrough(new TextEncoderStream())).text();
   expect(text.replace(/\s+/g, " ").trim()).toBe("[[show:setup:T1]] [[action:lay-tables|simple|T1>Table 1]]");
+});
+
+it("finds a table named after a guest again by the label it was sent under", () => {
+  const doc = wedding();
+  const guest = { id: "g", firstName: "Priya", lastName: "Shah" };
+  const named = { ...doc, guests: { g: guest }, seating: { ...doc.seating, tables: { a: table("a", "Priya's table") } } } as unknown as Knotwork;
+  const { wedding: sent, ids } = sentFor(laid(named, [["formal", ""]]));
+  const label = sent.laid!.setups[0]!.tables[0]!;
+  expect(label).not.toContain("Priya");
+  expect(ids[tableKey(label)]).toBe("a");
 });

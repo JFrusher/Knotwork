@@ -148,8 +148,8 @@ export interface Steer {
   rules?: NewRule[];
   /** Changes Charis drafted for the website, names already back in. */
   site?: SiteChange[];
-  /** Ways to lay tables: a setup's id or a ready-made one's, then a table's label, or "" for all of them. */
-  lays?: Array<[how: string, table: string]>;
+  /** Ways to lay tables: a setup's id or a ready-made one's, then a table's id, or "" for all of them. */
+  lays?: Array<[how: string, tableId: string]>;
   /** What matters most in the seating plan, for this run only: the saved answer is not changed. */
   emphasis?: Emphasis;
   /** Steps the person unticked, by key: the plan is made again without them. */
