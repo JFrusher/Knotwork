@@ -1,12 +1,4 @@
-/** A table's shape and seats as Seating draws them (`getTableGeometry`), in any one unit. */
-interface Drawn {
-  shape: "circle" | "rect" | "half-circle";
-  width: number;
-  height: number;
-  radius: number;
-  cy?: number;
-  seats: { x: number; y: number }[];
-}
+import type { TableShape } from "./shapes";
 
 /** Where one place is laid: the point on the table's edge in front of the chair, and the turn that faces it in. */
 export interface PlaceAt {
@@ -22,7 +14,7 @@ const degrees = (inX: number, inY: number) => (Math.atan2(inX, -inY) * 180) / Ma
  * One place for every chair, whatever the table's shape, so that a place
  * designed once is laid at all of them.
  */
-export function placesAround(table: Drawn): PlaceAt[] {
+export function placesAround(table: TableShape): PlaceAt[] {
   const halfWidth = table.width / 2;
   const halfHeight = table.height / 2;
   // Seating draws no chairs at a sweetheart table, the one round table without any: its two sit side by side, facing the room.

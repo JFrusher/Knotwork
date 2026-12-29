@@ -43,6 +43,20 @@ test("a place designed once is laid at every chair, by keyboard and by dragging"
   await expect(page.getByRole("group", { name: "Simple: one place" })).toBeVisible();
 });
 
+test("the venue's document, the list and a picture each download", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/tables");
+  await page.getByRole("button", { name: "Simple" }).click();
+  await page.getByRole("button", { name: "List of what’s needed" }).click();
+  await expect(page.getByText("There is nothing to count yet")).toBeVisible();
+  await page.getByRole("button", { name: "Lay every table this way" }).click();
+  for (const [button, file] of [["Everything for the venue", /-tables-for-the-venue\.pdf$/], ["List of what’s needed", /-tables\.csv$/], ["Picture of this", /-simple\.png$/]] as const) {
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    expect((await saved).suggestedFilename()).toMatch(file);
+  }
+});
+
 test("a phone is not shown the tool before its switch is on", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedExampleWedding(page);
