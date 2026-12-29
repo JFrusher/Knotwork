@@ -252,6 +252,9 @@ Major versions and action updates are merged by hand.
   with what is live, or if its migration would jump one still waiting on `main`:
   release `main` instead. Should a later weekly release report a conflict,
   merge `production` into `main` through a PR.
+- **To check `Hotfix release` still works,** merge a one-line change to this
+  guide into `main` and run it with that PR's number: only that line should
+  reach `production`.
 - **Hold releases back:** disable `Weekly release` in the Actions tab.
 - **A bad release:** roll back in Vercel, disable the workflow, then revert on
   `main`.
