@@ -1,10 +1,11 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { planFrom } from "@/apps/seating/store/plan";
-import { getWallSegs, layoutFloorPlan } from "@/apps/seating/utils/floorPlanSvg";
+import { layoutFloorPlan } from "@/apps/seating/utils/floorPlanSvg";
 import { deriveSizeUnits, getTableGeometry, type TableShapeSource } from "@/apps/seating/utils/seatPositions";
 import { getTableType } from "@/apps/seating/utils/tableTypes";
 import { formatDimensions } from "@/apps/seating/utils/units";
 import { readTableSetups } from "@/lib/model/slices";
+import { getWallSegments } from "@/lib/seating/walls";
 import type { VenueSheet, VenueTable } from "@/lib/tables/sheet";
 
 /** A table drawn in real centimetres, whether or not anyone typed its size. */
@@ -42,7 +43,7 @@ export function venueSheet(doc: Knotwork): VenueSheet {
       y: cm(plan.minY),
       width: cm(plan.width),
       height: cm(plan.height),
-      walls: plan.spaces.flatMap(getWallSegs).map((wall) => ({ x1: cm(wall.x1), y1: cm(wall.y1), x2: cm(wall.x2), y2: cm(wall.y2) })),
+      walls: plan.spaces.flatMap(getWallSegments).map((wall) => ({ x1: cm(wall.x1), y1: cm(wall.y1), x2: cm(wall.x2), y2: cm(wall.y2) })),
       zones: plan.zones.map((zone) => ({ label: zone.label, x: cm(zone.x), y: cm(zone.y), width: cm(zone.width), height: cm(zone.height) })),
       pillars: plan.pillars.map((pillar) => ({ x: cm(pillar.x), y: cm(pillar.y), radius: pillar.radiusUnits })),
     },

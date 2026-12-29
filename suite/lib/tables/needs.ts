@@ -1,4 +1,5 @@
 import type { Brings, TableSetup } from "@/lib/model/types";
+import { KINDS } from "./kinds";
 
 export interface Need {
   name: string;
@@ -15,8 +16,10 @@ export function needs(setup: TableSetup, places: number[]): Need[] {
   const rows = new Map<string, Need>();
   for (const [items, each] of [[setup.place, seats], [setup.middle, places.length]] as const) {
     for (const item of items) {
-      const key = `${item.name}\u0000${item.brings}`;
-      const row = rows.get(key) ?? { name: item.name, brings: item.brings, total: 0 };
+      // One with its name rubbed out goes by what it is, so a plate and a fork stay two lines.
+      const name = item.name || KINDS[item.kind].name;
+      const key = `${name}\u0000${item.brings}`;
+      const row = rows.get(key) ?? { name, brings: item.brings, total: 0 };
       rows.set(key, { ...row, total: row.total + each });
     }
   }

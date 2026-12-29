@@ -33,3 +33,10 @@ describe("table setups", () => {
     expect(rows.find((row) => row.name === "Flowers")?.total).toBe(2);
   });
 });
+
+it("counts things with their names rubbed out by what they are, not as one heap", () => {
+  const made = addSetup({ setups: [] }, "simple");
+  const setup = made.slice.setups[0]!;
+  const blank = { ...setup, place: setup.place.slice(0, 2).map((item) => ({ ...item, name: "" })), middle: [] };
+  expect(needs(blank, [8]).map((row) => row.total)).toEqual([8, 8]);
+});

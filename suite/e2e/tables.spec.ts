@@ -48,7 +48,7 @@ test("the venue's document, the list and a picture each download", async ({ page
   await page.goto("/tables");
   await page.getByRole("button", { name: "Simple" }).click();
   await page.getByRole("button", { name: "List of what’s needed" }).click();
-  await expect(page.getByText("Choose which tables are laid this way first")).toBeVisible();
+  await expect(page.getByText("There is nothing to count yet")).toBeVisible();
   await page.getByRole("button", { name: "Lay every table this way" }).click();
   for (const [button, file] of [["Everything for the venue", /-tables-for-the-venue\.pdf$/], ["List of what’s needed", /-tables\.csv$/], ["Picture of this", /-simple\.png$/]] as const) {
     const saved = page.waitForEvent("download");

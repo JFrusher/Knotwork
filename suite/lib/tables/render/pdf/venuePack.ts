@@ -247,7 +247,7 @@ export async function renderVenuePack(venue: VenueSheet, options: VenuePackOptio
       where,
       `${tenth(item.width)} × ${tenth(item.height)} cm`,
       BROUGHT_BY[item.brings],
-      String(totalOf.get(`${item.name}\u0000${item.brings}`)),
+      String(totalOf.get(`${item.name || KINDS[item.kind].name}\u0000${item.brings}`)),
     ]);
     if (lines.length > 0) {
       table(

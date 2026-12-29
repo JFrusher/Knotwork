@@ -69,7 +69,7 @@ export function Exports({ drawing, setupName }: { drawing: RefObject<HTMLDivElem
   };
   const needed = () => {
     const rows = allNeeds(venueSheet(doc));
-    if (rows.length === 0) return setNote("Choose which tables are laid this way first, so there is something to count.");
+    if (rows.length === 0) return setNote("There is nothing to count yet: put something on the table, and choose which tables are laid that way.");
     setNote(null);
     download(`${couple}-tables.csv`, toCsv(["What", "Who brings it", "Needed"], rows.map((row) => [row.name, BROUGHT_BY[row.brings], String(row.total)])), "text/csv");
   };
