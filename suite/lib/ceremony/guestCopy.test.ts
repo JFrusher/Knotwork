@@ -35,6 +35,14 @@ describe("the guests' copy of the wedding", () => {
     expect(blocks.at(-1)).toMatchObject({ title: "", passages: [{ text: "With love, Alex & Sam" }] });
   });
 
+  it("says mothers when two are named", () => {
+    const two = Object.values(migrate(raw).guests as Record<string, { id: string }>).slice(0, 2).map((guest) => guest.id);
+    const doc = withCopy({ weddingParty: true });
+    const blocks = weddingGuestBlocks({ ...doc, cast: { roles: { "a-mother": two }, customRoles: [] } } as typeof doc);
+    const party = blocks.find((block) => block.title === "The wedding party")!;
+    expect(party.lines.join("\n")).toMatch(/^Alex’s mothers: .+, .+/);
+  });
+
   it("leaves out a part of the day that is no longer on the Timeline", () => {
     const blocks = weddingGuestBlocks(withCopy({ dayBlockIds: ["gone"] }));
     expect(blocks.some((block) => block.title === "After the ceremony")).toBe(false);

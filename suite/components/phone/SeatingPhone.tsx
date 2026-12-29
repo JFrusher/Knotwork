@@ -1,6 +1,7 @@
 "use client";
 
 import { ToolUndo } from "@/components/shell/ToolUndo";
+import { AskVenue } from "@/components/venues/AskVenue";
 import { seatGuests } from "@/lib/guests/edit";
 import { placeOf, placesIn } from "@/lib/guests/places";
 import { stored } from "@/components/guests/GuestsPage";
@@ -91,6 +92,7 @@ export function SeatingPhone() {
         );
       })}
       {tables.length === 0 ? <p className="mt-5 text-sm text-slate">No tables yet. Add them on a wider screen, where the room is drawn.</p> : null}
+      <AskVenue className="mt-5 text-sm text-charcoal" />
     </div>
   );
 }

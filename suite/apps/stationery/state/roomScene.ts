@@ -1,7 +1,8 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { cached } from "@/lib/model/slices";
 import { planFrom } from "@/apps/seating/store/plan";
-import { getWallSegs, layoutFloorPlan, tableOutline } from "@/apps/seating/utils/floorPlanSvg";
+import { layoutFloorPlan, tableOutline } from "@/apps/seating/utils/floorPlanSvg";
+import { getWallSegments } from "@/lib/seating/walls";
 import { SEAT_RADIUS, type TableGeometry } from "@/apps/seating/utils/seatPositions";
 import { getTableInterior } from "@/apps/seating/utils/tableGrid";
 import type { GuestRow } from "../core/data/rows";
@@ -49,7 +50,7 @@ function build(doc: Knotwork): RoomScene {
 
   return {
     bounds: { x: layout.minX, y: layout.minY, w: layout.width, h: layout.height },
-    walls: layout.spaces.flatMap(getWallSegs).map((wall) => [
+    walls: layout.spaces.flatMap(getWallSegments).map((wall) => [
       { x: wall.x1, y: wall.y1 },
       { x: wall.x2, y: wall.y2 },
     ]),

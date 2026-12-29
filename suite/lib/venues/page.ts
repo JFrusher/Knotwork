@@ -83,6 +83,9 @@ const layoutSchema = z.object({
   settings: z.object({ pixelsPerUnit: n.positive() }).partial().optional(),
 });
 
+/** A venue's way in. The callback marks an account a venue's only when it arrives by exactly this address. */
+export const MAKE_VENUE_PAGE = `/login?next=${encodeURIComponent("/your-venue?from=venues")}`;
+
 export const venuePageSchema = z.strictObject({
   name: z.string().trim().min(1, "Give the venue a name.").max(120, "That name is too long."),
   maxGuests: z.number().int("Most guests seated must be a whole number.").min(1, "Most guests seated must be 1 or more.").max(5000, "Most guests seated can be 5,000 at most.").nullable(),
@@ -101,7 +104,7 @@ export const venuePageSchema = z.strictObject({
     .max(30, "That is more table sizes than a page holds."),
   /** `room` is the shape of the library's own "room": the tables and floor. */
   layouts: z
-    .array(z.strictObject({ name: z.string().trim().min(1).max(120), room: layoutSchema }))
+    .array(z.strictObject({ name: z.string().trim().min(1, "Give each layout a name.").max(120), room: layoutSchema }))
     .max(6, "Six layouts is the most a page holds."),
 });
 

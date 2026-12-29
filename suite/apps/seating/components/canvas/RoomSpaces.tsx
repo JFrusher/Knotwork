@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, type MouseEvent as ReactMouseEvent, type
 import type { Space } from '@/lib/model/types'
 import type { Pillar, WallElement } from '../../store/types'
 import { useStore } from '../../store/useStore'
+import { doorPath, getWallSegments, wallCut, type Wall } from '@/lib/seating/walls'
 import { DEFAULT_PPU } from '../../utils/seatPositions'
 import { CM_PER_FOOT } from '../../utils/units'
 import ContextMenu, { useContextMenu, type MenuItem } from '../ui/ContextMenu'
@@ -12,7 +13,6 @@ import styles from './RoomSpaces.module.css'
 type Point = { x: number; y: number }
 type RectSpace = Extract<Space, { shape: 'rect' }>
 type PolygonSpace = Extract<Space, { shape: 'polygon' }>
-type Wall = { wallIndex: number; x1: number; y1: number; x2: number; y2: number }
 
 /** Bounding box of a space in absolute canvas coords. */
 function bbox(sp: Space) {
@@ -31,22 +31,6 @@ function bbox(sp: Space) {
 
 const polyPoints = (sp: PolygonSpace) => sp.vertices.map((v) => `${sp.x + v.x},${sp.y + v.y}`).join(' ')
 
-/** Wall segments for a space (each with wallIndex + absolute canvas coords). */
-function getWallSegments(sp: Space): Wall[] {
-  if (sp.shape === 'polygon') {
-    return sp.vertices.map((v, i) => {
-      const nxt = sp.vertices[(i + 1) % sp.vertices.length]
-      return { wallIndex: i, x1: sp.x + v.x, y1: sp.y + v.y, x2: sp.x + nxt.x, y2: sp.y + nxt.y }
-    })
-  }
-  return [
-    { wallIndex: 0, x1: sp.x, y1: sp.y, x2: sp.x + sp.width, y2: sp.y },
-    { wallIndex: 1, x1: sp.x + sp.width, y1: sp.y, x2: sp.x + sp.width, y2: sp.y + sp.height },
-    { wallIndex: 2, x1: sp.x + sp.width, y1: sp.y + sp.height, x2: sp.x, y2: sp.y + sp.height },
-    { wallIndex: 3, x1: sp.x, y1: sp.y + sp.height, x2: sp.x, y2: sp.y },
-  ]
-}
-
 /** Closest point on segment + normalised t (0-1) + pixel distance. */
 function nearestOnSegment(p: Point, seg: Wall) {
   const dx = seg.x2 - seg.x1
@@ -57,38 +41,6 @@ function nearestOnSegment(p: Point, seg: Wall) {
   const cx = seg.x1 + t * dx
   const cy = seg.y1 + t * dy
   return { dist: Math.hypot(p.x - cx, p.y - cy), t }
-}
-
-/** Compute the door SVG path string for a wall element. */
-function doorPath(we: WallElement, seg: Wall, ppu: number) {
-  const len = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1)
-  if (!len) return ''
-  const ux = (seg.x2 - seg.x1) / len
-  const uy = (seg.y2 - seg.y1) / len
-  const cx = seg.x1 + we.position * (seg.x2 - seg.x1)
-  const cy = seg.y1 + we.position * (seg.y2 - seg.y1)
-  const half = (we.widthUnits * ppu) / 2
-
-  const jambA = { x: cx - half * ux, y: cy - half * uy }
-  const jambB = { x: cx + half * ux, y: cy + half * uy }
-  const hinge = we.swingSide === 'left' ? jambA : jambB
-  const free = we.swingSide === 'left' ? jambB : jambA
-
-  // Inward normal: 90° CW rotation of wall direction (-uy, ux).
-  const normalDir = we.swingInward ? 1 : -1
-  const doorLen = half * 2
-  const openPos = { x: hinge.x + doorLen * -uy * normalDir, y: hinge.y + doorLen * ux * normalDir }
-
-  // Sweep flag via cross product of (free-hinge) × (openPos-hinge).
-  const fhx = free.x - hinge.x, fhy = free.y - hinge.y
-  const ohx = openPos.x - hinge.x, ohy = openPos.y - hinge.y
-  const sweep = fhx * ohy - fhy * ohx > 0 ? 1 : 0
-
-  const r = (n: number) => Math.round(n * 10) / 10
-  return (
-    `M ${r(hinge.x)} ${r(hinge.y)} L ${r(openPos.x)} ${r(openPos.y)} ` +
-    `M ${r(free.x)} ${r(free.y)} A ${r(doorLen)} ${r(doorLen)} 0 0 ${sweep} ${r(openPos.x)} ${r(openPos.y)}`
-  )
 }
 
 /**
@@ -483,15 +435,9 @@ export default function RoomSpaces({
           const segs = getWallSegments(sp)
           return elements.map((we) => {
             const seg = segs[we.wallIndex]
-            if (!seg) return null
-            const segLen = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1)
-            if (!segLen) return null
-            const ux = (seg.x2 - seg.x1) / segLen
-            const uy = (seg.y2 - seg.y1) / segLen
-            const cx = seg.x1 + we.position * (seg.x2 - seg.x1)
-            const cy = seg.y1 + we.position * (seg.y2 - seg.y1)
-            const half = (we.widthUnits * ppu) / 2
-            const angleDeg = (Math.atan2(uy, ux) * 180) / Math.PI
+            const cut = seg && wallCut(we, seg, ppu)
+            if (!cut) return null
+            const { cx, cy, half, angleDeg } = cut
             // Gap rectangle: covers the stroke (10px tall = generous over stroke-width 2-3).
             return (
               <rect
@@ -514,16 +460,9 @@ export default function RoomSpaces({
           const segs = getWallSegments(sp)
           return elements.map((we) => {
             const seg = segs[we.wallIndex]
-            if (!seg) return null
-            const segLen = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1)
-            if (!segLen) return null
-            const ux = (seg.x2 - seg.x1) / segLen
-            const uy = (seg.y2 - seg.y1) / segLen
-            const cx = seg.x1 + we.position * (seg.x2 - seg.x1)
-            const cy = seg.y1 + we.position * (seg.y2 - seg.y1)
-            const half = (we.widthUnits * ppu) / 2
-            const jambA = { x: cx - half * ux, y: cy - half * uy }
-            const jambB = { x: cx + half * ux, y: cy + half * uy }
+            const cut = seg && wallCut(we, seg, ppu)
+            if (!cut) return null
+            const { ux, uy, jambA, jambB } = cut
             const JAMB = 6
 
             const onCtx = (e: ReactMouseEvent) => openMenuFor(e, 'we', we.id)

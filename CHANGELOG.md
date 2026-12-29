@@ -6,9 +6,41 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- A venue page now shows the doors and openings drawn in Seating, and Seating adds a dance floor, bar or DJ booth in one press.
+- Every venue page now has a way to make your own, and a room drawn in Seating goes on your venue page in one press.
+- Seating can write the email asking your venue for their tables, and a shared supplier sheet tells a venue it can make its own page.
+- Signing out with no connection now removes nothing and says you are still signed in.
+- A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
+- A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
+
+## 0.90.0
+
+- Free seating plan templates to print: a round table plan, a table by table list and a guest list.
+
+## 0.89.0
+
+- When a page you use is redesigned, a note on it says so and asks what you think.
+
+## 0.88.2
+
+- Guests is a short list: tap a name for everything about them, find who has not replied or has no table with one button, and choose your own columns.
+
+## 0.88.1
+
+- Planners see their weddings sooner: the six settings are under Your settings, Ask Charis opens when wanted, and an empty library says what to do first.
+
+## 0.88.0
+
+- A partner can have more than one mum or dad: name each in Who's who, for group shots and the ceremony.
+
+## 0.87.1
+
+- Boxes and Group shots open on the first box or shot, so the page starts with something to do.
+
 ## 0.87.0
 
 - Choose your own currency in Settings; Money, the Bar and Charis follow it. Pounds until you do.
+
 ## 0.86.4
 
 - On a phone Delegation shows the parts of the day that have jobs, with a button for the whole day.

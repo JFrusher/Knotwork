@@ -314,6 +314,12 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
           Make your own card
         </Link>
       </p>
+      <p className="mt-2 text-center text-xs text-slate">
+        Are you the venue?{" "}
+        <Link href="/venues" className="underline">
+          Make your venue page
+        </Link>
+      </p>
     </main>
   );
 }

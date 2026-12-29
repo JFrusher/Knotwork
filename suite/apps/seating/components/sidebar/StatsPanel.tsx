@@ -5,6 +5,7 @@ import { isComing } from '@/lib/model/slices'
 import { fillColour } from '../../utils/seatPositions'
 import styles from './StatsPanel.module.css'
 import { useEveningOnly } from '@/lib/rsvp/useEveningOnly'
+import { AskVenue } from '@/components/venues/AskVenue'
 
 export default function StatsPanel() {
   const guests = useStore((s) => s.guests)
@@ -127,6 +128,7 @@ export default function StatsPanel() {
       {stats.total === 0 && (
         <p className={styles.empty}>Import your guest list to see live counts here.</p>
       )}
+      <AskVenue className={styles.ask} />
     </div>
   )
 }

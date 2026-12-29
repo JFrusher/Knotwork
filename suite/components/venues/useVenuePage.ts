@@ -13,7 +13,8 @@ export function drawLayout(room: VenuePage["layouts"][number]["room"]) {
   const tables = sharedTables(seating);
   const drawn = sharedRoom(seating);
   const pillars = Object.values(room.pillars ?? {}).flatMap((p) => (p ? [{ x: p.x, y: p.y, r: p.radiusUnits * drawn.pixelsPerUnit }] : []));
-  return { tables, room: { ...drawn, pillars, animate: false, markSeat: false }, seats: tables.reduce((sum, table) => sum + table.capacity, 0) };
+  const walls = Object.values(room.wallElements ?? {}).flatMap((w) => (w ? [w] : []));
+  return { tables, room: { ...drawn, pillars, walls, animate: false, markSeat: false }, seats: tables.reduce((sum, table) => sum + table.capacity, 0) };
 }
 
 /** What a venue's link holds, or why it could not be opened. */

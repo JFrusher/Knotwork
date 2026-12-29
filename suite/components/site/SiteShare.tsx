@@ -36,8 +36,9 @@ export function SiteShare() {
 function Share() {
   const weddingId = useKnotworkStore((s) => s.weddingId);
   const date = useKnotworkStore((s) => s.doc.event.date);
+  // A font or picture still to upload does not hold back what guests see of the wedding.
   const saved = useKnotworkStore(
-    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError })),
+    useShallow((s) => saveState({ status: s.status, error: s.error, saveError: s.saveError, savedAt: s.savedAt, cloudStatus: s.cloudStatus, cloudError: s.cloudError, assetsUnsent: false })),
   );
   const link = useSiteLink((s) => s.link);
   const problem = useSiteLink((s) => s.problem);

@@ -69,7 +69,7 @@ test("a venue publishes its tables and a kept room as a page with a link", async
   await venue.getByRole("button", { name: "Add a table size" }).click();
   await venue.getByLabel("Size", { exact: true }).fill("1.5 m");
   await venue.getByLabel("Add a layout from your kept rooms").selectOption(ID);
-  await expect(venue.getByText("Layout: Dinner")).toBeVisible();
+  await expect(venue.getByRole("textbox", { name: "Layout" })).toHaveValue("Dinner");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await venue.getByRole("button", { name: "Publish the page" }).click();
@@ -95,4 +95,20 @@ test("a venue hides its page and shows it again on the same link", async ({ page
   await page.getByRole("button", { name: "Show the page" }).focus();
   await page.keyboard.press("Enter");
   await expect(link).toHaveValue(address);
+});
+
+test("an empty library says the one thing to do first", async ({ page }) => {
+  await page.route("**/api/library", (route) => route.fulfill({ json: { items: [] } }));
+  await page.goto("/library");
+  await expect(page.getByRole("heading", { name: "Your first room" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Draw a room" })).toHaveAttribute("href", "/seating");
+  await expect(page.getByText("Nothing here to keep yet.")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("a library still loading shows only that, not the long view it may not need", async ({ page }) => {
+  await page.route("**/api/library", () => new Promise(() => {}));
+  await page.goto("/library");
+  await expect(page.getByText("Loading…")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Keep from/ })).toHaveCount(0);
 });

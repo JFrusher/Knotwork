@@ -41,6 +41,7 @@ test("a calculator page has one first-level heading", async ({ page }) => {
 test("the seating chart maker and each calculator's guide are linked, not only listed in the sitemap", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Seating chart maker" })).toHaveAttribute("href", "/seating-chart-maker");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Printable templates" })).toHaveAttribute("href", "/seating-plan-templates");
   for (const [calculator, guide] of [
     ["tables", "how-many-tables-for-a-wedding"],
     ["timeline", "a-wedding-day-timeline-you-can-move"],
@@ -50,4 +51,11 @@ test("the seating chart maker and each calculator's guide are linked, not only l
     await page.goto(`/calculators/${calculator}`);
     await expect(page.locator(`main a[href="/blog/${guide}"]`), calculator).toBeVisible();
   }
+});
+
+test("every template offered for download is there", async ({ page, request }) => {
+  await page.goto("/seating-plan-templates");
+  const files = await page.locator("main a[download]").evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+  expect(files).toHaveLength(4);
+  for (const file of files) expect((await request.get(file)).status(), file).toBe(200);
 });

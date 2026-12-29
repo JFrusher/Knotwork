@@ -26,6 +26,7 @@ export function DataButton({ onOpen }: { onOpen: () => void }) {
         savedAt: s.savedAt,
         cloudStatus: s.cloudStatus,
         cloudError: s.cloudError,
+        assetsUnsent: s.assetsUnsent,
       }),
     ),
   );

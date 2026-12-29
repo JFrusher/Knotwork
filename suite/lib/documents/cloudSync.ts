@@ -1,6 +1,7 @@
 import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
 import type { Agreed } from "./mergeCloudDocument";
 import type { WeddingListing } from "@/lib/accounts/handlers";
+import { isPassing } from "./refusal";
 
 /**
  * The cloud transport, and what this device remembers about the wedding it
@@ -42,7 +43,7 @@ export async function forgetLink(): Promise<void> {
 }
 
 /** Busy or broken is not signed out: "unreachable" is asked again, "unavailable" turns sync off. */
-const refusal = (status: number) => (status === 429 || (status >= 500 && status !== 501) ? "unreachable" : "unavailable");
+const refusal = (status: number) => (isPassing(status) ? "unreachable" : "unavailable");
 
 type WeddingsResult =
   | { ok: true; weddings: WeddingListing[] }

@@ -1,6 +1,5 @@
 "use client";
 
-import { Dialog } from "@/components/ui/Dialog";
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, FileSpreadsheet, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
@@ -8,14 +7,12 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DIETARY_KEYS, dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { guestName, readGuests, readSeating } from "@/lib/model/slices";
-import { householdAddress, householdId } from "@/lib/guests/households";
-import { readEvents, readRsvp, type RsvpEvent } from "@/lib/rsvp/settings";
-import { invitedWith } from "@/lib/rsvp/dining";
+import { readEvents, readRsvp } from "@/lib/rsvp/settings";
 import { useEveningOnly } from "@/lib/rsvp/useEveningOnly";
 import { useSelectFromAddress } from "@/components/shell/useSelectFromAddress";
-import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
+import type { RsvpStatus, Side } from "@/lib/model/types";
 import { addOneGuest, NO_GROUP, NO_HOUSEHOLD, changeGuests, dropGuests, editPlace, joinPlaces, makePlace, movePlace, placeGuests, removePlace, seatGuests, type GuestChange, type GuestSlices, type NewPlace } from "@/lib/guests/edit";
-import { namedBy, placeOf, placesIn, type Place, type PlaceKind } from "@/lib/guests/places";
+import { namedBy, placesIn, type Place, type PlaceKind } from "@/lib/guests/places";
 import { download } from "@/lib/data/file";
 import { gather, guestRows, guestsCsv, NO_FILTER, replyProgress, shownRows, type GatherBy, type GuestRow, type ListFilter, type ListSort, type SortKey } from "@/lib/guests/list";
 import { Button, Empty, IconButton, Segmented } from "@/components/ui/controls";
@@ -28,16 +25,11 @@ import { RsvpButton, RsvpSetup } from "./RsvpSetup";
 import { RsvpInbox } from "./RsvpInbox";
 import { AddGuestDialog } from "./AddGuestDialog";
 import { FirstQuestions } from "./FirstQuestions";
+import { COLUMNS, COLUMNS_KEY, FIRST_COLUMNS, type ColumnId } from "./columns";
+import { CONTROL, REPLIES } from "./fields";
+import { GuestPanel } from "./GuestPanel";
 import { draftPlace, EditPlaceDialog, newKind, NewPlaceDialog, PlaceOptions } from "./PlaceFields";
 import { PlacesBoard } from "./PlacesBoard";
-
-const REPLIES: Array<{ value: RsvpStatus; label: string }> = [
-  { value: "confirmed", label: "Yes" },
-  { value: "pending", label: "Not yet" },
-  { value: "declined", label: "No" },
-];
-
-const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -69,13 +61,21 @@ export function GuestsPage() {
   const [gathered, setGathered] = useState<GatherBy | "">("");
   const [view, setView] = useState<"list" | "places">("list");
   const [editing, setEditing] = useState<Place | null>(null);
-  const [renaming, setRenaming] = useState<GuestRow["guest"] | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [eveningChip, setEveningChip] = useState(false);
+  const [columns, setColumns] = useState<readonly ColumnId[]>(FIRST_COLUMNS);
+  // Read after mounting: the server has no device to ask.
+  useEffect(() => {
+    const saved = localStorage.getItem(COLUMNS_KEY);
+    if (saved) setColumns(JSON.parse(saved) as ColumnId[]);
+  }, []);
   const [making, setMaking] = useState<{ start: NewPlace; ids: readonly string[] } | null>(null);
   // A link to one guest, group or family — the command palette's — opens the
   // list found to them. By id: a name is looked up here, never in the address.
   const findGuest = useCallback((id: string) => {
     const { doc } = useKnotworkStore.getState();
     const guest = readGuests(doc)[id];
+    setEveningChip(false);
     if (guest) setFilter({ ...NO_FILTER, text: guestName(guest) });
     else if (placesIn(readSeating(doc), readGuests(doc)).some((place) => place.id === id)) setFilter({ ...NO_FILTER, group: id });
   }, []);
@@ -89,7 +89,6 @@ export function GuestsPage() {
   const places = useMemo(() => placesIn(readSeating(doc), readGuests(doc)), [doc]);
   // Filtered to a place that has since been removed or joined is filtered to nothing, not to nobody.
   const filter = useMemo(() => (["all", "none"].includes(asked.group) || places.some((p) => p.id === asked.group) ? asked : { ...asked, group: "all" }), [asked, places]);
-  const shown = useMemo(() => shownRows(rows, filter, sort), [rows, filter, sort]);
   const tables = useMemo(() => {
     const all = Object.values(readSeating(doc).tables);
     return all
@@ -98,6 +97,11 @@ export function GuestsPage() {
   }, [doc]);
 
   const evening = useEveningOnly();
+  // Nobody evening-only any more: the chip goes, and so does its filter.
+  useEffect(() => {
+    if (evening.size === 0) setEveningChip(false);
+  }, [evening]);
+  const shown = useMemo(() => shownRows(rows, filter, sort).filter((row) => !eveningChip || evening.has(row.guest.id)), [rows, filter, sort, eveningChip, evening]);
 
   if (status !== "ready") return <div className="mx-auto mt-10 h-40 max-w-7xl animate-pulse rounded-lg bg-stone" />;
 
@@ -114,7 +118,6 @@ export function GuestsPage() {
     useKnotworkStore.getState().setSlices([["guests", next.guests], ...(next.seating === before.seating ? [] : [["seating", next.seating] as ["seating", unknown]])], { label });
   };
   const everyone = readGuests(doc);
-  const household = (guest: Guest) => Object.values(everyone).filter((other) => householdId(other, everyone) === householdId(guest, everyone)).map((other) => other.id);
   /** How many of the ticked guests would need a chair they do not have yet. */
   const joining = (tableId: string) => chosenRows.filter((row) => row.guest.assignedTableId !== tableId).length;
   const seat = (ids: readonly string[], tableId: string | null) => {
@@ -220,7 +223,28 @@ export function GuestsPage() {
     { value: "b", label: sideLabel("b", doc.event) },
     { value: "both", label: sideLabel("both", doc.event) },
   ];
-  const filtering = JSON.stringify(filter) !== JSON.stringify(NO_FILTER);
+  const filtering = eveningChip || JSON.stringify(filter) !== JSON.stringify(NO_FILTER);
+  // A button asks about reply and table; what was searched for or set below stays.
+  const chips: Array<{ value: string; label: string; reply: ListFilter["reply"]; table: string }> = [
+    { value: "all", label: "Everyone", reply: "all", table: "all" },
+    { value: "waiting", label: "Waiting to reply", reply: "pending", table: "all" },
+    { value: "unseated", label: "No table", reply: "all", table: "none" },
+    { value: "declined", label: "Can’t come", reply: "declined", table: "all" },
+    ...(evening.size > 0 ? [{ value: "evening", label: "Evening", reply: "all" as const, table: "all" }] : []),
+  ];
+  const chip = chips.find((c) => (c.value === "evening") === eveningChip && c.reply === filter.reply && c.table === filter.table)?.value ?? "";
+  const pickChip = (value: string) => {
+    const { reply, table } = chips.find((c) => c.value === value)!;
+    setEveningChip(value === "evening");
+    setFilter(value === "all" ? NO_FILTER : { ...filter, reply, table });
+  };
+  const showColumn = (id: ColumnId, on: boolean) => {
+    // In the order they are listed, however they were ticked.
+    const next = COLUMNS.map((c) => c.id).filter((each) => (each === id ? on : columns.includes(each)));
+    localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
+    setColumns(next);
+  };
+  const open = rows.find((row) => row.guest.id === openId) ?? null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -279,7 +303,6 @@ export function GuestsPage() {
         </div>
       ) : (
         <>
-          <ReplyProgress progress={progress} />
           <div role="group" aria-label="Show guests as" className="mt-6 w-72">
             <Segmented value={view} onChange={setView} options={[{ value: "list", label: "List" }, { value: "places", label: "Groups and households" }]} />
           </div>
@@ -293,6 +316,14 @@ export function GuestsPage() {
                 className={`${CONTROL} w-56`}
               />
             </Labelled>
+            <div role="group" aria-label="Show" className="w-full max-w-xl">
+              <Segmented value={chip} onChange={pickChip} options={chips} />
+            </div>
+            {filtering ? <Button onClick={() => pickChip("all")}>Show everyone</Button> : null}
+            <details className="w-full">
+              <summary className="cursor-pointer text-sm text-slate">Filter, group and columns</summary>
+              <ReplyProgress progress={progress} />
+              <div className="mt-3 flex flex-wrap items-end gap-3">
             <Labelled label="Reply">
               <select value={filter.reply} onChange={(event) => setFilter({ ...filter, reply: event.target.value as ListFilter["reply"] })} className={CONTROL}>
                 <option value="all">Any</option>
@@ -353,7 +384,19 @@ export function GuestsPage() {
                 ))}
               </select>
             </Labelled>
-            {filtering ? <Button onClick={() => setFilter(NO_FILTER)}>Show everyone</Button> : null}
+              </div>
+              {view === "list" ? (
+                <fieldset className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-charcoal">
+                  <legend className="text-xs text-slate">Columns, on this device</legend>
+                  {COLUMNS.map((column) => (
+                    <label key={column.id} className="flex items-center gap-1">
+                      <input type="checkbox" checked={columns.includes(column.id)} onChange={(event) => showColumn(column.id, event.target.checked)} />
+                      {column.label}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+            </details>
           </div>
 
           {chosen.length > 0 && view === "list" ? (
@@ -489,18 +532,15 @@ export function GuestsPage() {
                     <Button onClick={() => setSort({ ...sort, direction: sort.direction === "ascending" ? "descending" : "ascending" })}>Reverse order</Button>
                   </td>
                   <SortHeader label="Name" by="name" sort={sort} onSort={setSort} />
-                  <th scope="col" className="px-3 py-2 font-normal" title="What the place cards and plans call them, when it is not their name">
-                    Known as
-                  </th>
-                  <SortHeader label="Reply" by="reply" sort={sort} onSort={setSort} />
-                  <SortHeader label="Side" by="side" sort={sort} onSort={setSort} />
-                  <SortHeader label="Group" by="group" sort={sort} onSort={setSort} />
-                  <SortHeader label="Household" by="household" sort={sort} onSort={setSort} />
-                  <SortHeader label="Food" by="dietary" sort={sort} onSort={setSort} />
-                  <SortHeader label="Table" by="table" sort={sort} onSort={setSort} />
-                  <th scope="col" className="px-3 py-2 font-normal">
-                    Tags
-                  </th>
+                  {COLUMNS.filter((column) => columns.includes(column.id)).map((column) =>
+                    "sort" in column ? (
+                      <SortHeader key={column.id} label={column.label} by={column.sort} sort={sort} onSort={setSort} />
+                    ) : (
+                      <th key={column.id} scope="col" className="px-3 py-2 font-normal">
+                        {column.label}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               {(gathered && places.length > 0 ? gather(shown, gathered) : [{ id: "", name: "", rows: shown, replied: 0, asked: 0 }]).map((section) => {
@@ -519,7 +559,7 @@ export function GuestsPage() {
                             onChange={() => setSelected((was) => new Set(all ? [...was].filter((id) => !ids.includes(id)) : [...was, ...ids]))}
                           />
                         </td>
-                        <th scope="rowgroup" colSpan={9} className="px-3 py-2 text-left font-normal">
+                        <th scope="rowgroup" colSpan={columns.length + 1} className="px-3 py-2 text-left font-normal">
                           <span className="inline-flex items-center gap-2">
                             <Swatch colour={places.find((p) => p.id === section.id)?.colour} />
                             <span className="font-display text-base text-charcoal">{name}</span>
@@ -537,16 +577,10 @@ export function GuestsPage() {
                         row={row}
                         ticked={selected.has(row.guest.id)}
                         onTick={() => toggle(row.guest.id)}
+                        columns={columns}
                         sides={sides}
-                        events={events}
-                        tables={tables}
-                        places={places}
-                        onChange={(what, label) => change([row.guest.id], what, label)}
-                        onSeat={(tableId) => seat([row.guest.id], tableId)}
-                        guests={everyone}
                         evening={evening.has(row.guest.id)}
-                        onPlace={(value) => choosePlace([row.guest.id], value)}
-                        onRename={() => setRenaming(row.guest)}
+                        onOpen={() => setOpenId(row.guest.id)}
                       />
                     ))}
                   </tbody>
@@ -559,68 +593,23 @@ export function GuestsPage() {
           <ThankYous />
           {/* Room to scroll the last rows out from under the bar. */}
           {chosen.length > 0 && view === "list" ? <div aria-hidden className="h-[45dvh] sm:h-28" /> : null}
-          <Dialog open={renaming !== null} onClose={() => setRenaming(null)} labelledBy="rename-guest-title" width="max-w-md">
-            {renaming ? (
-              <form
-                className="p-6"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const typed = new FormData(event.currentTarget);
-                  const [firstName, lastName, email] = ["firstName", "lastName", "email"].map((key) => String(typed.get(key)).trim()) as [string, string, string];
-                  // Against what the box opened with, so saving a name never rewrites the household's address.
-                  const box = event.currentTarget.elements.namedItem("postalAddress") as HTMLTextAreaElement;
-                  const moved: [string[], GuestChange] | undefined = box.value === box.defaultValue ? undefined : [household(renaming), { postalAddress: box.value.trim() }];
-                  // Only when it was changed: a rename must not show in the history as a child tick too.
-                  const child = typed.has("child");
-                  change([renaming.id], { firstName, lastName, email, ...(child === (renaming.child ?? false) ? {} : { child }) }, "a name", moved);
-                  setRenaming(null);
-                }}
-              >
-                <h2 id="rename-guest-title" className="font-display text-2xl text-charcoal">
-                  Name, email and address
-                </h2>
-                {(
-                  [
-                    ["firstName", "First name", "text"],
-                    ["lastName", "Last name", "text"],
-                    ["email", "Email", "email"],
-                  ] as const
-                ).map(([key, label, type]) => (
-                  <label key={key} className="mt-3 block text-xs">
-                    {label}
-                    <input name={key} type={type} required={key === "firstName"} defaultValue={renaming[key]} className={`${CONTROL} mt-1 w-full`} />
-                  </label>
-                ))}
-                <label className="mt-3 flex items-center gap-2 text-sm text-charcoal">
-                  <input type="checkbox" name="child" defaultChecked={renaming.child ?? false} />
-                  Child
-                </label>
-                <label className="mt-3 block text-xs">
-                  Postal address
-                  <textarea name="postalAddress" rows={4} defaultValue={householdAddress(renaming, everyone)} className={`${CONTROL} mt-1 w-full`} />
-                </label>
-                {household(renaming).length > 1 ? <p className="mt-1 text-xs text-slate">One address for their household of {household(renaming).length}.</p> : null}
-                <div className="mt-4 flex justify-end gap-2">
-                  <span className="mr-auto">
-                    <Button
-                      tone="danger"
-                      icon={Trash2}
-                      onClick={() => {
-                        setRenaming(null);
-                        void remove([renaming.id]);
-                      }}
-                    >
-                      Take off the list
-                    </Button>
-                  </span>
-                  <Button onClick={() => setRenaming(null)}>Cancel</Button>
-                  <button type="submit" className="rounded border border-gold bg-gold/15 px-3 py-1.5 text-sm text-charcoal hover:bg-gold/25">
-                    Save
-                  </button>
-                </div>
-              </form>
-            ) : null}
-          </Dialog>
+          <GuestPanel
+            row={open}
+            guests={everyone}
+            sides={sides}
+            events={events}
+            tables={tables}
+            places={places}
+            evening={open !== null && evening.has(open.guest.id)}
+            change={change}
+            onSeat={(tableId) => seat([open!.guest.id], tableId)}
+            onPlace={(value) => choosePlace([open!.guest.id], value)}
+            onRemove={() => {
+              setOpenId(null);
+              void remove([open!.guest.id]);
+            }}
+            onClose={() => setOpenId(null)}
+          />
         </>
       )}
     </div>
@@ -667,15 +656,6 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** On a phone each guest is a card with no column headings over it, so the box names itself. */
-function CardLabel({ children }: { children: string }) {
-  return (
-    <span aria-hidden className="block text-xs text-slate sm:hidden">
-      {children}
-    </span>
-  );
-}
-
 function SortHeader({ label, by, sort, onSort }: { label: string; by: SortKey; sort: ListSort; onSort: (sort: ListSort) => void }) {
   const active = sort.key === by;
   const Arrow = sort.direction === "ascending" ? ArrowUp : ArrowDown;
@@ -693,170 +673,72 @@ function SortHeader({ label, by, sort, onSort }: { label: string; by: SortKey; s
   );
 }
 
+/** One short line: the name opens the rest. */
 function GuestLine({
   row,
   ticked,
   onTick,
+  columns,
   sides,
-  events,
-  tables,
-  places,
-  onChange,
-  onSeat,
-  guests,
   evening,
-  onPlace,
-  onRename,
+  onOpen,
 }: {
   row: GuestRow;
   ticked: boolean;
   onTick: () => void;
+  columns: readonly ColumnId[];
   sides: Array<{ value: Side; label: string }>;
-  events: RsvpEvent[];
-  tables: Array<{ id: string; label: string; free: number }>;
-  onChange: (what: GuestChange, label: string) => void;
-  onSeat: (tableId: string | null) => void;
-  guests: Record<string, Guest>;
   evening: boolean;
-  places: Place[];
-  onPlace: (value: string) => void;
-  onRename: () => void;
+  onOpen: () => void;
 }) {
   const { guest, name } = row;
-  const invited = events.length > 0 ? invitedWith(guest, guests, events).map((e) => e.id) : [];
-  const at = { group: placeOf({ ...guest, familyId: null }, places), household: guest.familyId ?? "" };
+  // The requirement read from their words, where it says something the words do not.
+  const needs = dietaryNeeds(guest).filter((key) => key !== "other" && dietaryLabel(key).toLowerCase() !== guest.dietaryRaw.trim().toLowerCase());
+  const values: Record<Exclude<ColumnId, "reply">, string> = {
+    table: row.table,
+    food: [guest.dietaryRaw, ...needs.map(dietaryLabel)].filter(Boolean).join(" · "),
+    course: guest.entree,
+    side: guest.side ? (sides.find((side) => side.value === guest.side)?.label ?? "") : "",
+    group: row.group,
+    household: row.family,
+    knownAs: guest.knownAs,
+    tags: guest.tags.join(", "),
+  };
   return (
-    <tr data-charis={`guest:${guest.id}`} className={`max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:py-2 max-sm:[&>td]:order-2 border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
-      <td className="px-3 py-1.5 max-sm:!order-none">
+    <tr data-charis={`guest:${guest.id}`} className={`max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:py-2 border-t border-charcoal/10 ${ticked ? "bg-gold/10" : ""}`}>
+      <td className="px-3 py-1.5">
         <input type="checkbox" aria-label={`Tick ${name}`} checked={ticked} onChange={onTick} />
       </td>
-      <th scope="row" className="px-3 py-1.5 font-normal text-charcoal max-sm:order-1 max-sm:w-[calc(100%-3.5rem)]">
-        <span className="flex items-center justify-between gap-2">
+      <th scope="row" className="px-3 py-1.5 font-normal text-charcoal max-sm:w-[calc(100%-3.5rem)]">
+        <button type="button" aria-label={`Edit ${name}`} onClick={onOpen} className="block w-full cursor-pointer text-left underline-offset-2 hover:underline">
           {name}
-          <IconButton icon={Pencil} label={`Edit ${name}’s name, email and address`} onClick={onRename} />
-        </span>
-        {guest.child ? <span className="block text-xs text-slate">Child</span> : null}
-        {row.plusOne ? <span className="block text-xs text-slate">{row.plusOne}</span> : null}
+        </button>
+        {[guest.child ? "Child" : "", evening ? "Evening only" : "", row.plusOne].filter(Boolean).map((note) => (
+          <span key={note} className="block text-xs text-slate">
+            {note}
+          </span>
+        ))}
       </th>
-      <td className="px-3 py-1.5">
-        <CardLabel>Known as</CardLabel>
-        {/* Keyed on the stored words, so an undo shows through. */}
-        <input
-          key={guest.knownAs}
-          aria-label={`What the stationery calls ${name}`}
-          defaultValue={guest.knownAs}
-          placeholder="—"
-          onBlur={(event) => {
-            const knownAs = event.target.value.trim();
-            if (knownAs !== guest.knownAs) onChange({ knownAs }, "what they are known as");
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-          className={`${CONTROL} w-32`}
-        />
-      </td>
-      <td className="px-3 py-1.5 max-sm:!order-1">
-        <CardLabel>Reply</CardLabel>
-        <span className="flex items-center gap-2">
-          <select aria-label={`Reply from ${name}`} value={guest.rsvpStatus} onChange={(event) => onChange({ rsvpStatus: event.target.value as RsvpStatus }, "a reply")} className={CONTROL}>
-            {REPLIES.map((reply) => (
-              <option key={reply.value} value={reply.value}>
-                {reply.label}
-              </option>
-            ))}
-          </select>
-          <ReplyTick status={guest.rsvpStatus} />
-          {row.online ? <span className="text-xs text-slate" title="Answered through the RSVP link">online</span> : null}
-        </span>
-        {events.length > 0 ? (
-          <span role="group" aria-label={`What ${name} is invited to`} className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-            {events.map((e) => (
-              <label key={e.id} className="flex items-center gap-1 text-xs text-charcoal">
-                <input
-                  type="checkbox"
-                  checked={invited.includes(e.id)}
-                  // None ticked means "the usual" to every reader, so the last tick stays.
-                  disabled={invited.length === 1 && invited[0] === e.id}
-                  onChange={(event) => onChange({ invitedTo: event.target.checked ? [...invited, e.id] : invited.filter((id) => id !== e.id) }, "an invitation")}
-                />
-                {e.name}
-              </label>
-            ))}
-          </span>
-        ) : null}
-      </td>
-      <td className="px-3 py-1.5">
-        <CardLabel>Side</CardLabel>
-        <select aria-label={`${name}’s side`} value={guest.side} onChange={(event) => onChange({ side: event.target.value as Side }, "a side")} className={CONTROL}>
-          {sides.map((side) => (
-            <option key={side.value} value={side.value}>
-              {side.label}
-            </option>
-          ))}
-        </select>
-      </td>
-      {(["group", "household"] as const).map((of) => (
-        <td key={of} className="px-3 py-1.5">
-          <CardLabel>{of === "group" ? "Group" : "Household"}</CardLabel>
-          <span className="flex items-center gap-2">
-            <Swatch colour={places.find((place) => place.id === at[of])?.colour} />
-            <select aria-label={`${name}’s ${of}`} value={at[of]} onChange={(event) => onPlace(event.target.value || (of === "group" ? NO_GROUP : NO_HOUSEHOLD))} className={`${CONTROL} w-40`}>
-              <option value="">None</option>
-              <PlaceOptions places={places} of={of} />
-            </select>
-          </span>
-        </td>
-      ))}
-      <td className="px-3 py-1.5">
-        <CardLabel>Food</CardLabel>
-        {/* Keyed on the stored words, so an undo shows through. */}
-        <input
-          key={guest.dietaryRaw}
-          aria-label={`What ${name} eats`}
-          defaultValue={guest.dietaryRaw}
-          placeholder="—"
-          onBlur={(event) => {
-            if (event.target.value !== guest.dietaryRaw) onChange({ dietaryRaw: event.target.value.trim() }, "a dietary note");
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-          className={`${CONTROL} w-36`}
-        />
-        {/* The requirement read from their words, where it says something the words do not. */}
-        {dietaryNeeds(guest)
-          .filter((key) => key !== "other" && dietaryLabel(key).toLowerCase() !== guest.dietaryRaw.trim().toLowerCase())
-          .map((key) => (
-            <span key={key} className="ml-2 text-xs text-slate">{dietaryLabel(key)}</span>
-          ))}
-        <input
-          key={`main ${guest.entree}`}
-          aria-label={`${name}’s main course`}
-          defaultValue={guest.entree}
-          placeholder="Main course"
-          onBlur={(event) => {
-            if (event.target.value !== guest.entree) onChange({ entree: event.target.value.trim() }, "a main course");
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-          className={`${CONTROL} mt-1 block w-36`}
-        />
-      </td>
-      <td className="px-3 py-1.5 max-sm:!order-1">
-        <CardLabel>Table</CardLabel>
-        <select aria-label={`${name}’s table`} disabled={evening} title={evening ? "Evening guests are not given a chair" : undefined} value={guest.assignedTableId ?? ""} onChange={(event) => onSeat(event.target.value === "" ? null : event.target.value)} className={CONTROL}>
-          <option value="">No table</option>
-          {tables.map((table) => (
-            <option key={table.id} value={table.id} disabled={table.free <= 0 && table.id !== guest.assignedTableId}>
-              {table.label}
-              {table.id === guest.assignedTableId ? "" : ` — ${table.free > 0 ? `${table.free} free` : "full"}`}
-            </option>
-          ))}
-        </select>
-      </td>
-      <td className="px-3 py-1.5 text-xs text-slate">{guest.tags.join(", ")}</td>
+      {COLUMNS.filter((column) => columns.includes(column.id)).map(({ id, label }) =>
+        id === "reply" ? (
+          <td key={id} className="px-3 py-1.5">
+            <span className="flex items-center gap-2">
+              <span className="rounded-full border border-charcoal/15 px-2 py-0.5 text-xs text-charcoal">{REPLIES.find((reply) => reply.value === guest.rsvpStatus)?.label}</span>
+              <ReplyTick status={guest.rsvpStatus} />
+              {row.online ? (
+                <span className="text-xs text-slate" title="Answered through the RSVP link">
+                  online
+                </span>
+              ) : null}
+            </span>
+          </td>
+        ) : (
+          <td key={id} className={`px-3 py-1.5 max-sm:text-xs ${values[id] ? "" : "max-sm:hidden"}`}>
+            {id === "table" || id === "food" ? null : <span className="text-slate sm:hidden">{label}: </span>}
+            {values[id] || <span className="text-slate">—</span>}
+          </td>
+        ),
+      )}
     </tr>
   );
 }

@@ -44,11 +44,15 @@ export function BoxesBoard() {
   const [note, setNote] = useState<string | null>(null);
   const found = useMemo(() => find(boxes, query), [boxes, query]);
   const inspector = useRevealOnPhone<HTMLDivElement>(selectedId);
+  // The first is opened once, so a wide screen never starts mostly blank. Held by id, so a removal
+  // leaves nothing open rather than putting another under the same buttons.
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const words = useWords();
 
   if (status !== "ready") return null;
 
-  const selected = boxes.boxes.find((box) => box.id === selectedId) ?? null;
+  if (openedId === null && boxes.boxes[0]) setOpenedId(boxes.boxes[0].id);
+  const selected = boxes.boxes.find((box) => box.id === (selectedId ?? openedId)) ?? null;
   const have = new Set(boxes.boxes.map((box) => box.name.trim().toLowerCase()));
   const usualMissing = USUAL_BOXES.some((usual) => !have.has(usual.name.toLowerCase()));
   // Only while the wedding has a Bar with something to buy, and no drinks box yet.
@@ -161,7 +165,8 @@ export function BoxesBoard() {
                   <button
                     type="button"
                     onClick={() => setSelectedId(box.id)}
-                    className={`w-full rounded px-2 py-1.5 text-left ${box.id === selectedId ? "bg-stone" : "hover:bg-stone/50"}`}
+                    aria-current={box.id === selected?.id || undefined}
+                    className={`w-full rounded px-2 py-1.5 text-left ${box.id === selected?.id ? "bg-stone" : "hover:bg-stone/50"}`}
                   >
                     <span className="block truncate text-sm text-charcoal">
                       {box.number}. {box.name || "A box with no name"}
@@ -188,11 +193,10 @@ export function BoxesBoard() {
             places={places}
             barChanged={selected.name.trim().toLowerCase() === DRINKS.toLowerCase() && !hiddenToolIds(doc).has("bar") && drinksChanged(selected, doc)}
             onChange={setBoxes}
-            onRemoved={() => setSelectedId(null)}
           />
         ) : (
           <div className="hidden h-full items-center justify-center lg:flex">
-            <Empty>{boxes.boxes.length === 0 ? "The boxes appear on the left." : "Pick a box on the left."}</Empty>
+            <Empty>The boxes appear on the left.</Empty>
           </div>
         )}
       </div>
@@ -208,7 +212,6 @@ function BoxInspector({
   places,
   barChanged,
   onChange,
-  onRemoved,
 }: {
   box: Box;
   boxes: Boxes;
@@ -218,7 +221,6 @@ function BoxInspector({
   /** A drinks box whose list the Bar no longer agrees with. */
   barChanged: boolean;
   onChange: (next: Boxes, options: { label: string }) => void;
-  onRemoved: () => void;
 }) {
   const [newItem, setNewItem] = useState("");
   const { lost } = neededAt(box, places);
@@ -236,6 +238,7 @@ function BoxInspector({
 
   return (
     <div className="flex flex-col gap-4 p-4">
+      <h2 className="sr-only">Box {box.number}</h2>
       <Panel title="Box">
         <div className="flex gap-3">
           <div className="w-24">
@@ -368,7 +371,7 @@ function BoxInspector({
       </Panel>
 
       <Panel title="Notes">
-        <TextArea value={box.notes} onChange={(notes) => patch({ notes }, "a box's notes")} />
+        <TextArea label="About this box" value={box.notes} onChange={(notes) => patch({ notes }, "a box's notes")} />
       </Panel>
 
       <div>
@@ -377,7 +380,6 @@ function BoxInspector({
           icon={Trash2}
           onClick={() => {
             onChange(removeBox(boxes, box.id), { label: "removing a box" });
-            onRemoved();
           }}
         >
           Remove this box

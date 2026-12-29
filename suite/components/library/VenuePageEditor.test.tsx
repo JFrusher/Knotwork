@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/Confirm";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { VenuePageEditor } from "./VenuePageEditor";
 
 // jsdom has no dialog.
@@ -9,6 +10,7 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -29,7 +31,7 @@ test("what is typed while a room is loading is kept", async () => {
   fireEvent.change(screen.getByLabelText("Add a layout from your kept rooms"), { target: { value: "r" } });
   fireEvent.change(name, { target: { value: "The Barn" } });
   arrive(answer({ content: { tables: {} } }));
-  await screen.findByText("Layout: Dinner");
+  await screen.findByDisplayValue("Dinner");
   expect((name as HTMLInputElement).value).toBe("The Barn");
 });
 
@@ -81,4 +83,22 @@ test("hiding keeps the link, and the page can be shown again", async () => {
   await screen.findByRole("button", { name: "Hide the page" });
   expect(sent).toEqual([["PATCH", { hidden: true }], ["PATCH", { hidden: false }]]);
   expect((screen.getByLabelText("Link for couples") as HTMLInputElement).value).toContain("/venue/t");
+});
+
+test("the room drawn in Seating goes on the page without keeping it first", async () => {
+  useKnotworkStore.setState({ raw: { seating: { tables: { t: { id: "t", type: "round", assignedGuestIds: ["g"] } } } } });
+  vi.stubGlobal("fetch", () => Promise.resolve(answer({ page: null })));
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Add the room drawn in Seating" }));
+  expect((screen.getByLabelText("Layout") as HTMLInputElement).value).toBe("Layout 1");
+  useKnotworkStore.setState({ raw: {} });
+});
+
+test("what is typed is still there after leaving to draw the room", async () => {
+  vi.stubGlobal("fetch", () => Promise.resolve(answer({ page: null })));
+  open();
+  fireEvent.change(await screen.findByLabelText("Venue name"), { target: { value: "The Barn" } });
+  cleanup();
+  open();
+  expect(((await screen.findByLabelText("Venue name")) as HTMLInputElement).value).toBe("The Barn");
 });

@@ -127,3 +127,14 @@
   color: var(--ink-muted);
   text-align: center;
 }
+
+/* Room under it: the Charis button floats over this corner. */
+.ask {
+  padding: var(--space-3) var(--space-4) 80px;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.ask a {
+  text-decoration: underline;
+}

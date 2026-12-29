@@ -274,6 +274,7 @@ test("a planner gives their name, which couples and suppliers will see", async (
   });
 
   await page.goto("/weddings");
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your name and logo" }).click();
   await page.getByLabel("Business name").fill("Rowan Lane Weddings");
   await expect(page.getByRole("complementary", { name: "Planned by" })).toContainText("Rowan Lane Weddings");
@@ -377,6 +378,7 @@ test("payment details are saved once, and a late invoice can be chased", async (
   await page.route("**/api/planner/bills?*", (route) => route.fulfill({ json: { account: "me", id, version: 1, contact: "gus@example.com", content } }));
 
   await page.goto("/weddings");
+  await page.getByText("Your settings").press("Enter");
   await page.getByRole("button", { name: "Your payment details" }).press("Enter");
   const panel = page.getByRole("dialog");
   await panel.getByLabel("Bank details and terms").fill("Sort 00-00-00");
@@ -444,6 +446,7 @@ test("a planner finds a couple, sees a shared date and writes with a saved messa
   await expect(panel.getByRole("link", { name: "Text it" })).toHaveAttribute("href", "sms:07700900123?body=Any%20news%3F");
   await panel.getByRole("button", { name: "Close" }).press("Enter");
 
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your messages" }).press("Enter");
   await page.getByRole("dialog").getByRole("button", { name: "Add a message" }).press("Enter");
   await expect(page.getByRole("dialog").getByLabel("Message 2 name")).toBeVisible();
@@ -463,6 +466,7 @@ test("a planner rates a supplier and keeps notes and files on them", async ({ pa
   });
 
   await page.goto("/weddings");
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your suppliers" }).press("Enter");
   const panel = page.getByRole("dialog");
   await panel.getByRole("combobox", { name: "Supplier" }).selectOption({ label: "Petal & Stem" });
@@ -485,6 +489,7 @@ test("a planner adds their usual jobs to a couple, dated from the wedding", asyn
   await page.route("**/api/planner/bills**", (route) => route.fulfill({ json: { bills: [] } }));
 
   await page.goto("/weddings");
+  await page.getByText("Your settings").click();
   await page.getByRole("button", { name: "Your usual jobs" }).press("Enter");
   await page.getByRole("dialog").getByRole("button", { name: "Add a job" }).press("Enter");
   await expect(page.getByRole("dialog").getByLabel("Job 2", { exact: true })).toBeVisible();
@@ -552,6 +557,7 @@ test("a planner asks Charis about every couple, and takes a supplier's email to 
 
   await page.goto("/weddings");
   const box = page.getByRole("region", { name: "Ask Charis" });
+  await box.getByText("Ask Charis about all your weddings").click();
   await box.getByLabel("Your question").fill("Is anything late for Ivy?");
   await box.getByRole("button", { name: "Ask", exact: true }).press("Enter");
   await expect(box.getByRole("status")).toHaveText("Nothing is late for Ivy and Jo.");

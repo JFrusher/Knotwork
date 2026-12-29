@@ -426,10 +426,10 @@ export const CAST_ROLES: readonly CastRole[] = [
   "b-party",
 ];
 
-/** Roles that hold at most one person. Grandparents and the wedding parties hold many. */
-export const SINGLE_ROLES: ReadonlySet<CastRole> = new Set(["a", "b", "a-mother", "a-father", "b-mother", "b-father"]);
+/** Roles that hold at most one person: the couple. A partner may have two mums, or a dad and a stepdad. */
+export const SINGLE_ROLES: ReadonlySet<CastRole> = new Set(["a", "b"]);
 
-/** Guest ids per role. Singular roles hold 0 or 1; party roles hold many. */
+/** Guest ids per role. Singular roles hold 0 or 1; the rest hold many. */
 export type Cast = Record<CastRole, string[]>;
 
 /** A user-defined role, alongside the fixed cast — e.g. "Me and my family". Always a party role. */
@@ -653,6 +653,49 @@ export interface Box {
 /** The `boxes` slice. Boxes' own. */
 export interface Boxes {
   boxes: Box[];
+}
+
+// table setups ----------------------------------------------------------------
+
+export const SETUP_ITEM_KINDS = ["plate", "side-plate", "fork", "knife", "spoon", "glass", "napkin", "card", "favour", "cup", "platter", "turntable", "flowers", "candle", "number", "runner", "other"] as const;
+export type SetupItemKind = (typeof SETUP_ITEM_KINDS)[number];
+
+export const BRINGS = ["venue", "us", "supplier"] as const;
+export type Brings = (typeof BRINGS)[number];
+
+/**
+ * One thing on a table, in centimetres. At a place: `x` to the diner's right of
+ * the seat, `y` in from the table's edge. On the table: from its centre, as the
+ * room plan is drawn.
+ */
+export interface SetupItem {
+  id: string;
+  kind: SetupItemKind;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Degrees, clockwise. */
+  turn: number;
+  /** A CSS colour, or "" to draw it in the kind's own. */
+  colour: string;
+  brings: Brings;
+}
+
+/** One way of laying a table: a place repeated at every seat, and what stands on the table once. */
+export interface TableSetup {
+  id: string;
+  name: string;
+  place: SetupItem[];
+  middle: SetupItem[];
+  /** The seating plan's tables laid this way. One that has since been deleted is ignored. */
+  tableIds: string[];
+}
+
+/** The `tableSetups` slice. Tables' own. */
+export interface TableSetups {
+  setups: TableSetup[];
 }
 
 // bar -------------------------------------------------------------------------

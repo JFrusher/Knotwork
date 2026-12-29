@@ -34,6 +34,9 @@ export default function SeatingChartMakerPage() {
             </li>
           </ul>
         </section>
+        <p className="mt-6 text-slate">
+          Rather start on paper? Take a <Link href="/seating-plan-templates" className="underline underline-offset-2 hover:text-gold">printable template</Link>.
+        </p>
       </div>
     </>
   );

@@ -72,6 +72,13 @@
 }
 
 /* Floating controls */
+.extras {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-4);
+  z-index: var(--z-controls);
+}
+
 .controls {
   position: absolute;
   right: var(--space-4);

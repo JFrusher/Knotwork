@@ -1,4 +1,4 @@
-import { Armchair, Banknote, Camera, ClipboardList, Clock, Contact, Footprints, LayoutDashboard, ListChecks, Package, PanelsTopLeft, Smartphone, Users, Wine, type LucideIcon } from "lucide-react";
+import { Armchair, Banknote, Camera, ClipboardList, Clock, Contact, Footprints, LayoutDashboard, ListChecks, Package, PanelsTopLeft, Smartphone, Users, Utensils, Wine, type LucideIcon } from "lucide-react";
 
 /** What a wedding stores to say it shows a tool. Never renamed: it is data. */
 export type ToolId =
@@ -10,6 +10,7 @@ export type ToolId =
   | "website"
   | "ceremony"
   | "boxes"
+  | "tables"
   | "bar"
   | "money"
   | "checklist"
@@ -45,6 +46,8 @@ export interface Tool extends Tab {
    * throws on one that is not.
    */
   wide: boolean;
+  /** Still behind its switch: listed only for those it is switched on for. */
+  preview?: boolean;
 }
 
 /**
@@ -138,6 +141,17 @@ export const TOOLS: readonly Tool[] = [
     icon: Package,
     wide: false,
     defaultOn: false,
+  },
+  {
+    id: "tables",
+    href: "/tables",
+    tokens: "seating-tokens",
+    name: "Tables",
+    tagline: "How each table is laid, for your venue: every place, and what stands in the middle.",
+    icon: Utensils,
+    wide: false,
+    defaultOn: false,
+    preview: true,
   },
   {
     id: "bar",

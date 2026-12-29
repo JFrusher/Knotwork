@@ -280,14 +280,19 @@ export default function WeddingsPage() {
         problem ? null : <p className="mt-6 text-slate">Loading…</p>
       ) : (
         <div className="mt-6 space-y-6">
-          <nav aria-label="Your business" className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => setBranding(true)}>Your name and logo</Button>
-            <Button onClick={() => setPaying(true)}>Your payment details</Button>
-            <Button onClick={() => setWording(true)}>Your messages</Button>
-            <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
-            <Button onClick={() => setBuilding(true)}>Your page</Button>
-            <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
-            <Link href="/library" className="text-sm text-charcoal underline">
+          <nav aria-label="Your business" className="flex flex-wrap items-start gap-4">
+            <details>
+              <summary className="min-h-11 cursor-pointer rounded border border-charcoal/15 bg-parchment px-3 py-2.5 text-sm text-charcoal">Your settings</summary>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button onClick={() => setBranding(true)}>Your name and logo</Button>
+                <Button onClick={() => setPaying(true)}>Your payment details</Button>
+                <Button onClick={() => setWording(true)}>Your messages</Button>
+                <Button onClick={() => setRolodex(true)}>Your suppliers</Button>
+                <Button onClick={() => setBuilding(true)}>Your page</Button>
+                <Button onClick={() => setRecipe(true)}>Your usual jobs</Button>
+              </div>
+            </details>
+            <Link href="/library" className="flex min-h-11 items-center text-sm text-charcoal underline">
               Your library
             </Link>
           </nav>

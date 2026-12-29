@@ -98,7 +98,8 @@ test("the place cards are drawn from the room, and agree with it", () => {
 });
 
 test("every tool is shown, including those a new wedding adds itself, so there is nothing it cannot demonstrate", () => {
-  expect(shownTools(doc)).toEqual(TOOLS);
+  // Not one still behind its switch: anybody can open the example.
+  expect(shownTools(doc)).toEqual(TOOLS.filter((tool) => !tool.preview));
 });
 
 test("the processional names real people, from the same cast as the group shots", () => {

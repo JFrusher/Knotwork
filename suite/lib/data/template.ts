@@ -1,6 +1,6 @@
 import { emptyKnotwork, migrate, type Knotwork, type SliceName } from "@jfrusher/knotwork";
 import { extract } from "@/lib/library/items";
-import { readBar, readBoxes, readCeremony, readCrew, readShots, readTimeline } from "@/lib/model/slices";
+import { readBar, readBoxes, readTableSetups, readCeremony, readCrew, readShots, readTimeline } from "@/lib/model/slices";
 import { readStyle } from "@/lib/style/style";
 import type { JobLinks, LinkRef, ShotMember } from "@/lib/model/types";
 
@@ -116,6 +116,8 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     },
     boxes: { ...readBoxes(doc), boxes: readBoxes(doc).boxes.map((box) => ({ ...box, personIds: [] })) },
     bar: { ...readBar(doc), people: null },
+    // How a table is laid names nobody; the tables it was for are the template's own.
+    tableSetups: readTableSetups(doc),
     timeline: {
       lanes,
       blocks,

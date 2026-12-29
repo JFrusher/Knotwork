@@ -32,9 +32,15 @@ afterEach(cleanup);
 
 const choice = (select: string, name: RegExp) => within(screen.getByLabelText(select)).getByRole<HTMLOptionElement>("option", { name });
 
-test("a full table cannot be chosen for a guest, but their own can", () => {
+const open = (name: string) => userEvent.setup().click(screen.getByRole("button", { name: `Edit ${name}` }));
+const done = () => userEvent.setup().click(screen.getByRole("button", { name: "Done", hidden: true }));
+
+test("a full table cannot be chosen for a guest, but their own can", async () => {
+  await open("Bea");
   expect(choice("Bea’s table", /Table 1 — full/).disabled).toBe(true);
   expect(choice("Bea’s table", /Table 2 — 1 free/).disabled).toBe(false);
+  await done();
+  await open("Ada");
   expect(choice("Ada’s table", /Table 1/).disabled).toBe(false);
 });
 
@@ -66,6 +72,7 @@ test("adding to a table that is full says so, and keeps what was typed", async (
 test("a No on the list empties the chair, and one undo puts them back", async () => {
   const user = userEvent.setup();
   const seats = () => (useKnotworkStore.getState().raw["seating"] as { tables: Record<string, { assignedGuestIds: string[] }> }).tables["t1"]!.assignedGuestIds;
+  await open("Ada");
   await user.selectOptions(screen.getByLabelText("Reply from Ada"), "No");
   expect(seats()).toEqual([]);
   useKnotworkStore.getState().undo();
@@ -75,10 +82,10 @@ test("a No on the list empties the chair, and one undo puts them back", async ()
 
 test("lets a surname and email be put right on the Guests page", async () => {
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Edit Ada’s name, email and address" }));
+  await open("Ada");
   await user.type(screen.getByLabelText("Last name"), "Hart");
   await user.type(screen.getByLabelText("Email"), "ada@example.test");
-  await user.click(screen.getByRole("button", { name: "Save", hidden: true }));
+  await done();
   const stored = (useKnotworkStore.getState().raw["guests"] as Record<string, { fullName: string; email: string }>)["a"]!;
   expect([stored.fullName, stored.email]).toEqual(["Ada Hart", "ada@example.test"]);
 });
