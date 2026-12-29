@@ -236,7 +236,8 @@ update if every check on it is green, so it goes out with the next release. A
 security update that cannot wait goes through `Hotfix release`.
 Major versions and action updates are merged by hand.
 
-- **Everything on `main` now:** run `Weekly release` from the Actions tab.
+- **Everything on `main` now:** run `Weekly release` from the Actions tab. After
+  a failed Monday release nothing goes out until you do, or until next Monday.
 - **After every release** `Release` changes a test account's made-up wedding on
   the live site and checks the change was saved. It needs the
   `LIVE_CHECK_EMAIL` and `LIVE_CHECK_PASSWORD` repository secrets. If it fails,
