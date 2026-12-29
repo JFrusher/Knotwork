@@ -99,6 +99,7 @@ export function TablesBoard() {
     <div data-tour="tables.editor" className="flex flex-col lg:h-[calc(100dvh-var(--shell-header-h))] lg:flex-row">
       <ToolUndo />
       <div className="order-2 overflow-y-auto border-charcoal/10 p-4 lg:order-1 lg:w-64 lg:shrink-0 lg:border-r">
+        <h2 className="sr-only">{setup.name || "Unnamed"}</h2>
         <Panel title="Add">
           {(["place", "middle"] as const).map((where) => (
             <div key={where} className="mb-3">

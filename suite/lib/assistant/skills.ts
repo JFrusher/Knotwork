@@ -465,7 +465,10 @@ export function focus(wedding: Wedding, skill: SkillId): Record<string, unknown>
     const at = guests.columns.flatMap((column, i) => (keep.includes(column) ? [i] : []));
     return rows(at.map((i) => guests.columns[i]!), guests.rows.map((row) => at.map((i) => row[i]!)));
   };
-  return Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, key === "guests" ? guests(wedding) : (AS_TABLE[key]?.(wedding) ?? wedding[key])]));
+  const sent = Object.fromEntries([...keys].filter((key) => key in wedding).map((key) => [key, key === "guests" ? guests(wedding) : (AS_TABLE[key]?.(wedding) ?? wedding[key])]));
+  // Without the ways in front of her, an offer to lay tables could only be a guess.
+  if (keys.has("actions") && !keys.has("laid")) sent["actions"] = wedding.actions?.filter((action) => action.id !== "lay-tables");
+  return sent;
 }
 
 const AS_TABLE: Partial<Record<Slice, (wedding: Wedding) => unknown>> = {

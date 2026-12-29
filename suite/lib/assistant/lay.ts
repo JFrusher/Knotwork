@@ -23,6 +23,8 @@ export function laidSent(doc: Knotwork, clean: (text: string) => string): { laid
   const { tables } = readSeating(doc);
   const { setups } = readTableSetups(doc);
   const said = (text: string) => clean(withoutContacts(text));
+  const byLabel: Record<string, string[]> = {};
+  for (const table of Object.values(tables)) (byLabel[tableKey(clean(table.label))] ??= []).push(table.id);
   return {
     laid: {
       setups: setups.map((setup, i) => ({
@@ -36,15 +38,15 @@ export function laidSent(doc: Knotwork, clean: (text: string) => string): { laid
     },
     ids: Object.fromEntries([
       ...setups.map((setup, i) => [`T${i + 1}`, setup.id]),
-      // A label with a guest's name in it is sent coded, so it is found again by what was sent.
-      ...Object.values(tables).map((table) => [tableKey(clean(table.label)), table.id]),
+      // A label with a guest's name in it is sent coded, so it is found again by what was sent. Two may share one.
+      ...Object.entries(byLabel).map(([key, ids]) => [key, ids.join(",")]),
     ]),
   };
 }
 
 /**
  * Tables laid the ways she was asked for: each `[how, table]` is a setup's id or
- * a ready-made one's, and a table's id, or "" for every table. A later one
+ * a ready-made one's, and a table's ids joined by commas, or "" for every table. A later one
  * wins, so "all formal, the kids' table simple" is two.
  */
 export function layTables(doc: Knotwork, wanted: Array<[how: string, tableId: string]>, leave: Set<string>): ActionPlan | null {
@@ -53,8 +55,11 @@ export function layTables(doc: Knotwork, wanted: Array<[how: string, tableId: st
   const now = readTableSetups(doc);
   const chosen = new Map<string, string>();
   for (const [how, tableId] of wanted) {
-    if (!now.setups.some((setup) => setup.id === how) && !EXAMPLES.some((example) => example.id === how)) continue;
-    for (const table of tables) if (tableId === "" || table.id === tableId) chosen.set(table.id, how);
+    const example = EXAMPLES.find((candidate) => candidate.id === how);
+    // Asked for a ready-made one again, it is the one they made from it, not a second of the same name.
+    const way = now.setups.find((setup) => setup.id === how || setup.name === example?.name)?.id ?? example?.id;
+    if (!way) continue;
+    for (const table of tables) if (tableId === "" || tableId.split(",").includes(table.id)) chosen.set(table.id, way);
   }
 
   let next = now;

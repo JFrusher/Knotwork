@@ -4,6 +4,7 @@ import { readTableSetups } from "@/lib/model/slices";
 import { withTool } from "@/lib/model/toolbox";
 import { assistantContext } from "./context";
 import { tableKey } from "./lay";
+import { focus } from "./skills";
 import { offers, planAction } from "./actions";
 import { offerGuard } from "./harness";
 
@@ -67,7 +68,7 @@ it("sends what is on a table with a phone number typed in it taken out", () => {
 
 it("lets through only a card and an offer that name a real way and a real table", async () => {
   const { wedding: sent } = sentFor(laid(wedding(), [["formal", ""]]));
-  const said = "[[show:setup:T1]] [[show:setup:T9]] [[action:lay-tables|simple|T1>Table 1|nonsense|simple>Table 99]]";
+  const said = "[[show:setup:T1]] [[show:setup:T9]] [[action:lay-tables|simple|T1>Table 1]] [[action:lay-tables|formal|simple>Table 99]]";
   const chunks = new ReadableStream<string>({ start: (c) => (c.enqueue(said), c.close()) });
   const text = await new Response(chunks.pipeThrough(offerGuard({ ...sent, actions: [{ id: "lay-tables", does: "" }] } as never)).pipeThrough(new TextEncoderStream())).text();
   expect(text.replace(/\s+/g, " ").trim()).toBe("[[show:setup:T1]] [[action:lay-tables|simple|T1>Table 1]]");
@@ -81,4 +82,22 @@ it("finds a table named after a guest again by the label it was sent under", () 
   const label = sent.laid!.setups[0]!.tables[0]!;
   expect(label).not.toContain("Priya");
   expect(ids[tableKey(label)]).toBe("a");
+});
+
+it("uses the setup they made from a ready-made one when asked for it again", () => {
+  const twice = laid(laid(wedding(), [["formal", "a"]]), [["formal", ""]]);
+  expect(Object.values(ways(twice))).toEqual([["a", "b", "k"]]);
+});
+
+it("lays both of two tables with one label", () => {
+  const doc = wedding();
+  const named = { ...doc, seating: { ...doc.seating, tables: { a: table("a", "Kids"), b: table("b", "Kids") } } } as unknown as Knotwork;
+  const { ids } = sentFor(named);
+  expect(Object.values(ways(laid(named, [["formal", ids[tableKey("Kids")]!]])))).toEqual([["a", "b"]]);
+});
+
+it("offers to lay tables only to a skill that is sent the ways", () => {
+  const { wedding: sent } = sentFor(wedding());
+  const offered = (skill: "laying" | "do") => (focus(sent, skill)["actions"] as Array<{ id: string }>).map(({ id }) => id);
+  expect(offered("do")).not.toContain("lay-tables");
 });

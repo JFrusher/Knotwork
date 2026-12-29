@@ -385,7 +385,8 @@ export function offerGuard(wedding: Sent): TransformStream<string, string> {
     }
     if (offer.id === "lay-tables") {
       const lays = offer.pins.filter(([way, table]) => ways.has(way) && (table === "" || tables.has(table.toLowerCase())));
-      return lays.length ? `[[action:lay-tables${lays.map(([way, table]) => `|${way}${table && `>${table}`}`).join("")}]]` : "";
+      // All or nothing: "every table formal" without its "but the kids' one" is not what was asked.
+      return lays.length && lays.length === offer.pins.length ? `[[action:lay-tables${lays.map(([way, table]) => `|${way}${table && `>${table}`}`).join("")}]]` : "";
     }
     const pins = offer.pins.filter(([code, table]) => guests.has(code) && tables.has(table.toLowerCase()));
     return `[[action:${offer.id}${pins.map(([code, table]) => `|${code}>${table}`).join("")}]]`;
