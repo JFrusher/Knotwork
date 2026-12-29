@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
 import { arrivals } from "@/lib/binder/binder";
-import { readCeremony } from "@/lib/model/slices";
+import { readCeremony, readTableSetups } from "@/lib/model/slices";
 import { adds, applyTo, extract } from "./items";
 
 const example = JSON.parse(readFileSync(join(process.cwd(), "public", "fixtures", "example-wedding.knotwork.json"), "utf8"));
@@ -313,5 +313,27 @@ describe("bar settings", () => {
       wholeCases: true,
     });
     expect(adds("bar")).toBe(false);
+  });
+});
+
+describe("how tables are laid", () => {
+  const plate = { id: "p", kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" };
+  const theirs = { tableSetups: { setups: [{ id: "s", name: "Garden", place: [plate], middle: [], tableIds: ["t1"], note: "Ask Jo" }] } };
+
+  it("is kept without which tables, and is nothing to keep where none are laid", () => {
+    const { id: _id, ...kept } = plate;
+    expect(extract("tables", { ...example, ...theirs })).toEqual({ setups: [{ name: "Garden", place: [kept], middle: [] }] });
+    expect(extract("tables", example)).toBeNull();
+  });
+
+  it("adds those a wedding has none of by name, laid on no table, and leaves its own alone", () => {
+    const content = extract("tables", { tableSetups: { setups: [...theirs.tableSetups.setups, { id: "b", name: "Barn", place: [plate], middle: [plate] }] } })!;
+    const [[slice, next]] = applyTo("tables", content, theirs) as [[string, { setups: Array<Record<string, unknown>> }]];
+    expect(slice).toBe("tableSetups");
+    expect(next.setups).toHaveLength(2);
+    expect(next.setups[0]).toEqual(theirs.tableSetups.setups[0]);
+    expect(next.setups[1]).toMatchObject({ name: "Barn", tableIds: [], place: [{ name: "Plate" }] });
+    expect(readTableSetups(migrate({ tableSetups: next })).setups).toHaveLength(2);
+    expect(adds("tables")).toBe(true);
   });
 });

@@ -1,8 +1,8 @@
 import { migrate, type SliceName } from "@jfrusher/knotwork";
 import { choices } from "@/lib/bar/actions";
 import { daysUntil } from "@/lib/dates";
-import { emptyBar, publishDay, readBar, readCeremony, readCrew, readTimeline } from "@/lib/model/slices";
-import type { ShotMember } from "@/lib/model/types";
+import { emptyBar, publishDay, readBar, readCeremony, readCrew, readTableSetups, readTimeline } from "@/lib/model/slices";
+import type { SetupItem, ShotMember } from "@/lib/model/types";
 import { withArrivals } from "@/lib/suppliers/arrivals";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { readSuite } from "@/apps/stationery/state/sliceBridge";
@@ -16,18 +16,19 @@ import { SUITE_VERSION, storedPieces } from "@/apps/stationery/state/suite";
  * without its dates — each task kept as so many days before the day — a
  * ceremony — its order of service and processional, with roles, music and
  * readings and nobody named — a set of boxes
- * with what goes in each, but not who takes them or when, and bar settings
- * without the guest count or what a couple already has.
+ * with what goes in each, but not who takes them or when, bar settings
+ * without the guest count or what a couple already has, and how tables are laid
+ * without which tables.
  *
  * Nothing personal leaves a wedding this way. Each kind is built from a
  * whitelist of what it is, never by removing what it is not, so a field a tool
  * adds later stays out until someone decides it belongs.
  */
 
-export const KINDS = ["cards", "day", "room", "checklist", "processional", "boxes", "bar"] as const;
+export const KINDS = ["cards", "day", "room", "checklist", "processional", "boxes", "bar", "tables"] as const;
 
 /** Kinds that add to a wedding rather than replace what it has, so ask nothing first. */
-const ADDING = ["checklist", "boxes"] as const satisfies readonly Kind[];
+const ADDING = ["checklist", "boxes", "tables"] as const satisfies readonly Kind[];
 export type Adding = (typeof ADDING)[number];
 export const adds = (kind: Kind): kind is Adding => (ADDING as readonly Kind[]).includes(kind);
 export type Kind = (typeof KINDS)[number];
@@ -40,6 +41,7 @@ export const KIND_NAMES: Record<Kind, string> = {
   processional: "Ceremony",
   boxes: "Boxes",
   bar: "Bar settings",
+  tables: "Table setups",
 };
 
 type Raw = Record<string, unknown>;
@@ -168,6 +170,12 @@ export function extract(kind: Kind, raw: Raw): Raw | null {
       );
       const kept = { kind: bar.kind, crowd: bar.crowd, figures, mix: bar.mix, lines, wholeCases: bar.wholeCases };
       return choices({ ...emptyBar(), ...kept }) === 0 ? null : kept;
+    }
+    case "tables": {
+      // How a table is laid, not which of this wedding's tables are.
+      const { setups } = readTableSetups(migrate(raw));
+      const items = (from: SetupItem[]) => from.map((item) => pick({ ...item }, ["kind", "name", "x", "y", "width", "height", "turn", "colour", "brings"]));
+      return setups.length === 0 ? null : { setups: setups.map(({ name, place, middle }) => ({ name, place: items(place), middle: items(middle) })) };
     }
     case "boxes": {
       const boxes = Array.isArray(record(raw["boxes"])["boxes"]) ? (record(raw["boxes"])["boxes"] as unknown[]) : [];
@@ -304,6 +312,17 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
           notes: "",
         }));
       return [["boxes", { ...current, boxes: [...boxes, ...added] }]];
+    }
+    case "tables": {
+      // Added, laid on no table yet: only those this wedding has none of by name.
+      const current = record(raw["tableSetups"]);
+      const setups = Array.isArray(current["setups"]) ? (current["setups"] as Raw[]) : [];
+      const have = new Set(setups.map((setup) => String(setup["name"] ?? "").trim().toLowerCase()));
+      const items = (from: unknown) => (from as Raw[]).map((item) => ({ ...item, id: newId("item") }));
+      const added = (content["setups"] as Raw[])
+        .filter((setup) => !have.has(String(setup["name"]).trim().toLowerCase()))
+        .map((setup) => ({ id: newId("setup"), name: setup["name"], place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] }));
+      return [["tableSetups", { ...current, setups: [...setups, ...added] }]];
     }
     case "bar": {
       // The settings replace this wedding's; its head count, its evening

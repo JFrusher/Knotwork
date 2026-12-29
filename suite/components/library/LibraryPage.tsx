@@ -23,6 +23,7 @@ const CARRIES: Record<Kind, string> = {
   processional: "The order of service with its music and readings, and who walks by what they are to the couple — nobody by name, and not the vows.",
   boxes: "The boxes and what goes in each — not who takes them, when they are needed, or what is packed.",
   bar: "The kind of bar, the figures, the mix, the prices and the shops — not how many are coming or what a couple has.",
+  tables: "What goes at each place and in the middle, and who brings it — not which tables are laid that way.",
 };
 
 /** What putting it in does to the wedding it goes into, said before it is done. */
