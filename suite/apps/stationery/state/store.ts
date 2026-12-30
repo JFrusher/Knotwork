@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { liveOrigin } from "@/lib/moved";
 import { DEFAULT_FONT_ID } from "../assets/fonts";
 import { idColumn, type RowIssue, type GuestRow } from "../core/data/rows";
 import { defaultFoldPosition } from "../core/geometry/fold";
@@ -968,7 +969,7 @@ function replyLinksFor(doc: Knotwork, rowIds: string[], merged: Record<string, s
   }
   // A combined card may name guests since removed: it carries a link for the ones still on the list.
   const here = readGuests(doc);
-  return rowIds.map((id) => personalLink(doc, (merged[id] ?? [id]).filter((g) => here[g]), links, replyKeys, window.location.origin));
+  return rowIds.map((id) => personalLink(doc, (merged[id] ?? [id]).filter((g) => here[g]), links, replyKeys, liveOrigin()));
 }
 
 async function hashReplyKeys(secret: string, ids: string[]): Promise<void> {
@@ -1025,7 +1026,7 @@ function householdLinksFor(doc: Knotwork, invited: string[], { rows, rowIds }: P
   const homes = Map.groupBy(rowIds.keys(), homeAt);
   return rowIds.map((_, index) => {
     const people = homes.get(homeAt(index))!.flatMap((i) => merged[rowIds[i]!] ?? [rowIds[i]!]);
-    return personalLink(doc, people.filter((id) => coming.has(id)), links, replyKeys, window.location.origin);
+    return personalLink(doc, people.filter((id) => coming.has(id)), links, replyKeys, liveOrigin());
   });
 }
 
@@ -1038,7 +1039,8 @@ function guestLinkUrl(doc: Knotwork): string {
   if (!link || typeof window === "undefined") return "";
   const site = useSiteLink.getState().link;
   const onSite = site && readSections(doc.site).some((section) => section.id === "seats" && section.on);
-  return onSite ? siteUrl(site, window.location.origin, { to: "seats" }) : linkUrl(link, window.location.origin);
+  const origin = liveOrigin();
+  return onSite ? siteUrl(site, origin, { to: "seats" }) : linkUrl(link, origin);
 }
 
 /** The row of the card on screen: what a chair's place is worked out for. */

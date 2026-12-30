@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/controls";
 import { localDay, longDate } from "@/lib/dates";
+import { liveOrigin } from "@/lib/moved";
 
 interface Link {
   token: string;
@@ -51,7 +52,7 @@ export function QuoteLink({ account, id, version, unsaved }: { account: string; 
         <p className="break-all">
           Their link:{" "}
           <a href={`/quote/${link.token}`} target="_blank" rel="noreferrer" className="underline">
-            {`${window.location.origin}/quote/${link.token}`}
+            {`${liveOrigin()}/quote/${link.token}`}
           </a>
         </p>
       ) : null}

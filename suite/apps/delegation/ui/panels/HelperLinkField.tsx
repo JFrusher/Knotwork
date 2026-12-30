@@ -5,6 +5,7 @@ import { NoSignUp } from "@/components/shell/NoSignUp";
 import { useState } from "react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { helperUrl, useHelperLinks } from "@/lib/helpers/links";
+import { liveOrigin } from "@/lib/moved";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/fields";
@@ -49,7 +50,7 @@ export function HelperLinkField({ personId, name }: { personId: string; name: st
     }
   };
 
-  const url = link ? helperUrl(link, window.location.origin) : "";
+  const url = link ? helperUrl(link, liveOrigin()) : "";
 
   return (
     <div className={styles.link}>

@@ -11,6 +11,7 @@ import { guestsByKey } from "./apply";
 import { inScope, rsvpForm } from "./form";
 import { takesReplies } from "./chase";
 import { rsvpUrl, useRsvpLinks } from "./links";
+import { liveOrigin } from "@/lib/moved";
 import { readRsvp, readSecret } from "./settings";
 
 /** What a reminder needs that only this browser knows: who has answered already, and each household's own link. */
@@ -87,7 +88,7 @@ export function useReplies(doc: Knotwork) {
       if (!link) return null;
       const household = hosts[0]!.familyId;
       const person = household ? undefined : [...(byKey ?? [])].find(([, guest]) => guest.id === hosts[0]!.id)?.[0];
-      return household || person ? rsvpUrl(link, window.location.origin, household ? { household } : { person }) : null;
+      return household || person ? rsvpUrl(link, liveOrigin(), household ? { household } : { person }) : null;
     },
     [links, doc, byKey, current],
   );

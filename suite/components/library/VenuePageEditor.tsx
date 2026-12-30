@@ -10,6 +10,7 @@ import { EYEBROW } from "@/components/ui/eyebrow";
 import { extract } from "@/lib/library/items";
 import type { LibraryListing } from "@/lib/library/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { liveOrigin } from "@/lib/moved";
 import { reportError } from "@/lib/sentry/report";
 import { TABLE_KINDS, TABLE_KIND_NAMES, tooMany, venuePageSchema, type VenuePage } from "@/lib/venues/page";
 
@@ -144,7 +145,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   };
 
 
-  const url = token ? `${window.location.origin}/venue/${token}` : "";
+  const url = token ? `${liveOrigin()}/venue/${token}` : "";
 
   return (
     <section aria-labelledby="venue-title" className="mt-10">

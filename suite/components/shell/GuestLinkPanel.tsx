@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Check as CheckIcon, Copy, Link2, Unlink } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { linkUrl, useGuestLink } from "@/lib/share/guestLink";
+import { liveOrigin } from "@/lib/moved";
 import { useSiteLink } from "@/lib/site/link";
 import { readSections } from "@/lib/site/site";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
@@ -54,7 +55,7 @@ export function GuestLinkPanel() {
     }
   };
 
-  const url = link ? linkUrl(link, window.location.origin) : null;
+  const url = link ? linkUrl(link, liveOrigin()) : null;
 
   return (
     <Panel title="A link for the guests" id="guest-link">
