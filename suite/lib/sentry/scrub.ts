@@ -151,15 +151,17 @@ export function scrubReplayEvent<T extends ScrubbableReplayEvent>(event: T): T {
   return event;
 }
 
+interface ScrubbableRecordingPayload {
+  category?: string | undefined;
+  message?: string | undefined;
+  description?: string | undefined;
+  data?: Record<string, unknown> | undefined;
+}
+
 interface ScrubbableRecordingEvent {
   data?: {
     tag?: string | undefined;
-    payload?: {
-      category?: string | undefined;
-      message?: string | undefined;
-      description?: string | undefined;
-      data?: Record<string, unknown> | undefined;
-    } | undefined;
+    payload?: unknown;
   } | undefined;
 }
 
@@ -169,8 +171,9 @@ interface ScrubbableRecordingEvent {
  */
 export function scrubReplayRecordingEvent<T extends ScrubbableRecordingEvent>(event: T): T | null {
   const tag = event.data?.tag;
-  const payload = event.data?.payload;
-  if (!payload) return event;
+  const rawPayload = event.data?.payload;
+  if (!rawPayload || typeof rawPayload !== "object") return event;
+  const payload = rawPayload as ScrubbableRecordingPayload;
 
   if (tag === "breadcrumb") {
     if (payload.category === "console") return null;
