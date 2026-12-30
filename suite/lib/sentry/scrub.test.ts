@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { redactToken, scrubEvent, stripFragment } from "./scrub";
+import { redactToken, scrubEvent, scrubReplayEvent, scrubReplayRecordingEvent, stripFragment } from "./scrub";
 
 /**
  * The test that protects the encryption model.
@@ -192,5 +192,56 @@ test("a planner's file name stays out of reports", () => {
 test("a supplier card's link stays out of reports", () => {
   expect(redactToken("https://k.app/supplier/card/abc123/add")).toBe("https://k.app/supplier/card/redacted/add");
   expect(redactToken("/api/suppliers/card/abc123")).toBe("/api/suppliers/card/redacted");
+});
+
+test("replay events strip guest-link fragments and tokens from urls and initialUrl", () => {
+  const event = scrubReplayEvent({
+    initialUrl: "https://knotwork.app/seat/tok123#k=secretkey",
+    urls: [
+      "https://knotwork.app/seat/tok123#k=secretkey",
+      "https://knotwork.app/rsvp/secret-token",
+    ],
+    request: { url: "https://knotwork.app/seat/tok123#k=secretkey" },
+  });
+  expect(event.initialUrl).toBe("https://knotwork.app/seat/tok123#redacted");
+  expect(event.urls).toEqual([
+    "https://knotwork.app/seat/tok123#redacted",
+    "https://knotwork.app/rsvp/redacted",
+  ]);
+  expect(event.request?.url).toBe("https://knotwork.app/seat/tok123#redacted");
+});
+
+test("replay recording events drop console breadcrumbs and scrub URLs in spans and breadcrumbs", () => {
+  expect(
+    scrubReplayRecordingEvent({ data: { tag: "breadcrumb", payload: { category: "console", message: "Rowan" } } }),
+  ).toBeNull();
+
+  const spanEvent = scrubReplayRecordingEvent({
+    data: {
+      tag: "performanceSpan",
+      payload: {
+        description: "https://knotwork.app/seat/tok123#k=secretkey",
+        data: { from: "https://knotwork.app/rsvp/abc#k=1", to: "https://knotwork.app/seat/tok123#k=secretkey" },
+      },
+    },
+  });
+  expect(spanEvent?.data?.payload?.description).toBe("https://knotwork.app/seat/tok123#redacted");
+  expect(spanEvent?.data?.payload?.data).toEqual({
+    from: "https://knotwork.app/rsvp/redacted#redacted",
+    to: "https://knotwork.app/seat/tok123#redacted",
+  });
+
+  const clickEvent = scrubReplayRecordingEvent({
+    data: {
+      tag: "breadcrumb",
+      payload: {
+        category: "ui.click",
+        message: 'button[aria-label="Remove Rowan"]',
+        data: { url: "https://knotwork.app/seat/tok123#k=secretkey" },
+      },
+    },
+  });
+  expect(clickEvent?.data?.payload?.message).toBe("button[…]");
+  expect(clickEvent?.data?.payload?.data?.url).toBe("https://knotwork.app/seat/tok123#redacted");
 });
 
