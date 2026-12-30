@@ -8,12 +8,7 @@ import { scrubEvent } from "@/lib/sentry/scrub";
 window.appVersion = build;
 
 /**
- * Error reporting in the browser, off unless a DSN is configured.
- *
- * Configured deliberately narrowly, because a default install would contradict
- * the promise the front page makes. No session replay — that records the
- * screen, and the screen is the guest list. No PII. No performance tracing, so
- * nothing is sent for a page that did not break.
+ * Error reporting and Session Replay in the browser, off unless a DSN is configured.
  *
  * `beforeSend` is the part that must not be removed: see `lib/sentry/scrub.ts`.
  */
@@ -35,7 +30,13 @@ if (dsn) {
       // The SDK's default BrowserSession integration sends a "session" on every
       // page load, broken or not. That is a visit counter, and the policy
       // promises a report only when something breaks.
-      integrations: (defaults) => defaults.filter((integration) => integration.name !== "BrowserSession"),
+      integrations: (defaults) => [
+        ...defaults.filter((integration) => integration.name !== "BrowserSession"),
+        Sentry.replayIntegration(),
+      ],
+      // Session Replay
+      replaysSessionSampleRate: 0.1,
+      replaysOnErrorSampleRate: 1.0,
       beforeSend: (event) => scrubEvent(event),
       // Breadcrumbs are kept for navigation and clicks, which say where an
       // error happened. Console breadcrumbs are not: the tools log document
