@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { browserClient } from "@/lib/accounts/browserClient";
+import { liveOrigin } from "@/lib/moved";
 import { reportError } from "@/lib/sentry/report";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 
@@ -31,7 +32,7 @@ export function AskVenue({ className }: { className?: string }) {
   const body = [
     "Hello,",
     "We are planning our seating with Knotwork, which is free. A venue can put its table sizes and layouts on one link there, so we would plan with the tables you really have.",
-    `Would you make a page for your venue?\r\n${window.location.origin}/venues`,
+    `Would you make a page for your venue?\r\n${liveOrigin()}/venues`,
     ["Thank you", names].filter(Boolean).join(",\r\n"),
   ].join("\r\n\r\n");
 

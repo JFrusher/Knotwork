@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { PartnerCounts } from "@/components/partners/PartnerCounts";
 import type { Counts } from "@/lib/partners/counts";
 import { reportError } from "@/lib/sentry/report";
+import { liveOrigin } from "@/lib/moved";
 import { supplierCardSchema, type SupplierCard } from "@/lib/suppliers/card";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-2 text-sm text-charcoal focus:border-gold";
@@ -114,7 +115,7 @@ export function CardEditor() {
       {token ? (
         <label className="grid gap-1">
           Link for couples
-          <input readOnly className={CONTROL} value={`${window.location.origin}/supplier/card/${token}`} onFocus={(event) => event.target.select()} />
+          <input readOnly className={CONTROL} value={`${liveOrigin()}/supplier/card/${token}`} onFocus={(event) => event.target.select()} />
         </label>
       ) : null}
       {token && counts ? <PartnerCounts counts={counts} use="added to a wedding" /> : null}

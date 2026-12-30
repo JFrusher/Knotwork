@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { Button, Check, TextArea, TextField } from "@/components/ui/controls";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { NEW_PAGE, photoFrom, type Page } from "@/lib/planner/page";
+import { liveOrigin } from "@/lib/moved";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 
 interface Kept {
@@ -149,7 +150,7 @@ function PageForm({ onClose, onLock }: { onClose: () => void; onLock: (locked: b
         <p>
           Live at{" "}
           <a href={`/p/${kept.slug}`} target="_blank" rel="noreferrer" className="break-all underline">
-            {`${window.location.origin}/p/${kept.slug}`}
+            {`${liveOrigin()}/p/${kept.slug}`}
           </a>
         </p>
       ) : null}

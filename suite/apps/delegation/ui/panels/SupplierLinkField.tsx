@@ -6,6 +6,7 @@ import { useState } from "react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { localDay, longDate } from "@/lib/dates";
 import { changedSinceConfirmed, supplierUrl, useSupplierLinks } from "@/lib/suppliers/links";
+import { liveOrigin } from "@/lib/moved";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useDelegationDoc, useStore } from "../../state/store";
 import { useConfirm } from "@/components/ui/Confirm";
@@ -64,7 +65,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
     }
   };
 
-  const url = link ? supplierUrl(link, window.location.origin) : "";
+  const url = link ? supplierUrl(link, liveOrigin()) : "";
 
   return (
     <div className={styles.link}>
@@ -129,7 +130,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
             </label>
           ) : null}
           {link.sharedEmail !== null ? (
-            <p className={styles.linkNote}>Tell them to sign in at {window.location.origin}/booked with that address. Unticking takes it off their list; only taking the link down stops it opening.</p>
+            <p className={styles.linkNote}>Tell them to sign in at {liveOrigin()}/booked with that address. Unticking takes it off their list; only taking the link down stops it opening.</p>
           ) : null}
           <Button
             variant="quiet"

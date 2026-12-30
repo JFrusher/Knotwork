@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/controls";
 import { guestName } from "@/lib/model/slices";
 import { reminder, stillToReply, takesReplies, type Waiting } from "@/lib/rsvp/chase";
 import { rsvpUrl, useRsvpLinks } from "@/lib/rsvp/links";
+import { liveOrigin } from "@/lib/moved";
 import type { RsvpLinkSettings } from "@/lib/rsvp/settings";
 import type { RsvpLink } from "@/lib/rsvp/store";
 import { reportError } from "@/lib/sentry/report";
@@ -45,7 +46,7 @@ export function RsvpStillWaiting({ settings, link }: { settings: RsvpLinkSetting
       {show ? (
         <ul className="mt-2 divide-y divide-charcoal/10">
           {rows.map((row) => {
-            const url = rsvpUrl(link, window.location.origin, row.household ? { household: row.household } : row.person ? { person: row.person } : {});
+            const url = rsvpUrl(link, liveOrigin(), row.household ? { household: row.household } : row.person ? { person: row.person } : {});
             return (
               <li key={row.household ?? row.guests[0]!.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                 <span className="text-charcoal">{listOf(row.guests.map(guestName))}</span>

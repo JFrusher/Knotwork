@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/controls";
 import { readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { rsvpUrl } from "@/lib/rsvp/links";
+import { liveOrigin } from "@/lib/moved";
 import type { RsvpLinkSettings } from "@/lib/rsvp/settings";
 import type { RsvpLink } from "@/lib/rsvp/store";
 import { LinkQrCode } from "./LinkQrCode";
 
 /** One live link: where it goes, who it is for, and a personal link for each household on the list. */
 export function RsvpLinkCard({ settings, link, onChange, onTakeDown }: { settings: RsvpLinkSettings; link: RsvpLink; onChange: () => void; onTakeDown: () => void }) {
-  const origin = window.location.origin;
+  const origin = liveOrigin();
   const url = rsvpUrl(link, origin);
 
   return (

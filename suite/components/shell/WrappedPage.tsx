@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { wrapped } from "@/lib/wrapped/wrapped";
 import { drawSlide, drawSummary, SHAPES, type Shape } from "@/lib/wrapped/draw";
+import { liveHost } from "@/lib/moved";
 import { reportError } from "@/lib/sentry/report";
 
 const BUTTON = "inline-flex min-h-11 items-center rounded border border-gold bg-gold/15 px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-gold/25";
@@ -38,7 +39,7 @@ export function WrappedPage() {
       .load(`100px ${family}`)
       .then(() => {
         if (!live) return;
-        const host = window.location.host;
+        const host = liveHost();
         slides.forEach((slide, i) => drawSlide(canvases.current[i]!, slide, i, family, host));
         drawSummary(summary.current!, counted, slides[0].line, shape, family, host);
       })

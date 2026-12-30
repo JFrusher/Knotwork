@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/controls";
+import { liveOrigin } from "@/lib/moved";
 
 async function ask(account: string, method: "GET" | "POST" | "DELETE"): Promise<string | null> {
   const response = await fetch(`/api/planner/calendar?account=${encodeURIComponent(account)}`, { method });
@@ -36,7 +37,7 @@ export function CalendarLink({ account }: { account: string }) {
       setCopied(false);
     });
 
-  const link = token ? `${window.location.origin}/api/calendar/${token}` : null;
+  const link = token ? `${liveOrigin()}/api/calendar/${token}` : null;
 
   return (
     <section aria-label="Your calendar">
