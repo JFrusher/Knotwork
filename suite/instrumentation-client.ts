@@ -1,7 +1,7 @@
 import { build } from "@/lib/build";
 import { sentryBuild } from "@/lib/sentry/build";
 import { dataCollection } from "@/lib/sentry/dataCollection";
-import { scrubEvent } from "@/lib/sentry/scrub";
+import { scrubEvent, scrubReplayEvent, scrubReplayRecordingEvent } from "@/lib/sentry/scrub";
 
 // Which build this tab is running, for anyone with the console open — a
 // support conversation's first question, answerable without a deploy log.
@@ -25,8 +25,8 @@ const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 // first load of every page whether it was used or not. The cost when a DSN is
 // set: an error in the moment before the SDK arrives goes unreported.
 if (dsn) {
-  void import("@sentry/nextjs").then((Sentry) =>
-    Sentry.init({
+  void import("@sentry/nextjs").then((Sentry) => {
+    const client = Sentry.init({
       dsn,
       ...sentryBuild,
       dataCollection,
@@ -35,12 +35,28 @@ if (dsn) {
       // The SDK's default BrowserSession integration sends a "session" on every
       // page load, broken or not. That is a visit counter, and the policy
       // promises a report only when something breaks.
-      integrations: (defaults) => defaults.filter((integration) => integration.name !== "BrowserSession"),
+      integrations: (defaults) => [
+        ...defaults.filter((integration) => integration.name !== "BrowserSession"),
+        Sentry.replayIntegration({
+          beforeAddRecordingEvent: (event) => scrubReplayRecordingEvent(event),
+        }),
+      ],
+      // Session Replay
+      replaysSessionSampleRate: 0.1,
+      replaysOnErrorSampleRate: 1.0,
       beforeSend: (event) => scrubEvent(event),
       // Breadcrumbs are kept for navigation and clicks, which say where an
       // error happened. Console breadcrumbs are not: the tools log document
       // contents while working, and that is the wedding.
       beforeBreadcrumb: (crumb) => (crumb.category === "console" ? null : crumb),
-    }),
-  );
+    });
+
+    client?.on("beforeEnvelope", (envelope) => {
+      for (const [header, payload] of envelope[1]) {
+        if (header.type === "replay_event" && payload && typeof payload === "object") {
+          scrubReplayEvent(payload as Parameters<typeof scrubReplayEvent>[0]);
+        }
+      }
+    });
+  });
 }
