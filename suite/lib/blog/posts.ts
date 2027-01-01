@@ -671,7 +671,7 @@ export const POSTS: readonly Post[] = [
         heading: "Split the list into circles",
         paragraphs: [
           "Group everyone before you cut anyone: immediate family, close friends, wider family, work colleagues, and family friends. Then add day and evening tags. In the UK, an evening invitation is a normal, well-understood way to include people you like without paying for a second round of sit-down dinners.",
-          "When you need to trim, cut a whole circle rather than picking individuals out of it. It is much easier to explain "we didn't invite anyone from work" than to explain why one colleague made the list and another did not.",
+          "When you need to trim, cut a whole circle rather than picking individuals out of it. It is much easier to explain we didn't invite anyone from work than to explain why one colleague made the list and another did not.",
         ],
       },
       {
@@ -715,7 +715,7 @@ export const POSTS: readonly Post[] = [
         heading: "Ask for allergies, not just preferences",
         paragraphs: [
           "On the reply form, separate medical allergies and intolerances (coeliac, nut allergy, severe dairy allergy) from preferences (vegetarian, vegan, pescatarian, no coriander). Kitchens handle them differently, and a clean split saves a lot of back-and-forth later.",
-          "If you are offering a choice of menu, ask guests to write their name next to their choice rather than ticking "2 chicken, 1 fish" for the whole household. You will need to know who gets what when you lay out the place cards.",
+          "If you are offering a choice of menu, ask guests to write their name next to their choice rather than ticking 2 chicken, 1 fish for the whole household. You will need to know who gets what when you lay out the place cards.",
         ],
       },
       {
