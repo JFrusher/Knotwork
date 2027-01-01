@@ -130,3 +130,66 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
 
   return event;
 }
+
+interface ScrubbableReplayEvent extends ScrubbableEvent {
+  urls?: string[] | undefined;
+  initialUrl?: string | undefined;
+}
+
+/**
+ * Strips `#k=` fragments and tokens from `replay_event` items before they
+ * leave the browser (`beforeSend` does not run on replay events).
+ */
+export function scrubReplayEvent<T extends ScrubbableReplayEvent>(event: T): T {
+  scrubEvent(event);
+  if (Array.isArray(event.urls)) {
+    event.urls = event.urls.map((url) => (typeof url === "string" ? redactToken(stripFragment(url)) : url));
+  }
+  if (typeof event.initialUrl === "string") {
+    event.initialUrl = redactToken(stripFragment(event.initialUrl));
+  }
+  return event;
+}
+
+interface ScrubbableRecordingPayload {
+  category?: string | undefined;
+  message?: string | undefined;
+  description?: string | undefined;
+  data?: Record<string, unknown> | undefined;
+}
+
+interface ScrubbableRecordingEvent {
+  data?: {
+    tag?: string | undefined;
+    payload?: unknown;
+  } | undefined;
+}
+
+/**
+ * Strips `#k=` fragments, tokens, UI labels, and console breadcrumbs from
+ * Session Replay recording events before they are added to the replay buffer.
+ */
+export function scrubReplayRecordingEvent<T extends ScrubbableRecordingEvent>(event: T): T | null {
+  const tag = event.data?.tag;
+  const rawPayload = event.data?.payload;
+  if (!rawPayload || typeof rawPayload !== "object") return event;
+  const payload = rawPayload as ScrubbableRecordingPayload;
+
+  if (tag === "breadcrumb") {
+    if (payload.category === "console") return null;
+    if (payload.data) {
+      scrubRecord(payload.data);
+      delete payload.data["http.query"];
+    }
+    if (payload.category?.startsWith("ui.") && typeof payload.message === "string") {
+      payload.message = payload.message.replace(/\[[\s\S]*\]/, "[…]");
+    }
+  } else if (tag === "performanceSpan") {
+    if (typeof payload.description === "string") {
+      payload.description = redactToken(stripFragment(payload.description));
+    }
+    if (payload.data) scrubRecord(payload.data);
+  }
+
+  return event;
+}

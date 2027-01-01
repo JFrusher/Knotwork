@@ -562,6 +562,324 @@ export const POSTS: readonly Post[] = [
     ],
   },
   {
+    slug: "setting-a-wedding-budget",
+    title: "Setting a wedding budget: start with the number you can actually spend",
+    description:
+      "How to work out your real total, split it into chunks that make sense, keep a contingency, and track what you have actually committed to.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/budget", name: "Budget", invitation: "Set your total, track quotes, and see what is left to spend" },
+    sections: [
+      {
+        paragraphs: [
+          "Most wedding budgets fail in the first week because they start with a guess at what a wedding costs, rather than what you can actually afford to spend. Averages are useful for context, but they will not pay the deposit. Start with the money that is real, then work backwards to see what kind of day it buys.",
+        ],
+      },
+      {
+        heading: "Work out the real total",
+        paragraphs: [
+          "There are three pots of money: what you already have saved, what you can realistically save between now and the wedding, and anything family have offered to contribute. Count only the money that is in an account or promised in plain words — not a bonus that has not been announced yet, and not an offer that comes with strings you have not agreed to.",
+          "If family are helping, ask early whether they are giving you a lump sum or paying for a specific supplier, like the flowers or the bar. It changes how you track the rest.",
+        ],
+      },
+      {
+        heading: "Hold back a contingency first",
+        paragraphs: [
+          "Before you split the total, take ten per cent off the top and leave it alone. It is not there for an upgrade you spot three months out; it is there for the extra guests who say yes, the wet-weather marquee, the delivery fee nobody mentioned, or the final invoice that arrives slightly higher than the quote.",
+          "If you never spend it, you have money for the honeymoon or the house. If you do need it, it saves you from putting the last month on a credit card.",
+        ],
+      },
+      {
+        heading: "Split by priority, not by percentage",
+        paragraphs: [
+          "Percentage breakdowns are everywhere — roughly half for the venue and food, a tenth for photography, and so on — and they are a fine starting point when you have no idea where the money goes. Once you have the rough numbers, adjust them to match what you actually care about.",
+          "Pick two or three things that matter most to the two of you, and give them the room they need. Then be honest about what you are happy to keep simple or skip altogether. A budget is just a record of those decisions.",
+        ],
+      },
+      {
+        heading: "Track the commitment, not just the deposit",
+        paragraphs: [
+          "The number that matters is not what has left your bank account today; it is what you have signed up to pay. A supplier might only ask for a twenty-five per cent deposit now, which makes the remaining budget look healthier than it is.",
+          "For every line, keep three numbers: your estimate, the actual quote you have accepted, and what is still left to pay. Write down the due dates for the final balances too — they almost always land in the same six-week window before the wedding.",
+        ],
+      },
+      {
+        heading: "Watch the small costs that are not on the quote",
+        paragraphs: [
+          "Ask every supplier whether their price includes VAT, delivery, setup, and travel, and whether you need to feed them on the day. Check if the venue charges corkage, a fee for bringing your own cake, or overtime if the band plays past eleven.",
+          "Individually these are small. Together, they are usually what pushes a careful budget over the line.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
+    slug: "writing-wedding-speeches-who-speaks-and-for-how-long",
+    title: "Writing wedding speeches: who speaks, in what order, and for how long",
+    description:
+      "The traditional running order in the UK, how to change it without upsetting anyone, and why five minutes feels very different when you are holding a microphone.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/timeline", name: "Timeline", invitation: "Slot the speeches into your day and see how they affect dinner" },
+    sections: [
+      {
+        paragraphs: [
+          "The speeches are the part of the reception where the whole room stops and listens, which is why they are also the part people put off writing until the week before. Decide who is speaking and for how long early — it keeps the caterer happy and stops anyone from accidentally writing twenty minutes of material.",
+        ],
+      },
+      {
+        heading: "The order and the timing",
+        paragraphs: [
+          "The traditional UK order is the father of the bride, then the groom, then the best man. Plenty of couples now add the bride, both partners, a mother, or a maid of honour. None of it is fixed; what matters is that the people speaking know when they are up and roughly how long they have.",
+          "Aim for five to seven minutes per speech, and keep the whole block under half an hour. Anything longer and the room gets restless, especially if people are waiting for dessert or the evening guests are arriving.",
+        ],
+      },
+      {
+        heading: "Before dinner, between courses, or after",
+        paragraphs: [
+          "Speeches before the meal mean nervous speakers can actually eat their dinner. Between courses breaks up a long sit-down meal, though it requires a calm kitchen that does not mind pausing service. After dinner is the classic choice, when everyone has a drink and the noise level is already warm.",
+          "Whichever you pick, tell your venue coordinator and your photographer before the day. They need to know when to put the microphone out and when to stop clearing plates.",
+        ],
+      },
+      {
+        heading: "Three things every good speech does",
+        paragraphs: [
+          "It thanks the right people clearly, it tells one or two specific stories rather than a list of adjectives, and it ends while the room is still smiling. Print it out in a large font on single-sided cards or paper — phones dim, lock, and scroll awkwardly when your hands are shaking.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
+    slug: "how-to-decide-who-to-invite-to-a-wedding",
+    title: "How to decide who to invite when your guest list is too long",
+    description:
+      "A practical way to draw the line without starting a family row: day versus evening guests, plus-ones, children, and the rules that apply to everyone.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/guests", name: "Guests", invitation: "Build your list in groups so you can see where the numbers go" },
+    sections: [
+      {
+        paragraphs: [
+          "Every guest list starts too long. The venue holds eighty, your first draft has a hundred and ten, and suddenly you are trying to compare a university friend with a second cousin you last saw in 2018. The only way to cut a list fairly is to agree on a few simple rules and stick to them across the board.",
+        ],
+      },
+      {
+        heading: "Split the list into circles",
+        paragraphs: [
+          "Group everyone before you cut anyone: immediate family, close friends, wider family, work colleagues, and family friends. Then add day and evening tags. In the UK, an evening invitation is a normal, well-understood way to include people you like without paying for a second round of sit-down dinners.",
+          "When you need to trim, cut a whole circle rather than picking individuals out of it. It is much easier to explain we didn't invite anyone from work than to explain why one colleague made the list and another did not.",
+        ],
+      },
+      {
+        heading: "Set clear rules for plus-ones and children",
+        paragraphs: [
+          "Couples who live together, are engaged, or are married get a named partner on the invitation. For everyone else, pick one rule — for example, only people in a relationship when save-the-dates go out, or no unnamed plus-ones at all — and apply it evenly.",
+          "The same goes for children. Whether you invite none, only close family children, or everyone's, write it plainly on the invitation or wedding website so guests do not have to guess.",
+        ],
+      },
+      {
+        heading: "Leave room for the people you forget",
+        paragraphs: [
+          "Do not fill the venue to its exact capacity on day one. You will almost always remember two people after the invitations go out, or want to offer a partner to someone who has met somebody new. Keeping five or ten per cent in reserve saves you from hoping for declines.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
+    slug: "managing-rsvps-and-dietary-requirements",
+    title: "Managing RSVPs and dietary requirements without chasing everyone twice",
+    description:
+      "When to set your reply deadline, what to actually ask on the card, and how to hand your caterer a clean summary instead of a pile of emails.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/guests", name: "Guests", invitation: "Track replies, meal choices and allergies against each guest" },
+    sections: [
+      {
+        paragraphs: [
+          "The RSVP deadline is not just a polite date on the card — it is the point at which you have to give your caterer final numbers, print the table plan, and order the place cards. Set it too late and you are still texting your uncle while the printer waits.",
+        ],
+      },
+      {
+        heading: "Set the deadline backwards from the caterer",
+        paragraphs: [
+          "Find out when your venue or caterer needs the final headcount and dietary list, then put your RSVP deadline two weeks before that. Those two weeks are for the polite follow-up messages to the ten people who genuinely thought they had already replied.",
+        ],
+      },
+      {
+        heading: "Ask for allergies, not just preferences",
+        paragraphs: [
+          "On the reply form, separate medical allergies and intolerances (coeliac, nut allergy, severe dairy allergy) from preferences (vegetarian, vegan, pescatarian, no coriander). Kitchens handle them differently, and a clean split saves a lot of back-and-forth later.",
+          "If you are offering a choice of menu, ask guests to write their name next to their choice rather than ticking 2 chicken, 1 fish for the whole household. You will need to know who gets what when you lay out the place cards.",
+        ],
+      },
+      {
+        heading: "Don't forget the suppliers' meals",
+        paragraphs: [
+          "Your photographer, videographer, band, and coordinator will usually need feeding if they are working through the evening. Collect their dietary requirements at the same time as the guests' so they go on the same sheet for the caterer.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
+    slug: "questions-to-ask-a-wedding-venue-before-booking",
+    title: "Questions to ask a wedding venue before you pay the deposit",
+    description:
+      "What is actually included in the hire fee, what extra charges appear later, and the practical questions about access, noise and wet weather.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/budget", name: "Budget", invitation: "Record venue quotes and hidden extras side by side" },
+    sections: [
+      {
+        paragraphs: [
+          "A venue brochure tells you how the room looks on a sunny Saturday in July. It rarely tells you when you are allowed in to set up, whether there is a corkage fee, or what happens if it rains at two o'clock. Ask the practical questions before you fall in love with the ceiling beams.",
+        ],
+      },
+      {
+        heading: "What is actually in the price",
+        paragraphs: [
+          "Ask whether the headline quote includes VAT, tables, chairs, linen, glassware, cutlery, and staff. Some venues include everything; others are an empty shell where every chair and tablecloth is a separate hire bill.",
+          "Check for extra fees: corkage if you bring your own wine, a charge for cutting the cake, exclusive-use fees, or an extra cost if you use a supplier who is not on their recommended list.",
+        ],
+      },
+      {
+        heading: "Access, pack-down and the wet-weather plan",
+        paragraphs: [
+          "Find out the earliest time you and your suppliers can get in on the morning — or the day before — and the exact time everything has to be cleared out the next day. A strict midnight pack-down is very different from coming back for the decorations at ten the following morning.",
+          "If you are hoping for an outdoor ceremony or drinks reception, ask to see the wet-weather plan in person. You want to be sure you would actually be happy using that room if it pours.",
+        ],
+      },
+      {
+        heading: "Sound limiters and closing times",
+        paragraphs: [
+          "Ask if the venue has a sound limiter, a curfew for live music, and a hard last-orders time. A sound limiter set to a low decibel level can cut off a live band mid-song — something your musicians will need to know before you book them.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
+    slug: "how-to-brief-your-wedding-suppliers",
+    title: "How to brief your wedding suppliers so everyone has the same plan",
+    description:
+      "One short sheet with times, contacts, load-in instructions and what happens on the day — and why sending it two weeks out saves a dozen phone calls.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/timeline", name: "Timeline", invitation: "Build one running order you can share with every supplier" },
+    sections: [
+      {
+        paragraphs: [
+          "By the week of the wedding, your florist knows when the tables are ready, your photographer knows the family photo list, and your DJ knows the first dance. The problem is that they rarely know what each other is doing. A single one-page briefing sheet sent to everyone two weeks out fixes most of the day's small clashes.",
+        ],
+      },
+      {
+        heading: "What goes on the sheet",
+        paragraphs: [
+          "Keep it plain and scannable: the venue address and postcode, where suppliers should park and unload, the running order for the day, and the names and mobile numbers of your venue coordinator and two trusted helpers (not you).",
+          "Include a short note on meals — whether they are being fed, roughly when, and that you have their dietary requirements.",
+        ],
+      },
+      {
+        heading: "Who to put as the day-of contact",
+        paragraphs: [
+          "Suppliers should not be ringing the couple at eleven in the morning to ask where the power socket is. Name one person who knows the plan — a venue coordinator, a best man, or a calm friend — and put their number at the top in bold.",
+        ],
+      },
+      {
+        heading: "Send it as a PDF, not a link",
+        paragraphs: [
+          "Venue Wi-Fi is unreliable and signal in rural barns is worse. Attach a simple PDF that suppliers can save to their phone and print if they want to, so nobody is stuck waiting for a page to load while they unload a van.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
+    slug: "the-final-month-wedding-checklist",
+    title: "The final month before the wedding: what actually needs doing",
+    description:
+      "A week-by-week list for the last four weeks — final numbers, supplier balances, the seating chart, and the small jobs that are easy to leave until Friday night.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/tasks", name: "Tasks", invitation: "Work through the last four weeks one small job at a time" },
+    sections: [
+      {
+        paragraphs: [
+          "By four weeks out, the big decisions are made. What is left is a pile of small, fiddly jobs: final headcounts, invoices, printing, and confirming times. Doing them in the right order means you spend the Friday before the wedding having dinner, not cutting place cards at midnight.",
+        ],
+      },
+      {
+        heading: "Four weeks to go",
+        paragraphs: [
+          "Chase any missing RSVPs, confirm your final numbers and dietary list with the caterer, and send your ceremony music and readings to the registrar or officiant if they have not already signed them off.",
+          "Check your supplier contracts for final balance due dates and line up the payments so nothing gets missed.",
+        ],
+      },
+      {
+        heading: "Two to three weeks to go",
+        paragraphs: [
+          "Lock the seating chart and send the place cards, table plan and order of service to print (or print them yourself, with spare blanks for last-minute swaps). Send your one-page timeline and contact sheet to every supplier.",
+          "Break in your wedding shoes indoors for an hour or two at a time. It sounds trivial until you are standing for three hours at the drinks reception.",
+        ],
+      },
+      {
+        heading: "The final week",
+        paragraphs: [
+          "Pack your four boxes — rings and paperwork, getting ready, odds and ends, and overnight — and label each one with where it goes, when, and who is taking it. Withdraw any cash you need for suppliers or tips and put it in labelled envelopes.",
+          "Once the Thursday evening briefing is done, stop tweaking the plan. Any small mistake nobody else notices is not worth fixing on Friday night.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
+    slug: "how-to-design-a-wedding-table-plan-display",
+    title: "Designing a table plan guests can actually read in ten seconds",
+    description:
+      "Alphabetical versus by table, how big the lettering needs to be, and where to put it so it does not cause a bottleneck outside the dining room.",
+    published: "2027-01-01",
+    author: "Knotwork",
+    kind: "guide",
+    tool: { href: "/seating", name: "Seating", invitation: "Arrange your tables first, then export a clean table plan" },
+    sections: [
+      {
+        paragraphs: [
+          "A table plan has one job: get eighty or a hundred people to their chairs quickly, without everyone crowding around a tiny easel while holding a glass of fizz. Good styling helps, but readability and placement matter far more.",
+        ],
+      },
+      {
+        heading: "Alphabetical or by table",
+        paragraphs: [
+          "For under sixty guests, listing by table works well — people enjoy scanning to see who they are sitting with. For bigger weddings, an alphabetical list by surname is much faster to use, because guests only have to find one line instead of reading every table.",
+          "Whatever you choose, use full names or clear surnames where two guests share a first name. It saves awkward moments at the table.",
+        ],
+      },
+      {
+        heading: "Sizing and print",
+        paragraphs: [
+          "An A1 board is the comfortable minimum for a full wedding; A2 starts to get cramped once you pass seventy guests. Keep the background plain, the contrast high, and leave proper margins so no names disappear behind a frame or easel ledge.",
+          "Print it at least a week before the day so you have time to check every spelling once, slowly, with fresh eyes — and ideally have someone else read it aloud.",
+        ],
+      },
+      {
+        heading: "Where to put it",
+        paragraphs: [
+          "Put the table plan where guests are already standing during the drinks reception, not directly in the doorway to the dining room. That way people can find their table while finishing their drink, instead of queuing in a single line when dinner is called.",
+        ],
+      },
+    ],
+    sources: [],
+  },
+  {
     slug: "civil-ceremony-music-and-readings",
     title: "Music and readings at a civil ceremony: what your registrar will ask",
     description:
