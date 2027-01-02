@@ -52,6 +52,7 @@ export function startStack() {
     NTFY_TOPIC: "",
     RESEND_API_KEY: "",
     COUNTDOWN_FROM: "",
+    SWITCHES_ON: "business",
   };
   // The tests make their users with these. Local throwaway keys only.
   writeFileSync(`${workdir}/env.json`, JSON.stringify({ url: env.SUPABASE_URL, anonKey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY }));

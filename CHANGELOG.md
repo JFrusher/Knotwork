@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- With Tables added, Boxes can make a box of what you are bringing to the tables, counted across every table.
 - The Privacy page now says we record whether an account is a venue's, a supplier's or a planner's.
 - Dragging a table, or changing its seats per side, no longer leaves a guest holding an old seat number that stopped the next change saving.
 - A turned table keeps its chairs on the right sides when you drag another table past it.
@@ -20,6 +21,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## 0.93.0
 
 - Type your venue's UK postcode in Timeline and it fills in the latitude and longitude for sunset and golden hour.
+
+## 0.92.2
+
+- "Explore the example wedding" is now on your empty pages too, not only the front page, and keeps a copy of anything it replaces.
 
 ## 0.92.1
 

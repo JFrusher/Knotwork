@@ -187,7 +187,7 @@ For a big or risky feature only: each switch is extra code to delete later.
 4. Turn it on in the dashboard for chosen emails (`user.email`, in lower case), then for everyone.
 5. Once everyone has had it for a while, delete the switch from the code and the dashboard.
 
-Switching off hides a feature. It does not undo what people saved with it, or a database change. Away from Vercel every switch is off.
+Switching off hides a feature. It does not undo what people saved with it, or a database change. Away from Vercel every switch is off unless `SWITCHES_ON` names it (comma separated).
 
 ---
 

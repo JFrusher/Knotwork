@@ -17,7 +17,7 @@ export function needs(setup: TableSetup, places: number[]): Need[] {
   for (const [items, each] of [[setup.place, seats], [setup.middle, places.length]] as const) {
     for (const item of items) {
       // One with its name rubbed out goes by what it is, so a plate and a fork stay two lines.
-      const name = item.name || KINDS[item.kind].name;
+      const name = item.name.trim() || KINDS[item.kind].name;
       const key = `${name}\u0000${item.brings}`;
       const row = rows.get(key) ?? { name, brings: item.brings, total: 0 };
       rows.set(key, { ...row, total: row.total + each });

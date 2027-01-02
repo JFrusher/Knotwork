@@ -29,6 +29,20 @@ test("a first visit can explore the example, then start its own wedding", async 
   await expect.poll(async () => (await storedDocument(page)).exampleWedding).toBe(true);
 });
 
+test("someone who went past the front page can still open the example, until there is a wedding", async ({ page }) => {
+  await page.goto("/guests");
+  const offer = page.getByRole("button", { name: "Explore the example wedding" });
+  await offer.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: /Your wedding/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Example wedding" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Seating" }).click();
+  await expect(page).toHaveURL(/\/seating$/);
+  await expect(offer).toHaveCount(0);
+});
+
 test("the welcome stays welcoming after a reload, and a setup replaces it", async ({ page }) => {
   await page.goto("/");
   await page.reload();
