@@ -184,7 +184,10 @@ export function CrewPanel() {
             className={styles.contract}
             open={noted.has(team.id) || team.notes !== "" || (team.sheetNote ?? "") !== "" || team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || typeof team.arrivalMin === "number" || withLink.has(team.id)}
             // Emptied to be retyped, a box must not fold away under the cursor.
-            onChange={() => setNoted((ids) => new Set(ids).add(team.id))}
+            onChange={(event) => {
+              // Only the note boxes: a phone or a date emptied again leaves nothing to keep open.
+              if (event.target instanceof HTMLTextAreaElement) setNoted((ids) => new Set(ids).add(team.id));
+            }}
           >
             <summary>
               Contact
