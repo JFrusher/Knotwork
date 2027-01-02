@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 /** A database whose explicitly committed transaction can be heard as complete before the second read is in. */
 let early = false;
 let aborts = false;
+let commits = 0;
 function fakeIndexedDB() {
   const transaction = () => {
     let committed = false;
@@ -11,7 +12,10 @@ function fakeIndexedDB() {
     queueMicrotask(() => (aborts ? done["onabort"]!() : done["oncomplete"]!()));
     return {
       error: null,
-      commit: () => (committed = true),
+      commit: () => {
+        commits++;
+        committed = true;
+      },
       set oncomplete(heard: () => void) { done["oncomplete"] = heard; },
       set onabort(heard: () => void) { done["onabort"] = heard; },
       objectStore: () => ({
@@ -35,6 +39,7 @@ function fakeIndexedDB() {
 
 beforeEach(() => {
   early = aborts = false;
+  commits = 0;
   vi.resetModules();
   vi.stubGlobal("indexedDB", fakeIndexedDB());
 });
@@ -55,4 +60,10 @@ test("a transaction the browser stops without saying why still says what happene
   aborts = true;
   const { dropSpares } = await import("./spare");
   await expect(dropSpares(["a"])).rejects.toMatchObject({ message: "the browser stopped the read or write" });
+});
+
+test("a write still commits at once, as a closing page cannot wait", async () => {
+  const { dropSpares } = await import("./spare");
+  await dropSpares(["a"]);
+  expect(commits).toBe(1);
 });
