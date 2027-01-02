@@ -42,6 +42,8 @@ export function tileSheets(sheets: Sheet[], paper: PaperName): Tiled {
         const name = `${String.fromCharCode(65 + row)}${col + 1}`;
         out.push({
           ...moved,
+          // A tile is a piece of a board: nothing on it says where to trim.
+          ownPage: false,
           index: out.length,
           pageWidthMm: size.w,
           pageHeightMm: size.h,

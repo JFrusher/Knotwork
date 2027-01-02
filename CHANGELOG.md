@@ -7,6 +7,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## Unreleased
 
 - With Tables added, Boxes can make a box of what you are bringing to the tables, counted across every table.
+- The Privacy page now says we record whether an account is a venue's, a supplier's or a planner's.
 - Dragging a table, or changing its seats per side, no longer leaves a guest holding an old seat number that stopped the next change saving.
 - A turned table keeps its chairs on the right sides when you drag another table past it.
 - The app no longer stays on loading in a browser that had a last change waiting to be saved.
@@ -16,6 +17,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - Signing out with no connection now removes nothing and says you are still signed in.
 - A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
 - A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
+
+## 0.92.0
+
+- A print-shop PDF now carries the card's background and colour bands past the cut, so a slightly off trim does not leave a white edge round them, and you can copy an order note to send with it.
 
 ## 0.91.0
 

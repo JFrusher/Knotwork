@@ -95,11 +95,18 @@ export async function GET(request: Request) {
   // Remembered on the account, so a venue or supplier with nothing published yet is still not handed a wedding.
   // Only from their own way in, and never an account that already has a wedding: a couple can open these pages too.
   const mark = destination === "/your-venue?from=venues" ? "venue" : destination === "/supplier/card" ? "supplier" : null;
-  if (client && userId && !failed && !business && mark) {
+  // With no code this acts on the session already there, so a link on another site must not be able to mark it.
+  const ownWayIn = Boolean(code) || request.headers.get("sec-fetch-site") !== "cross-site";
+  if (client && userId && !failed && mark && ownWayIn) {
     try {
       if (!(await hasWedding(client, userId))) {
-        const { error } = await client.auth.updateUser({ data: { [mark]: true } });
-        if (error) throw error;
+        if (!business) {
+          const { error } = await client.auth.updateUser({ data: { [mark]: true } });
+          if (error) throw error;
+        }
+        // Asked every time, so a claim that failed is made on the next visit.
+        const claim = await client.rpc("claim_business_kind", { p_kind: mark });
+        if (claim.error) throw new Error(claim.error.message);
       }
     } catch (error) {
       requestLog(request).error({ err: error }, `[accounts] GET /auth/callback: marking a ${mark}`);

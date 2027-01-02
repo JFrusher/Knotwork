@@ -12,6 +12,7 @@ const board = (w: number, h: number, index = 0): Sheet => ({
       origin: { x: 0, y: 0 },
       footprint: { w, h },
       artefactIndex: 0,
+      bleedMm: 0,
       scene: {
         backgroundHex: null,
         elements: [{ id: "name", kind: "rect", x: 300, y: 400, w: 10, h: 10, rotationDeg: 0, z: 0, fillHex: "#000000", strokeHex: null, strokeWidthMm: 0, dashed: false }],

@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { hasErrors, type Issue } from "../core/geometry/validate";
 import type { GuestWarning } from "../core/imposition/paginate";
 import { buildJob } from "../core/job";
+import { hasBackSide } from "../core/imposition/duplex";
 import {
   backCorrection,
   describeScale,
@@ -12,6 +13,7 @@ import {
 } from "../core/print/printerProfile";
 import type { MissingAsset } from "../core/template/assets";
 import type { Artefact } from "../core/data/artefacts";
+import { orderNote } from "../core/print/orderNote";
 import { makeResolveOptions } from "../core/template/resolve";
 import { styleOnPaper } from "../state/ourStyle";
 import { printBasis, printing } from "../state/printed";
@@ -163,6 +165,18 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
     }
   }
 
+  async function copyOrderNote() {
+    setError(null);
+    setNote(null);
+    try {
+      await navigator.clipboard.writeText(orderNote(card, sheet, printing(artefacts, printOnly).length, sheet.duplex && hasBackSide(template)));
+      setNote("Order note copied. Paste it in your email to the print shop.");
+    } catch (e) {
+      reportError(e, "order note");
+      setError("The order note could not be copied.");
+    }
+  }
+
   async function download(variant: Variant = "all") {
     if (variant === "duplex-test") return downloadDuplexTest();
     // What these cards are printed from, as it is now: the record is measured
@@ -278,6 +292,10 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
         {busy ? "Generating…" : folded ? "Download booklet PDF" : printShop ? "Download print-shop PDF" : "Download print-ready PDF"}
       </button>
       {booklet ? null : printShop ? (
+        <>
+        <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void copyOrderNote()}>
+          Copy order note
+        </button>
         <button
           type="button"
           className={styles.secondary}
@@ -287,6 +305,7 @@ export function ExportBar({ sheetCount, issues, artefacts, warnings, missing }: 
         >
           Tile it onto {sheet.tilePaper === "LETTER" ? "Letter" : sheet.tilePaper}
         </button>
+        </>
       ) : (
         <button
           type="button"

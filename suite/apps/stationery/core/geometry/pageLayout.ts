@@ -17,6 +17,13 @@ export interface PageLayout {
   gapYMm: Mm;
 }
 
+const PRINT_BLEED_MM = 3;
+
+/** The card as it is printed: a page of its own goes to a print shop, which cuts into the bleed. */
+export function printCard(card: CardSpec, sheet: SheetSpec): CardSpec {
+  return sheet.page === "FIT" ? { ...card, bleedMm: Math.max(card.bleedMm, PRINT_BLEED_MM) } : card;
+}
+
 /**
  * The page itself. A `FIT` page is the card plus its margins, so exactly one
  * fits; any other is the paper it names.

@@ -1,7 +1,7 @@
 import type { CardSpec, SheetSpec } from "../types";
 import { MARK_LENGTH_MM } from "./cropMarks";
 import { foldPositionIsValid } from "./fold";
-import { computeLayout, sheetPageMm, usableSize } from "./pageLayout";
+import { computeLayout, printCard, sheetPageMm, usableSize } from "./pageLayout";
 
 export type Severity = "error" | "warning";
 
@@ -30,10 +30,12 @@ export interface ValidateContext {
 }
 
 export function validateGeometry(
-  card: CardSpec,
+  designed: CardSpec,
   sheet: SheetSpec,
   printer: ValidateContext = {},
 ): Issue[] {
+  // Checked as it prints, so a page with too little margin for its bleed says so.
+  const card = printCard(designed, sheet);
   const issues: Issue[] = [];
   const page = sheetPageMm(card, sheet);
   const usable = usableSize(card, sheet);
