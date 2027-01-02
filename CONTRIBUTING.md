@@ -245,13 +245,15 @@ Major versions and action updates are merged by hand.
   again treat it as a bad release.
 - **One urgent fix, without the rest of `main`:** merge it into `main` as
   usual, then run `Hotfix release` from the Actions tab (a phone browser works)
-  with its PR number (the fix must be squash-merged). It copies that one commit onto `production`, runs CI
-  there, merges, applies migrations (after the merge, unlike a weekly release)
-  and checks the live site. It keeps the live
-  version number and changelog, so no tag is made. It stops if the fix clashes
-  with what is live, or if its migration would jump one still waiting on `main`:
-  release `main` instead. Should a later weekly release report a conflict,
-  merge `production` into `main` through a PR.
+  with its PR number (the fix must be squash-merged). It copies that one commit
+  onto `production`, runs CI there, merges, applies migrations (after the merge,
+  unlike a weekly release) and checks the live site. It keeps the live version
+  number and changelog, so no tag is made. It stops if the fix clashes with what
+  is live, or if its migration would jump one still waiting on `main`: release
+  `main` instead. Should a later weekly release report a conflict, merge
+  `production` into `main` through a PR. It opens its pull request with the
+  `HOTFIX_TOKEN` secret, a fine-grained token for this repository with
+  **Pull requests: read and write** only: replace it before it expires.
 - **To check `Hotfix release` still works,** merge a one-line change to this
   guide into `main` and run it with that PR's number: only that line should
   reach `production`.

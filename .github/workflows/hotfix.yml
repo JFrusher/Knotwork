@@ -25,7 +25,7 @@ jobs:
       contents: write # pushing the hotfix branch and merging it
       checks: read
       pull-requests: write
-      actions: write # starting CI, database and release
+      actions: write # starting database and release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,7 +35,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr }}
+          # A pull request opened with GITHUB_TOKEN waits for approval before
+          # its CI runs, so the required checks never report. This key's does not.
+          HOTFIX_TOKEN: ${{ secrets.HOTFIX_TOKEN }}
         run: |
+          [ -n "$HOTFIX_TOKEN" ] || { echo "Add the HOTFIX_TOKEN secret (CONTRIBUTING.md, Releasing)"; exit 1; }
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "Give the pull request's number"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -60,34 +64,28 @@ jobs:
           if [ "$(git rev-parse HEAD)" != "$live" ]; then
             head="$(git rev-parse HEAD)"
             branch="hotfix/$PR"
-            git push --force origin "HEAD:refs/heads/$branch"
+            # CI starts when a pull request opens, so one left by an earlier run
+            # is closed by deleting its branch.
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              git push origin --delete "$branch"
+            fi
+            git push origin "HEAD:refs/heads/$branch"
+            number="$(GH_TOKEN="$HOTFIX_TOKEN" gh api "repos/$GITHUB_REPOSITORY/pulls" \
+              -f base=production -f head="$branch" -f title="Hotfix: #$PR" \
+              -f body="Puts #$PR live ahead of the rest of main." --jq .number)"
 
-            latest() {
-              gh run list --workflow ci.yml --commit "$head" --event workflow_dispatch \
-                --limit 1 --json databaseId --jq '.[0].databaseId // empty'
-            }
-            before="$(latest)"
-            gh workflow run ci.yml --ref "$branch"
-            run="$before"
+            run=""
             for _ in $(seq 30); do
               sleep 5
-              run="$(latest)"
-              [ "$run" != "$before" ] && break
+              run="$(gh run list --workflow ci.yml --commit "$head" --event pull_request \
+                --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+              [ -n "$run" ] && break
             done
-            [ "$run" != "$before" ] || { echo "CI did not start"; exit 1; }
+            [ -n "$run" ] || { echo "CI did not start"; exit 1; }
             gh run watch "$run" --exit-status
 
-            # An earlier run that stopped here left its pull request open.
-            number="$(gh pr list --base production --head "$branch" --json number,isCrossRepository \
-              --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
-            if [ -z "$number" ]; then
-              url="$(gh pr create --base production --head "$branch" --title "Hotfix: #$PR" \
-                --body "Puts #$PR live ahead of the rest of main.")"
-              number="${url##*/}"
-            fi
             merged="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$number/merge" \
               -f merge_method=merge -f sha="$head" --jq .sha)"
-            git push origin --delete "$branch"
           fi
 
           bash "$RUNNER_TEMP/release-live.sh" "$merged"
