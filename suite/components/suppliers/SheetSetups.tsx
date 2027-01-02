@@ -18,7 +18,7 @@ export function SheetSetups({ setups }: { setups: NonNullable<CallSheet["setups"
             <h3 className="text-charcoal">{setup.name}</h3>
             <p className="text-sm text-slate">{tables.join(", ")}</p>
             <div className="mx-auto h-64 w-full max-w-64">
-              <WholeTable table={inCentimetres(on, 1)} setup={setup} />
+              <WholeTable table={inCentimetres(on, on.pixelsPerUnit)} setup={setup} />
             </div>
             <ul className="divide-y divide-charcoal/10">
               {needs.map((need) => (

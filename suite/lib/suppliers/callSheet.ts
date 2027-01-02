@@ -8,7 +8,7 @@ import { arrivalOf, withCards } from "./arrivals";
 import { sharedRoom, sharedTables, type SharedRoom, type SharedTable } from "@/lib/share/snapshot";
 import { readTableSetups } from "@/lib/model/slices";
 import { hiddenToolIds } from "@/lib/model/toolbox";
-import type { TableSetup } from "@/lib/model/types";
+import type { Table as SeatTable, TableSetup } from "@/lib/model/types";
 import { inOurColours } from "@/lib/tables/colours";
 import { needs, type Need } from "@/lib/tables/needs";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
@@ -47,7 +47,7 @@ export interface CallSheet {
   /** Where ticked: the floor and its tables, never who sits where. */
   room?: { tables: SharedTable[]; room: SharedRoom };
   /** Where ticked: each way of laying a table that some table uses, those tables, and what laying them takes. */
-  setups?: Array<{ setup: TableSetup; tables: string[]; on: { type: string; capacity: number }; needs: Need[] }>;
+  setups?: Array<{ setup: TableSetup; tables: string[]; on: Pick<SeatTable, "type" | "capacity" | "sizeUnits" | "perSideSeats"> & { pixelsPerUnit: number }; needs: Need[] }>;
   /** Where ticked: every part of the day, soonest first. */
   wholeDay?: CalendarEvent[];
   /** The planner, where the wedding has one who has given their name. */
@@ -152,14 +152,19 @@ function floorPlan(doc: Knotwork): Pick<CallSheet, "room"> {
 /** No key when nothing is laid, or Tables has been taken away again. */
 function tableSetups(doc: Knotwork): Pick<CallSheet, "setups"> {
   if (hiddenToolIds(doc).has("tables")) return {};
-  const tables = Object.values(readSeating(doc).tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.id.localeCompare(b.id));
+  const seating = readSeating(doc);
+  const tables = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.id.localeCompare(b.id));
   const setups = readTableSetups(doc).setups.flatMap((setup) => {
     const laid = tables.filter((table) => setup.tableIds.includes(table.id));
     const first = laid[0];
     if (!first) return [];
-    // The tables by their labels only: an id means nothing to whoever reads it.
-    const drawn = { ...inOurColours(setup, doc.style), tableIds: [] };
-    return [{ setup: drawn, tables: laid.map((table) => table.label), on: { type: first.type, capacity: first.capacity }, needs: needs(setup, laid.map((table) => table.capacity)) }];
+    // Named, not spread: where a setup was taken from, and anything added to one later, stays with the couple.
+    const { id, name, cloth, place, middle } = inOurColours(setup, doc.style);
+    const drawn = { id, name, ...(cloth ? { cloth } : {}), place, middle, tableIds: [] };
+    // Drawn as the first of them is: its size and where its chairs go, not only its kind.
+    const { type, capacity, sizeUnits, perSideSeats } = first;
+    const on = { type, capacity, sizeUnits, perSideSeats, pixelsPerUnit: seating.settings.pixelsPerUnit };
+    return [{ setup: drawn, tables: laid.map((table) => table.label), on, needs: needs(setup, laid.map((table) => table.capacity)) }];
   });
   return setups.length > 0 ? { setups } : {};
 }

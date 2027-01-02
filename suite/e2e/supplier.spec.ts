@@ -23,7 +23,7 @@ async function aSealedSheet(page: Page, confirmedAt: string | null) {
       people: ["Maya Ivers"],
       jobs: [{ label: "Photograph the ceremony", when: "13:30–14:15", where: "Orangery", during: "Ceremony" }],
       before: [{ label: "Send the shot list back", by: "18 May 2028" }],
-      setups: [{ setup: { id: "s", name: "Guest tables", place: [{ id: "p", kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" }], middle: [], tableIds: [] }, tables: ["Table 1"], on: { type: "round", capacity: 8 }, needs: [{ name: "Plate", brings: "venue", total: 8 }] }],
+      setups: [{ setup: { id: "s", name: "Guest tables", place: [{ id: "p", kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" }], middle: [], tableIds: [] }, tables: ["Table 1"], on: { type: "round", capacity: 8, pixelsPerUnit: 1 }, needs: [{ name: "Plate", brings: "venue", total: 8 }] }],
       numbers: { coming: 2, toReply: 1, courses: [{ course: "Chicken", count: 2 }] },
       diets: [{ table: "Table 1", counts: [{ diet: "Vegan", count: 1 }] }],
       room: {

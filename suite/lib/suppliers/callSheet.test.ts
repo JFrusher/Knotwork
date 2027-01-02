@@ -161,7 +161,7 @@ it("carries the note written for that supplier alone, never the private notes, a
 });
 
 describe("how tables are laid", () => {
-  const laid = { id: "s", name: "Guest tables", place: [{ id: "p", kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" }], middle: [], tableIds: [Object.keys(raw.seating.tables)[0]!] };
+  const laid = { id: "s", name: "Guest tables", place: [{ id: "p", kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" }], middle: [], tableIds: [Object.keys(raw.seating.tables)[0]!], from: { token: "0".repeat(32), venue: "The Barn", name: "Guest tables", taken: "{}" } };
   const id = team("photographer");
   const sheetWith = (shares: string[], extra: Raw = {}) =>
     callSheet(migrate({ ...raw, crew: { ...raw.crew, teams: (raw.crew.teams as Raw[]).map((t) => (t.id === id ? { ...t, shares } : t)) }, tableSetups: { setups: [laid, { ...laid, id: "idle", tableIds: [] }] }, ...extra }), id, null)!;
@@ -170,6 +170,12 @@ describe("how tables are laid", () => {
     expect(sheetWith([], { tools: { shown: ["seating", "tables"] } })).not.toHaveProperty("setups");
     const table = raw.seating.tables[laid.tableIds[0]!];
     expect(sheetWith(["setups"], { tools: { shown: ["seating", "tables"] } }).setups).toMatchObject([{ setup: { name: "Guest tables", tableIds: [] }, tables: [table.label], needs: [{ name: "Plate", total: table.capacity }] }]);
+  });
+
+  it("does not say which venue's page a setup came from", () => {
+    const text = JSON.stringify(sheetWith(["setups"], { tools: { shown: ["seating", "tables"] } }));
+    expect(text).not.toContain("The Barn");
+    expect(text).not.toContain("0".repeat(32));
   });
 
   it("goes when Tables is taken away again", () => {

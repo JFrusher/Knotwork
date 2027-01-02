@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("idb-keyval", () => ({ get: async () => undefined, set: async () => undefined, del: async () => undefined }));
@@ -84,4 +84,14 @@ test("an address already shared stays shown, ticked, with where they sign in", (
   field();
   expect((screen.getByRole("checkbox", { name: /signing in with studio@example.com/ }) as HTMLInputElement).checked).toBe(true);
   expect(screen.getByText(/\/booked with that address/)).toBeTruthy();
+});
+
+test("the table setups tick comes with Tables, and is kept on their team", () => {
+  const doc = useKnotworkStore.getState().doc;
+  useKnotworkStore.setState({ weddingId: "w1", doc: { ...doc, tools: { shown: ["seating"] } } });
+  useSupplierLinks.setState({ links: [], problem: null });
+  field();
+  expect(screen.queryByRole("checkbox", { name: /Table setups/ })).toBeNull();
+  act(() => useKnotworkStore.setState({ doc: { ...doc, tools: { shown: ["seating", "tables"] } } }));
+  expect(screen.getByRole("checkbox", { name: /Table setups/ })).toBeTruthy();
 });
