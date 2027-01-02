@@ -299,7 +299,14 @@ export function GuestsPage() {
 
       {rows.length === 0 ? (
         <div className="mt-10">
-          <Empty>No guest list yet. Import one, or paste names in setup — everything else is built on it.</Empty>
+          <Empty>No guest list yet. Add a guest, or paste names in setup. Everything else is built on it.</Empty>
+          <p className="mt-2 text-sm text-slate">
+            Already have a guest list from Bridebook, Hitched, or a spreadsheet?{" "}
+            <button type="button" onClick={showImport} className="text-charcoal underline underline-offset-2">
+              Import CSV
+            </button>{" "}
+            (the file is read in your browser, not uploaded).
+          </p>
         </div>
       ) : (
         <>

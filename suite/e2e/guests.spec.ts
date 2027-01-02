@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { openSeating, seedExampleWedding } from "./wedding";
 
@@ -59,4 +60,27 @@ test("Seating's import is the one importer, and removes only who is ticked", asy
   await expect(page.getByText(/^106 guests · /)).toBeVisible();
   await expect(page.getByRole("button", { name: "Zelda Newcomer, no table" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Devendra Raghunathan(, no table)?$/ })).toHaveCount(0);
+});
+
+test("the columns step shows the first rows as read, and the file can replace the list", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/guests");
+  await page.getByRole("button", { name: "Import guests" }).first().click();
+  const importer = page.getByRole("dialog", { name: "Import guests" });
+  await importer.getByLabel("Guest list CSV").setInputFiles({
+    name: "bridebook.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Guest Name,Guest Group,Table\nZelda Newcomer,Uni,Gazebo\n"),
+  });
+  const preview = importer.getByRole("region", { name: "Preview of the first rows" });
+  await expect(preview.getByRole("cell", { name: "Zelda Newcomer" })).toBeVisible();
+  await expect(preview.getByRole("cell", { name: "Gazebo" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+
+  await importer.getByRole("button", { name: "See what will change" }).click();
+  await expect(importer.getByText("New in the room: Gazebo.")).toBeVisible();
+  await importer.getByLabel("Replace my list: remove everyone not in this file").check();
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+  await importer.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(importer.getByText(/^Imported: 1 new, 0 updated, \d+ removed\.$/)).toBeVisible();
 });

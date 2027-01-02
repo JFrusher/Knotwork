@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Importing a guest list now shows the first rows before anything changes, reads more column names (Bridebook, Party, Table, Child), seats people from a Table column and flags names that appear twice.
 - A venue page now shows the doors and openings drawn in Seating, and Seating adds a dance floor, bar or DJ booth in one press.
 - Every venue page now has a way to make your own, and a room drawn in Seating goes on your venue page in one press.
 - Seating can write the email asking your venue for their tables, and a shared supplier sheet tells a venue it can make its own page.

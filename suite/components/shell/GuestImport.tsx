@@ -18,6 +18,7 @@ import {
   sideAnswers,
   type FieldMapping,
 } from "@/lib/data/guestImport";
+import { tableNamed } from "@/lib/guests/edit";
 import { partnerNames } from "@/lib/model/partners";
 import { guestName } from "@/lib/model/slices";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
@@ -104,6 +105,14 @@ function Steps({ onClose }: { onClose: () => void }) {
     );
   }, [step, loaded, mapping, meaning, sideMeaning, target]);
 
+  const seated = plan?.places.filter((place) => place.table) ?? [];
+  const newTables = [...new Set(seated.map((place) => place.table))].filter((name) => {
+    const seating = target.read().seating;
+    return !tableNamed((seating ?? {}) as Record<string, unknown>, name);
+  });
+  const joining = plan?.places.filter((place) => place.family || place.group).length ?? 0;
+  const noDiet = plan?.added.filter((guest) => !guest.dietaryRaw).length ?? 0;
+
   const leaving = plan?.updated.filter((guest) => guest.rsvpStatus === "declined" && guest.assignedTableId).length ?? 0;
 
   function commit() {
@@ -139,8 +148,8 @@ function Steps({ onClose }: { onClose: () => void }) {
       {step === "file" ? (
         <div className="mt-4 space-y-4">
           <p className="text-sm text-slate">
-            A CSV from wherever the replies arrived — Joy, Zola, The Knot, or your own spreadsheet.
-            You will see exactly what changes before anything does.
+            A CSV from Bridebook, Hitched, The Knot, Joy, Zola or your own spreadsheet. It is read here in your
+            browser, not uploaded, and you will see exactly what changes before anything does.
           </p>
           <div className="flex gap-2">
             <Button onClick={() => input.current?.click()} icon={FileUp} tone="primary">
@@ -217,6 +226,8 @@ function Steps({ onClose }: { onClose: () => void }) {
             />
           ) : null}
 
+          <Preview table={loaded.table} mapping={mapping} meanings={{ rsvp: meaning, side: sideMeaning }} />
+
           {!mapping.firstName && !mapping.fullName ? (
             <Notice tone="danger">Choose the column with the guests’ names — first name, or a whole name.</Notice>
           ) : null}
@@ -239,8 +250,19 @@ function Steps({ onClose }: { onClose: () => void }) {
             {plan.added.length} new, {plan.updated.length} updated, {plan.unchanged} unchanged
             {plan.skipped > 0 ? `, and ${plan.skipped} ${plan.skipped === 1 ? "row" : "rows"} with no name skipped` : ""}.{" "}
             {leaving === 0 ? "Nobody is unseated." : `${leaving === 1 ? "One guest is" : `${leaving} guests are`} not coming and ${leaving === 1 ? "leaves" : "leave"} their seat.`}
-            {plan.places.length > 0 ? ` ${plan.places.length === 1 ? "One guest joins" : `${plan.places.length} guests join`} the household or group in the file.` : ""}
+            {joining > 0 ? ` ${joining === 1 ? "One guest joins" : `${joining} guests join`} the household or group in the file.` : ""}
+            {seated.length > 0 ? ` ${seated.length === 1 ? "One guest gets a seat" : `${seated.length} guests get a seat`}.` : ""}
+            {newTables.length > 0 ? ` New in the room: ${newTables.join(", ")}.` : ""}
           </p>
+
+          {plan.repeated.length > 0 ? (
+            <p className="text-sm text-charcoal">In the file more than once: {plan.repeated.join(", ")}. Each row is added as its own guest.</p>
+          ) : null}
+          {noDiet > 0 ? (
+            <p className="text-sm text-slate">
+              {noDiet === 1 ? "One new guest has" : `${noDiet} new guests have`} no dietary note. Worth asking before the caterer does.
+            </p>
+          ) : null}
 
           <Names title="New" guests={plan.added} />
           <Names title="Updated" guests={plan.updated} />
@@ -252,6 +274,14 @@ function Steps({ onClose }: { onClose: () => void }) {
               guests={plan.ambiguous}
               chosen={add}
               onToggle={(id) => setAdd((s) => toggle(s, id))}
+            />
+          ) : null}
+
+          {plan.missing.length > 0 ? (
+            <Check
+              label="Replace my list: remove everyone not in this file"
+              checked={remove.size === plan.missing.length}
+              onChange={() => setRemove(new Set(remove.size === plan.missing.length ? [] : plan.missing.map((guest) => guest.id)))}
             />
           ) : null}
 
@@ -283,6 +313,57 @@ function Steps({ onClose }: { onClose: () => void }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The first five rows as they will be read, so a wrong column shows before it matters. */
+function Preview({ table, mapping, meanings }: { table: CsvTable; mapping: FieldMapping; meanings: Parameters<typeof planImport>[2] }) {
+  const sample = planImport({ headers: table.headers, rows: table.rows.slice(0, 5) }, mapping, meanings, {});
+  const rows = sample.added.map((guest) => {
+    const place = sample.places.find((each) => each.guestId === guest.id);
+    return {
+      Name: guestName(guest),
+      RSVP: mapping.rsvp ? (MEANINGS.find((each) => each.value === guest.rsvpStatus)?.label ?? "") : "",
+      Email: guest.email,
+      Dietary: guest.dietaryRaw,
+      "Main course": guest.entree,
+      Household: place?.family ?? "",
+      Group: place?.group ?? "",
+      Table: place?.table ?? "",
+      Child: guest.child ? "Yes" : "",
+      Notes: guest.notes,
+    };
+  });
+  const columns = (Object.keys(rows[0] ?? {}) as Array<keyof (typeof rows)[number]>).filter((column) => rows.some((row) => row[column]));
+  if (rows.length === 0) return null;
+  return (
+    <section>
+      <h3 className={`mb-1 text-slate ${EYEBROW}`}>First {rows.length === 1 ? "row" : `${rows.length} rows`}, as they will be read</h3>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Preview of the first rows">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr>
+              {columns.map((column) => (
+                <th key={column} scope="col" className="whitespace-nowrap pr-4 font-medium text-charcoal">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index} className="border-t border-charcoal/10">
+                {columns.map((column) => (
+                  <td key={column} className="max-w-48 truncate pr-4 text-slate">
+                    {row[column]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

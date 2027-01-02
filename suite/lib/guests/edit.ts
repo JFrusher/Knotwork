@@ -1,7 +1,7 @@
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { applyPatch } from "@/apps/seating/store/patch";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
-import { addConstraint, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest, actionCreators } from "@/apps/seating/store/actions";
+import { addConstraint, addTable, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest, actionCreators } from "@/apps/seating/store/actions";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { emptyPlan, SEATING_KEYS } from "@/apps/seating/store/plan";
 import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types";
@@ -219,6 +219,35 @@ export function seatGuests(slices: GuestSlices, ids: readonly string[], tableId:
     slices,
     ids.map((id) => (tableId === null ? unassignGuest(id) : assignGuest(id, tableId))),
   );
+}
+
+/** The table a file calls `name`: its label, or for "3" the label "Table 3". */
+export function tableNamed(seating: Raw, name: string): string | null {
+  const wanted = name.trim().toLowerCase();
+  const tables = (seating["tables"] ?? {}) as Record<string, { label?: string }>;
+  const found = Object.entries(tables).find(([, table]) => {
+    const label = String(table.label ?? "").trim().toLowerCase();
+    return label === wanted || label === `table ${wanted}`;
+  });
+  return found?.[0] ?? null;
+}
+
+/** Seat them at the table a file names, making a round one below the others if the room has none of that name. */
+export function seatAtNamedTable(slices: GuestSlices, name: string, ids: readonly string[]): GuestSlices {
+  const found = tableNamed(slices.seating, name);
+  if (found) return seatGuests(slices, ids, found);
+  const tables = Object.values((slices.seating["tables"] ?? {}) as Record<string, { y?: number }>);
+  // Five to a row, spaced as setup's starting room is, under whatever is already there.
+  const at = tables.length;
+  const y = at === 0 ? 150 : Math.max(...tables.map((table) => table.y ?? 0)) + (at % 5 === 0 ? 210 : 0);
+  const label = /^\d+$/.test(name) ? `Table ${name}` : name;
+  const made = run(slices, [addTable({ type: "round", x: 150 + (at % 5) * 200, y, label, capacity: Math.max(8, ids.length) })]);
+  const id = tableNamed(made.seating, name);
+  if (!id) throw new Error(`The table “${name}” was not made.`);
+  const room = made.seating["room"] as { height?: number } | undefined;
+  const height = y + 150;
+  const grown = height > (room?.height ?? 900) ? { ...made, seating: { ...made.seating, room: { width: 1200, ...room, height } } } : made;
+  return seatGuests(grown, ids, id);
 }
 
 /** Off the list, and out of everything that points at them. */

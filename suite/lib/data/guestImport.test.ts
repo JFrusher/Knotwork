@@ -328,3 +328,38 @@ test("a new address from a file is the whole household's, and one export line ea
   const { guests } = applyImport(plan, { add: new Set(), remove: new Set() }, {});
   expect(Object.values(readGuests(migrate({ guests }))).map((guest) => guest.postalAddress)).toEqual(["14 Mill Lane\nLudlow", "14 Mill Lane\nLudlow"]);
 });
+
+const read = (headers: string[], ...cells: string[][]) => ({
+  headers,
+  rows: cells.map((row) => Object.fromEntries(headers.map((header, i) => [header, row[i] ?? ""]))),
+});
+const none = { rsvp: {}, side: {} };
+
+test("Bridebook's template names, and Party, Table and Age Group, are found", () => {
+  expect(guessMapping(["Guest Name", "Guest Group", "Email Addresses", "Postal Addresses"])).toMatchObject({
+    fullName: "Guest Name", group: "Guest Group", email: "Email Addresses", address: "Postal Addresses",
+  });
+  // A first name beside "Party" is not a surname in two halves.
+  expect(guessMapping(["First Name", "Party / Household", "Meal", "Table", "Age Group / Child"])).toMatchObject({
+    lastName: null, family: "Party / Household", entree: "Meal", table: "Table", child: "Age Group / Child",
+  });
+});
+
+test("a Table column seats people, making only the tables the room lacks", () => {
+  const table = read(["Name", "Table", "Child"], ["Ann Lee", "3", "Adult"], ["Bo Lee", "3", "Child"], ["Cy Fox", "Top", ""]);
+  const plan = planImport(table, guessMapping(table.headers), none, {});
+  const written = applyImport(plan, { add: new Set(), remove: new Set() }, {});
+  const tables = Object.values(written.seating!["tables"] as Record<string, { label: string; assignedGuestIds: string[] }>);
+  expect(tables.map((t) => [t.label, t.assignedGuestIds.length])).toEqual([["Table 3", 2], ["Top", 1]]);
+  expect(plan.added.map((g) => g.child ?? false)).toEqual([false, true, false]);
+
+  // Again: the same people, already seated, move nowhere and make no more tables.
+  const again = planImport(table, guessMapping(table.headers), none, written.guests as never);
+  expect(again.places).toEqual([]);
+  expect(again.unchanged).toBe(3);
+});
+
+test("a name twice in the file is flagged", () => {
+  const table = read(["Name"], ["Ann Lee"], ["ann lee"]);
+  expect(planImport(table, guessMapping(table.headers), none, {}).repeated).toEqual(["ann lee"]);
+});
