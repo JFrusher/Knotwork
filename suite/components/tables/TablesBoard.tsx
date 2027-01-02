@@ -41,6 +41,7 @@ export function TablesBoard() {
   const [view, setView] = useState<"table" | "place">("table");
   const [shape, setShape] = useState("");
   const drawing = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
 
   if (status !== "ready") return null;
 
@@ -186,8 +187,14 @@ export function TablesBoard() {
           <TextField label="Setup name" value={setup.name} onChange={(name) => write(renameSetup(slice, setup.id, name), "renaming a table setup")} />
           <label className="mt-2 flex items-center gap-2 text-xs text-slate">
             Tablecloth
-            <input type="color" value={drawn.cloth || CLOTH} onChange={(e) => write(setCloth(slice, setup.id, e.target.value), "changing the tablecloth")} />
+            <input ref={picker} type="color" value={drawn.cloth || CLOTH} onChange={(e) => write(setCloth(slice, setup.id, e.target.value), "changing the tablecloth")} />
           </label>
+          {setup.cloth ? (
+            <div className="mt-2">
+              {/* The button goes once pressed, so the keyboard moves to the picker. */}
+              <Button onClick={() => { picker.current?.focus(); write(setCloth(slice, setup.id, null), "changing the tablecloth"); }}>Usual tablecloth</Button>
+            </div>
+          ) : null}
           <div className="mt-2">
             <Button icon={Trash2} tone="danger" onClick={() => { write(removeSetup(slice, setup.id), "removing a table setup"); setSetupId(null); setItemId(null); }}>
               Remove this setup

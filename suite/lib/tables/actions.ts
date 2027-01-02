@@ -26,7 +26,9 @@ export const removeSetup = (slice: TableSetups, id: string): TableSetups => ({ .
 
 export const renameSetup = (slice: TableSetups, id: string, name: string): TableSetups => change(slice, id, (setup) => ({ ...setup, name }));
 
-export const setCloth = (slice: TableSetups, id: string, cloth: string): TableSetups => change(slice, id, (setup) => ({ ...setup, cloth }));
+/** The couple's own tablecloth, or none, which follows Our style again. */
+export const setCloth = (slice: TableSetups, id: string, cloth: string | null): TableSetups =>
+  change(slice, id, ({ cloth: _before, ...setup }) => (cloth ? { ...setup, cloth } : setup));
 
 export function addItem(slice: TableSetups, setupId: string, kind: SetupItemKind): { slice: TableSetups; id: string } {
   const where: Where = KINDS[kind].where;

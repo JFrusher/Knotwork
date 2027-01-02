@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useSeating } from "@/lib/model/useSuite";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { addSetup } from "@/lib/tables/actions";
+import { inOurColours } from "@/lib/tables/colours";
 import { inCentimetres } from "./venueSheet";
 import { WholeTable } from "./TableDrawing";
 
@@ -13,13 +15,14 @@ const HOW = ["Design one place.", "It is laid at every chair.", "Your venue gets
 export function LayItself() {
   const seating = useSeating();
   const [setup] = useState(() => addSetup({ setups: [] }, "formal").slice.setups[0]!);
+  const style = useKnotworkStore((state) => state.doc.style);
   const [go, setGo] = useState(0);
   const first = Object.values(seating.tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))[0];
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row">
       <div className="h-56 w-full shrink-0 sm:w-56">
         {/* A new key draws it again from the bare cloth. */}
-        <WholeTable key={go} table={inCentimetres(first ?? { type: "round", capacity: 8 }, seating.settings.pixelsPerUnit)} setup={setup} laying />
+        <WholeTable key={go} table={inCentimetres(first ?? { type: "round", capacity: 8 }, seating.settings.pixelsPerUnit)} setup={inOurColours(setup, style)} laying />
       </div>
       <div>
         <ol className="space-y-2 text-sm text-charcoal">

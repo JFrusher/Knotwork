@@ -346,6 +346,12 @@ describe("how tables are laid", () => {
     expect(again.setups).toHaveLength(2);
   });
 
+  it("carries the tablecloth, and counts another cloth as another setup", () => {
+    const navy = { tableSetups: { setups: [{ ...theirs.tableSetups.setups[0]!, cloth: "#1b2536" }] } };
+    const [[, next]] = applyTo("tables", extract("tables", navy)!, theirs) as [[string, { setups: Array<{ name: string; cloth?: string }> }]];
+    expect(next.setups.map((setup) => [setup.name, setup.cloth])).toEqual([["Garden", undefined], ["Garden (2)", "#1b2536"]]);
+  });
+
   it("adds one whose name only begins a longer one they have", () => {
     const annex = { tableSetups: { setups: [{ ...theirs.tableSetups.setups[0]!, name: "Garden Annex" }] } };
     const [[, next]] = applyTo("tables", extract("tables", theirs)!, annex) as [[string, { setups: Array<{ name: string }> }]];
