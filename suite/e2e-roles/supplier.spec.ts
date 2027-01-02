@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 import { proofPath, shot, expect, test, exampleWedding, type Person } from "./people";
 
@@ -427,6 +428,28 @@ test("I can keep the wedding in an account of my own, and it goes when the coupl
   await expect((await teamOf(app, FLORIST)).getByRole("button", { name: `Make ${FLORIST} a link` })).toBeVisible();
   await sheet.reload();
   await expect(sheet.getByText("Nothing kept yet.", { exact: false })).toBeVisible();
+});
+
+test("on the business side a kept wedding opens as my day, and goes when the couple take the link down", async ({ couple, person }) => {
+  const us = await couple();
+  const app = await crew(us);
+  const url = await makeLink(app, FLORIST);
+
+  const florist = await person("florist");
+  const sheet = await open(async () => florist.context, url);
+  await sheet.getByRole("button", { name: "Keep this wedding" }).click();
+  await expect(sheet.getByRole("link", { name: "Your bookings" })).toBeVisible();
+  await sheet.goto("/business/supplier");
+  await sheet.locator('a[href^="/business/supplier/weddings/"]').click();
+  await expect(sheet.getByRole("heading", { name: "Arrive" })).toBeVisible();
+  // Signed-in screens are only reachable here, so this is where axe sees them.
+  expect((await new AxeBuilder({ page: sheet }).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  await (await teamOf(app, FLORIST)).getByRole("button", { name: "Take it down" }).click();
+  await app.getByRole("dialog").or(app.getByRole("alertdialog")).getByRole("button", { name: "Take it down" }).click();
+  await expect((await teamOf(app, FLORIST)).getByRole("button", { name: `Make ${FLORIST} a link` })).toBeVisible();
+  await sheet.reload();
+  await expect(sheet.getByText("not among your bookings", { exact: false })).toBeVisible();
 });
 
 test("when the couple share it with my address, it is waiting for me when I sign in", async ({ couple, person }) => {

@@ -2,15 +2,16 @@
  * What a counted page view says about the page: its route, and nothing else.
  *
  * The hosted instance counts page views with Vercel Web Analytics, which
- * records the address it is given. Ten pages carry something in their path
+ * records the address it is given. Eleven pages carry something in their path
  * that is nobody else's business — a guest link, a supplier's link, a
- * helper's link, an RSVP link, a wedding website's link, an invitation, a quote's link, a venue's page, a wedding's id and a bill's id — and any page can carry a
+ * helper's link, an RSVP link, a wedding website's link, an invitation, a quote's link, a venue's page, a wedding's id and a bill's id, and a supplier's own view of a booking — and any page can carry a
  * query. So the
  * address is cut to the route before it leaves: the token becomes its name,
  * and everything after `?` or `#` goes. The Privacy Policy says exactly this.
  */
 const PRIVATE_SEGMENTS: ReadonlyArray<[prefix: string, name: string]> = [
   ["/seat/", "[token]"],
+  ["/business/supplier/weddings/", "[token]"],
   ["/supplier/card/", "[token]"],
   ["/supplier/", "[token]"],
   ["/venue/", "[token]"],

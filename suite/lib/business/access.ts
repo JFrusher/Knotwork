@@ -21,3 +21,10 @@ export const businessKinds = cache(async (): Promise<BusinessKind[] | null> => {
   if (data.length === 0) notFound();
   return data.map((row) => row.kind as BusinessKind);
 });
+
+/** For one kind's screen: false for nobody signed in, "not found" for an account of another kind. */
+export async function isBusiness(kind: BusinessKind): Promise<boolean> {
+  const kinds = await businessKinds();
+  if (kinds && !kinds.includes(kind)) notFound();
+  return kinds !== null;
+}

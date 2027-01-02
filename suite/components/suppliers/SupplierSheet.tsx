@@ -19,7 +19,8 @@ import { SheetCharis } from "./SheetCharis";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
-function Parts({ parts }: { parts: CalendarEvent[] }) {
+/** `mine`: the ids of the parts this supplier is in, to mark within the whole day. */
+function Parts({ parts, mine }: { parts: CalendarEvent[]; mine?: Set<string> }) {
   return (
     <ol className="divide-y divide-charcoal/10">
       {parts.map((part) => (
@@ -29,7 +30,10 @@ function Parts({ parts }: { parts: CalendarEvent[] }) {
             {part.endMin > part.startMin ? `–${formatClock(part.endMin)}` : null}
           </span>
           <span>
-            <span className="block text-charcoal">{part.label}</span>
+            <span className="block text-charcoal">
+              {part.label}
+              {mine?.has(part.id) ? <span className="ml-2 rounded-full border border-gold px-2 text-xs text-charcoal">You</span> : null}
+            </span>
             {part.location ? <span className="block text-sm text-slate">{part.location}</span> : null}
           </span>
         </li>
@@ -44,8 +48,15 @@ function Parts({ parts }: { parts: CalendarEvent[] }) {
  *
  * As the guests' page: the key is in the URL fragment, which opening it never
  * sends to a server. The couple's account keeps a copy to republish with.
+ *
+ * The same sheet is the business side's day view, opened with the key the
+ * supplier's account keeps (`shareKey`): no fragment, and none of the page's
+ * invitations to join.
  */
-export function SupplierSheet({ token, charis }: { token: string; charis: boolean }) {
+export function SupplierSheet({ token, charis, shareKey }: { token: string; charis: boolean; shareKey?: string }) {
+  const onBusiness = shareKey !== undefined;
+  // The business layout already has the page's one `main`.
+  const Frame = onBusiness ? "div" : "main";
   const [sheet, setSheet] = useState<CallSheet | null>(null);
   const [publishedAt, setPublishedAt] = useState("");
   const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
@@ -63,7 +74,7 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
     void (async () => {
       // Read before anything else touches the URL. `location.hash` is the only
       // place this key ever exists.
-      const key = new URLSearchParams(window.location.hash.slice(1)).get("k");
+      const key = shareKey ?? new URLSearchParams(window.location.hash.slice(1)).get("k");
       if (!key) {
         setProblem("This link is missing the part after the # that unlocks it. Copy the whole link.");
         return;
@@ -84,14 +95,14 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
         setConfirmedAt(sealed.confirmedAt);
       } catch (cause) {
         reportError(cause, "opening a supplier link");
-        if (live) failed("This link could not be opened. Copy the whole link and try again.");
+        if (live) failed(shareKey ? "This wedding could not be opened. Try again in a moment." : "This link could not be opened. Copy the whole link and try again.");
       }
     })();
 
     return () => {
       live = false;
     };
-  }, [token, reads]);
+  }, [token, reads, shareKey]);
 
   const confirm = async () => {
     setConfirming(true);
@@ -120,28 +131,30 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
 
   if (problem) {
     return (
-      <main className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="mb-3 text-2xl">Not this link</h1>
+      <Frame className="mx-auto max-w-md px-4 py-24 text-center">
+        <h1 className="mb-3 text-2xl">{onBusiness ? "This wedding did not open" : "Not this link"}</h1>
         <p className="text-slate">{problem}</p>
-      </main>
+      </Frame>
     );
   }
 
   if (!sheet) {
     return (
-      <main className="mx-auto max-w-md px-4 py-24 text-center">
+      <Frame className="mx-auto max-w-md px-4 py-24 text-center">
         <p className="text-slate">Opening…</p>
-      </main>
+      </Frame>
     );
   }
 
   // A sheet sealed before calendars were carried has none until the couple's app republishes it.
   const parts = sheet.calendar?.events ?? [];
+  // With the whole day shared, the business view marks their parts in it instead of listing them twice.
+  const marked = onBusiness && sheet.wholeDay && sheet.wholeDay.length > 0 ? new Set(parts.map((part) => part.id)) : undefined;
   const confirmedOn = confirmedAt === null ? null : dayOf(confirmedAt);
   const confirmedCurrent = confirmedAt !== null && Date.parse(confirmedAt) >= Date.parse(publishedAt);
 
   return (
-    <main className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
+    <Frame className="guest mx-auto max-w-xl px-4 py-12 sm:py-16">
       {sheet.plannedBy ? <PlannedBy brand={sheet.plannedBy} /> : null}
       <header className="mb-8">
         <p className="text-sm text-slate">For {sheet.supplier}</p>
@@ -178,7 +191,7 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
             ))}
           </ol>
         )}
-        {parts.length > 0 ? (
+        {parts.length > 0 && !marked ? (
           <>
             <h3 className="mt-3 text-sm text-slate">The parts of the day you are in</h3>
             <Parts parts={parts} />
@@ -252,7 +265,7 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
           <h2 id="whole-day" className="text-lg text-charcoal">
             The whole day
           </h2>
-          <Parts parts={sheet.wholeDay} />
+          <Parts parts={sheet.wholeDay} mine={marked} />
         </section>
       ) : null}
 
@@ -302,24 +315,28 @@ export function SupplierSheet({ token, charis }: { token: string; charis: boolea
         </div>
       </section>
 
-      <StayConnected token={token} />
+      {onBusiness ? null : <StayConnected token={token} />}
 
       <footer className="mt-12 text-center text-xs text-slate">
         This page holds what you have been sent for this wedding, and not the guest list. It was updated{" "}
         {dayOf(publishedAt)}, and updates itself when it changes.
       </footer>
-      <p className="mt-3 text-center text-xs text-slate">
-        Are you a supplier?{" "}
-        <Link href="/supplier/card" className="underline">
-          Make your own card
-        </Link>
-      </p>
-      <p className="mt-2 text-center text-xs text-slate">
-        Are you the venue?{" "}
-        <Link href="/venues" className="underline">
-          Make your venue page
-        </Link>
-      </p>
-    </main>
+      {onBusiness ? null : (
+        <>
+          <p className="mt-3 text-center text-xs text-slate">
+            Are you a supplier?{" "}
+            <Link href="/supplier/card" className="underline">
+              Make your own card
+            </Link>
+          </p>
+          <p className="mt-2 text-center text-xs text-slate">
+            Are you the venue?{" "}
+            <Link href="/venues" className="underline">
+              Make your venue page
+            </Link>
+          </p>
+        </>
+      )}
+    </Frame>
   );
 }

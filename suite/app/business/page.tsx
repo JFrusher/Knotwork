@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { AuthCard, BIG } from "@/components/auth/AuthCard";
-import { SignInFailed } from "@/components/shell/SignInFailed";
+import { SignInPrompt } from "@/components/business/SignInPrompt";
 import { businessKinds, type BusinessKind } from "@/lib/business/access";
 
 const SCREENS: Record<BusinessKind, [href: string, label: string][]> = {
   venue: [["/your-venue", "Your venue"]],
   supplier: [
-    ["/booked", "Your bookings"],
+    ["/business/supplier", "Your bookings"],
     ["/supplier/card", "Your card"],
   ],
   planner: [["/weddings", "Your clients' weddings"]],
@@ -14,16 +14,7 @@ const SCREENS: Record<BusinessKind, [href: string, label: string][]> = {
 
 export default async function BusinessHome() {
   const kinds = await businessKinds();
-  if (!kinds) {
-    return (
-      <AuthCard eyebrow="Knotwork" title="Business" lede="For venues, suppliers and planners.">
-        <SignInFailed />
-        <Link href="/business/sign-in" className={BIG.primary}>
-          Sign in
-        </Link>
-      </AuthCard>
-    );
-  }
+  if (!kinds) return <SignInPrompt />;
   return (
     <AuthCard eyebrow="Knotwork" title="Your business">
       <ul className="space-y-3">
