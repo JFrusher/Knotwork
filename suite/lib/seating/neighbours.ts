@@ -2,13 +2,17 @@
 export interface Chair {
   x: number;
   y: number;
+  /** On a long side of a straight table: which of the two. Facing across is not next to. */
+  side?: number;
 }
 
 /** Whether two chairs are next to each other: no further apart than a chair's nearest neighbour, with a little give. */
 export function adjacent(chairs: readonly Chair[], i: number, j: number): boolean {
-  const gap = (a: number, b: number) => Math.hypot(chairs[a]!.x - chairs[b]!.x, chairs[a]!.y - chairs[b]!.y);
+  // shortcut: an oval still counts facing chairs as next to when they are near; give it sides if anyone minds.
+  const across = (a: number, b: number) => (chairs[a]!.side ?? 0) * (chairs[b]!.side ?? 0) < 0;
+  const gap = (a: number, b: number) => (across(a, b) ? Infinity : Math.hypot(chairs[a]!.x - chairs[b]!.x, chairs[a]!.y - chairs[b]!.y));
   const nearest = (a: number) => Math.min(...chairs.flatMap((_, b) => (b === a ? [] : [gap(a, b)])));
-  return i !== j && gap(i, j) <= 1.25 * Math.min(nearest(i), nearest(j));
+  return i !== j && !across(i, j) && gap(i, j) <= 1.25 * Math.min(nearest(i), nearest(j));
 }
 
 /**

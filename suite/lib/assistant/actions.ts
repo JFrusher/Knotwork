@@ -1,4 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import { chairChanges, chairsFor, numberedNote, withChairs, type Chairs, type Sides } from "./chairs";
 import { seatGuests, type GuestSlices } from "@/lib/guests/edit";
 import { addTask, patchJob } from "@/lib/model/crewActions";
 import { longDate, todayIso } from "@/lib/dates";
@@ -23,7 +24,6 @@ import { planFrom } from "@/apps/seating/store/plan";
 import { makeId } from "@/apps/seating/utils/ids";
 import { readSeatingBrief, type Emphasis, type NewRule } from "@/lib/seating/brief";
 import { livePins } from "@/lib/seating/pins";
-import { sideBySide, type Chair } from "@/lib/seating/neighbours";
 import { solve, wishesMet, type SolveInput, type SolveResult } from "@jfrusher/knotwork/seating";
 import type { Engine } from "@/lib/seating/useEngine";
 import { useNewSeating } from "@/lib/seating/useNewSeating";
@@ -97,15 +97,11 @@ interface Base {
   wishes?: Wishes;
 }
 
-type Chairs = (table: Table) => readonly Chair[];
-/** The chairs to give the guests of each table where two are wanted side by side. */
-type Sides = Map<string, Array<string | null>>;
-
 export interface Wishes {
   /** What was planned from, to ask why a wish was missed. */
   input: SolveInput;
   /** `index` is the wish's place in the seating brief's rules. */
-  list: Array<{ index: number; words: string; met: boolean }>;
+  list: Array<{ index: number; words: string; met: boolean; chairs?: boolean }>;
 }
 
 export type ActionPlan =
@@ -435,58 +431,10 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
   const list = wishesMet(input, result.assignment).map(({ index, met }) => {
     const rule = input.brief.rules[index]!;
     const { name, to } = describeRule(doc, rule);
-    return { index, met: met && !apart.has(index), words: to ? `${name}: ${to}` : name };
+    return { index, met: met && !apart.has(index), words: to ? `${name}: ${to}` : name, ...(apart.has(index) ? { chairs: true } : {}) };
   });
   return { result, asked, pinned, sides, wishes: { input, list } };
 }
-
-/** Chairs for the tables where a next-to pair has landed, and the wishes no chairs could be found for. */
-function chairsFor(doc: Knotwork, input: SolveInput, assignment: Record<string, string>, members: Map<string, Guest>, chairs: Chairs | undefined): { sides: Sides; apart: Set<number> } {
-  const wanted = new Map<string, Array<{ index: number; pair: [string, string] }>>();
-  input.brief.rules.forEach((rule, index) => {
-    if (rule.kind !== "nextTo") return;
-    const pair = rule.guestIds as [string, string];
-    const table = assignment[pair[0]];
-    if (table && assignment[pair[1]] === table) wanted.set(table, [...(wanted.get(table) ?? []), { index, pair }]);
-  });
-  const sides: Sides = new Map();
-  const apart = new Set<number>();
-  if (wanted.size === 0) return { sides, apart };
-  if (!chairs) throw new Error("Seating two side by side needs to know where the chairs are.");
-  const seating = readSeating(doc);
-  for (const [tableId, pairs] of wanted) {
-    const table = seating.tables[tableId]!;
-    const stays = Object.values(readGuests(doc)).filter((g) => g.assignedTableId === tableId && !members.has(g.id));
-    const present = [...stays.map((g) => g.id), ...Object.keys(assignment).filter((id) => assignment[id] === tableId && members.has(id))];
-    const where = chairs(table);
-    // An over-full table has guests with no chair, so it is left as it is.
-    const made = present.length <= where.length ? sideBySide(where, present, table.seatMode === "seat" ? table.assignedGuestIds : [], pairs.map((p) => p.pair)) : null;
-    for (const { index, pair } of pairs) if (!made?.kept.some((k) => k[0] === pair[0] && k[1] === pair[1])) apart.add(index);
-    if (made?.kept.length) sides.set(tableId, made.seats);
-  }
-  return { sides, apart };
-}
-
-/** Whether giving those chairs would change anything, and which tables would get numbered seats for it. */
-function chairChanges(doc: Knotwork, sides: Sides): { reorders: boolean; numbered: string[] } {
-  const { tables } = readSeating(doc);
-  const differs = ([id, seats]: [string, Array<string | null>]) => tables[id]!.seatMode !== "seat" || seats.some((guest, i) => (tables[id]!.assignedGuestIds[i] ?? null) !== guest);
-  return { reorders: [...sides].some(differs), numbered: [...sides.keys()].filter((id) => tables[id]!.seatMode !== "seat").map((id) => tables[id]!.label) };
-}
-
-/** The writes, with those tables given numbered seats in that order. */
-function withChairs(writes: Array<[SliceName, unknown]>, sides: Sides): Array<[SliceName, unknown]> {
-  if (sides.size === 0) return writes;
-  return writes.map(([slice, value]) => {
-    if (slice !== "seating") return [slice, value];
-    const seating = value as { tables: Record<string, object> };
-    const tables = { ...seating.tables };
-    for (const [id, seats] of sides) tables[id] = { ...tables[id], seatMode: "seat", assignedGuestIds: seats };
-    return [slice, { ...seating, tables }];
-  });
-}
-
-const numberedNote = (labels: string[]) => (labels.length ? `${labels.join(" and ")} will have numbered seats, to put them side by side.` : "");
 
 /** Seat everyone coming who has no table, by family, group, plus-ones and the rules. Nobody seated moves. */
 function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<string>, emphasis?: Emphasis, engine?: Engine, chairs?: Chairs): ActionPlan | null {
@@ -532,8 +480,14 @@ function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<st
     done: `Seated ${plural(n, "guest")}`,
     steps,
     slices: (raw) => withChairs(seatingWrites(raw, placed), sides),
-    ...(sides.size ? { note: numberedNote(chairChanges(doc, sides).numbered) } : {}),
+    ...(sides.size ? { note: seatedNote(doc, sides) } : {}),
   };
+}
+
+/** What giving chairs does to people already at those tables. */
+function seatedNote(doc: Knotwork, sides: Sides): string {
+  const { numbered, swapped } = chairChanges(doc, sides);
+  return [numberedNote(numbered), swapped ? "Some people already seated there swap chairs, to put two side by side." : ""].filter(Boolean).join(" ");
 }
 
 /** Guests who must be apart sharing a table; guests who must be together, apart. */
@@ -820,7 +774,7 @@ function reseatAll(doc: Knotwork, leave: Set<string>, emphasis?: Emphasis, engin
   const then = (g: Guest) => placed.find((p) => p.id === g.id)?.tableId ?? null;
   const worse = moving.some((g) => now(g) && !then(g));
   const changed = moving.filter((g) => now(g) !== then(g));
-  if (gentle) return gentlePlan(doc, { sides, wishes, moving, placed, worse, changed, steps, stayed: staying.length + moving.length - changed.length, now });
+  if (gentle) return gentlePlan(doc, { sides, wishes, placed, worse, changed, steps, seated: [...staying, ...moving].filter(now), now });
   if (worse || changed.length === 0) return null;
   return {
     id: "reseat-all",
@@ -863,7 +817,7 @@ function withSnapshot(doc: Knotwork, raw: Record<string, unknown>, writes: Array
 /** The re-seating that moves as few as it can: only those who change are listed, and having nothing to do is said. */
 function gentlePlan(
   doc: Knotwork,
-  made: { sides: Sides; wishes: Wishes | undefined; moving: Guest[]; placed: Array<{ id: string; tableId: string }>; worse: boolean; changed: Guest[]; steps: Step[]; stayed: number; now: (g: Guest) => string | null },
+  made: { sides: Sides; wishes: Wishes | undefined; placed: Array<{ id: string; tableId: string }>; worse: boolean; changed: Guest[]; steps: Step[]; seated: Guest[]; now: (g: Guest) => string | null },
 ): ActionPlan {
   const changed = made.worse ? [] : made.changed;
   const seated = changed.filter((g) => !made.now(g)).length;
@@ -873,6 +827,7 @@ function gentlePlan(
   const { reorders, numbered } = chairChanges(doc, sides);
   const title = made.worse ? "I can’t better this without taking someone’s seat away" : said ? said.charAt(0).toUpperCase() + said.slice(1) : reorders ? "Seat them side by side" : "Nobody needs to move";
   const ids = new Set(changed.map((g) => g.id));
+  const stayed = made.seated.filter((g) => !ids.has(g.id)).length;
   return {
     id: "reseat-all",
     kind: "write",
@@ -880,10 +835,11 @@ function gentlePlan(
     title,
     reorders,
     verb: said || reorders ? title : "Nothing to change",
-    done: `Re-seated ${plural(changed.length, "guest")}`,
-    note: changed.length || reorders ? [`${plural(made.stayed, "guest stays at their table", "guests stay at their tables")}.`, numberedNote(numbered), "Your seating as it is now is saved first."].filter(Boolean).join(" ") : "Your seating stays as it is.",
+    done: changed.length ? `Re-seated ${plural(changed.length, "guest")}` : "Swapped chairs",
+    note: changed.length || reorders ? [`${plural(stayed, "guest stays at their table", "guests stay at their tables")}.`, numberedNote(numbered), "Your seating as it is now is saved first."].filter(Boolean).join(" ") : "Your seating stays as it is.",
     steps: made.steps.filter((step) => ids.has(step.guestId!)),
-    slices: (raw) => withSnapshot(doc, raw, withChairs(seatingWrites(raw, [...made.moving.map((g) => ({ id: g.id, tableId: null })), ...made.placed]), sides)),
+    // Only who changes is written: everyone else keeps their chair.
+    slices: (raw) => withSnapshot(doc, raw, withChairs(seatingWrites(raw, [...changed.map((g) => ({ id: g.id, tableId: null })), ...made.placed.filter((p) => ids.has(p.id))]), sides)),
   };
 }
 

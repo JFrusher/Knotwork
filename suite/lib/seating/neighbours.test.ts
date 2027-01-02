@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { adjacent, sideBySide } from "./neighbours";
 
 const round = Array.from({ length: 8 }, (_, i) => ({ x: 100 * Math.cos((i * Math.PI) / 4), y: 100 * Math.sin((i * Math.PI) / 4) }));
-/** Four a side of a long table, sides further apart than neighbours are. */
-const banquet = [...[0, 1, 2, 3].map((i) => ({ x: i * 30, y: 0 })), ...[0, 1, 2, 3].map((i) => ({ x: i * 30, y: 80 }))];
+/** Four a side of a long table, facing chairs nearer than neighbours, as on a real banquet. */
+const banquet = [-1, 1].flatMap((side) => [0, 1, 2, 3].map((i) => ({ x: i * 130, y: side * 56, side })));
 const together = (chairs: typeof round, seats: Array<string | null>, a: string, b: string) => adjacent(chairs, seats.indexOf(a), seats.indexOf(b));
 
 describe("seating two side by side", () => {

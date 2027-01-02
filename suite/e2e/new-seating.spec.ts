@@ -40,6 +40,8 @@ test("the new seating plans gently, reports the wish and says why it is missed",
   await page.screenshot({ path: "test-results/new-seating-why.png" });
   await page.getByRole("button", { name: "Start again instead" }).press("Enter");
   await expect(page.getByRole("button", { name: "Keep people where they are instead" })).toBeVisible();
+  // The plan from scratch numbers its wishes afresh, so the reason is asked for again.
+  await page.getByRole("button", { name: /^Why not\?/ }).press("Enter");
   await page.getByRole("button", { name: "Drop this wish" }).press("Enter");
   await expect(page.getByText(/Your wishes:/)).toHaveCount(0, { timeout: 60_000 });
 });

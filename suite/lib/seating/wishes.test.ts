@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { solveAnnealed, whyNot, wishesMet, type SolveInput } from "@jfrusher/knotwork/seating";
-import { briefWrite, emptySeatingBrief, parseSeatingBrief, type Rule } from "./brief";
+import { briefWrite, emptySeatingBrief, withoutRule, parseSeatingBrief, type Rule } from "./brief";
 import { smallFamilies } from "./fixtures";
 
 const plan = smallFamilies();
@@ -56,5 +56,14 @@ describe("the later kinds of wish", () => {
     const [, stored] = briefWrite({}, brief);
     expect((stored as { rules: unknown[] }).rules).toHaveLength(1);
     expect(parseSeatingBrief(stored).rules).toEqual(brief.rules);
+  });
+});
+
+describe("dropping a wish", () => {
+  it("takes the one meant wherever it now is, and asks its question again", () => {
+    const top = { kind: "topTable" as const, guestIds: ["a"], by: "topTable" };
+    const near = { kind: "sameTable" as const, guestIds: ["b", "c"], weight: 5, by: "wishes" };
+    const brief = { ...emptySeatingBrief(), answers: { topTable: "a", sides: "mix" }, rules: [{ ...near }, { ...top }] };
+    expect(withoutRule(brief, { ...top })).toMatchObject({ rules: [near], answers: { sides: "mix" } });
   });
 });

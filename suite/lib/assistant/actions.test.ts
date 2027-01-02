@@ -725,3 +725,37 @@ describe("a next-to wish, with the new seating on", () => {
     expect(assignedGuestIds.filter(Boolean).sort()).toEqual(["a", "b", "c", "d"]);
   });
 });
+
+describe("numbered tables, with the new seating on", () => {
+  const engine = (input: Parameters<typeof solve>[0]) => solveAnnealed(input);
+  const line = () => Array.from({ length: 6 }, (_, i) => ({ x: i * 30, y: 0 }));
+  const seated = (table: string, seat: number) => ({ assignedTableId: table, assignedSeatId: `seat_${table}_${seat}`, rsvpStatus: "confirmed" });
+  const room = (brief: Record<string, unknown>, extra: Record<string, object> = {}) =>
+    wedding({
+      seating: {
+        tables: {
+          t1: { id: "t1", label: "Table 1", capacity: 6, assignedGuestIds: ["a", "b", "c", "d"] },
+          t2: { id: "t2", label: "Table 2", capacity: 6, seatMode: "seat", assignedGuestIds: [null, "z", null, "y", null, null] },
+        },
+      },
+      guests: {
+        ...Object.fromEntries(["a", "b", "c", "d"].map((id) => [id, { id, firstName: id, assignedTableId: "t1", rsvpStatus: "confirmed" }])),
+        z: { id: "z", firstName: "z", ...seated("t2", 1) },
+        y: { id: "y", firstName: "y", ...seated("t2", 3) },
+        ...extra,
+      },
+      seatingBrief: brief,
+    });
+  type Written = { seating: { tables: Record<string, { assignedGuestIds: Array<string | null> }> }; guests: Record<string, { assignedSeatId: string | null }> };
+  const written = (plan: ReturnType<typeof planAction>, raw: Record<string, unknown>) => Object.fromEntries((plan as Extract<NonNullable<typeof plan>, { kind: "write" }>).slices(raw)) as unknown as Written;
+  const wish = { laterRules: [{ kind: "nextTo", guestIds: ["a", "c"], weight: 10, by: "wishes" }] };
+
+  it("leaves the chairs of a table it changes nothing at as they were", () => {
+    const { raw, doc } = room(wish);
+    const plan = planAction("reseat-all", doc, { engine, chairs: line })!;
+    const out = written(plan, raw);
+    expect(out.seating.tables.t2!.assignedGuestIds).toEqual([null, "z", null, "y", null, null]);
+    expect([out.guests["z"]!.assignedSeatId, out.guests["y"]!.assignedSeatId]).toEqual(["seat_t2_1", "seat_t2_3"]);
+    for (const [i, id] of out.seating.tables.t1!.assignedGuestIds.entries()) if (id) expect(out.guests[id]!.assignedSeatId).toBe(`seat_t1_${i}`);
+  });
+});

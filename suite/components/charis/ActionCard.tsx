@@ -15,8 +15,7 @@ import { WishReport } from "./WishReport";
 import { PinBox } from "./PinBox";
 import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
 import { useEngine } from "@/lib/seating/useEngine";
-import type { Table } from "@/lib/model/types";
-import { getTableGeometry } from "@/apps/seating/utils/seatPositions";
+import { chairsOf } from "@/apps/seating/utils/seatPositions";
 import { siteOffer, useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
@@ -33,7 +32,6 @@ import { todayIso } from "@/lib/dates";
  * where.
  */
 const EASE = [0.22, 1, 0.36, 1] as const;
-const chairs = (table: Table) => getTableGeometry(table).seats;
 const SHOWN = 5;
 const LAND_GAP_MS = 160;
 
@@ -50,7 +48,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const { heard, replyLink, wait } = useReplies(doc);
   const { engine, working } = useEngine();
   const [fresh, setFresh] = useState(false);
-  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, fresh, chairs, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine, fresh]);
+  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, fresh, chairs: chairsOf, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine, fresh]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>(before?.left ?? []);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
@@ -103,6 +101,11 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
     return planning || nothing ? (
       <p role="status" className="mt-3 rounded-2xl border border-gold/25 bg-white/60 px-4 py-3 text-sm text-charcoal">
         {planning ? "Trying seatings… You can carry on using the page." : "I can’t improve on the seating you have, so nothing needs to move."}
+        {fresh && !planning ? (
+          <button type="button" onClick={() => setFresh(false)} className="mt-1 block text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+            Keep people where they are instead
+          </button>
+        ) : null}
       </p>
     ) : null;
   }
@@ -324,7 +327,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                   {fresh ? "Keep people where they are instead" : "Start again instead"}
                 </button>
               ) : null}
-              {(live ?? plan).wishes?.list.length ? <WishReport wishes={(live ?? plan).wishes!} /> : null}
+              {(live ?? plan).wishes?.list.length ? <WishReport wishes={(live ?? plan).wishes!} planning={planning} /> : null}
 
               {plan.id === "seat-unseated" || plan.id === "reseat-all" ? (
                 <>

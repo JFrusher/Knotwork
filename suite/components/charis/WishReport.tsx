@@ -5,17 +5,19 @@ import { Check, Minus } from "lucide-react";
 import type { WhyNot } from "@jfrusher/knotwork/seating";
 import type { Wishes } from "@/lib/assistant/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { briefWrite, readSeatingBrief } from "@/lib/seating/brief";
+import { briefWrite, readSeatingBrief, withoutRule } from "@/lib/seating/brief";
 
-type Asked = { index: number; why: WhyNot | null };
+/** What was asked, and of which plan: a new plan numbers its wishes afresh. */
+type Asked = { of: Wishes; index: number; why: WhyNot | { kind: "chairs" } | null };
 
 /**
  * How a seating plan does on what the couple asked for: how many wishes it
  * meets, each one it misses, and on request why, found by planning again in a
  * worker. A missed wish, or the one it clashes with, can be dropped here.
  */
-export function WishReport({ wishes }: { wishes: Wishes }) {
-  const [asked, setAsked] = useState<Asked | null>(null);
+export function WishReport({ wishes, planning }: { wishes: Wishes; planning: boolean }) {
+  const [held, setAsked] = useState<Asked | null>(null);
+  const asked = held?.of === wishes ? held : null;
   const [failed, setFailed] = useState<string | null>(null);
   const worker = useRef<Worker | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
@@ -26,17 +28,18 @@ export function WishReport({ wishes }: { wishes: Wishes }) {
 
   const ask = (index: number) => {
     worker.current?.terminate();
+    // The engine knows tables, not chairs: this one it cannot explain.
+    if (wishes.list.find((w) => w.index === index)?.chairs) return setAsked({ of: wishes, index, why: { kind: "chairs" } });
     worker.current = new Worker(new URL("../../lib/seating/solve.worker.ts", import.meta.url));
-    worker.current.onmessage = ({ data }: MessageEvent<{ result: WhyNot }>) => setAsked({ index, why: data.result });
+    worker.current.onmessage = ({ data }: MessageEvent<{ result: WhyNot }>) => setAsked({ of: wishes, index, why: data.result });
     worker.current.onerror = (event) => setFailed(`The seating engine failed: ${event.message}`);
     worker.current.postMessage({ key: String(index), input: wishes.input, why: index });
-    setAsked({ index, why: null });
+    setAsked({ of: wishes, index, why: null });
   };
 
   const drop = (index: number) => {
     const { doc, raw, setSlices } = useKnotworkStore.getState();
-    const brief = readSeatingBrief(doc);
-    setSlices([briefWrite(raw, { ...brief, rules: brief.rules.filter((_, i) => i !== index) })], { label: "Charis: removed a seating wish" });
+    setSlices([briefWrite(raw, withoutRule(readSeatingBrief(doc), wishes.input.brief.rules[index]!))], { label: "Charis: removed a seating wish" });
     setAsked(null);
   };
 
@@ -70,12 +73,12 @@ export function WishReport({ wishes }: { wishes: Wishes }) {
                       </button>
                       {asked.why.kind === "clashes" ? (
                         asked.why.with.map((other) => (
-                          <button key={other} type="button" onClick={() => drop(other)} className="rounded-full border border-gold/40 bg-white px-3 py-1 text-charcoal transition hover:border-gold">
+                          <button key={other} type="button" disabled={planning} onClick={() => drop(other)} className="rounded-full border border-gold/40 bg-white px-3 py-1 text-charcoal transition hover:border-gold">
                             Drop “{words(other)}”
                           </button>
                         ))
                       ) : (
-                        <button type="button" onClick={() => drop(wish.index)} className="rounded-full border border-gold/40 bg-white px-3 py-1 text-charcoal transition hover:border-gold">
+                        <button type="button" disabled={planning} onClick={() => drop(wish.index)} className="rounded-full border border-gold/40 bg-white px-3 py-1 text-charcoal transition hover:border-gold">
                           Drop this wish
                         </button>
                       )}
@@ -91,8 +94,10 @@ export function WishReport({ wishes }: { wishes: Wishes }) {
   );
 }
 
-function sentence(why: WhyNot, words: (index: number) => string): string {
+function sentence(why: NonNullable<Asked["why"]>, words: (index: number) => string): string {
   switch (why.kind) {
+    case "chairs":
+      return "There are no two free chairs side by side at their table.";
     case "possible":
       return "It can be done, but only by giving up other things or moving more people.";
     case "impossible":

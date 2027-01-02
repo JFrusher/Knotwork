@@ -100,6 +100,19 @@ export function answerQuestion(brief: SeatingBrief, questionId: string, choice: 
   };
 }
 
+/**
+ * The brief with one wish dropped: by what it says, as its place may have moved.
+ * A question whose last rule goes is asked again.
+ */
+export function withoutRule(brief: SeatingBrief, rule: object): SeatingBrief {
+  const gone = JSON.stringify(rule);
+  const rules = brief.rules.filter((r) => JSON.stringify(r) !== gone);
+  const asked = new Set(rules.map((r) => r.by));
+  const emptied = new Set(brief.rules.filter((r) => !asked.has(r.by)).map((r) => r.by));
+  const answers = Object.fromEntries(Object.entries(brief.answers).filter(([id]) => !emptied.has(id)));
+  return { ...brief, rules, answers };
+}
+
 /** The write that stores a brief, keeping whatever else the stored slice holds. */
 export function briefWrite(raw: Record<string, unknown>, brief: SeatingBrief): ["seatingBrief", unknown] {
   const stored = raw["seatingBrief"];

@@ -393,6 +393,7 @@ export function briefProblems(draft: BriefDraft, facts: Facts, richer = false): 
       : spec?.most && rule.guests.length > spec.most ? `${rule.kind} takes ${spec.most} guests at most.`
       : spec?.others && rule.others.length === 0 ? `${rule.kind} names nobody to keep away from.`
       : spec?.max && !(Number.isInteger(rule.max) && rule.max >= 1) ? `${rule.kind} needs a whole number limit of at least 1.`
+      : rule.kind === "atLeast" && rule.max > rule.others.length ? "atLeast asks for more of the others than it names."
       : spec?.tables ? (rule.tables.length === 0 ? `${rule.kind} names no tables.` : rule.tables.map((t) => labelProblem(t, tableKeys, "table")).find(Boolean) ?? null)
       : rule.kind === "nearZone" || rule.kind === "awayFromZone" ? labelProblem(rule.zone, zoneKeys, "zone")
       : null;
