@@ -436,7 +436,7 @@ function _adaptRect(
 }
 
 function _adaptCircle(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>,
   geom: TableGeometry,
   neighbours: NeighbourBox[]
 ): AdaptedSeats | null {
@@ -457,7 +457,8 @@ function _adaptCircle(
     if (gap < CHAIR_BUFFER) {
       const perpHalf = n.hw * Math.abs(Math.sin(θ)) + n.hh * Math.abs(Math.cos(θ))
       const halfAngle = Math.atan2(perpHalf + SEAT_OFFSET + SEAT_RADIUS, Math.max(dist - r, 1))
-      blocks.push({ center: θ, half: halfAngle })
+      // The arc is the table's own, which is drawn turned with it.
+      blocks.push({ center: θ - ((table.rotation || 0) * Math.PI) / 180, half: halfAngle })
     }
   }
 

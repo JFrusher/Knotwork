@@ -43,8 +43,12 @@ export function layoutPieces(name: LayoutName, l: number, d: number, chair: numb
       return [...row(3, head, 1, () => 0), ...leg(-(1.5 * l - d / 2), 1, 1), ...leg(1.5 * l - d / 2, 1, 1)]
     case 'E shape':
       return [...row(4, head, 1, () => 0), ...[-(2 * l - d / 2), 0, 2 * l - d / 2].flatMap((x) => leg(x, 1, 1))]
-    case 'T shape':
-      return [...row(3, head, 1, (i) => (i === 1 ? 0 : 1)), ...leg(0, 1, 1)]
+    case 'T shape': {
+      const across = row(3, head, 1, (i) => (i === 1 ? 0 : 1))
+      // Big chairs under the wings would meet the leg's first chairs, so a wing seats one fewer there.
+      if (Math.hypot((2 * l) / 3 - d / 2 - SEAT_OFFSET, l / 6 - SEAT_OFFSET) < chair) for (const wing of [across[0], across[2]]) wing.perSideSeats.bottom = 2
+      return [...across, ...leg(0, 1, 1)]
+    }
     case 'Hollow square':
       return [
         ...row(3, -(l + d / 2), 1, () => 0),

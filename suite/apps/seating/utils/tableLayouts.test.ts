@@ -94,3 +94,27 @@ it('Herringbone keeps the biggest chairs out of each other’s way', () => {
     expect(overlappingTables(Object.values(useStore.getState().tables), { pixelsPerUnit, chairSizeUnits: 90 })).toEqual([])
   }
 })
+
+it('T shape clears its inner corners with chairs up to a place setting wide', () => {
+  const bad: string[] = []
+  // Past 60 cm, chairs three to a trestle already touch each other along the run.
+  for (const chairSizeUnits of [45, 50, 55, 60])
+    for (let pixelsPerUnit = 0.35; pixelsPerUnit <= 2; pixelsPerUnit += 0.01) {
+      openPlan({ settings: { pixelsPerUnit, chairSizeUnits } as never })
+      useStore.getState().addLayout('T shape', 600, 400)
+      if (overlappingTables(Object.values(useStore.getState().tables), { pixelsPerUnit, chairSizeUnits }).length) bad.push(`${pixelsPerUnit.toFixed(2)}/${chairSizeUnits}`)
+    }
+  expect(bad).toEqual([])
+})
+
+it('a turned round table moves its chairs away from its neighbour, not from where the neighbour would be unturned', () => {
+  const round = { type: 'round', capacity: 8, x: 0, y: 0 }
+  const above = [{ cx: 0, cy: -110, hw: 30, hh: 30 }]
+  const onFloor = (rotation: number) =>
+    getAdaptedSeatsForDrag({ ...round, rotation }, 0.7, above)!.seats.map((seat) => {
+      const turn = (rotation * Math.PI) / 180
+      return seat.x * Math.sin(turn) + seat.y * Math.cos(turn)
+    })
+  // No chair is left nearer the neighbour than it is on the same table unturned.
+  expect(Math.min(...onFloor(90))).toBeCloseTo(Math.min(...onFloor(0)))
+})
