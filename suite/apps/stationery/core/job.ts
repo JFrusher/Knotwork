@@ -1,3 +1,4 @@
+import { printCard } from "./geometry/pageLayout";
 import { artefactsOf } from "./data/parts";
 import type { GuestRow } from "./data/rows";
 import {
@@ -147,7 +148,7 @@ export function buildJob(input: JobInput): JobResult {
   const slugTexts: string[] = [];
   for (const s of sheets) {
     slugTexts[s.index] = slugText({
-      card: input.card,
+      card: printCard(input.card, input.sheet),
       sheet: input.sheet,
       rowCount: artefacts.length,
       scale,
