@@ -338,4 +338,11 @@ describe("seating someone at a table with numbered chairs", () => {
     expect((next.seating as { tables: { t1: { assignedGuestIds: unknown } } }).tables.t1.assignedGuestIds).toEqual(["c", "a", null, "b"]);
     expect(Object.values(next.guests as Record<string, { assignedSeatId: string | null }>).map((g) => g.assignedSeatId)).toEqual(["seat_t1_1", "seat_t1_3", "seat_t1_0"]);
   });
+
+  it("leaves everyone seated when one already there is seated there again, even over capacity", () => {
+    const ids = ["a", "b", "c", "d"];
+    const guests = Object.fromEntries(ids.map((id) => [id, { id, firstName: id, assignedTableId: "t1", assignedSeatId: null }]));
+    const seating = { tables: { t1: { id: "t1", label: "1", capacity: 2, seatMode: "seat", assignedGuestIds: ids } } };
+    expect(seatGuests({ guests, seating }, ["c"], "t1")).toEqual({ guests, seating });
+  });
 });

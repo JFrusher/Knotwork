@@ -707,12 +707,15 @@ export const assignGuest =
       working[prevTableId] = withoutGuest(working[prevTableId], guestId, plan.tables[prevTableId].seatMode)
     }
 
+    // Already at this numbered table and no chair named: they stay in theirs.
+    if (target.seatMode === 'seat' && seatIndex == null && prevTableId === tableId && target.assignedGuestIds.includes(guestId)) return null
+
     const guests: Record<string, Guest> = {}
-    // At a numbered table, no seat named means their own or the first free one: closing gaps would move everyone's chair.
+    // At a numbered table, no seat named means the first free one: closing gaps would move everyone's chair.
     let index = seatIndex
     if (target.seatMode === 'seat' && index == null) {
       const chairs = normaliseSeats(plan.tables[tableId].assignedGuestIds, target.capacity)
-      const found = chairs.includes(guestId) ? chairs.indexOf(guestId) : chairs.indexOf(null)
+      const found = chairs.indexOf(null)
       index = found < 0 ? null : found
     }
     if (target.seatMode === 'seat' && index != null) {

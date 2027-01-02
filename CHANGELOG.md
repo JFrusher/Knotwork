@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Seating someone at a table with numbered chairs no longer moves everyone else to other chairs.
 - With Tables added, a setup taken from a venue says when the venue has changed theirs, and you choose whether to take it.
 - A venue page can show how the venue lays its tables and who brings what, and a couple with Tables can take a setup as their own.
 - With Tables added, name cards, menus and table cards are drawn at the size Stationery prints them, and a menu can be put at each place.
