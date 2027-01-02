@@ -42,7 +42,7 @@ it('goes back to the wedding, read or not', () => {
   expect(useStore.getState().loaded).toBe(false)
 })
 
-it('is the only way Seating reaches the wedding', () => {
+it("is the only way Seating's own code reaches the wedding store", () => {
   const root = join(__dirname, '..')
   const reaching = (readdirSync(root, { recursive: true }) as string[]).filter(
     (file) => /\.tsx?$/.test(file) && !/\.test\.|^test[\\/]/.test(file) && readFileSync(join(root, file), 'utf8').includes('useKnotworkStore'),

@@ -7,8 +7,10 @@ import type { Plan } from './types'
 
 /**
  * Where Seating's plan lives: the wedding in the shared store, unless a screen
- * hands it a room of its own with `setSource`. Nothing else in Seating reads or
- * writes the wedding (`source.test.ts`).
+ * hands it a room of its own with `setSource`. Seating's own code reaches the
+ * plan only through here (`source.test.ts`). Shared pieces it shows, such as
+ * the guest import and Charis, still use the wedding: a screen with another
+ * source must leave them out.
  *
  * Seating started as Tableaux, the one tool with a back end of its own: an Express server, a
  * Supabase account, plan revisions and optimistic concurrency. All of that is
