@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { aloneAtTables, offerIn, offers, ON_REQUEST, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
-import { solve } from "@jfrusher/knotwork/seating";
+import { solve, solveAnnealed } from "@jfrusher/knotwork/seating";
 
 const wedding = (extra: Record<string, unknown>) => {
   const raw = { ...emptyKnotwork(), ...extra } as Record<string, unknown>;
@@ -691,5 +691,13 @@ describe("with the new seating on, the engine plans away from the page", () => {
     const plan = planAction("seat-unseated", told, { engine: (input) => solve(input) });
     expect(plan?.wishes?.list).toEqual([{ index: 0, met: true, words: expect.stringContaining("Dee") }]);
     expect(planAction("seat-unseated", told)?.wishes).toBeUndefined();
+  });
+
+  it("re-seats by listing only who moves, and starts again when asked", () => {
+    const engine = (input: Parameters<typeof solve>[0]) => solveAnnealed(input);
+    const gentle = planAction("reseat-all", doc, { engine })!;
+    expect(gentle.note).toBeDefined();
+    expect(gentle.steps.every((step) => step.guestId !== undefined)).toBe(true);
+    expect(planAction("reseat-all", doc, { engine, fresh: true })?.note).toBeUndefined();
   });
 });

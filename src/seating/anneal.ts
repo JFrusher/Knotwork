@@ -18,7 +18,7 @@ export function asProblem(input: SolveInput) {
 
 export function solveAnnealed(input: SolveInput): SolveResult {
   const { plan, problem } = asProblem(input);
-  const result = search(problem, { seed: input.seed });
+  const result = search(problem, { seed: input.seed, ...(input.from ? { from: input.from } : {}) });
   const at = new Map<string, string[]>(plan.tables.map((t) => [t.id, []]));
   for (const id of plan.guests.keys()) {
     const table = result.assignment[id];

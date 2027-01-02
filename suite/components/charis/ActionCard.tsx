@@ -46,7 +46,8 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
   const { heard, replyLink, wait } = useReplies(doc);
   const { engine, working } = useEngine();
-  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine]);
+  const [fresh, setFresh] = useState(false);
+  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, fresh, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine, fresh]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>(before?.left ?? []);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
@@ -314,6 +315,12 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                 </Link>
               ) : null}
 
+              {(live ?? plan).note ? <p className="mt-2 text-xs text-slate">{(live ?? plan).note}</p> : null}
+              {engine && plan.id === "reseat-all" ? (
+                <button type="button" onClick={() => setFresh(!fresh)} className="mt-1 text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+                  {fresh ? "Keep people where they are instead" : "Start again instead"}
+                </button>
+              ) : null}
               {(live ?? plan).wishes?.list.length ? <WishReport wishes={(live ?? plan).wishes!} /> : null}
 
               {plan.id === "seat-unseated" || plan.id === "reseat-all" ? (

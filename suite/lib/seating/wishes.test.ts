@@ -31,3 +31,15 @@ describe("the couple's wishes", () => {
     expect(whyNot(input, 0)).toEqual({ kind: "impossible" });
   });
 });
+
+describe("re-seating from the plan as it stands", () => {
+  it("moves hardly anyone when one guest is new", () => {
+    const first = solveAnnealed(withRules([]));
+    const newcomer = Object.keys(first.assignment)[0]!;
+    const { [newcomer]: _new, ...from } = first.assignment;
+    const again = solveAnnealed({ ...withRules([]), from });
+    const moved = Object.keys(from).filter((id) => again.assignment[id] !== from[id]);
+    expect(again.assignment[newcomer]).toBeDefined();
+    expect(moved.length).toBeLessThanOrEqual(2);
+  });
+});

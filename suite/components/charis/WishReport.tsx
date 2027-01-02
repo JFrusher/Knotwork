@@ -94,7 +94,7 @@ export function WishReport({ wishes }: { wishes: Wishes }) {
 function sentence(why: WhyNot, words: (index: number) => string): string {
   switch (why.kind) {
     case "possible":
-      return "It can be done, but this plan does better on everything else.";
+      return "It can be done, but only by giving up other things or moving more people.";
     case "impossible":
       return "It can’t be done in this room, even without your other wishes.";
     case "clashes":
