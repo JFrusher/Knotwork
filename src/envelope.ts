@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { daySchema } from "./day.js";
 import { eventSchema } from "./event.js";
-import { barSchema, boxesSchema, castSchema, ceremonySchema, charisSchema, crewSchema, outboxSchema, quotesSchema, rsvpSchema, guestsSchema, seatingBriefSchema, seatingSchema, shotsSchema, siteSchema, stationerySchema, styleSchema, tableSetupsSchema, tallySchema, timelineSchema, toolsSchema } from "./slices.js";
+import { barSchema, boxesSchema, castSchema, ceremonySchema, charisSchema, crewSchema, outboxSchema, quotesSchema, rsvpSchema, guestsSchema, seatingBriefSchema, seatingSchema, shotsSchema, siteSchema, sittingsSchema, stationerySchema, styleSchema, tableSetupsSchema, tallySchema, timelineSchema, toolsSchema } from "./slices.js";
 
 export const KNOTWORK_KIND = "knotwork";
 export const KNOTWORK_VERSION = 1;
@@ -40,6 +40,7 @@ export const SLICE_NAMES = [
   "style",
   "quotes",
   "tableSetups",
+  "sittings",
 ] as const;
 
 export type SliceName = (typeof SLICE_NAMES)[number];
@@ -81,6 +82,7 @@ export const knotworkSchema = z.looseObject({
   style: styleSchema,
   quotes: quotesSchema,
   tableSetups: tableSetupsSchema,
+  sittings: sittingsSchema,
   /** Native documents, keyed by app name. Present only in an exported file. */
   sources: z.record(z.string(), z.unknown()).default(() => ({})),
 });
