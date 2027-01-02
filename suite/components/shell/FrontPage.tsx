@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { hasContent, summarise } from "@/lib/model/content";
+import type { ReactNode } from "react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { useNothingYet } from "./ExampleOffer";
 import { Welcome } from "./Welcome";
 
 /**
@@ -14,11 +14,7 @@ import { Welcome } from "./Welcome";
  */
 export function FrontPage({ dashboard }: { dashboard: ReactNode }) {
   const status = useKnotworkStore((s) => s.status);
-  const raw = useKnotworkStore((s) => s.raw);
-  const saved = useKnotworkStore((s) => s.weddingId !== null);
-  // Only once ready: an unreadable wedding is kept as it was found, and
-  // summarising it would throw — the dashboard is where that is reported.
-  const empty = useMemo(() => status === "ready" && !saved && !hasContent(summarise(raw)), [status, raw, saved]);
+  const empty = useNothingYet();
 
   // The welcome until the stored wedding is read, not a placeholder: it is all
   // the server can send, and crawlers that run no script see only that.

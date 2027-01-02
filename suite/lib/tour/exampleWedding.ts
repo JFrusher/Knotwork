@@ -38,8 +38,9 @@ export async function loadExampleWedding(confirm: Confirm): Promise<"loaded" | "
       tone: "danger",
     });
     if (!confirmed) return "cancelled";
-    await useCopies.getState().keep(raw, "Replaced by the example wedding.");
   }
+  // Kept even when it counts as empty: a supplier or a drawn room is not counted.
+  if (Object.keys(raw).length > 0) await useCopies.getState().keep(raw, "Replaced by the example wedding.");
   const response = await fetch("/fixtures/example-wedding.knotwork.json");
   if (!response.ok) throw new Error("The example wedding could not be loaded.");
   const document = (await response.json()) as Record<string, unknown>;

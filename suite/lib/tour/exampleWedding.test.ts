@@ -106,3 +106,17 @@ test("the example is refused while the stored wedding is still loading: it only 
   await expect(loadExampleWedding(async () => true)).rejects.toThrow("still loading");
   useKnotworkStore.setState({ status: "ready" });
 });
+
+// A supplier, a card design, a drawn room: none of these is counted by `isWeddingEmpty`, and the
+// example is offered on the very pages where they are made.
+test("what counts as empty is still kept, so nothing typed is lost to the example", async () => {
+  const doc = { ...emptyKnotwork(), crew: { teams: [{ id: "t", name: "Flowers" }] } };
+  useKnotworkStore.setState({ raw: doc as unknown as Record<string, unknown>, doc });
+  useCopies.setState({ copies: [] });
+  const keep = vi.spyOn(useCopies.getState(), "keep").mockResolvedValue();
+
+  await expect(loadExampleWedding(async () => false)).resolves.toBe("loaded");
+
+  expect(keep).toHaveBeenCalledWith(expect.objectContaining({ crew: doc.crew }), expect.any(String));
+  keep.mockRestore();
+});

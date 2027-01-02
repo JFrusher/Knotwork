@@ -8,19 +8,17 @@ import { useRouter } from "next/navigation";
 import { Armchair, Compass, HandHeart, HardDrive, Settings2, UserRound, Users } from "lucide-react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { TOOLS } from "@/lib/tools";
-import { useTour } from "@/lib/tour/useTour";
 import { hasSeatingPlan, keepSeating, SAMPLE_GUESTS } from "@/lib/calculators/seatingDemo";
-import { isWeddingEmpty, loadExampleWedding } from "@/lib/tour/exampleWedding";
+import { isWeddingEmpty } from "@/lib/tour/exampleWedding";
 import { EXAMPLE_MARK } from "@/lib/documents/mergeCloudDocument";
-import { useConfirm } from "@/components/ui/Confirm";
 import { PRIMARY_ACTION, QUIET_ACTION } from "@/components/ui/actions";
+import { ExploreTheExample } from "./ExampleOffer";
 import { Snowfall } from "./Snowfall";
 import { SignInFailed } from "./SignInFailed";
 import { Testimonials } from "./Testimonials";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { CONTROLLER } from "@/lib/legal";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
-import { reportError } from "@/lib/sentry/report";
 
 /**
  * The front page for someone with nothing in their wedding yet.
@@ -203,42 +201,6 @@ function TrySeating() {
     <button type="button" onClick={seat} disabled={!ready} className={PRIMARY_ACTION}>
       <Armchair size={17} aria-hidden /> Try the seating plan
     </button>
-  );
-}
-
-function ExploreTheExample() {
-  // Only the overview's few steps: "1 of 29" put people off before the first. "Take a tour" still walks every tool.
-  const { start } = useTour();
-  const confirm = useConfirm();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // The welcome shows while a stored wedding may still be loading: until it has, "empty" is not known.
-  const ready = useKnotworkStore((s) => s.status !== "idle" && s.status !== "loading");
-
-  async function explore() {
-    setBusy(true);
-    setError(null);
-    try {
-      if ((await loadExampleWedding(confirm)) === "loaded") start("shell");
-    } catch (cause) {
-      reportError(cause, "loading the example wedding");
-      setError(cause instanceof Error ? cause.message : "The example wedding could not be loaded.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col">
-      <button type="button" onClick={() => void explore()} disabled={busy || !ready} className={QUIET_ACTION}>
-        <Compass size={17} aria-hidden /> {busy ? "Opening the example..." : "Explore the example wedding"}
-      </button>
-      {error && (
-        <p role="alert" className="mt-3 rounded border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-charcoal">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 
