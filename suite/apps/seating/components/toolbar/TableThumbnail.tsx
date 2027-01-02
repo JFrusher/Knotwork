@@ -36,6 +36,8 @@ export default function TableThumbnail({
   let shape: ReactElement
   if (geom.shape === 'circle') {
     shape = <circle cx={0} cy={0} r={geom.radius} />
+  } else if (geom.shape === 'oval') {
+    shape = <ellipse cx={0} cy={0} rx={geom.width / 2} ry={geom.height / 2} />
   } else if (geom.shape === 'rect') {
     shape = (
       <rect

@@ -1,4 +1,5 @@
 import type { Guest, Join, Pillar, Plan, Space, Table, WallElement } from '../store/types'
+import { ovalFoot } from '@/lib/tables/places'
 import { getTableGeometry, DEFAULT_PPU, type Seat, type TableGeometry } from './seatPositions'
 
 /** What the plan is drawn from: Seating's plan, or as much of it as there is. */
@@ -36,10 +37,15 @@ type Point = { x: number; y: number }
  * would send an end seat's cell out diagonally and straight into its neighbour's,
  * costing the long tables the width they have least of.
  */
-function seatNormal(seat: Seat, geom: TableGeometry): Point {
+export function seatNormal(seat: Seat, geom: TableGeometry): Point {
   if (geom.shape === 'rect') {
     if (Math.abs(seat.y) > geom.height / 2) return { x: 0, y: Math.sign(seat.y) }
     if (Math.abs(seat.x) > geom.width / 2) return { x: Math.sign(seat.x), y: 0 }
+  }
+  if (geom.shape === 'oval') {
+    const foot = ovalFoot(geom.width / 2, geom.height / 2, seat)
+    const out = Math.hypot(seat.x - foot.x, seat.y - foot.y)
+    return { x: (seat.x - foot.x) / out, y: (seat.y - foot.y) / out }
   }
   const cy = geom.shape === 'half-circle' ? (geom.cy ?? 0) : 0
   const len = Math.hypot(seat.x, seat.y - cy)
@@ -173,6 +179,10 @@ export function tableOutline(g: TableGeometry): { pathD: string; view: { x: numb
       pathD: `M ${-r} 0 A ${r} ${r} 0 1 0 ${r} 0 A ${r} ${r} 0 1 0 ${-r} 0 Z`,
       view: { x: -r, y: -r, w: r * 2, h: r * 2 },
     }
+  }
+  if (g.shape === 'oval') {
+    const a = g.width / 2, b = g.height / 2
+    return { pathD: `M ${-a} 0 A ${a} ${b} 0 1 0 ${a} 0 A ${a} ${b} 0 1 0 ${-a} 0 Z`, view: { x: -a, y: -b, w: g.width, h: g.height } }
   }
   if (g.shape === 'half-circle') {
     const cy = g.cy ?? r / 2

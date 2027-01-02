@@ -31,6 +31,7 @@ export function scaleSheetContent(sheet: Sheet, factor: number): Sheet {
       ...card,
       origin: point(card.origin),
       footprint: { w: card.footprint.w * factor, h: card.footprint.h * factor },
+      bleedMm: card.bleedMm * factor,
       scene: { ...card.scene, elements: card.scene.elements.map((el) => element(el, point, factor)) },
     })),
     guides: {

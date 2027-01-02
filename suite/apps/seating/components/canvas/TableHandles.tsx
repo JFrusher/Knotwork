@@ -79,7 +79,7 @@ export default function TableHandles({ tableId, width, height }: { tableId: stri
       const localX = sx * cos + sy * sin
       const localY = -sx * sin + sy * cos
       let next: SizeUnits
-      if (baseUnits.shape !== 'rect') {
+      if ('diameter' in baseUnits) {
         // distance from centre on the active axis drives the diameter
         const reach = Math.max(Math.abs(localX) || 0, Math.abs(localY) || 0)
         const diameter = Math.max(20, (reach * 2) / ppu)

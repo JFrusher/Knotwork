@@ -36,6 +36,11 @@ describe('hire sizes', () => {
     expect(chip('4 ft').disabled).toBe(true)
   })
 
+  it('offers a square table no trestle sizes', () => {
+    chips('square', 8, { shape: 'rect', width: 150, height: 150 })
+    expect(screen.queryByRole('group', { name: 'Standard sizes' })).toBeNull()
+  })
+
   it('is not there without the Tables tool', () => {
     show(['seating'])
     chips('round', 8, { shape: 'circle', diameter: 180 })

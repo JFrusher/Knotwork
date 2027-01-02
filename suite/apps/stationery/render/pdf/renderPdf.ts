@@ -21,7 +21,7 @@ import { centreOf, rotatePoint } from "../../core/geometry/transform";
 import { fitImage } from "../../core/template/imageFit";
 import { layoutLines } from "../../core/text/layout";
 import type { LoadedFont } from "../../core/text/measure";
-import type { Hex, Mm, Point, Rect, ResolvedElement, Segment, Sheet } from "../../core/types";
+import type { Hex, Mm, PlacedCard, Point, Rect, ResolvedElement, Segment, Sheet } from "../../core/types";
 import { mmToPt } from "../../core/units";
 import { drawIconPath } from "./drawIcon";
 import { embedFonts } from "./embedFonts";
@@ -101,11 +101,12 @@ export async function renderPdf(opts: RenderPdfOptions): Promise<RenderPdfResult
     const page = doc.addPage([mmToPt(sheet.pageWidthMm), mmToPt(sheet.pageHeightMm)]);
     const toPdf = makeToPdf(sheet.pageHeightMm);
 
+    // Every background before any artwork, so a neighbour's bleed never covers it.
     for (const card of sheet.cards) {
       if (card.scene.backgroundHex) {
         drawRect(
           page,
-          { x: card.origin.x, y: card.origin.y, w: card.footprint.w, h: card.footprint.h },
+          bled(card),
           0,
           hexToRgb(card.scene.backgroundHex),
           null,
@@ -114,6 +115,9 @@ export async function renderPdf(opts: RenderPdfOptions): Promise<RenderPdfResult
           toPdf,
         );
       }
+    }
+    setPrintBoxes(page, sheet, toPdf);
+    for (const card of sheet.cards) {
       for (const el of card.scene.elements) {
         drawElement(page, el, opts.fonts, embedded, images, toPdf);
       }
@@ -141,6 +145,22 @@ export async function renderPdf(opts: RenderPdfOptions): Promise<RenderPdfResult
 
   const bytes = await doc.save();
   return { bytes, pageCount: opts.sheets.length, notSubset };
+}
+
+const bled = ({ origin, footprint, bleedMm: b }: PlacedCard) => ({ x: origin.x - b, y: origin.y - b, w: footprint.w + b * 2, h: footprint.h + b * 2 });
+
+/** A card's own page says where to trim it. A sheet of paper, or a tile of a board, does not. */
+function setPrintBoxes(page: PDFPage, sheet: Sheet, toPdf: (p: Point) => { x: number; y: number }): void {
+  const card = sheet.cards[0];
+  if (!sheet.ownPage || !card) return;
+  const box = ({ x, y, w, h }: ReturnType<typeof bled>) => {
+    const corner = toPdf({ x, y: y + h });
+    return [corner.x, corner.y, mmToPt(w), mmToPt(h)] as const;
+  };
+  const outer = bled(card);
+  if (outer.x < 0 || outer.y < 0 || outer.x + outer.w > sheet.pageWidthMm || outer.y + outer.h > sheet.pageHeightMm) return;
+  page.setBleedBox(...box(outer));
+  page.setTrimBox(...box({ ...card.origin, ...card.footprint }));
 }
 
 /** Slug height from the bottom edge; the strip sits inside it. */

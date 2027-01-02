@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { defaultFoldPosition } from "../../core/geometry/fold";
-import { computeLayout } from "../../core/geometry/pageLayout";
+import { computeLayout, printCard } from "../../core/geometry/pageLayout";
 import { suggestLayouts } from "../../core/geometry/suggestLayouts";
 import { STOCK_PRESETS } from "../../core/data/stockPresets";
 import { CARD_PRESETS, applyCardPreset } from "../../core/data/cardPresets";
@@ -228,7 +228,7 @@ export function SheetPanel() {
               page === "FIT"
                 ? // Room round the board for its bleed and crop marks, and nothing
                   // else: the print shop trims to the marks.
-                  { page, ...uniformMargin(card.bleedMm + MARK_LENGTH_MM + 2), gapXMm: 0, gapYMm: 0, cardRotationDeg: 0 }
+                  { page, ...uniformMargin(printCard(card, { ...sheet, page }).bleedMm + MARK_LENGTH_MM + 2), gapXMm: 0, gapYMm: 0, cardRotationDeg: 0 }
                 : { page },
             )
           }
@@ -258,7 +258,7 @@ export function SheetPanel() {
       </Row>
       {sheet.page === "FIT" && (
         <Hint>
-          One per page at full size, with its bleed and crop marks: the PDF a print shop wants. To
+          One per page at full size, with at least 3mm of bleed and crop marks: the PDF a print shop wants. To
           print it yourself, tile it onto {sheet.tilePaper === "LETTER" ? "Letter" : sheet.tilePaper} from the
           export bar.
         </Hint>
