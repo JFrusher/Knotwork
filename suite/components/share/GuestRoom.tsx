@@ -33,16 +33,20 @@ export function GuestRoom({
   highlight,
   heading: Heading = "h2",
   zoomLabel = "Zoom to my table",
-  label = "The room",
+  sitting,
+  label,
 }: {
   snapshot: Pick<ShareSnapshot, "tables" | "room">;
   highlight: SharedGuest | null;
   heading?: "h2" | "h3";
   /** A helper is not zooming to their own table. */
   zoomLabel?: string;
+  /** Which sitting this room is, where there is more than one. */
+  sitting?: string;
   /** Names the landmark, where a page can show more than one room. */
   label?: string;
 }) {
+  const title = sitting ? `The room: ${sitting}` : "The room";
   const ppu = snapshot.room?.pixelsPerUnit || DEFAULT_PPU;
   const boxes = useMemo(
     () => (snapshot.tables ?? []).map((table) => ({ table, geometry: getTableGeometry(newTable({ ...table }), ppu) })),
@@ -111,12 +115,12 @@ export function GuestRoom({
   if (boxes.length === 0) return null;
 
   const description = found
-    ? `The room. ${found.table.label}${markSeat && highlight?.seat ? `, seat ${highlight.seat}` : ""} is highlighted.`
-    : "The room, with the tables labelled";
+    ? `${title}. ${found.table.label}${markSeat && highlight?.seat ? `, seat ${highlight.seat}` : ""} is highlighted.`
+    : `${title}, with the tables labelled`;
 
   return (
-    <section className="mt-12" aria-label={label}>
-      <Heading className={`mb-3 text-center text-slate ${EYEBROW}`}>The room</Heading>
+    <section className="mt-12" aria-label={label ?? title}>
+      <Heading className={`mb-3 text-center text-slate ${EYEBROW}`}>{title}</Heading>
       <div className="overflow-hidden rounded-lg border border-charcoal/10 bg-stone/60" style={{ aspectRatio: ratio }}>
         <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className={`block h-full w-full ${animate ? "" : styles.still}`} role="img" aria-label={description}>
           {snapshot.room?.spaces.map((sp) =>

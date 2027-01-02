@@ -26,6 +26,8 @@ export interface SharedGuest {
   seat: number | null;
   /** Where they sit at further sittings, such as dinner. Only where there are any. */
   also?: string;
+  /** Their table at each of the snapshot's `sittings`, in that order. */
+  at?: Array<{ table: string; tableId: string; seat: number | null } | null>;
 }
 
 export interface SharedTable {
@@ -76,6 +78,8 @@ export interface ShareSnapshot {
   tables: SharedTable[] | null;
   /** With `tables`; absent from an older link, which draws the tables alone. */
   room?: SharedRoom | null;
+  /** The rooms of further sittings, such as dinner. With `tables`, and only where there are any. */
+  sittings?: Array<{ name: string; tables: SharedTable[]; room: SharedRoom }>;
   /**
    * The order of service, only when the couple chose to put it here: the same
    * parts their printed booklet has. Absent from a link published before it
@@ -92,6 +96,8 @@ interface ShareOptions {
   ceremony: GuestBlock[] | null;
   /** `otherSeats` of the wedding. */
   others?: ReadonlyMap<string, string>;
+  /** The further sittings, each with its own room and tables. */
+  sittings?: Array<{ name: string; seating: Seating }>;
 }
 
 /**
@@ -110,6 +116,8 @@ export function shareSnapshot(
   options: ShareOptions,
 ): ShareSnapshot {
   const seatOf = seatsOf(seating);
+  const sittings = options.showPlan ? (options.sittings ?? []) : [];
+  const seatAt = sittings.map((s) => seatsOf(s.seating));
 
   const shared: SharedGuest[] = [];
   for (const guest of Object.values(guests)) {
@@ -120,7 +128,11 @@ export function shareSnapshot(
     const name = guestName(guest);
     if (!name) continue;
     const also = options.others?.get(guest.id);
-    shared.push({ name, table: at?.table ?? null, tableId: at?.tableId ?? null, seat: at?.seat ?? null, ...(also ? { also } : {}) });
+    const later = seatAt.map((seats) => {
+      const there = seats.get(guest.id);
+      return there ? { table: there.table, tableId: there.tableId, seat: there.seat } : null;
+    });
+    shared.push({ name, table: at?.table ?? null, tableId: at?.tableId ?? null, seat: at?.seat ?? null, ...(also ? { also } : {}), ...(later.length ? { at: later } : {}) });
   }
 
   shared.sort((a, b) => a.name.localeCompare(b.name));
@@ -132,6 +144,7 @@ export function shareSnapshot(
     guests: shared,
     tables: options.showPlan ? sharedTables(seating) : null,
     room: options.showPlan ? sharedRoom(seating) : null,
+    ...(sittings.length ? { sittings: sittings.map((s) => ({ name: s.name, tables: sharedTables(s.seating), room: sharedRoom(s.seating) })) } : {}),
     // Field by field: a part learning something new is not published by it.
     ceremony:
       options.ceremony?.map((part) => ({

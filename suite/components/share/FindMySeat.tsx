@@ -139,7 +139,16 @@ export function SeatSearch({ snapshot, embedded = false }: { snapshot: ShareSnap
         )}
       </div>
 
-      {snapshot.tables ? <GuestRoom snapshot={snapshot} highlight={matches[0] ?? null} heading={embedded ? "h3" : "h2"} /> : null}
+      {snapshot.tables ? <GuestRoom snapshot={snapshot} highlight={matches[0] ?? null} heading={embedded ? "h3" : "h2"} sitting={snapshot.sittings ? "First sitting" : undefined} /> : null}
+      {snapshot.sittings?.map((sitting, i) => (
+        <GuestRoom
+          key={i}
+          snapshot={sitting}
+          highlight={matches[0] ? { ...matches[0], table: null, tableId: null, seat: null, ...matches[0].at?.[i] } : null}
+          heading={embedded ? "h3" : "h2"}
+          sitting={sitting.name}
+        />
+      ))}
 
       {/* Absent from a link published before it could carry one. */}
       {snapshot.ceremony ? <OrderOfService parts={snapshot.ceremony} embedded={embedded} /> : null}

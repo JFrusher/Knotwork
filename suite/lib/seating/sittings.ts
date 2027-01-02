@@ -1,5 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
-import { isComing, readGuests } from "@/lib/model/slices";
+import { cached, isComing, readGuests } from "@/lib/model/slices";
 
 /**
  * A further sitting of the same guests: its own name, room and tables, kept as
@@ -54,4 +54,16 @@ export function readSittings(doc: Knotwork): Sitting[] {
 /** The wedding as it stands at one sitting: its room and tables in place of the first's, for anything that reads `seating`. */
 export function atSitting(doc: Knotwork, sitting: Sitting): Knotwork {
   return { ...doc, seating: { ...(doc.seating as Record<string, unknown>), ...sitting } };
+}
+
+/**
+ * The wedding as a printed piece made for one further sitting sees it: that
+ * sitting's tables and no other. A sitting since removed has no tables, never
+ * the first sitting's.
+ */
+export function onlySitting(doc: Knotwork, id: string): Knotwork {
+  return cached(doc, `sitting.${id}`, () => {
+    const sitting = readSittings(doc).find((s) => s.id === id) ?? { id, name: "", tables: {} };
+    return { ...atSitting(doc, sitting), sittings: {} };
+  });
 }

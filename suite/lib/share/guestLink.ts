@@ -3,6 +3,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { fingerprint } from "@/lib/documents/fingerprint";
 import { weddingGuestBlocks } from "@/lib/ceremony/guestCopy";
 import { otherSeats } from "@/lib/model/seats";
+import { atSitting, readSittings } from "@/lib/seating/sittings";
 import { readCeremony, readGuests, readSeating } from "@/lib/model/slices";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { importShareKey, newShareKey, seal } from "./crypto";
@@ -18,7 +19,8 @@ type GuestLink = GuestLinkRecord;
  */
 export function guestView(doc: Knotwork, showPlan: boolean): { snapshot: ShareSnapshot; fingerprint: string } {
   const ceremony = readCeremony(doc).guestCopy.onGuestLink ? weddingGuestBlocks(doc) : null;
-  const snapshot = shareSnapshot(readGuests(doc), readSeating(doc), doc.event, { showPlan, ceremony, others: otherSeats(doc) });
+  const sittings = readSittings(doc).map((s) => ({ name: s.name, seating: readSeating(atSitting(doc, s)) }));
+  const snapshot = shareSnapshot(readGuests(doc), readSeating(doc), doc.event, { showPlan, ceremony, others: otherSeats(doc), sittings });
   const { publishedAt: _, ...seen } = snapshot;
   return { snapshot, fingerprint: fingerprint(seen) };
 }

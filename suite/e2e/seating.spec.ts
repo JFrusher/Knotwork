@@ -353,4 +353,11 @@ test("dinner keeps its own seats, and the first sitting keeps its own, after a r
   await openSeating(page);
   await page.getByLabel("Sitting", { exact: true }).selectOption({ label: "Dinner" });
   expect((await seated())[0]).toBe(before);
+
+  // A printed piece can be made for that sitting.
+  await page.goto("/stationery");
+  const choice = page.getByRole("navigation", { name: "Pieces" }).getByLabel("Sitting");
+  await choice.selectOption({ label: "Dinner" });
+  await expect.poll(async () => (await storedDocument(page)).stationery?.pieces[0].sitting).toMatch(/sitting/);
+  expect((await new AxeBuilder({ page }).include('nav[aria-label="Pieces"]').analyze()).violations).toEqual([]);
 });

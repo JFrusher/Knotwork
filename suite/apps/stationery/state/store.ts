@@ -42,6 +42,7 @@ import type { Knotwork } from "@jfrusher/knotwork";
 import { useKnotworkStore, type WriteOptions } from "@/lib/store/useKnotworkStore";
 import { DESIGN_KEYS, designFor, designOf, initialSuite, newPiece, pieceOf, withDesign, type Design, type Suite } from "./design";
 import { designIn, readDesign, readSuite, writeChange, writeSuite } from "./sliceBridge";
+import { onlySitting, readSittings } from "@/lib/seating/sittings";
 import { HOUSEHOLD_TOKEN, roomRows, withMerges, type Merged } from "./fromRoom";
 import { roomScene } from "./roomScene";
 import { bookletData } from "./fromCeremony";
@@ -196,6 +197,8 @@ export interface StationeryState extends Design, RoomData {
   setCard: (patch: Partial<CardSpec>) => void;
   setSheet: (patch: Partial<SheetSpec>) => void;
   applySuggestion: (s: LayoutSuggestion) => void;
+  /** Which sitting this piece prints; null for the first. */
+  setSitting: (id: string | null) => void;
   setBackground: (hex: string | null) => void;
   /** How this design names a guest by their chair. See core/template/chairs. */
   setChairName: (pattern: string) => void;
@@ -281,7 +284,7 @@ let lastBooklet: { inputs: unknown[]; data: RoomData } | null = null;
  * The open piece's rows. A booklet's are its pages, from the ceremony; a
  * card's are the room, with its combined cards in place, and the guest link.
  */
-function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "booklet">, fonts: Map<string, LoadedFont>): RoomData {
+function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "booklet" | "sitting">, fonts: Map<string, LoadedFont>): RoomData {
   if (design.booklet) {
     const raw = wedding.raw;
     const inputs = [raw["ceremony"], raw["guests"], raw["seating"], raw["cast"], raw["event"], raw["timeline"], design.template, fonts];
@@ -291,13 +294,15 @@ function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "bo
     lastBooklet = { inputs, data };
     return data;
   }
-  const { merged } = design;
+  const { merged, sitting } = design;
   const chairName = design.template.chairName;
   const link = guestLinkUrl(wedding.doc);
   const replyLinks = useRsvpLinks.getState().links;
-  const inputs = [wedding.raw["guests"], wedding.raw["seating"], wedding.raw["event"], wedding.raw["rsvp"], merged, link, replyLinks, replyKeys.size, chairName];
+  const inputs = [wedding.raw["guests"], wedding.raw["seating"], wedding.raw["event"], wedding.raw["rsvp"], wedding.raw["sittings"], sitting, merged, link, replyLinks, replyKeys.size, chairName];
   if (lastLive && inputs.every((input, i) => input === lastLive!.inputs[i])) return lastLive.data;
-  const room = roomRows(wedding.doc);
+  const doc = sitting === null ? wedding.doc : onlySitting(wedding.doc, sitting);
+  const removed = sitting !== null && !readSittings(wedding.doc).some((s) => s.id === sitting);
+  const room = roomRows(doc);
   const merges = withMerges(room, merged, { chairName });
   const replies = replyLinksFor(wedding.doc, merges.rowIds, merged);
   const householdReplies = householdLinksFor(wedding.doc, room.rowIds, merges, merged);
@@ -305,8 +310,8 @@ function live(wedding: Wedding, design: Pick<Design, "merged" | "template" | "bo
     headers: room.headers,
     rowIds: merges.rowIds,
     rows: merges.rows.map((row, i) => ({ ...row, ...(link ? { "Guest Link": link } : {}), "RSVP Link": replies[i] ?? "", "Household RSVP Link": householdReplies[i] ?? "" })),
-    rowIssues: room.issues,
-    room: roomScene(wedding.doc),
+    rowIssues: removed ? [{ row: null, message: "The sitting this piece was made for has been removed. Choose another." }, ...room.issues] : room.issues,
+    room: roomScene(doc),
     service: null,
     blankPages: 0,
   };
@@ -513,6 +518,7 @@ export const useStationery = create<StationeryState>()((set, get) => {
           : { booklet },
       ),
 
+    setSitting: (sitting) => commit("which sitting this prints", () => ({ sitting })),
     setBackground: (hex) => commit("the background", (s) => ({ template: handChanged(s.template, { ...s.template, backgroundHex: hex }) })),
 
     setChairName: (pattern) =>
@@ -937,7 +943,7 @@ function reconciled(s: StationeryState, template: Template, data: RoomData): Par
  */
 useKnotworkStore.subscribe((state, prev) => {
   // A booklet reads the ceremony, its people and its time as well.
-  const watched = ["stationery", "style", "guests", "seating", "event", "ceremony", "cast", "timeline", "site"] as const;
+  const watched = ["stationery", "style", "guests", "seating", "sittings", "event", "ceremony", "cast", "timeline", "site"] as const;
   if (watched.some((slice) => state.raw[slice] !== prev.raw[slice])) follow(state);
 });
 

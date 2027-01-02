@@ -115,6 +115,7 @@ function readPiece(
     template: source["template"] as Template,
     booklet: readBooklet(source["booklet"]),
     designId: readDesignId(source["designId"], id, source["card"] as Piece["card"]),
+    sitting: typeof source["sitting"] === "string" ? source["sitting"] : null,
   };
   const currentLook = readCurrentLook(source["currentLook"], design.sheet);
   if (source["currentLook"] && !currentLook) notes.push(`The look "${name}" had before Our style could not be read, so it stays as it is now.`);
