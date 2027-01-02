@@ -76,7 +76,7 @@ function TableNodeBase({
 
   const select = useStore((s) => s.select)
   const moveTable = useStore((s) => s.moveTable)
-  const dispatch = useStore((s) => s.dispatch)
+  const moveTables = useStore((s) => s.moveTables)
   const patchEntityLive = useStore((s) => s.patchEntityLive)
   const setDragGuides = useStore((s) => s.setDragGuides)
   const setNeighbourDragAdaptations = useStore((s) => s.setNeighbourDragAdaptations)
@@ -281,7 +281,7 @@ function TableNodeBase({
           if (nCurrent) tablesPayload[nId] = { ...nCurrent, ...patch }
         }
 
-        dispatch({ type: 'MOVE_TABLE', label: 'Move table', payload: { tables: tablesPayload } })
+        moveTables(tablesPayload)
       } else {
         neighbourPatchesRef.current = null
         select('table', tableId)

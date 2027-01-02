@@ -342,6 +342,27 @@ const changeTableType =
     return patchTable(plan, id, 'CHANGE_TYPE', 'Change table type', { ...base, sizeUnits: deriveSizeUnits(base, ppu) })
   }
 
+/** A drag's drop: the moved table and any neighbours whose chairs moved out of its way, as one step. */
+const moveTables =
+  (tables: Record<string, Table>): Action =>
+  (plan) => ({
+    type: 'MOVE_TABLE',
+    label: 'Move table',
+    payload: { tables, guests: reseatedGuests(plan, Object.values(tables)) },
+  })
+
+/** In seat mode a guest's seat id is their place in the table's list, so a reordered list renames it. */
+const reseatedGuests = (plan: Plan, tables: Table[]): Record<string, Guest> => {
+  const guests: Record<string, Guest> = {}
+  for (const table of tables) {
+    if (table.seatMode !== 'seat') continue
+    table.assignedGuestIds.forEach((gid, index) => {
+      if (gid && plan.guests[gid]) guests[gid] = { ...plan.guests[gid], assignedSeatId: seatId(table.id, index) }
+    })
+  }
+  return guests
+}
+
 // Set independent seat counts per edge for a (custom) rectangle. Capacity is
 // derived from the sum, and seat-level arrays are re-sliced side by side so a
 // resize on one edge can't evict a guest sitting on a different, untouched one.
@@ -357,11 +378,12 @@ const setPerSideSeats =
       const oldSides = table.perSideSeats || sidesFromLayout(table.capacity, getTableType(table.type))
       assignedGuestIds = remapSeatsForSides(assignedGuestIds, oldSides, clean)
     }
-    return patchTable(plan, id, 'SET_PER_SIDE_SEATS', 'Set seats per side', {
-      perSideSeats: clean,
-      capacity,
-      assignedGuestIds,
-    })
+    const next = { ...table, perSideSeats: clean, capacity, assignedGuestIds }
+    return {
+      type: 'SET_PER_SIDE_SEATS',
+      label: 'Set seats per side',
+      payload: { tables: { [id]: next }, guests: reseatedGuests(plan, [next]) },
+    }
   }
 
 // Create a rectangle/square table with per-edge seat counts (the custom builder).
@@ -1352,6 +1374,7 @@ export const actionCreators = {
   addLayout,
   createCustomTable,
   setPerSideSeats,
+  moveTables,
   removeTable,
   duplicateTable,
   moveTable,
