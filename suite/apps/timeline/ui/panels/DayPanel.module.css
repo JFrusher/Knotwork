@@ -33,3 +33,14 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+.postcode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+
+.postcode > p {
+  flex-basis: 100%;
+}

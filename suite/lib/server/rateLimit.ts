@@ -132,3 +132,6 @@ export const CALCULATOR_LIMIT: Limit = { max: 60, windowMs: 60 * 1000 };
 
 /** The feedback box, per address: a few thoughts, not a flood. */
 export const FEEDBACK_LIMIT: Limit = { max: 5, windowMs: 60 * 60 * 1000 };
+
+/** Looking a venue's postcode up, per address: a few venues and some typos. It is another service's free quota. */
+export const POSTCODE_LIMIT: Limit = { max: 30, windowMs: 60 * 60 * 1000 };

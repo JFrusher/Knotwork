@@ -277,7 +277,10 @@ of their own wedding.
 
 Do not apply migrations by hand. The `Database` workflow applies them to the
 staging database on a merge to `main`, and to the live one on a release, before
-the new code goes out. The old app meets the new schema,
+the new code goes out. Nothing else may apply them: in the live Supabase
+project's GitHub integration, **Deploy to production** stays off
+([why](docs/incidents/2027-01-02-live-database-changed-before-release.md)).
+The old app meets the new schema,
 so add to it; never rename or remove. A test fails a new migration that
 does; once the old app no longer uses what goes, say so in the file with
 `-- old-app-safe: <reason>`. A new file must sort after the
