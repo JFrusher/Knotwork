@@ -4,6 +4,9 @@ import type { Warning } from "../../core/jobs/coverage";
 import { formatClock } from "@/lib/minutes";
 import { useDelegationDoc, useCover, useStore } from "../../state/store";
 import { JobLinksLine } from "@/components/jobs/JobLinks";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { readSeating, readTableSetups } from "@/lib/model/slices";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import styles from "./Board.module.css";
 
 /**
@@ -22,6 +25,7 @@ export function Board() {
   const select = useStore((state) => state.select);
   const addJob = useStore((state) => state.addJob);
   const [wholeDay, setWholeDay] = useState(false);
+  const wedding = useKnotworkStore((state) => state.doc);
 
   const blocks = useMemo(
     () => [...(doc.day?.blocks ?? [])].sort((a, b) => a.startMin - b.startMin || a.lane.localeCompare(b.lane)),
@@ -62,6 +66,16 @@ export function Board() {
     );
   }
 
+  // The setups some table is laid with: what a job to set the tables goes by.
+  const tables = readSeating(wedding).tables;
+  const setups = hiddenToolIds(wedding).has("tables") ? [] : readTableSetups(wedding).setups.filter((setup) => setup.tableIds.some((id) => tables[id]));
+  const unasked = setups.length > 0 && !doc.jobs.some((job) => job.links?.with.some((ref) => ref.kind === "setup"));
+  const setTheTables = () => {
+    setWholeDay(true);
+    // The first part of the day, for want of knowing better: the job's own panel moves it.
+    addJob(blocks[0]!.id, { label: "Set the tables", links: { with: setups.map((setup) => ({ kind: "setup" as const, ref: setup.id })), at: [], nextTo: [], also: [] } });
+  };
+
   // A narrow screen leaves out the parts with no jobs, unless that is every part or the whole day is asked for.
   const busy = blocks.filter((block) => doc.jobs.some((job) => job.blockId === block.id)).length;
   const foldable = !filtering && busy > 0 && busy < blocks.length;
@@ -71,6 +85,11 @@ export function Board() {
       {foldable && (
         <button type="button" className={styles.wholeDay} onClick={() => setWholeDay(!wholeDay)}>
           {wholeDay ? "Only parts with jobs" : `Show the whole day (${blocks.length - busy} with no jobs)`}
+        </button>
+      )}
+      {unasked && blocks.length > 0 && (
+        <button type="button" className={styles.add} onClick={setTheTables}>
+          Add “Set the tables”
         </button>
       )}
       {orphans.length > 0 && (

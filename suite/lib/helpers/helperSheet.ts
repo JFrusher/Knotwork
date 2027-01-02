@@ -49,7 +49,7 @@ export function helperSheet(doc: Knotwork, personId: string, brand: Brand | null
     const found = viewLinks(doc, job.links).flatMap(({ slot, found }) => (found ? [{ slot, ...found }] : []));
     if (found.length === 0) return undefined;
     return {
-      things: found.map(({ slot, label, detail, kind }) => ({ slot, label, detail: kind === "box" && hidden.has("boxes") ? "" : detail })),
+      things: found.map(({ slot, label, detail, kind }) => ({ slot, label, detail: (kind === "box" && hidden.has("boxes")) || (kind === "setup" && hidden.has("tables")) ? "" : detail })),
       spots: [...new Map(found.flatMap(({ spot }) => (spot ? [[`${spot.tableId}:${spot.seat}`, spot] as const] : []))).values()],
       area: found.some((entry) => entry.kind === "zone"),
     };

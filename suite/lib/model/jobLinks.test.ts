@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { migrate } from "@jfrusher/knotwork";
+import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { helperSheet } from "@/lib/helpers/helperSheet";
 import { helperSheetSchema } from "@/lib/helpers/schemas";
 import { toTemplate } from "@/lib/data/template";
@@ -72,9 +72,10 @@ describe("a job's links", () => {
   });
 
   it("take anything in any slot: every kind the example has can be picked and read back", () => {
-    // The example has no labelled area of floor, so give it one.
+    // The example has no labelled area of floor or table setup, so give it one of each.
     const raw = fixture();
     raw.seating.zones = { z1: { id: "z1", label: "Dance floor", x: 0, y: 0, width: 100, height: 100 } };
+    raw.tableSetups = { setups: [{ id: "s1", name: "Simple", place: [], middle: [], tableIds: [] }] };
     const doc = migrate(raw);
     const options = linkOptions(doc);
     expect(new Set(options.map((option) => option.ref.kind))).toEqual(new Set(LINK_KINDS.filter((kind) => kind !== "text")));
@@ -111,5 +112,21 @@ describe("a job's links", () => {
     const kept = readCrew(toTemplate(raw)).jobs.find((entry) => entry.id === job.id)!.links!;
     expect(kept.nextTo).toEqual([]);
     expect(kept.with).toHaveLength(1);
+  });
+});
+
+describe("a table setup on a job", () => {
+  const thing = (kind: string, name: string) => ({ id: name, kind, name, x: 0, y: 0, width: 5, height: 5, turn: 0, colour: "", brings: "venue", note: "" });
+  const raw = {
+    ...emptyKnotwork(),
+    seating: { tables: { t1: { id: "t1", label: "Table 1", type: "round", capacity: 8, x: 0, y: 0, rotation: 0, assignedGuestIds: [] } } },
+    tableSetups: {
+      setups: [{ id: "s1", name: "Simple", place: [thing("plate", "Plate"), thing("glass", "Glass"), { ...thing("glass", "Glass"), id: "g2" }], middle: [thing("flowers", "Flowers")], tableIds: ["t1", "gone"] }],
+    },
+  } as Record<string, unknown>;
+
+  it("reads as how the table is laid and which tables", () => {
+    const [entry] = viewLinks(migrate(raw), { with: [{ kind: "setup", ref: "s1" }], at: [], nextTo: [], also: [] });
+    expect(entry!.found).toMatchObject({ label: "Simple", detail: "Each place: Plate, Glass × 2. In the middle: Flowers. Lays Table 1" });
   });
 });

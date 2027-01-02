@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- With Tables added, a job can point at a table setup, so a helper’s page says how each table is laid, and Delegation offers a “Set the tables” job.
 - With Tables added, Boxes can make a box of what you are bringing to the tables, counted across every table.
 - Dragging a table, or changing its seats per side, no longer leaves a guest holding an old seat number that stopped the next change saving.
 - A turned table keeps its chairs on the right sides when you drag another table past it.

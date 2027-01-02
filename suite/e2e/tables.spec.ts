@@ -174,3 +174,14 @@ test("what the couple brings to the tables can be packed as a box", async ({ pag
   await expect(page.getByRole("spinbutton", { name: "How many of Favour" })).toHaveValue("8");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("Delegation offers a job to set the tables, from the keyboard", async ({ page }) => {
+  const place = [seat("p", "plate", "Plate", 0, 0, 25)];
+  const table = { id: "t1", label: "Table 1", type: "round", capacity: 8, x: 200, y: 200, rotation: 0, assignedGuestIds: [] };
+  await seedExampleWedding(page, ["seating", "tables", "delegation"], { seating: { tables: { t1: table } }, tableSetups: { setups: [{ id: "s1", name: "Ours", place, middle: [], tableIds: ["t1"] }] } });
+  await page.goto("/delegation");
+  await page.getByRole("button", { name: "Add “Set the tables”" }).press("Enter");
+  await expect(page.getByRole("textbox", { name: "Job", exact: true })).toHaveValue("Set the tables");
+  await expect(page.getByRole("button", { name: "Unlink Ours" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
