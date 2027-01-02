@@ -4,6 +4,7 @@ import type { Issue } from "../core/geometry/validate";
 import type { GuestWarning } from "../core/imposition/paginate";
 import { paginate } from "../core/imposition/paginate";
 import { hasBackSide } from "../core/imposition/duplex";
+import { printCard } from "../core/geometry/pageLayout";
 import { estimatePdfBytes, formatBytes } from "../core/print/estimate";
 import {
   backCorrection,
@@ -167,9 +168,9 @@ export function Preflight({
           </div>
         </dl>
 
-        {card.bleedMm > 0 && (
+        {printCard(card, sheet).bleedMm > 0 && (
           <p className={styles.reminder}>
-            {card.bleedMm}mm of bleed is drawn past the cut line on every card. It is meant to be
+            {printCard(card, sheet).bleedMm}mm of bleed is drawn past the cut line on every card. It is meant to be
             trimmed off — the finished card is {card.widthMm} × {card.heightMm}mm.
           </p>
         )}

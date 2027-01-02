@@ -16,7 +16,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## 0.91.0
 
-- A print-shop PDF now carries the card's colour past the cut on every side, so a slightly off trim leaves no white edge, and you can copy an order note to send with it.
+- A print-shop PDF now carries the card's background and colour bands past the cut, so a slightly off trim does not leave a white edge round them, and you can copy an order note to send with it.
 
 ## 0.90.0
 

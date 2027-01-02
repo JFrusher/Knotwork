@@ -679,4 +679,6 @@ export interface Sheet {
   pageHeightMm: Mm;
   cards: PlacedCard[];
   guides: SheetGuides;
+  /** One card to a page made for it: the PDF says where to trim. */
+  ownPage?: boolean;
 }

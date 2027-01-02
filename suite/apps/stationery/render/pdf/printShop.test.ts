@@ -68,3 +68,24 @@ describe("a print-shop PDF", () => {
     expect(page.getTrimBox().x).toBeCloseTo(mmToPt(10));
   });
 });
+
+describe("only a page of its own", () => {
+  const band = (x: number, y: number) =>
+    ({ ...design.template, elements: [{ id: "band", kind: "rect", x, y, w: 10, h: 10, rotationDeg: 0, z: 0, fillHex: "#000000", strokeHex: null, strokeWidthMm: 0, dashed: false }] }) as unknown as Template;
+  const made = (template: Template, on: SheetSpec) =>
+    buildJob({ template, card: design.card as unknown as CardSpec, sheet: on, rows: [{}], headers: [], resolve: makeResolveOptions(fonts) }).sheets;
+
+  it("says where to trim: a lone card on A4 does not", async () => {
+    const { bytes } = await renderPdf({ sheets: made(design.template as unknown as Template, defaultSheet()), fonts });
+    const page = (await PDFDocument.load(bytes)).getPage(0);
+    expect(page.getTrimBox()).toEqual(page.getMediaBox());
+  });
+
+  it.each([
+    ["off the left", -20, 5],
+    ["past the right", 90, 5],
+  ])("never shrinks a box drawn %s of the card", (_, x, y) => {
+    const card = made(band(x, y), defaultSheet())[0]!.cards[0]!;
+    expect(card.scene.elements[0]!.w).toBeGreaterThanOrEqual(10);
+  });
+});

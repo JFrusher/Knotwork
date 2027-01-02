@@ -107,11 +107,12 @@ function headroomOf(template: Template, elements: ResolvedElement[]): number {
 /** A filled box drawn to the edge of the card carries on into the bleed, or a cut a hair out leaves white. */
 function intoBleed(el: ResolvedElement, card: CardSpec): ResolvedElement {
   const b = card.bleedMm;
-  if (el.kind !== "rect" || !el.fillHex || el.strokeHex || el.rotationDeg !== 0) return el;
-  const left = el.x <= 0 ? -b : el.x;
-  const top = el.y <= 0 ? -b : el.y;
-  const right = el.x + el.w >= card.widthMm ? card.widthMm + b : el.x + el.w;
-  const bottom = el.y + el.h >= card.heightMm ? card.heightMm + b : el.y + el.h;
+  if (b === 0 || el.kind !== "rect" || !el.fillHex || el.strokeHex || el.rotationDeg !== 0) return el;
+  // Only ever outwards: a box already past the bleed stays where it was put.
+  const left = el.x <= 0 ? Math.min(el.x, -b) : el.x;
+  const top = el.y <= 0 ? Math.min(el.y, -b) : el.y;
+  const right = el.x + el.w >= card.widthMm ? Math.max(el.x + el.w, card.widthMm + b) : el.x + el.w;
+  const bottom = el.y + el.h >= card.heightMm ? Math.max(el.y + el.h, card.heightMm + b) : el.y + el.h;
   return { ...el, x: left, y: top, w: right - left, h: bottom - top };
 }
 
@@ -211,6 +212,7 @@ export function paginate(
       pageHeightMm: layout.pageHeightMm,
       cards,
       guides,
+      ...(sheet.page === "FIT" ? { ownPage: true } : {}),
     });
   }
 

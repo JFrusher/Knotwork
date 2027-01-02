@@ -37,17 +37,22 @@ export const SheetPreview = memo(function SheetPreview({ sheet, fonts, className
         strokeWidth={1}
         vectorEffect="non-scaling-stroke"
       />
-      {sheet.cards.map((card) => (
-        <g key={card.artefactIndex}>
-          {card.scene.backgroundHex && (
+      {/* Every background first, as the PDF draws them. */}
+      {sheet.cards.map(
+        (card) =>
+          card.scene.backgroundHex && (
             <rect
+              key={card.artefactIndex}
               x={card.origin.x - card.bleedMm}
               y={card.origin.y - card.bleedMm}
               width={card.footprint.w + card.bleedMm * 2}
               height={card.footprint.h + card.bleedMm * 2}
               fill={card.scene.backgroundHex}
             />
-          )}
+          ),
+      )}
+      {sheet.cards.map((card) => (
+        <g key={card.artefactIndex}>
           {card.scene.elements.map((el) => (
             <ElementView key={el.id} element={el} fonts={fonts} />
           ))}

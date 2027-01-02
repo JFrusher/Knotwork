@@ -101,7 +101,7 @@ export async function renderPdf(opts: RenderPdfOptions): Promise<RenderPdfResult
     const page = doc.addPage([mmToPt(sheet.pageWidthMm), mmToPt(sheet.pageHeightMm)]);
     const toPdf = makeToPdf(sheet.pageHeightMm);
 
-    // Every background before any artwork, so one card's bleed never covers its neighbour.
+    // Every background before any artwork, so a neighbour's bleed never covers it.
     for (const card of sheet.cards) {
       if (card.scene.backgroundHex) {
         drawRect(
@@ -149,10 +149,10 @@ export async function renderPdf(opts: RenderPdfOptions): Promise<RenderPdfResult
 
 const bled = ({ origin, footprint, bleedMm: b }: PlacedCard) => ({ x: origin.x - b, y: origin.y - b, w: footprint.w + b * 2, h: footprint.h + b * 2 });
 
-/** A page holding one whole card says where to trim it. A sheet of several, or a tile of a board, does not. */
+/** A card's own page says where to trim it. A sheet of paper, or a tile of a board, does not. */
 function setPrintBoxes(page: PDFPage, sheet: Sheet, toPdf: (p: Point) => { x: number; y: number }): void {
-  const [card, ...rest] = sheet.cards;
-  if (!card || rest.length > 0) return;
+  const card = sheet.cards[0];
+  if (!sheet.ownPage || !card) return;
   const box = ({ x, y, w, h }: ReturnType<typeof bled>) => {
     const corner = toPdf({ x, y: y + h });
     return [corner.x, corner.y, mmToPt(w), mmToPt(h)] as const;

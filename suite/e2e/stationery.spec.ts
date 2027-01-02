@@ -99,6 +99,11 @@ test("a seating board goes to a print shop at full size, or onto A4 at home in t
     return pdf.getPages().map((p) => [Math.round((p.getWidth() / 72) * 25.4), Math.round((p.getHeight() / 72) * 25.4)]);
   };
 
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy order note" }).press("Enter");
+  await expect(page.getByText("Order note copied.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Finished size: 594 × 841mm");
+
   // One page: the board plus room for its 3mm of bleed and crop marks.
   expect(await pdfPages("Download print-shop PDF", "Download all 1 sheet")).toEqual([[614, 861]]);
   // Fifteen A4 sheets, turned whichever way takes fewest.
