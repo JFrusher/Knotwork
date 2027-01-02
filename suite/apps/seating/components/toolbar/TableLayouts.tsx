@@ -1,5 +1,5 @@
 import { Popover } from '@/components/ui/Popover'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { useSource } from '../../store/sliceBridge'
 import { hiddenToolIds } from '@/lib/model/toolbox'
 import { useStore } from '../../store/useStore'
 import { viewportCentre } from '../../utils/canvasCoords'
@@ -8,7 +8,7 @@ import { LAYOUTS } from '../../utils/tableLayouts'
 /** Part of the Tables work, so it shows with that tool. */
 export default function TableLayouts() {
   const addLayout = useStore((s) => s.addLayout)
-  const shown = useKnotworkStore((s) => !hiddenToolIds(s.doc).has('tables'))
+  const shown = useSource((s) => !hiddenToolIds(s.doc).has('tables'))
   if (!shown) return null
   return (
     <Popover

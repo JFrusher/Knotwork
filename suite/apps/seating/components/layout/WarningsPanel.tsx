@@ -1,4 +1,4 @@
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { readSource } from '../../store/sliceBridge'
 import { useStore } from '../../store/useStore'
 import { useWarnings } from '../../store/warningsContext'
 import { centerCanvasOn } from '../../utils/canvasCoords'
@@ -16,9 +16,9 @@ export default function WarningsPanel() {
   const venueStock = useStore((s) => s.venueStock)
 
   const forgetVenue = () => {
-    const state = useKnotworkStore.getState()
+    const state = readSource()
     const { venueStock: _gone, ...seating } = state.raw['seating'] as Record<string, unknown>
-    state.setSlice('seating', seating, { label: 'no longer checking a venue’s tables' })
+    state.setSlices([['seating', seating]], { label: 'no longer checking a venue’s tables' })
   }
 
   const navigate = (w: SeatingWarning) => {

@@ -1,12 +1,11 @@
 import { create } from 'zustand'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
 import type { Guide } from '../utils/alignmentSnap'
 import { makeId } from '../utils/ids'
 import type { Seat } from '../utils/seatPositions'
 import { actionCreators, type ActionCreators } from './actions'
 import { applyPatch } from './patch'
 import { normalizePlan, PLAN_KEYS } from './plan'
-import { isWriting, readDoc, writeDoc } from './sliceBridge'
+import { followSource, isWriting, readDoc, readSource, writeDoc } from './sliceBridge'
 import type { Action, Collection, Command, Plan, PlanSnapshot, Room } from './types'
 
 export type Tool = 'select' | 'zone' | 'door' | 'opening' | 'pillar' | 'room-draw' | 'calibrate'
@@ -147,7 +146,7 @@ export const useStore = create<SeatingState>()((set, get) => {
 
   return {
     ...readDoc(),
-    loaded: useKnotworkStore.getState().status === 'ready',
+    loaded: readSource().status === 'ready',
     selection: NO_SELECTION,
     selectedGuestIds: [],
     search: '',
@@ -277,13 +276,13 @@ function follow(): void {
   const s = useStore.getState()
   useStore.setState({
     ...plan,
-    loaded: true,
+    loaded: readSource().status === 'ready',
     selection: s.selection.id !== null && !inPlan(plan, s.selection.id) ? NO_SELECTION : s.selection,
     selectedGuestIds: s.selectedGuestIds.filter((id) => plan.guests[id]),
   })
 }
 
-useKnotworkStore.subscribe((state, prev) => {
+followSource((state, prev) => {
   if (state.status !== 'ready' || isWriting()) return
   const changed =
     prev.status !== 'ready' ||
@@ -291,4 +290,4 @@ useKnotworkStore.subscribe((state, prev) => {
     state.raw.seating !== prev.raw.seating ||
     state.raw.event !== prev.raw.event
   if (changed) follow()
-})
+}, follow)
