@@ -57,6 +57,8 @@ export type SeatingRule = {
   | { kind: "atLeast"; guestIds: string[]; otherIds: string[]; max: number; weight: number }
   /** Each family at one table; `guestIds` are the guests this does not ask it of. Only the annealing engine acts on it. */
   | { kind: "eachFamily"; guestIds: string[]; weight: number }
+  /** Two guests on neighbouring chairs: the engine gets them to one table, the app gives them the chairs. */
+  | { kind: "nextTo"; guestIds: string[]; weight: number }
 );
 
 export interface SeatingPriorities {

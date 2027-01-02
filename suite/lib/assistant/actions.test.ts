@@ -701,3 +701,27 @@ describe("with the new seating on, the engine plans away from the page", () => {
     expect(planAction("reseat-all", doc, { engine, fresh: true })?.note).toBeUndefined();
   });
 });
+
+describe("a next-to wish, with the new seating on", () => {
+  const chairs = () => Array.from({ length: 6 }, (_, i) => ({ x: 100 * Math.cos((i * Math.PI) / 3), y: 100 * Math.sin((i * Math.PI) / 3) }));
+  const engine = (input: Parameters<typeof solve>[0]) => solveAnnealed(input);
+
+  it("gives the table numbered seats with the two side by side, even when nobody changes table", () => {
+    const guests = Object.fromEntries(["a", "b", "c", "d"].map((id) => [id, { id, firstName: id, assignedTableId: "t1", rsvpStatus: "confirmed" }]));
+    const { raw, doc } = wedding({
+      seating: { tables: { t1: { id: "t1", label: "Table 1", capacity: 6, assignedGuestIds: ["a", "b", "c", "d"] } } },
+      guests,
+      seatingBrief: { laterRules: [{ kind: "nextTo", guestIds: ["a", "c"], weight: 10, by: "wishes" }] },
+    });
+    const plan = planAction("reseat-all", doc, { engine, chairs })!;
+    expect(plan.title).toBe("Seat them side by side");
+    expect(plan.reorders).toBe(true);
+    expect(plan.note).toContain("Table 1 will have numbered seats");
+    expect(plan.wishes?.list).toEqual([{ index: 0, met: true, words: expect.any(String) }]);
+    const written = Object.fromEntries((plan as Extract<typeof plan, { kind: "write" }>).slices(raw)) as unknown as { seating: { tables: { t1: { seatMode: string; assignedGuestIds: Array<string | null> } } } };
+    const { seatMode, assignedGuestIds } = written.seating.tables.t1;
+    expect(seatMode).toBe("seat");
+    expect([1, 5]).toContain(Math.abs(assignedGuestIds.indexOf("a") - assignedGuestIds.indexOf("c")));
+    expect(assignedGuestIds.filter(Boolean).sort()).toEqual(["a", "b", "c", "d"]);
+  });
+});

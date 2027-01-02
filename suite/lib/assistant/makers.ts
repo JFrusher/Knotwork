@@ -284,6 +284,7 @@ const WISH_WORDS: Record<string, (what: { tables: string; others: string; max: n
   awayFromTopTable: () => "away from the top table",
   farApart: ({ others }) => `far from ${others}`,
   maxPerTable: ({ max }) => `no more than ${max} to a table`,
+  nextTo: () => "next to each other",
   atLeast: ({ others, max }) => `at least ${max} of them with ${others}`,
 };
 

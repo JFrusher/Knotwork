@@ -138,7 +138,7 @@ export const SKILLS: Record<SkillId, Skill> = {
       "`say`: one or two warm sentences. Do not list the rules in it; the app shows them.",
     ],
     richer: [
-      "Two more weighted kinds. `atLeast`: at least `max` of `guests` at the table of `others` (codes), as in \"at least two of the cousins with Lily\". `eachFamily`: every family sits together; `guests` are the ones this is not asked of, usually an empty list.",
+      "Three more weighted kinds. `nextTo`: exactly two `guests` on neighbouring chairs. `atLeast`: at least `max` of `guests` at the table of `others` (codes), as in \"at least two of the cousins with Lily\". `eachFamily`: every family sits together; `guests` are the ones this is not asked of, usually an empty list.",
     ],
     steps: ["Reading your seating plan", "Turning your wishes into rules", "Checking every guest and zone"],
     model: "big",

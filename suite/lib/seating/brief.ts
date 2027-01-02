@@ -33,6 +33,7 @@ const ruleSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("maxPerTable"), guestIds: ids, max: z.number().int().min(1), weight, by }),
   z.object({ kind: z.literal("atLeast"), guestIds: ids, otherIds: ids, max: z.number().int().min(1), weight, by }),
   z.object({ kind: z.literal("eachFamily"), guestIds: ids, weight, by }),
+  z.object({ kind: z.literal("nextTo"), guestIds: ids.length(2), weight, by }),
 ]);
 
 /**
@@ -40,7 +41,7 @@ const ruleSchema = z.discriminatedUnion("kind", [
  * still running an older version drops a kind it does not know from `rules`,
  * but keeps a key it does not know.
  */
-const LATER: ReadonlySet<Rule["kind"]> = new Set<Rule["kind"]>(["atLeast", "eachFamily"]);
+const LATER: ReadonlySet<Rule["kind"]> = new Set<Rule["kind"]>(["atLeast", "eachFamily", "nextTo"]);
 
 /** One thing the couple wants, and the question it came from. */
 export type Rule = z.infer<typeof ruleSchema>;

@@ -306,7 +306,7 @@ export function realDate(iso: string): boolean {
 // ── What they want from the seating, in their own words ─────────────────────
 
 /** The weighted kinds, and what each needs besides guests and a weight: tables by label, other guests, a limit, a smallest number of guests. */
-const WEIGHTED: Record<string, { tables?: true; others?: true; max?: true; least?: number; later?: true }> = {
+const WEIGHTED: Record<string, { tables?: true; others?: true; max?: true; least?: number; most?: number; later?: true }> = {
   onTables: { tables: true },
   notOnTables: { tables: true },
   nearTables: { tables: true },
@@ -320,6 +320,7 @@ const WEIGHTED: Record<string, { tables?: true; others?: true; max?: true; least
   atLeast: { others: true, max: true, later: true },
   // Its guests are the ones it leaves out, so there may be none.
   eachFamily: { least: 0, later: true },
+  nextTo: { least: 2, most: 2, later: true },
 };
 export const BRIEF_KINDS = ["kids", "sides", "topTable", "nearZone", "awayFromZone", ...Object.keys(WEIGHTED)] as const;
 const MODES: Record<string, readonly string[]> = { kids: ["with-parents", "kids-table", "either"], sides: ["mix", "keep"] };
@@ -389,6 +390,7 @@ export function briefProblems(draft: BriefDraft, facts: Facts, richer = false): 
       : unknown ? `${unknown} is nobody in this wedding.`
       : spec && !(rule.weight >= 1 && rule.weight <= 10) ? "weight must be from 1 to 10."
       : spec?.least && rule.guests.length < spec.least ? `${rule.kind} needs at least ${spec.least} guests.`
+      : spec?.most && rule.guests.length > spec.most ? `${rule.kind} takes ${spec.most} guests at most.`
       : spec?.others && rule.others.length === 0 ? `${rule.kind} names nobody to keep away from.`
       : spec?.max && !(Number.isInteger(rule.max) && rule.max >= 1) ? `${rule.kind} needs a whole number limit of at least 1.`
       : spec?.tables ? (rule.tables.length === 0 ? `${rule.kind} names no tables.` : rule.tables.map((t) => labelProblem(t, tableKeys, "table")).find(Boolean) ?? null)
@@ -444,7 +446,7 @@ export function briefRulesFrom(
       const tableIds = (labels ?? "").split(";").map((label) => named(tables, label)?.id).filter((id): id is string => Boolean(id));
       const otherIds = guestsOf(others);
       const limit = Math.max(1, Math.round(Number(max) || 1));
-      const ok = guestIds.length >= (spec.least ?? 1) && (!spec.tables || tableIds.length > 0) && (!spec.others || otherIds.length > 0);
+      const ok = guestIds.length >= (spec.least ?? 1) && guestIds.length <= (spec.most ?? Infinity) && (!spec.tables || tableIds.length > 0) && (!spec.others || otherIds.length > 0);
       return ok ? [{ kind, guestIds, ...(spec.tables ? { tableIds } : {}), ...(spec.others ? { otherIds } : {}), ...(spec.max ? { max: limit } : {}), weight: weightOf(weight) } as NewRule] : [];
     }
     const [zoneLabel, codes] = kind === "topTable" ? ["", value] : value.split(":");

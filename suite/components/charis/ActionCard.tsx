@@ -15,6 +15,8 @@ import { WishReport } from "./WishReport";
 import { PinBox } from "./PinBox";
 import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
 import { useEngine } from "@/lib/seating/useEngine";
+import type { Table } from "@/lib/model/types";
+import { getTableGeometry } from "@/apps/seating/utils/seatPositions";
 import { siteOffer, useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
@@ -31,6 +33,7 @@ import { todayIso } from "@/lib/dates";
  * where.
  */
 const EASE = [0.22, 1, 0.36, 1] as const;
+const chairs = (table: Table) => getTableGeometry(table).seats;
 const SHOWN = 5;
 const LAND_GAP_MS = 160;
 
@@ -47,7 +50,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const { heard, replyLink, wait } = useReplies(doc);
   const { engine, working } = useEngine();
   const [fresh, setFresh] = useState(false);
-  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, fresh, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine, fresh]);
+  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, fresh, chairs, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine, fresh]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>(before?.left ?? []);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
@@ -145,7 +148,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const steps = all || whole ? rows : rows.slice(0, SHOWN);
   const more = rows.length - steps.length;
   // A wish has no destination to point at: saving it is the whole change.
-  const doable = !planning && live !== null && (live.kind === "copy" || live.id === "save-brief" || live.steps.some((step) => step.to !== null));
+  const doable = !planning && live !== null && (live.kind === "copy" || live.id === "save-brief" || live.reorders === true || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
   const toggle = (step: Step) => {
