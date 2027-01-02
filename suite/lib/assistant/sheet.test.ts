@@ -30,6 +30,11 @@ describe("supplierFacts", () => {
   });
 });
 
+it("tells her the note written for this supplier, with names swapped for codes", () => {
+  const { facts } = supplierFacts({ ...sheet, note: `Ask for ${sheet.people[0]} at the side gate` });
+  expect(JSON.parse(facts).noteForYou).toBe("Ask for P1 at the side gate");
+});
+
 describe("venueFacts", () => {
   it("never sends the page's email or phone, and counts each layout's seats", () => {
     const facts = venueFacts({

@@ -182,7 +182,9 @@ export function CrewPanel() {
               email and nothing to confirm. */}
           <details
             className={styles.contract}
-            open={noted.has(team.id) || team.notes !== "" || team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || typeof team.arrivalMin === "number" || withLink.has(team.id)}
+            open={noted.has(team.id) || team.notes !== "" || (team.sheetNote ?? "") !== "" || team.phone !== "" || team.email !== "" || team.confirmedOn !== "" || typeof team.arrivalMin === "number" || withLink.has(team.id)}
+            // Emptied to be retyped, a box must not fold away under the cursor.
+            onChange={() => setNoted((ids) => new Set(ids).add(team.id))}
           >
             <summary>
               Contact
@@ -212,11 +214,7 @@ export function CrewPanel() {
               value={team.confirmedOn}
               onChange={(confirmedOn) => updateTeam(team.id, { confirmedOn })}
             />
-            <TextArea label="Notes" value={team.notes} onChange={(notes) => {
-              // Emptied to be retyped, the box must not fold away under the cursor.
-              setNoted((ids) => new Set(ids).add(team.id));
-              updateTeam(team.id, { notes });
-            }} />
+            <TextArea label="Notes" value={team.notes} onChange={(notes) => updateTeam(team.id, { notes })} />
             <SupplierLinkField teamId={team.id} name={team.name} />
           </details>
 

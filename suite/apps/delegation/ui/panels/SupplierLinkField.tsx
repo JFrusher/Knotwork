@@ -69,7 +69,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
 
   return (
     <div className={styles.link}>
-      <TextArea label="A note for them, shown on their sheet" value={team?.sheetNote ?? ""} onChange={(sheetNote) => updateTeam(teamId, { sheetNote })} />
+      <TextArea label="A note for them, shown on their sheet" value={team?.sheetNote ?? ""} onChange={(sheetNote) => updateTeam(teamId, { sheetNote })} maxLength={500} />
       <fieldset className={styles.shares}>
         <legend className={styles.linkNote}>Their link also shows</legend>
         {EXTRAS.map(({ key, label }) => (

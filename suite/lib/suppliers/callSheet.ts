@@ -67,7 +67,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
     ...(shares.includes("day") ? { wholeDay: calendarDay(timeline).events } : {}),
     ...(brand ? { plannedBy: brand } : {}),
     // No key at all when empty, so no sheet already sent counts as changed.
-    ...(team.sheetNote?.trim() ? { note: team.sheetNote.trim() } : {}),
+    ...(typeof team.sheetNote === "string" && team.sheetNote.trim() ? { note: team.sheetNote.trim() } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
     supplier: team.name,
     arrival: arrival === null ? "" : formatClock(arrival),

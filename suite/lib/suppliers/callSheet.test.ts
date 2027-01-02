@@ -155,4 +155,7 @@ it("carries the note written for that supplier alone, never the private notes, a
   expect(JSON.stringify(sheet)).not.toContain("private");
   const other = readCrew(noted).teams.find((t) => t.id !== team("photographer"))!;
   expect(callSheet(noted, other.id, null)).not.toHaveProperty("note");
+  // A hand-edited or imported file can hold anything.
+  const odd = migrate({ ...raw, crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, sheetNote: 1 })) } });
+  expect(callSheet(odd, team("photographer"), null)).not.toHaveProperty("note");
 });
