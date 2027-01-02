@@ -1,4 +1,5 @@
 import type { Guest, Join, Pillar, Plan, Space, Table, WallElement } from '../store/types'
+import { ovalFoot } from '@/lib/tables/places'
 import { getTableGeometry, DEFAULT_PPU, type Seat, type TableGeometry } from './seatPositions'
 
 /** What the plan is drawn from: Seating's plan, or as much of it as there is. */
@@ -36,10 +37,15 @@ type Point = { x: number; y: number }
  * would send an end seat's cell out diagonally and straight into its neighbour's,
  * costing the long tables the width they have least of.
  */
-function seatNormal(seat: Seat, geom: TableGeometry): Point {
+export function seatNormal(seat: Seat, geom: TableGeometry): Point {
   if (geom.shape === 'rect') {
     if (Math.abs(seat.y) > geom.height / 2) return { x: 0, y: Math.sign(seat.y) }
     if (Math.abs(seat.x) > geom.width / 2) return { x: Math.sign(seat.x), y: 0 }
+  }
+  if (geom.shape === 'oval') {
+    const foot = ovalFoot(geom.width / 2, geom.height / 2, seat)
+    const out = Math.hypot(seat.x - foot.x, seat.y - foot.y)
+    return { x: (seat.x - foot.x) / out, y: (seat.y - foot.y) / out }
   }
   const cy = geom.shape === 'half-circle' ? (geom.cy ?? 0) : 0
   const len = Math.hypot(seat.x, seat.y - cy)

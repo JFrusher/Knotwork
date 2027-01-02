@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { tableOutline } from './floorPlanSvg'
-import { DEFAULT_PPU, SEAT_RADIUS, deriveSizeUnits, getTableGeometry, tableBox } from './seatPositions'
+import { seatNormal, tableOutline } from './floorPlanSvg'
+import { DEFAULT_PPU, SEAT_OFFSET, SEAT_RADIUS, deriveSizeUnits, getTableGeometry, tableBox } from './seatPositions'
 import { TABLE_TYPE_LIST } from './tableTypes'
 import { placesAround } from '@/lib/tables/places'
 import { tablePath } from '@/lib/tables/shapes'
@@ -52,5 +52,23 @@ describe('square and oval tables', () => {
     const tables = { t: { id: 't', type: 'oval', sizeUnits: { shape: 'oval', width: 240, height: 150 } } }
     const read = venuePageSchema.shape.layouts.parse([{ name: 'Barn', room: { tables } }])
     expect(read[0]!.room.tables.t!.sizeUnits).toEqual({ shape: 'oval', width: 240, height: 150 })
+  })
+
+  it.each([4, 5, 9, 10, 12])('stays square with %i chairs', (capacity) => {
+    const drawn = getTableGeometry({ type: 'square', capacity })
+    expect(drawn.width).toBe(drawn.height)
+    expect(drawn.seats).toHaveLength(capacity)
+  })
+
+  it.each([oval, { ...oval, capacity: 12, sizeUnits: { shape: 'oval' as const, width: 420, height: 140 } }])('faces each oval chair and place straight off the edge', (table) => {
+    const drawn = getTableGeometry(table)
+    const places = placesAround(drawn)
+    drawn.seats.forEach((seat, i) => {
+      // The chair is SEAT_OFFSET straight out from its place.
+      expect(Math.hypot(seat.x - places[i]!.x, seat.y - places[i]!.y)).toBeCloseTo(SEAT_OFFSET, 1)
+      const out = seatNormal(seat, drawn)
+      expect(seat.x - out.x * SEAT_OFFSET).toBeCloseTo(places[i]!.x, 1)
+      expect(seat.y - out.y * SEAT_OFFSET).toBeCloseTo(places[i]!.y, 1)
+    })
   })
 })

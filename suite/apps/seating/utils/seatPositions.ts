@@ -374,8 +374,10 @@ export function getTableGeometry(table: TableShapeSource, pixelsPerUnit = DEFAUL
   const sides = table.perSideSeats || sidesFromLayout(cap, def)
   const min = minRectSize(sides, def)
   const fit = seatFitRect(sides)
-  const width = su ? Math.max((box?.width || def.width || 0) * ppu, fit.width) : min.width
-  const height = su ? Math.max((box?.height || def.height || 0) * ppu, fit.height) : min.height
+  let width = su ? Math.max((box?.width || def.width || 0) * ppu, fit.width) : min.width
+  let height = su ? Math.max((box?.height || def.height || 0) * ppu, fit.height) : min.height
+  // Nine or ten chairs crowd two sides of a square more than the others; it grows both ways.
+  if (def.seatLayout === 'even-sides' && !table.perSideSeats) width = height = Math.max(width, height)
   return {
     shape: 'rect',
     width,

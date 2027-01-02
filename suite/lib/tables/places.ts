@@ -10,6 +10,20 @@ export interface PlaceAt {
 
 const degrees = (inX: number, inY: number) => (Math.atan2(inX, -inY) * 180) / Math.PI;
 
+/** The point on an oval's edge nearest to somewhere outside it: where a chair there faces. */
+export function ovalFoot(rx: number, ry: number, { x, y }: { x: number; y: number }) {
+  // Bisection on the quarter the point is in: the distance falls, then rises.
+  let low = 0;
+  let high = Math.PI / 2;
+  for (let i = 0; i < 40; i++) {
+    const t = (low + high) / 2;
+    const rising = rx * Math.sin(t) * (Math.abs(x) - rx * Math.cos(t)) - ry * Math.cos(t) * (Math.abs(y) - ry * Math.sin(t));
+    if (rising > 0) high = t;
+    else low = t;
+  }
+  return { x: Math.sign(x) * rx * Math.cos(low), y: Math.sign(y) * ry * Math.sin(low) };
+}
+
 /**
  * One place for every chair, whatever the table's shape, so that a place
  * designed once is laid at all of them.
@@ -31,8 +45,7 @@ export function placesAround(table: TableShape): PlaceAt[] {
     }
     if (table.shape === "oval") {
       const [rx, ry] = [table.width / 2, table.height / 2];
-      const angle = Math.atan2(seat.y / ry, seat.x / rx);
-      const [x, y] = [rx * Math.cos(angle), ry * Math.sin(angle)];
+      const { x, y } = ovalFoot(rx, ry, seat);
       return { x, y, turn: degrees(-x / (rx * rx), -y / (ry * ry)) };
     }
     const centre = table.shape === "half-circle" ? (table.cy ?? 0) : 0;
