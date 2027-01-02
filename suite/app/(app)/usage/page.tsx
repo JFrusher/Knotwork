@@ -45,7 +45,7 @@ export default async function Usage() {
     all<{ created_at: string }>(admin, "account_weddings", "created_at", "created_at"),
     all<{ saved_at: string }>(admin, "wedding_document_history", "saved_at", "saved_at", ["saved_at", since]),
     // Ordered by the whole key, so no row is missed or repeated between pages.
-    all<VisitRow>(admin, "visit_counts", "step, phone, example, count", "day,step,phone,example", ["day", since.slice(0, 10)]),
+    all<VisitRow>(admin, "visit_counts", "step, phone, example, count", "day,step,phone,example", ["day", new Date(today.getTime() - (DAYS - 1) * 86_400_000).toISOString().slice(0, 10)]),
   ]);
 
   const now = latest(rows);
@@ -86,7 +86,7 @@ export default async function Usage() {
         <Bars data={visits.all} />
       </Panel>
 
-      <Panel title="What they looked at in the example wedding" note="The same, counting only opens while the example wedding was up.">
+      <Panel title="What they looked at in the example wedding" note="The same, counting only opens while the example wedding or the sample guests were up.">
         <Bars data={visits.example} />
       </Panel>
 

@@ -30,3 +30,17 @@ test("counts each listed page once a load, and only once the wedding is read", a
     ["/api/visits", { step: "/seating", example: false }],
   ]);
 });
+
+test("the example arriving on a page already counted does not count that page again", async () => {
+  pathname = "/guests";
+  useKnotworkStore.setState({ status: "ready", raw: {} });
+  const view = render(<VisitCounter />);
+  useKnotworkStore.setState({ raw: { exampleWedding: true } });
+  view.rerender(<VisitCounter />);
+  pathname = "/timeline";
+  view.rerender(<VisitCounter />);
+  expect(await sent()).toEqual([
+    ["/api/visits", { step: "/guests", example: false }],
+    ["/api/visits", { step: "/timeline", example: true }],
+  ]);
+});

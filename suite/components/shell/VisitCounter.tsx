@@ -10,16 +10,17 @@ import { STEPS } from "@/lib/usage/steps";
 // In memory only: a reload counts again.
 const counted = new Set<string>();
 
-/** Counts each listed page once a load, saying whether the wedding on screen is the example. */
+/** Counts each listed page opened, once a load with the example up and once without. */
 export function VisitCounter() {
   const pathname = usePathname();
   const ready = useKnotworkStore((s) => s.status === "ready");
-  const example = useKnotworkStore((s) => isExampleWedding(s.raw));
   useEffect(() => {
+    // Read, not watched: the example arriving on a page is not the page being opened again.
+    const example = isExampleWedding(useKnotworkStore.getState().raw);
     const key = `${pathname} ${example}`;
     if (!ready || !Object.hasOwn(STEPS, pathname) || counted.has(key)) return;
     counted.add(key);
     countVisit(pathname, example);
-  }, [pathname, ready, example]);
+  }, [pathname, ready]);
   return null;
 }
