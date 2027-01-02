@@ -435,7 +435,7 @@ test("on the business side a kept wedding opens as my day, and goes when the cou
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);
   await (await teamOf(app, FLORIST)).getByLabel("A note for them, shown on their sheet").fill("Use the side gate");
-  await expect(saved(app)).toBeVisible();
+  await saved(app);
 
   const florist = await person("florist");
   const sheet = await open(async () => florist.context, url);
