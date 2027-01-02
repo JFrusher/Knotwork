@@ -12,10 +12,12 @@ export interface Stroke {
 
 /** A table's outline and seats, as Seating works them out (`getTableGeometry`), in any one unit. */
 export interface TableShape {
-  shape: "circle" | "oval" | "rect" | "half-circle";
+  shape: "circle" | "oval" | "rect" | "half-circle" | "arc";
   width: number;
   height: number;
   radius: number;
+  /** A curved table's inside edge, from the same centre as `radius`. */
+  inner?: number;
   cy?: number;
   rounded?: boolean;
   seats: { x: number; y: number }[];
@@ -27,12 +29,28 @@ const box = (x: number, y: number, w: number, h: number, r = 0) =>
     ? `M ${x} ${y} H ${x + w} V ${y + h} H ${x} Z`
     : `M ${x + r} ${y} H ${x + w - r} Q ${x + w} ${y} ${x + w} ${y + r} V ${y + h - r} Q ${x + w} ${y + h} ${x + w - r} ${y + h} H ${x + r} Q ${x} ${y + h} ${x} ${y + h - r} V ${y + r} Q ${x} ${y} ${x + r} ${y} Z`;
 
+/** A curved table is a quarter of a ring, curving up. */
+export const ARC = { from: -Math.PI * (3 / 4), sweep: Math.PI / 2 };
+
+/** Points along one edge of a curved table, left to right. */
+export function arcPoints(radius: number, cy: number, count = 9) {
+  return Array.from({ length: count }, (_, i) => {
+    const a = ARC.from + (i / (count - 1)) * ARC.sweep;
+    return { x: radius * Math.cos(a), y: cy + radius * Math.sin(a) };
+  });
+}
+
 /** A chair in its place's own frame: behind the edge, its back furthest out. */
 export const CHAIR: Stroke[] = [{ d: box(-21, 3, 42, 38, 6) }, { d: box(-22, 38, 44, 6, 3) }];
 /** From the table's edge to the back of a pulled-in chair. */
 const CHAIR_DEPTH = 44;
 
-export function tablePath({ shape, width, height, radius: r, cy = 0, rounded }: TableShape): string {
+export function tablePath({ shape, width, height, radius: r, inner = 0, cy = 0, rounded }: TableShape): string {
+  if (shape === "arc") {
+    const [outLeft, outRight] = arcPoints(r, cy, 2);
+    const [inLeft, inRight] = arcPoints(inner, cy, 2);
+    return `M ${outLeft!.x} ${outLeft!.y} A ${r} ${r} 0 0 1 ${outRight!.x} ${outRight!.y} L ${inRight!.x} ${inRight!.y} A ${inner} ${inner} 0 0 0 ${inLeft!.x} ${inLeft!.y} Z`;
+  }
   if (shape === "circle") return oval(r, r);
   if (shape === "oval") return oval(width / 2, height / 2);
   if (shape === "half-circle") return `M ${-r} ${cy} A ${r} ${r} 0 0 1 ${r} ${cy} Z`;

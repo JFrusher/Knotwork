@@ -5,6 +5,7 @@ import { getTableGeometry, DEFAULT_PPU, SEAT_OFFSET, SEAT_RADIUS } from "@/apps/
 import { newTable } from "@/lib/model/factories";
 import type { SharedGuest, ShareSnapshot, SharedTable } from "@/lib/share/snapshot";
 import { doorPath, getWallSegments, wallCut } from "@/lib/seating/walls";
+import { tablePath } from "@/lib/tables/shapes";
 import { EYEBROW } from "@/components/ui/eyebrow";
 import styles from "./GuestRoom.module.css";
 
@@ -222,6 +223,8 @@ function TableShape({
       <circle r={geometry.radius} {...extra} />
     ) : geometry.shape === "oval" ? (
       <ellipse rx={geometry.width / 2} ry={geometry.height / 2} {...extra} />
+    ) : geometry.shape === "arc" ? (
+      <path d={tablePath(geometry)} {...extra} />
     ) : geometry.shape === "half-circle" ? (
       <path d={`M ${-geometry.radius} ${geometry.cy} A ${geometry.radius} ${geometry.radius} 0 0 1 ${geometry.radius} ${geometry.cy} Z`} {...extra} />
     ) : (
