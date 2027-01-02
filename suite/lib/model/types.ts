@@ -294,7 +294,7 @@ export interface Team {
   confirmedOn: string;
   /** When they are due on the day, in minutes from its 00:00. Absent until set here: read it with `arrivalOf`. */
   arrivalMin?: number | null;
-  /** What their link shows beyond their own times and jobs: "numbers", "diets", "room", "day". Absent for nothing. */
+  /** What their link shows beyond their own times and jobs: "numbers", "diets", "room", "setups", "day". Absent for nothing. */
   shares?: string[];
   /** Written by the couple or planner for this team alone, and shown on their sheet. Not `notes`, which stays private. */
   sheetNote?: string;

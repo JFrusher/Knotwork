@@ -6,6 +6,7 @@ import { useState } from "react";
 import { browserClient } from "@/lib/accounts/browserClient";
 import { localDay, longDate } from "@/lib/dates";
 import { changedSinceConfirmed, supplierUrl, useSupplierLinks } from "@/lib/suppliers/links";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { liveOrigin } from "@/lib/moved";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useDelegationDoc, useStore } from "../../state/store";
@@ -21,6 +22,9 @@ const EXTRAS = [
   { key: "room", label: "Room plan, no names" },
   { key: "day", label: "The whole running order" },
 ];
+
+/** Offered once the wedding has Tables. */
+const SETUPS = { key: "setups", label: "Table setups: how each table is laid" };
 
 /**
  * One supplier's link to their own call sheet — their arrival, their people,
@@ -43,6 +47,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
   const shares = team?.shares ?? [];
   const email = team?.email.trim() ?? "";
   const updateTeam = useStore((s) => s.updateTeam);
+  const laysTables = useKnotworkStore((s) => !hiddenToolIds(s.doc).has("tables"));
 
   // No accounts on this deployment, so nowhere for a link to live.
   if (!browserClient()) return null;
@@ -72,7 +77,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
       <TextArea label="A note for them, shown on their sheet" value={team?.sheetNote ?? ""} onChange={(sheetNote) => updateTeam(teamId, { sheetNote })} maxLength={500} />
       <fieldset className={styles.shares}>
         <legend className={styles.linkNote}>Their link also shows</legend>
-        {EXTRAS.map(({ key, label }) => (
+        {[...EXTRAS, ...(laysTables ? [SETUPS] : [])].map(({ key, label }) => (
           <label key={key} className={styles.linkNote}>
             <input
               type="checkbox"

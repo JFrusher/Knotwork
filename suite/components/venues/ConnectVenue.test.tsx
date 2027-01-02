@@ -61,3 +61,11 @@ test("the boxes cannot change while Connect is sending", () => {
   fireEvent.click(screen.getByRole("button", { name: "Connect" }));
   expect(box(/table plan/).closest("fieldset")!.disabled).toBe(true);
 });
+
+test("how tables are laid is offered once the wedding has Tables", () => {
+  open({ tools: { shown: ["seating"] } });
+  expect(screen.queryByRole("checkbox", { name: /is laid/ })).toBeNull();
+  cleanup();
+  open({ tools: { shown: ["seating", "tables"] } });
+  expect(box(/is laid/).checked).toBe(false);
+});

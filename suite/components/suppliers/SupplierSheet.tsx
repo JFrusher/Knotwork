@@ -16,6 +16,7 @@ import type { CallSheet } from "@/lib/suppliers/callSheet";
 import type { SealedSheet } from "@/lib/suppliers/store";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 import { SheetCharis } from "./SheetCharis";
+import { SheetSetups } from "./SheetSetups";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
@@ -250,6 +251,8 @@ export function SupplierSheet({ token, charis, shareKey, above }: { token: strin
       {(sheet.sittings ?? []).map((sitting, index) => (
         <SittingView key={index} id={`diets-${index}`} name={sitting.name} diets={sitting.diets} room={sitting.room} />
       ))}
+
+      {sheet.setups ? <SheetSetups setups={sheet.setups} /> : null}
 
       {sheet.wholeDay && sheet.wholeDay.length > 0 ? (
         <section aria-labelledby="whole-day" className="mb-6">
