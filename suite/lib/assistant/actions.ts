@@ -276,7 +276,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const seatTitle = (placed: number, waiting: number) =>
   placed === waiting ? `Seat ${plural(placed, "guest")} by best judgement` : `Seat ${placed} of ${waiting} guests (the rest need more room)`;
 const reseatTitle = (moving: number) => `Seat all ${plural(moving, "guest")} again from scratch`;
-const GENTLE_TITLE = "Improve the seating, moving as few people as possible";
+const GENTLE_TITLE = "Improve the seating, keeping most people where they are";
 
 /** Whether a seating plan is worth offering, and its title, without making the plan. */
 export function seatingOffer(id: "seat-unseated" | "reseat-all", doc: Knotwork): string | null {
