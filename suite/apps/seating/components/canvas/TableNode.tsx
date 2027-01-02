@@ -28,6 +28,7 @@ import ContextMenu, { useContextMenu, type MenuItem } from '../ui/ContextMenu'
 import Icon from '../ui/Icon'
 import { useTableWarnings } from '../../store/warningsContext'
 import { tableTitle } from '@/lib/seating/summary'
+import { tablePath } from '@/lib/tables/shapes'
 import styles from './TableNode.module.css'
 import { useShallow } from 'zustand/react/shallow'
 import { useCharis } from '@/components/charis/useCharis'
@@ -53,6 +54,9 @@ export function Shape({
     const h = geom.height + inflate * 2
     const rx = geom.rounded ? 18 : 7
     return <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={rx} ry={rx} {...props} />
+  }
+  if (geom.shape === 'arc') {
+    return <path d={tablePath({ ...geom, radius: geom.radius + inflate, inner: Math.max(0, geom.inner! - inflate) })} {...props} />
   }
   // half-circle
   const r = geom.radius + inflate

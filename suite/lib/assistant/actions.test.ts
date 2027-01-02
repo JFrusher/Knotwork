@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { aloneAtTables, offerIn, offers, ON_REQUEST, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
+import { solve } from "@jfrusher/knotwork/seating";
 
 const wedding = (extra: Record<string, unknown>) => {
   const raw = { ...emptyKnotwork(), ...extra } as Record<string, unknown>;
@@ -645,4 +646,38 @@ it("does not chase a reply that is waiting to be added, and does chase a plus-on
     },
   });
   expect(planAction("chase-list", doc, { heard: new Set(["a"]) })!.steps.map((s) => s.name)).toEqual(["Cy"]);
+});
+
+describe("with the new seating on, the engine plans away from the page", () => {
+  const { doc } = wedding({ seating: { tables: TABLES }, guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "work", rsvpStatus: "confirmed" } } });
+
+  it("offers a seating plan without running the engine", () => {
+    // One table holds them all, so the engine would find nothing to move; only an offer made without it can be there.
+    const { doc: one } = wedding({ seating: { tables: { t1: { id: "t1", label: "Table 1", capacity: 8 } } }, guests: { a: { ...GUESTS.a, assignedTableId: "t1" }, b: { ...GUESTS.b, assignedTableId: "t1" } } });
+    expect(planAction("reseat-all", one)).toBeNull();
+    expect(offers(one, false).map((o) => o.id)).not.toContain("reseat-all");
+    expect(offers(one, true).map((o) => o.id)).toContain("reseat-all");
+  });
+
+  it("has no plan until the engine answers, then the same plan as before", () => {
+    expect(planAction("seat-unseated", doc, { engine: () => null })).toBeNull();
+    const later = planAction("seat-unseated", doc, { engine: solve });
+    expect(later?.steps).toEqual(planAction("seat-unseated", doc)?.steps);
+  });
+
+  it("does not add to a kept plan each time it is read", () => {
+    // A pin that cannot be honoured is the thing added to a plan after it is made.
+    const { doc: held } = wedding({
+      seating: { tables: TABLES, constraints: [{ id: "x", kind: "apart", guestIds: ["c", "d"] }] },
+      guests: { ...GUESTS, d: { id: "d", firstName: "Dee", rsvpStatus: "confirmed" } },
+      seatingBrief: { pins: { d: "t2" } },
+    });
+    let kept: ReturnType<typeof solve> | undefined;
+    const engine = (input: Parameters<typeof solve>[0]) => (kept ??= solve(input));
+    planAction("seat-unseated", held, { engine });
+    const unplaced = kept!.unplaced.length;
+    const again = planAction("seat-unseated", held, { engine });
+    expect(again?.steps.find((step) => step.key === "d")?.why).toContain("pinned to Table 2");
+    expect(kept!.unplaced).toHaveLength(unplaced);
+  });
 });

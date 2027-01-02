@@ -1,6 +1,6 @@
 import type { Designation, PerSideSeats } from '../store/types'
 
-export type TableShape = 'circle' | 'oval' | 'rect' | 'half-circle'
+export type TableShape = 'circle' | 'oval' | 'rect' | 'half-circle' | 'arc'
 export type SeatLayout = 'around' | 'perimeter' | 'even-sides' | 'long-sides' | 'one-side' | 'curved' | 'none'
 
 export interface TableTypeDef {
@@ -29,7 +29,7 @@ export interface TableTypeDef {
  *   even-sides  — the same number on each side (square)
  *   long-sides  — seats on the two long sides only
  *   one-side    — seats on a single long side (top table, facing guests)
- *   curved      — seats along the curved edge of a half-circle
+ *   curved      — seats along the curved edge of a half-circle or a curved table
  *   none        — no individual seats shown (sweetheart)
  */
 const TABLE_TYPES: Record<string, TableTypeDef> = {
@@ -131,10 +131,20 @@ const TABLE_TYPES: Record<string, TableTypeDef> = {
     width: 170,
     height: 110,
   },
+  // Two turned against each other make an S; four make a ring.
+  serpentine: {
+    id: 'serpentine',
+    label: 'Serpentine',
+    shape: 'arc',
+    seatLayout: 'curved',
+    defaultCapacity: 4,
+    minCapacity: 2,
+    maxCapacity: 6,
+  },
 }
 
 // Drawn everywhere, offered nowhere yet: an app without the drawing shows them as something else.
-const NOT_YET = ['square', 'oval']
+const NOT_YET = ['square', 'oval', 'serpentine']
 export const TABLE_TYPE_LIST = Object.values(TABLE_TYPES).filter((def) => !NOT_YET.includes(def.id))
 
 export const DESIGNATIONS: Array<{ id: Designation; label: string }> = [

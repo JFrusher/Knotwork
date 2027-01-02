@@ -82,7 +82,8 @@ export default function TableHandles({ tableId, width, height }: { tableId: stri
       if ('diameter' in baseUnits) {
         // distance from centre on the active axis drives the diameter
         const reach = Math.max(Math.abs(localX) || 0, Math.abs(localY) || 0)
-        const diameter = Math.max(20, (reach * 2) / ppu)
+        // A curved table is only √2 radii wide, so its edge is nearer the middle.
+        const diameter = Math.max(20, (reach * (baseUnits.shape === 'arc' ? 2 * Math.SQRT2 : 2)) / ppu)
         next = { ...baseUnits, diameter: Math.round(diameter) }
       } else {
         const w = signX ? Math.max(20, (Math.abs(localX) * 2) / ppu) : baseUnits.width
@@ -107,7 +108,7 @@ export default function TableHandles({ tableId, width, height }: { tableId: stri
 
   const table = useStore((s) => s.tables[tableId])
   const geom = getTableGeometry(table, ppu)
-  const isRound = geom.shape === 'circle' || geom.shape === 'half-circle'
+  const isRound = geom.shape === 'circle' || geom.shape === 'half-circle' || geom.shape === 'arc'
   // Resize handle positions in node-box coordinates (0,0 = top-left of the box).
   const corners = isRound
     ? [{ key: 'se', x: width, y: height }]

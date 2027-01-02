@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Banknote, CalendarPlus, Check, Clock, ListChecks, Mail, Package, PanelsTopLeft, Wine, MessageCircle, MessageSquare, Phone, Send, Share2, Sparkles, Undo2, Utensils, type LucideIcon } from "lucide-react";
 import type { Reach, Via } from "@/lib/assistant/reach";
@@ -13,6 +13,7 @@ import { TableGlyph } from "./Answer";
 import { BriefBox } from "./BriefBox";
 import { PinBox } from "./PinBox";
 import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
+import { useEngine } from "@/lib/seating/useEngine";
 import { siteOffer, useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
@@ -43,12 +44,18 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const saved = readSeatingBrief(doc).emphasis;
   const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
   const { heard, replyLink, wait } = useReplies(doc);
-  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard]);
+  const { engine, working } = useEngine();
+  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>(before?.left ?? []);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
   const full = useMemo(() => planAction(id, doc, steer), [id, doc, steer]);
-  const live = useMemo(() => (left.length ? planAction(id, doc, { ...steer, leave: left.map((s) => s.key) }) : full), [id, doc, steer, left, full]);
+  const asked = useMemo(() => (left.length ? planAction(id, doc, { ...steer, leave: left.map((s) => s.key) }) : full), [id, doc, steer, left, full]);
+  const planning = working();
+  // While a new plan is worked out the card keeps showing the last one, with its button off.
+  const shown = useRef<{ full: ActionPlan | null; live: ActionPlan | null }>({ full: null, live: null });
+  if (!planning) shown.current = { full, live: asked };
+  const live = shown.current.live;
   const [done, setDone] = useState<ActionPlan | null>(null);
   // The history entry this card's change made: Undo is offered while it is still the latest.
   const [entry, setEntry] = useState<unknown>(null);
@@ -58,7 +65,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   // The messages this card saved: "In To send" while any of them still is, through Undo and Redo alike.
   const [keptIds, setKeptIds] = useState<string[]>([]);
   const kept = useKnotworkStore((s) => readOutbox(s.doc).some((m) => keptIds.includes(m.id)));
-  const plan = done ?? full;
+  const plan = done ?? shown.current.full;
   const label = live ? `Charis: ${live.done.toLowerCase()}` : "";
   // Working through the checklist: once tasks are added or ticked off, the next one to do, a tap away.
   const next = useKnotworkStore((s) => (done && (done.id === "add-tasks" || done.id === "tick-tasks") ? nextTask(readCrew(s.doc), todayIso()) : null));
@@ -84,7 +91,16 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
     if (id === "edit-site" && turn !== undefined) useCharis.getState().setSite(turn, patch);
   };
 
-  if (!plan || dismissed) return null;
+  if (dismissed) return null;
+  if (!plan) {
+    // With the new seating on she offers before planning, so she says when there turns out to be nothing to do.
+    const nothing = engine && (id === "seat-unseated" || id === "reseat-all");
+    return planning || nothing ? (
+      <p role="status" className="mt-3 rounded-2xl border border-gold/25 bg-white/60 px-4 py-3 text-sm text-charcoal">
+        {planning ? "Trying seatings… You can carry on using the page." : "I can’t improve on the seating you have, so nothing needs to move."}
+      </p>
+    ) : null;
+  }
   // No reminder to copy or keep until answers already in can be told apart.
   if (id === "chase-list" && wait && !done) return <p className="mt-2 text-sm text-slate">{wait}</p>;
 
@@ -127,7 +143,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const steps = all || whole ? rows : rows.slice(0, SHOWN);
   const more = rows.length - steps.length;
   // A wish has no destination to point at: saving it is the whole change.
-  const doable = live !== null && (live.kind === "copy" || live.id === "save-brief" || live.steps.some((step) => step.to !== null));
+  const doable = !planning && live !== null && (live.kind === "copy" || live.id === "save-brief" || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
   const toggle = (step: Step) => {

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { planAction } from "@/lib/assistant/actions";
+import { planAction, seatingOffer } from "@/lib/assistant/actions";
+import { useNewSeating } from "@/lib/seating/useNewSeating";
 import { MessageCircleQuestion } from "lucide-react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
@@ -99,6 +100,7 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
   // Chosen once, when she has thought: seating the guests changes which one fits, and the card must stay the same one to show its Undo.
   const [planId, setPlanId] = useState<"seat-unseated" | "reseat-all">("seat-unseated");
   const cardShown = useRef(false);
+  const newSeating = useNewSeating((s) => s.on);
   const zonesBefore = useRef<Set<string>>(new Set());
   const tool = useSeatingStore((s) => s.activeTool);
   const router = useRouter();
@@ -142,7 +144,8 @@ export function SeatingInterview({ onDone }: { onDone?: () => void }) {
     );
   }
   if (!question) {
-    if (planAction(planId, doc)) cardShown.current = true;
+    // Planned in the background, the card itself waits for the plan; it only has to be worth making.
+    if (newSeating ? seatingOffer(planId, doc) : planAction(planId, doc)) cardShown.current = true;
     // Once shown, the card stays: applying the plan leaves nothing to move, and it holds the success message and Undo.
     if (!cardShown.current) {
       return (

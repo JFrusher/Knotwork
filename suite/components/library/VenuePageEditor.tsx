@@ -12,7 +12,7 @@ import type { LibraryListing } from "@/lib/library/store";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { liveOrigin } from "@/lib/moved";
 import { reportError } from "@/lib/sentry/report";
-import { TABLE_KINDS, TABLE_KIND_NAMES, tooMany, venuePageSchema, type VenuePage } from "@/lib/venues/page";
+import { TABLE_KINDS, TABLE_KIND_NAMES, tooMany, venuePageSchema, type VenuePage, type VenueSetup } from "@/lib/venues/page";
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 const EMPTY: VenuePage = { name: "", maxGuests: null, stock: [], layouts: [] };
@@ -45,8 +45,8 @@ function nextName(layouts: VenuePage["layouts"]): string {
   return `Layout ${n}`;
 }
 
-/** For a venue: the page couples can open, with layouts from the room drawn in Seating or kept in the library. */
-export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
+/** For a venue: the page couples can open, with layouts and table setups from this wedding or kept in the library. */
+export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[]; tables?: LibraryListing[] }) {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<VenuePage | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -60,6 +60,8 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
   // The room drawn in Seating on this account, ready to add without keeping it in the library first.
   const raw = useKnotworkStore((s) => s.raw);
   const drawn = extract("room", raw) as VenuePage["layouts"][number]["room"] | null;
+
+  const laid = (extract("tables", raw) as { setups: VenueSetup[] } | null)?.setups ?? [];
 
   useEffect(() => {
     void (async () => {
@@ -130,6 +132,22 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
     setDraft((now) => now && { ...now, layouts: [...now.layouts, { name: item.name, room }] });
   };
 
+  // One of each name: adding a name again replaces it, which is how a changed setup gets onto the page.
+  const withSetups = (held: VenuePage, more: VenueSetup[]): VenuePage => ({
+    ...held,
+    setups: [...new Map([...(held.setups ?? []), ...more].map((setup) => [setup.name, setup])).values()],
+  });
+  const onPage = draft.setups ?? [];
+  const toAdd = onPage.length < 6 ? laid.filter((setup) => !onPage.some((own) => own.name === setup.name)) : [];
+
+  const addKeptSetups = async (id: string) => {
+    const { ok, body } = await ask<{ content?: { setups: VenueSetup[] } }>(`/api/library/${id}`);
+    if (!ok || !body?.content) return setNotice(body?.error ?? "Those table setups could not be loaded.");
+    const { setups } = body.content;
+    // Past six, publishing says a page holds no more.
+    setDraft((now) => now && withSetups(now, setups));
+  };
+
   const publish = async () => {
     const wrong = venuePageSchema.safeParse(draft).error?.issues[0];
     if (wrong) return setNotice(wrong.message);
@@ -153,7 +171,7 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
         Your venue page
       </h2>
       <p className="mb-3 max-w-2xl text-sm text-slate">
-        Say what tables you have and, if you like, suggest layouts. Anyone with the link can see the page, and the names typed on its tables and areas show as typed, so check them for anybody’s name.
+        Say what tables you have and, if you like, suggest layouts. Anyone with the link can see the page, and the names typed on its tables, areas, table setups and the things on them show as typed, so check them for anybody’s name.
       </p>
       <div className="grid gap-3 rounded-lg border border-charcoal/10 bg-parchment p-4 text-sm text-charcoal">
         <label className="grid gap-1">
@@ -241,6 +259,37 @@ export function VenuePageEditor({ rooms }: { rooms: LibraryListing[] }) {
             To suggest a layout, <Link href="/seating" className="underline">draw your room in Seating</Link> on a computer, then add it here.
           </p>
         )}
+
+        {onPage.map((setup, index) => (
+          <div key={setup.name} className="flex flex-wrap items-center gap-2">
+            <span className="min-w-48 flex-1">Table setup: {setup.name}</span>
+            <Button aria-label={`Remove the table setup ${setup.name}`} onClick={() => change({ setups: onPage.filter((_, i) => i !== index) })}>
+              Remove
+            </Button>
+          </div>
+        ))}
+        {toAdd.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {toAdd.map((setup) => (
+              <Button key={setup.name} onClick={() => change(withSetups(draft, [setup]))}>
+                Add the table setup “{setup.name}”
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {tables.length > 0 ? (
+          <label className="grid gap-1">
+            Add table setups from your library
+            <select className={`${CONTROL} w-64`} value="" onChange={(event) => void addKeptSetups(event.target.value)}>
+              <option value="">Choose…</option>
+              {tables.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
 
         <div className="flex flex-wrap gap-2">
           <Button tone="primary" disabled={busy || !draft.name.trim()} onClick={() => void publish()}>

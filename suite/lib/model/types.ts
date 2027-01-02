@@ -95,7 +95,7 @@ export interface Constraint {
 
 /** Real-world footprint in centimetres. Absent on plans authored before units. */
 export type SizeUnits =
-  | { shape: "circle" | "half-circle"; diameter: number }
+  | { shape: "circle" | "half-circle" | "arc"; diameter: number }
   | { shape: "oval"; width: number; height: number }
   | { shape: "rect"; width: number; height: number };
 

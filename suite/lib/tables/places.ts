@@ -48,7 +48,7 @@ export function placesAround(table: TableShape): PlaceAt[] {
       const { x, y } = ovalFoot(rx, ry, seat);
       return { x, y, turn: degrees(-x / (rx * rx), -y / (ry * ry)) };
     }
-    const centre = table.shape === "half-circle" ? (table.cy ?? 0) : 0;
+    const centre = table.shape === "half-circle" || table.shape === "arc" ? (table.cy ?? 0) : 0;
     const away = Math.hypot(seat.x, seat.y - centre);
     const outX = seat.x / away;
     const outY = (seat.y - centre) / away;
