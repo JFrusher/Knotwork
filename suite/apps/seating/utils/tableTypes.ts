@@ -1,7 +1,7 @@
 import type { Designation, PerSideSeats } from '../store/types'
 
-export type TableShape = 'circle' | 'rect' | 'half-circle'
-export type SeatLayout = 'around' | 'perimeter' | 'long-sides' | 'one-side' | 'curved' | 'none'
+export type TableShape = 'circle' | 'oval' | 'rect' | 'half-circle'
+export type SeatLayout = 'around' | 'perimeter' | 'even-sides' | 'long-sides' | 'one-side' | 'curved' | 'none'
 
 export interface TableTypeDef {
   id: string
@@ -26,6 +26,7 @@ export interface TableTypeDef {
  * seatLayout values:
  *   around      — seats evenly distributed around a circle
  *   perimeter   — seats on all four sides of a rectangle
+ *   even-sides  — the same number on each side (square)
  *   long-sides  — seats on the two long sides only
  *   one-side    — seats on a single long side (top table, facing guests)
  *   curved      — seats along the curved edge of a half-circle
@@ -108,9 +109,33 @@ const TABLE_TYPES: Record<string, TableTypeDef> = {
     width: 140,
     height: 88,
   },
+  square: {
+    id: 'square',
+    label: 'Square',
+    shape: 'rect',
+    seatLayout: 'even-sides',
+    defaultCapacity: 8,
+    minCapacity: 4,
+    maxCapacity: 12,
+    width: 105,
+    height: 105,
+  },
+  oval: {
+    id: 'oval',
+    label: 'Oval',
+    shape: 'oval',
+    seatLayout: 'around',
+    defaultCapacity: 10,
+    minCapacity: 6,
+    maxCapacity: 16,
+    width: 170,
+    height: 110,
+  },
 }
 
-export const TABLE_TYPE_LIST = Object.values(TABLE_TYPES)
+// Drawn everywhere, offered nowhere yet: an app without the drawing shows them as something else.
+const NOT_YET = ['square', 'oval']
+export const TABLE_TYPE_LIST = Object.values(TABLE_TYPES).filter((def) => !NOT_YET.includes(def.id))
 
 export const DESIGNATIONS: Array<{ id: Designation; label: string }> = [
   { id: null, label: 'None' },

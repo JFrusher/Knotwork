@@ -12,7 +12,7 @@ const TRESTLES = [[4, 122], [6, 183], [8, 244]] as const
 export default function SizeChips({ table, size, onPick }: { table: Table; size: SizeUnits; onPick: (size: SizeUnits) => void }) {
   const shown = useKnotworkStore((s) => !hiddenToolIds(s.doc).has('tables'))
   // A half-round or a sweetheart is not hired by these names.
-  if (!shown || size.shape === 'half-circle' || table.type === 'sweetheart') return null
+  if (!shown || size.shape === 'half-circle' || size.shape === 'oval' || table.type === 'sweetheart' || table.type === 'square') return null
   const choices: Array<[number, SizeUnits]> =
     size.shape === 'rect'
       ? TRESTLES.map(([ft, width]) => [ft, { shape: 'rect', width, height: 76 }])
@@ -23,14 +23,14 @@ export default function SizeChips({ table, size, onPick }: { table: Table; size:
     const drawn = getTableGeometry({ ...table, sizeUnits: choice }, DEFAULT_PPU)
     return choice.shape === 'rect'
       ? drawn.width <= choice.width * DEFAULT_PPU + 1 && drawn.height <= choice.height * DEFAULT_PPU + 1
-      : drawn.radius * 2 <= choice.diameter * DEFAULT_PPU + 1
+      : 'diameter' in choice && drawn.radius * 2 <= choice.diameter * DEFAULT_PPU + 1
   }
   // Within a centimetre: 5 ft typed in is 152.4.
   const near = (a: number, b: number) => Math.abs(a - b) < 1
   const same = (choice: SizeUnits) =>
     choice.shape === 'rect'
       ? size.shape === 'rect' && near(choice.width, size.width) && near(choice.height, size.height)
-      : size.shape !== 'rect' && near(choice.diameter, size.diameter)
+      : 'diameter' in choice && 'diameter' in size && near(choice.diameter, size.diameter)
   return (
     <div className={styles.dimRow} role="group" aria-label="Standard sizes">
       {choices.map(([ft, choice]) => (

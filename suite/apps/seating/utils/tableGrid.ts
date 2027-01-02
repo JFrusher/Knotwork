@@ -62,6 +62,10 @@ export function getTableInterior(geom: TableGeometry | null | undefined): { widt
     const side = geom.radius * Math.SQRT2 - 2 * MARGIN
     return { width: Math.max(0, side), height: Math.max(0, side), offsetY: 0 }
   }
+  if (geom.shape === 'oval') {
+    // The largest rectangle in an ellipse: each side √2 of its half-axis.
+    return { width: Math.max(0, geom.width / Math.SQRT2 - 2 * MARGIN), height: Math.max(0, geom.height / Math.SQRT2 - 2 * MARGIN), offsetY: 0 }
+  }
   if (geom.shape === 'half-circle') {
     // Max rectangle in a semicircle (flat side down): w = r·√2, h = r/√2,
     // sitting on the diameter. The shape's flat edge is at y = +r/2.
