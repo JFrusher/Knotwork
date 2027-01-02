@@ -92,12 +92,15 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   };
 
   if (dismissed) return null;
-  if (!plan)
-    return planning ? (
+  if (!plan) {
+    // With the new seating on she offers before planning, so she says when there turns out to be nothing to do.
+    const nothing = engine && (id === "seat-unseated" || id === "reseat-all");
+    return planning || nothing ? (
       <p role="status" className="mt-3 rounded-2xl border border-gold/25 bg-white/60 px-4 py-3 text-sm text-charcoal">
-        Trying seatings… You can carry on using the page.
+        {planning ? "Trying seatings… You can carry on using the page." : "I can’t improve on the seating you have, so nothing needs to move."}
       </p>
     ) : null;
+  }
   // No reminder to copy or keep until answers already in can be told apart.
   if (id === "chase-list" && wait && !done) return <p className="mt-2 text-sm text-slate">{wait}</p>;
 

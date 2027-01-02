@@ -37,6 +37,7 @@ export function useEngine(): { engine: Engine | undefined; working: () => boolea
   if (failed) throw new Error(failed);
 
   useEffect(() => {
+    // shortcut: plans asked for and since outdated still run, in order; restart the worker if that is ever felt.
     for (const [key, input] of wanted.current) {
       if (sent.current.has(key)) continue;
       if (!worker.current) {
@@ -45,6 +46,8 @@ export function useEngine(): { engine: Engine | undefined; working: () => boolea
           done.set(data.key, data.result);
           if (done.size > KEPT) done.delete(done.keys().next().value!);
           wanted.current.delete(data.key);
+          // Forgotten one day, it has to be asked for afresh.
+          sent.current.delete(data.key);
           setEngine(ask);
         };
         worker.current.onerror = (event) => setFailed(`The seating engine failed: ${event.message}`);

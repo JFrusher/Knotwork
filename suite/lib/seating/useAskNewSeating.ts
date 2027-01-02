@@ -7,6 +7,8 @@ export function useAskNewSeating(): void {
   const wedding = useKnotworkStore((s) => s.weddingId);
   useEffect(() => {
     let stale = false;
+    // Another wedding's answer is not this one's.
+    useNewSeating.setState({ on: false });
     void fetch(`/api/switches/seating${wedding ? `?wedding=${encodeURIComponent(wedding)}` : ""}`)
       .then(async (response) => {
         if (!response.ok) throw new Error(`The seating switch answered ${response.status}.`);
