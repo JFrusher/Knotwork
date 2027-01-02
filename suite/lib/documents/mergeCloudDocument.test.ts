@@ -299,3 +299,8 @@ test("a section this version does not know is taken from whichever side changed 
   expect(merged.adopted).toBe(true);
   expect(merged.conflicts).toEqual([]);
 });
+
+test("the file's own kind and version are not agreed, so an agreement stored before still matches", () => {
+  const doc = { event: { coupleNames: "Alex & Sam" } };
+  expect(fingerprintParts({ ...doc, kind: "knotwork", version: 1, sources: {} })).toEqual(fingerprintParts(doc));
+});

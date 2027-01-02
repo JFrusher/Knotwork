@@ -108,9 +108,12 @@ export function isExampleWedding(raw: Record<string, unknown>): boolean {
   return raw[EXAMPLE_MARK] === true && (!event?.coupleNames || event.coupleNames === EXAMPLE_NAMES);
 }
 
-/** The top-level keys this version has never heard of: a slice a newer one added, each merged whole. */
+/** What the file says about itself (src/envelope). Agreements already stored do not have these, so they are never agreed. */
+const ENVELOPE = ["kind", "version", "sources"];
+
+/** The top-level keys this version has never heard of, such as a slice a newer one added, each merged whole. */
 const unknownKeys = (raw: Record<string, unknown>) =>
-  Object.keys(raw).filter((key) => key !== EXAMPLE_MARK && !(SLICE_NAMES as readonly string[]).includes(key));
+  Object.keys(raw).filter((key) => key !== EXAMPLE_MARK && !ENVELOPE.includes(key) && !(SLICE_NAMES as readonly string[]).includes(key));
 
 export function fingerprintParts(raw: Record<string, unknown>): Agreed {
   const agreed: Agreed = {};
