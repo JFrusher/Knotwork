@@ -10,7 +10,7 @@ import type { TableShapeSource } from "@/apps/seating/utils/seatPositions";
 import { TABLE_TYPE_LIST } from "@/apps/seating/utils/tableTypes";
 import { useSeating, useStatus, useTableSetups, useWriters } from "@/lib/model/useSuite";
 import { BRINGS, type Brings, type SetupItem, type SetupItemKind, type TableSetups } from "@/lib/model/types";
-import { addItem, keepOwn, takeVenues, addSetup, removeItem, removeSetup, renameSetup, setCloth, updateItem, layTable } from "@/lib/tables/actions";
+import { addItem, forgetVenue, keepOwn, takeVenues, addSetup, removeItem, removeSetup, renameSetup, setCloth, updateItem, layTable } from "@/lib/tables/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { EXAMPLES } from "@/lib/tables/examples";
 import { CLOTH, KINDS, type Where } from "@/lib/tables/kinds";
@@ -144,6 +144,7 @@ export function TablesBoard() {
             from={setup.from}
             onTake={(now) => write(takeVenues(slice, setup.id, now), "using the venue’s new setup")}
             onKeep={(now) => write(keepOwn(slice, setup.id, now), "keeping your own setup")}
+            onForget={() => write(forgetVenue(slice, setup.id), "no longer checking the venue")}
           />
         ) : null}
         <div className="flex flex-wrap items-end gap-3">

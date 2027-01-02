@@ -37,3 +37,17 @@ test("someone Tables is not open to is told so, and nothing changes", () => {
   expect(open(false).disabled).toBe(true);
   expect(screen.getByText("Table setups are not open to your account yet.")).toBeTruthy();
 });
+
+test("one they already had is linked to the venue, not added again", () => {
+  open(true);
+  const raw = { ...useKnotworkStore.getState().raw, tableSetups: { setups: [{ id: "s", name: "Guest tables", place: [{ id: "i", kind: "plate", name: "Plate", x: 0, y: 14.5, width: 25, height: 25, turn: 0, colour: "", brings: "venue" }], middle: [], tableIds: [] }] } };
+  useKnotworkStore.setState({ raw, doc: { ...emptyKnotwork(), ...raw } });
+  fireEvent.click(screen.getByRole("button", { name: "Use this setup" }));
+  const { setups } = readTableSetups(useKnotworkStore.getState().doc);
+  expect(setups.map((s) => [s.id, s.from?.venue])).toEqual([["s", "The Barn"]]);
+});
+
+test("a venue link that is not one of ours is not followed", () => {
+  const tableSetups = { setups: [{ id: "s", name: "Odd", place: [], middle: [], tableIds: [], from: { token: "../x", venue: "V", name: "Odd", taken: "" } }] };
+  expect(readTableSetups({ ...emptyKnotwork(), tableSetups }).setups[0]).not.toHaveProperty("from");
+});

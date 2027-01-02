@@ -202,3 +202,22 @@ test("a name card is drawn at the size Stationery prints it, and says so", async
   await expect(page.getByText("The size of your place cards")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("a setup taken from a venue says when theirs changes, and takes theirs by keyboard", async ({ page }) => {
+  const token = "0123456789abcdef0123456789abcdef";
+  const plate = { kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" };
+  const from = { token, venue: "The Old Granary", name: "Garden", taken: JSON.stringify({ name: "Garden", place: [plate], middle: [] }) };
+  await page.route(`**/api/venues/${token}`, (route) =>
+    route.fulfill({ json: { page: { name: "The Old Granary", maxGuests: null, stock: [], layouts: [], setups: [{ name: "Garden", place: [{ ...plate, name: "Charger" }], middle: [] }] } } }),
+  );
+  const taken = [{ id: "s1", name: "Garden", place: [{ id: "p", ...plate }], middle: [], tableIds: [], from }];
+  await seedExampleWedding(page, ["seating", "tables"], { ...THEIRS, tableSetups: { setups: taken } });
+  await page.goto("/tables");
+
+  const news = page.getByText("The Old Granary has changed this setup since you took it.");
+  await expect(news).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Use their new one" }).press("Enter");
+  await expect(news).toHaveCount(0);
+  await expect.poll(async () => (await setups(page))[0]!.place[0]!.name).toBe("Charger");
+});

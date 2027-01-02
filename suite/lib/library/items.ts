@@ -325,16 +325,23 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
       const laid = (setup: Raw) => JSON.stringify([setup["cloth"] ?? "", ...[setup["place"], setup["middle"]].map((from) => (from as Raw[] | undefined)?.map((item) => pick(item, SETUP_ITEM)))]);
       const items = (from: unknown) => (from as Raw[]).map((item) => ({ ...item, id: newId("item") }));
       const added: Raw[] = [];
+      // One they already had, now taken from a venue: it learns where to look for changes.
+      const linked = new Map<Raw, unknown>();
       for (const setup of content["setups"] as Raw[]) {
         const here = [...setups, ...added];
         // Their name, or the number an earlier use of the library gave it.
         const same = (own: Raw) => [named(own), named(own).replace(/ \(\d+\)$/, "")].includes(named(setup));
-        if (here.some((own) => same(own) && laid(own) === laid(setup))) continue;
+        const twin = here.find((own) => same(own) && laid(own) === laid(setup));
+        if (twin) {
+          if (setup["from"]) linked.set(twin, setup["from"]);
+          continue;
+        }
         let name = String(setup["name"]);
         for (let n = 2; here.some((own) => named(own) === name.trim().toLowerCase()); n++) name = `${String(setup["name"])} (${n})`;
         added.push({ id: newId("setup"), name, ...pick(setup, ["cloth", "from"]), place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] });
       }
-      return [["tableSetups", { ...current, setups: [...setups, ...added] }]];
+      const kept = [...setups, ...added].map((own) => (linked.has(own) ? { ...own, from: linked.get(own) } : own));
+      return [["tableSetups", { ...current, setups: kept }]];
     }
     case "bar": {
       // The settings replace this wedding's; its head count, its evening

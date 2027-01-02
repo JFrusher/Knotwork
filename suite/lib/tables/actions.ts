@@ -38,6 +38,9 @@ export const takeVenues = (slice: TableSetups, id: string, now: VenueSetup): Tab
 export const keepOwn = (slice: TableSetups, id: string, now: VenueSetup): TableSetups =>
   change(slice, id, (setup) => ({ ...setup, from: { ...setup.from!, taken: JSON.stringify(now) } }));
 
+/** No longer linked to the venue it came from, so its page is not looked at again. */
+export const forgetVenue = (slice: TableSetups, id: string): TableSetups => change(slice, id, ({ from: _venue, ...setup }) => setup);
+
 /** The couple's own tablecloth, or none, which follows Our style again. */
 export const setCloth = (slice: TableSetups, id: string, cloth: string | null): TableSetups =>
   change(slice, id, ({ cloth: _before, ...setup }) => (cloth ? { ...setup, cloth } : setup));
