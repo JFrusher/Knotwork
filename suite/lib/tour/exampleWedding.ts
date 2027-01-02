@@ -5,6 +5,7 @@ import { EXAMPLE_MARK } from "@/lib/documents/mergeCloudDocument";
 import { describe, hasContent, summarise } from "@/lib/model/content";
 import { useCopies } from "@/lib/store/copies";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { countVisit } from "@/lib/usage/count";
 
 /**
  * The example wedding, and the guard in front of it.
@@ -54,6 +55,7 @@ export async function loadExampleWedding(confirm: Confirm): Promise<"loaded" | "
   // the browser. Edits keep the mark (a write merges into the raw document),
   // but it only counts while the names are still the example's.
   useKnotworkStore.getState().replaceDocument({ ...document, [EXAMPLE_MARK]: true }, { silent: true });
+  countVisit("example-opened", true);
   return "loaded";
 }
 

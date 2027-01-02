@@ -7,6 +7,9 @@ vi.mock("idb-keyval", () => ({
   del: async () => undefined,
 }));
 
+const countVisit = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/usage/count", () => ({ countVisit }));
+
 const { useKnotworkStore } = await import("@/lib/store/useKnotworkStore");
 const { isExampleWedding } = await import("@/lib/documents/mergeCloudDocument");
 const { isWeddingEmpty, loadExampleWedding, startYourOwnWedding } = await import("./exampleWedding");
@@ -119,4 +122,13 @@ test("what counts as empty is still kept, so nothing typed is lost to the exampl
 
   expect(keep).toHaveBeenCalledWith(expect.objectContaining({ crew: doc.crew }), expect.any(String));
   keep.mockRestore();
+});
+
+test("opening the example is counted, and saying no is not", async () => {
+  countVisit.mockClear();
+  useKnotworkStore.setState({ raw: example });
+  await loadExampleWedding(async () => false);
+  expect(countVisit).not.toHaveBeenCalled();
+  await loadExampleWedding(async () => true);
+  expect(countVisit).toHaveBeenCalledExactlyOnceWith("example-opened", true);
 });
