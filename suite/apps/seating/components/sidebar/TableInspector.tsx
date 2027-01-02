@@ -14,6 +14,7 @@ import SizeChips from './SizeChips'
 import TextField from './TextField'
 import { JobsHere } from '@/components/jobs/JobLinks'
 import f from './fields.module.css'
+import { isRoomOnly } from '../../store/sliceBridge'
 import styles from './TableInspector.module.css'
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
@@ -44,6 +45,7 @@ export default function TableInspector({ tableId }: { tableId: string }) {
   const [presetName, setPresetName] = useState('')
 
   if (!table) return null
+  const roomOnly = isRoomOnly()
   const def = getTableType(table.type)
   const seatedIds = table.assignedGuestIds.filter((id): id is string => Boolean(id))
   const rot = table.rotation || 0
@@ -193,7 +195,8 @@ export default function TableInspector({ tableId }: { tableId: string }) {
         <SizeChips table={table} size={sizeUnits} onPick={(size) => resizeTable(tableId, size)} />
       </div>
 
-      <div className={f.group}>
+      {/* A saved size lives with a wedding, and a room on its own has none to keep it. */}
+      {roomOnly ? null : <div className={f.group}>
         {savingPreset ? (
           <div className={styles.dimRow}>
             <input
@@ -223,7 +226,7 @@ export default function TableInspector({ tableId }: { tableId: string }) {
             Save as preset
           </Button>
         )}
-      </div>
+      </div>}
 
       <div className={f.group}>
         <span className={f.label}>Rotation · {Math.round(rot)}°</span>
@@ -266,25 +269,27 @@ export default function TableInspector({ tableId }: { tableId: string }) {
         </select>
       </div>
 
-      <div className={f.group}>
-        <span className={f.label}>Seating mode</span>
-        <div className={f.segmented}>
-          <button
-            type="button"
-            className={clsx(f.segment, table.seatMode === 'table' && f.segmentActive)}
-            onClick={() => setSeatMode(tableId, 'table')}
-          >
-            Table-level
-          </button>
-          <button
-            type="button"
-            className={clsx(f.segment, table.seatMode === 'seat' && f.segmentActive)}
-            onClick={() => setSeatMode(tableId, 'seat')}
-          >
-            Seat-level
-          </button>
+      {roomOnly ? null : (
+        <div className={f.group}>
+          <span className={f.label}>Seating mode</span>
+          <div className={f.segmented}>
+            <button
+              type="button"
+              className={clsx(f.segment, table.seatMode === 'table' && f.segmentActive)}
+              onClick={() => setSeatMode(tableId, 'table')}
+            >
+              Table-level
+            </button>
+            <button
+              type="button"
+              className={clsx(f.segment, table.seatMode === 'seat' && f.segmentActive)}
+              onClick={() => setSeatMode(tableId, 'seat')}
+            >
+              Seat-level
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className={f.group}>
         <span className={f.label}>{say('Table colour')}</span>
@@ -295,48 +300,52 @@ export default function TableInspector({ tableId }: { tableId: string }) {
         />
       </div>
 
-      <div className={f.group}>
-        <span className={f.label}>
-          Seated · {seatedIds.length}/{table.capacity}
-        </span>
-        {seatedIds.length === 0 ? (
-          <p className={styles.emptySeated}>No one seated here yet.</p>
-        ) : (
-          <ul className={styles.seatedList}>
-            {seatedIds.map((gid) => {
-              const g = guests[gid]
-              if (!g) return null
-              return (
-                <li key={gid} className={styles.seatedRow}>
-                  <button
-                    type="button"
-                    className={styles.seatedName}
-                    onClick={() => select('guest', gid)}
-                  >
-                    {g.fullName}
-                  </button>
-                  <IconButton
-                    icon="x"
-                    label={`Remove ${g.fullName}`}
-                    size={24}
-                    iconSize={13}
-                    onClick={() => unassignGuest(gid)}
-                  />
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+      {roomOnly ? null : (
+        <>
+          <div className={f.group}>
+            <span className={f.label}>
+              Seated · {seatedIds.length}/{table.capacity}
+            </span>
+            {seatedIds.length === 0 ? (
+              <p className={styles.emptySeated}>No one seated here yet.</p>
+            ) : (
+              <ul className={styles.seatedList}>
+                {seatedIds.map((gid) => {
+                  const g = guests[gid]
+                  if (!g) return null
+                  return (
+                    <li key={gid} className={styles.seatedRow}>
+                      <button
+                        type="button"
+                        className={styles.seatedName}
+                        onClick={() => select('guest', gid)}
+                      >
+                        {g.fullName}
+                      </button>
+                      <IconButton
+                        icon="x"
+                        label={`Remove ${g.fullName}`}
+                        size={24}
+                        iconSize={13}
+                        onClick={() => unassignGuest(gid)}
+                      />
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
 
-      <JobsHere kind="table" id={tableId} />
+          <JobsHere kind="table" id={tableId} />
 
-      {seatedIds.length > 0 && (
-        <div className={styles.footer}>
-          <Button variant="ghost" icon="trash" fullWidth onClick={() => clearTable(tableId)}>
-            Clear table
-          </Button>
-        </div>
+          {seatedIds.length > 0 && (
+            <div className={styles.footer}>
+              <Button variant="ghost" icon="trash" fullWidth onClick={() => clearTable(tableId)}>
+                Clear table
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

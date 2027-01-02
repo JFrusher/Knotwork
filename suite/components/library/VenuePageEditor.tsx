@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { PartnerCounts } from "@/components/partners/PartnerCounts";
 import type { Counts } from "@/lib/partners/counts";
@@ -13,6 +14,9 @@ import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { liveOrigin } from "@/lib/moved";
 import { reportError } from "@/lib/sentry/report";
 import { TABLE_KINDS, TABLE_KIND_NAMES, tooMany, venuePageSchema, type VenuePage, type VenueSetup } from "@/lib/venues/page";
+
+// Seating measures its canvas before it can draw, so only in the browser, and only when asked for.
+const VenueRoomEditor = dynamic(() => import("@/components/business/VenueRoomEditor"), { ssr: false });
 
 const CONTROL = "rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold";
 const EMPTY: VenuePage = { name: "", maxGuests: null, stock: [], layouts: [] };
@@ -50,7 +54,18 @@ function nextName(layouts: VenuePage["layouts"]): string {
  * the library. On the couple's side it can also take them from the wedding on
  * the device; the business side (`onBusiness`) has no wedding.
  */
-export function VenuePageEditor({ rooms, tables = [], onBusiness = false }: { rooms: LibraryListing[]; tables?: LibraryListing[]; onBusiness?: boolean }) {
+export function VenuePageEditor({
+  rooms,
+  tables = [],
+  onBusiness = false,
+  onDrawing,
+}: {
+  rooms: LibraryListing[];
+  tables?: LibraryListing[];
+  onBusiness?: boolean;
+  /** Told when a room opens in Seating and when it closes, so what is around this can make way. */
+  onDrawing?: (drawing: boolean) => void;
+}) {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<VenuePage | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -61,6 +76,12 @@ export function VenuePageEditor({ rooms, tables = [], onBusiness = false }: { ro
   const [notice, setNotice] = useState<string | null>(null);
   // Publishing and taking down wait for each other, so what is shown is what is live.
   const [busy, setBusy] = useState(false);
+  // Which layout is open in Seating, on the business side. One past the last is a new one.
+  const [editing, setEditing] = useState<number | null>(null);
+  const draw = (index: number | null) => {
+    setEditing(index);
+    onDrawing?.(index !== null);
+  };
   // The room drawn in Seating on this account, ready to add without keeping it in the library first.
   const raw = useKnotworkStore((s) => s.raw);
   const drawn = (onBusiness ? null : extract("room", raw)) as VenuePage["layouts"][number]["room"] | null;
@@ -129,7 +150,10 @@ export function VenuePageEditor({ rooms, tables = [], onBusiness = false }: { ro
   const addLayout = async (id: string) => {
     const item = rooms.find((room) => room.id === id);
     if (!item) return;
+    // Drawing waits for it: both would take the same place in the list.
+    setBusy(true);
     const { ok, body } = await ask<{ content?: VenuePage["layouts"][number]["room"] }>(`/api/library/${item.id}`);
+    setBusy(false);
     if (!ok || !body?.content) return setNotice(body?.error ?? "That room could not be loaded.");
     const room = body.content;
     // Onto the draft as it is now: typing goes on while the room loads.
@@ -168,6 +192,26 @@ export function VenuePageEditor({ rooms, tables = [], onBusiness = false }: { ro
 
 
   const url = token ? `${liveOrigin()}/venue/${token}` : "";
+
+  if (editing !== null) {
+    const name = draft.layouts[editing]?.name ?? nextName(draft.layouts);
+    return (
+      <VenueRoomEditor
+        name={name}
+        room={draft.layouts[editing]?.room}
+        // Into what is typed, so it is kept with it and published the same way.
+        onChange={(room) =>
+          setDraft((now) => {
+            if (!now) return now;
+            const layouts = [...now.layouts];
+            layouts[editing] = { name: layouts[editing]?.name ?? name, room };
+            return { ...now, layouts };
+          })
+        }
+        onDone={() => draw(null)}
+      />
+    );
+  }
 
   return (
     <section aria-labelledby="venue-title" className="mt-10">
@@ -232,6 +276,7 @@ export function VenuePageEditor({ rooms, tables = [], onBusiness = false }: { ro
               Layout
               <input className={`${CONTROL} flex-1`} value={layout.name} maxLength={120} onChange={(event) => change({ layouts: draft.layouts.map((held, i) => (i === index ? { ...held, name: event.target.value } : held)) })} />
             </label>
+            {onBusiness ? <Button disabled={busy} onClick={() => draw(index)}>Edit the room</Button> : null}
             <Button onClick={() => change({ layouts: draft.layouts.filter((_, i) => i !== index) })}>Remove</Button>
             {tooMany(Object.values(layout.room.tables), draft.stock).map(({ kind, uses, has }) => (
               <p key={kind} className="w-full text-warn">
@@ -243,6 +288,11 @@ export function VenuePageEditor({ rooms, tables = [], onBusiness = false }: { ro
         {drawn && draft.layouts.length < 6 ? (
           <span>
             <Button onClick={() => change({ layouts: [...draft.layouts, { name: nextName(draft.layouts), room: drawn }] })}>Add the room drawn in Seating</Button>
+          </span>
+        ) : null}
+        {onBusiness && draft.layouts.length < 6 ? (
+          <span>
+            <Button disabled={busy} onClick={() => draw(draft.layouts.length)}>Draw a new layout</Button>
           </span>
         ) : null}
         {rooms.length > 0 ? (

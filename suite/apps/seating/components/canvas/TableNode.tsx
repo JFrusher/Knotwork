@@ -20,6 +20,7 @@ import { getTableType } from '../../utils/tableTypes'
 import { computeSnap, buildContainers, type Container } from '../../utils/alignmentSnap'
 import SeatSlot from './SeatSlot'
 import TableGuestBox from './TableGuestBox'
+import { isRoomOnly } from '../../store/sliceBridge'
 import { getTableGridLayout } from '../../utils/tableGrid'
 import { pickTableLabels } from '../../utils/guestFilters'
 import ChairNubs from './ChairNubs'
@@ -144,7 +145,9 @@ function TableNodeBase({
   const W = geom.width
   const H = geom.height
   const rot = table.rotation || 0
-  const seatMode = table.seatMode === 'seat'
+  const roomOnly = isRoomOnly()
+  // Seats to fill and the names in them are for seating people: a room on its own shows chairs and a count.
+  const seatMode = !roomOnly && table.seatMode === 'seat'
 
   // The label now sits ABOVE the table shape. Clear the chair nubs / seat slots
   // that overflow the node above the top edge, so the number never overlaps a
@@ -159,7 +162,7 @@ function TableNodeBase({
   // interior; labels drop to initials when boxes get too small (see
   // TableGuestBox). getTableGridLayout returns null when the table is too small
   // for a grid — then we fall back to the plain count.
-  const grid = seatMode ? null : getTableGridLayout(table, geom)
+  const grid = seatMode || roomOnly ? null : getTableGridLayout(table, geom)
   const assignedIds = grid ? seatedGuests.filter((g) => !!g).map((g) => g!.id) : []
   const emptyCount = grid ? Math.max(0, capacity - assignedIds.length) : 0
   const labels = grid
@@ -315,11 +318,15 @@ function TableNodeBase({
   const menuItems: MenuItem[] = [
     { label: 'Rename', icon: 'edit', onClick: startRename },
     { label: 'Duplicate', icon: 'copy', hint: '⌘D', onClick: () => duplicateTable(tableId) },
-    {
-      label: table.seatMode === 'seat' ? 'Switch to table mode' : 'Switch to seat mode',
-      icon: 'users',
-      onClick: () => setSeatMode(tableId, table.seatMode === 'seat' ? 'table' : 'seat'),
-    },
+    ...(roomOnly
+      ? []
+      : [
+          {
+            label: table.seatMode === 'seat' ? 'Switch to table mode' : 'Switch to seat mode',
+            icon: 'users' as const,
+            onClick: () => setSeatMode(tableId, table.seatMode === 'seat' ? 'table' : 'seat'),
+          },
+        ]),
     { label: 'Edit details', icon: 'settings', onClick: () => select('table', tableId) },
     { separator: true },
     {
@@ -329,9 +336,11 @@ function TableNodeBase({
       onClick: () =>
         openModal('confirm', {
           title: 'Delete table?',
-          message: `"${table.label}" will be removed and its ${seated} seated ${
-            seated === 1 ? 'guest' : 'guests'
-          } returned to the waiting list.`,
+          message: roomOnly
+            ? `"${table.label}" will be removed.`
+            : `"${table.label}" will be removed and its ${seated} seated ${
+                seated === 1 ? 'guest' : 'guests'
+              } returned to the waiting list.`,
           confirmLabel: 'Delete',
           danger: true,
           onConfirm: () => removeTable(tableId),
@@ -409,7 +418,7 @@ function TableNodeBase({
       <button
         type="button"
         className={styles.hit}
-        aria-label={`${table.label}, ${seated} of ${capacity} seats taken`}
+        aria-label={roomOnly ? `${table.label}, ${capacity} seats` : `${table.label}, ${seated} of ${capacity} seats taken`}
         aria-pressed={isSelected}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -459,7 +468,7 @@ function TableNodeBase({
           className={styles.count}
           style={{ transform: `translate(-50%, -50%) rotate(${-rot}deg)` }}
         >
-          {seated}/{capacity}
+          {roomOnly ? capacity : `${seated}/${capacity}`}
         </span>
       )}
 

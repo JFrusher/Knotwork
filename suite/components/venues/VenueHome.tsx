@@ -11,6 +11,8 @@ type Rooms = { status: "loading" } | { status: "ready"; rooms: LibraryListing[];
 /** A venue's own screen: its page, and the way to draw and keep the layouts on it. */
 export function VenueHome({ onBusiness = false }: { onBusiness?: boolean }) {
   const [state, setState] = useState<Rooms>({ status: "loading" });
+  // A room open in Seating takes the whole width, and none of the page's own words.
+  const [drawing, setDrawing] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -26,11 +28,15 @@ export function VenueHome({ onBusiness = false }: { onBusiness?: boolean }) {
   }, []);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="font-display text-3xl text-charcoal">Your venue</h1>
-      <p className="mt-1 max-w-2xl text-sm text-slate">
-        One page for your couples. Give it a name and publish: tables and layouts can follow.
-      </p>
+    <div className={drawing ? undefined : "mx-auto max-w-4xl px-4 py-8"}>
+      {drawing ? null : (
+        <>
+          <h1 className="font-display text-3xl text-charcoal">Your venue</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate">
+            One page for your couples. Give it a name and publish: tables and layouts can follow.
+          </p>
+        </>
+      )}
       {state.status === "loading" ? (
         <p className="mt-8 text-sm text-slate">Loading…</p>
       ) : state.status === "failed" ? (
@@ -46,7 +52,7 @@ export function VenueHome({ onBusiness = false }: { onBusiness?: boolean }) {
           </Empty>
         </div>
       ) : (
-        <VenuePageEditor rooms={state.rooms} tables={state.tables} onBusiness={onBusiness} />
+        <VenuePageEditor rooms={state.rooms} tables={state.tables} onBusiness={onBusiness} onDrawing={setDrawing} />
       )}
     </div>
   );

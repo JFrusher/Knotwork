@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { useStore } from './useStore'
+import { isRoomOnly } from './sliceBridge'
 import { computeWarnings, buildWarningIndex, type SeatingWarning } from '../utils/warnings'
 import { useEveningOnly } from '@/lib/rsvp/useEveningOnly'
 
@@ -23,7 +24,8 @@ export function WarningsProvider({ children }: { children: ReactNode }) {
   const eveningOnly = useEveningOnly()
 
   const value = useMemo(() => {
-    const list = computeWarnings({ guests, tables, constraints, families, settings, venueStock, eveningOnly })
+    // Every warning is about who sits where, and a room on its own seats nobody.
+    const list = isRoomOnly() ? EMPTY : computeWarnings({ guests, tables, constraints, families, settings, venueStock, eveningOnly })
     return { list, ...buildWarningIndex(list) }
   }, [guests, tables, constraints, families, settings, venueStock, eveningOnly])
 

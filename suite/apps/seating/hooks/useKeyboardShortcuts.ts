@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { readSource } from '../store/sliceBridge'
+import { isRoomOnly, readSource } from '../store/sliceBridge'
 import { useStore } from '../store/useStore'
 import { fitCanvasToContent, zoomCanvasBy } from '../utils/canvasCoords'
 
@@ -83,7 +83,7 @@ export function useKeyboardShortcuts(): void {
             const t = s.tables[id]
             s.openModal('confirm', {
               title: 'Delete table?',
-              message: `"${t.label}" will be removed and its guests returned to the waiting list.`,
+              message: isRoomOnly() ? `"${t.label}" will be removed.` : `"${t.label}" will be removed and its guests returned to the waiting list.`,
               confirmLabel: 'Delete',
               danger: true,
               onConfirm: () => {

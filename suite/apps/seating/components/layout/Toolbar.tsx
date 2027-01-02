@@ -12,6 +12,7 @@ import TablePalette from '../toolbar/TablePalette'
 import styles from './Toolbar.module.css'
 import SittingBar from './SittingBar'
 import { useViewed } from '../../store/sittingSource'
+import { isRoomOnly, readSource } from '../../store/sliceBridge'
 
 function WarningsButton() {
   const { list } = useWarnings()
@@ -37,6 +38,7 @@ export default function Toolbar() {
   const allow = useAllow()
   // Charis seats the wedding itself, so she is only offered with the first sitting in view.
   const first = useViewed((s) => s.id) === null
+  const roomOnly = isRoomOnly()
 
   return (
     <div className={styles.toolbar}>
@@ -45,15 +47,24 @@ export default function Toolbar() {
         * palette you drag a room out of, so it stays. Undo and redo went up
         * into the shell's header. There is no Save: the plan saves itself.
         */}
-      <ToolUndo />
-      <SittingBar />
+      {roomOnly ? (
+        <div className={styles.group}>
+          <IconButton icon="undo" label="Undo" onClick={() => readSource().undo()} />
+          <IconButton icon="redo" label="Redo" onClick={() => readSource().redo()} />
+        </div>
+      ) : (
+        <>
+          <ToolUndo />
+          <SittingBar />
+        </>
+      )}
 
       <div className={styles.center}>
         <TablePalette />
       </div>
 
       <div className={styles.right}>
-        {first && allow.level !== 'off' && mayDo(allow, 'seat-unseated') && (
+        {!roomOnly && first && allow.level !== 'off' && mayDo(allow, 'seat-unseated') && (
           <Button variant="primary" size="sm" icon="users" onClick={() => {
               // The floor plan needs the room: with Charis docked beside it, the overview would hide half the tables.
               if (useStore.getState().panels.right) togglePanel('right')
@@ -62,17 +73,25 @@ export default function Toolbar() {
             Seat with Charis
           </Button>
         )}
-        <WarningsButton />
-        <span className={styles.divider} />
+        {roomOnly ? null : (
+          <>
+            <WarningsButton />
+            <span className={styles.divider} />
+          </>
+        )}
         <div className={styles.group}>
-          <IconButton
-            icon="link"
-            label="Seating rules"
-            onClick={() => openModal('constraints')}
-          />
-          <IconButton icon="camera" label="Snapshots" onClick={() => openModal('snapshots')} />
+          {roomOnly ? null : (
+            <>
+              <IconButton
+                icon="link"
+                label="Seating rules"
+                onClick={() => openModal('constraints')}
+              />
+              <IconButton icon="camera" label="Snapshots" onClick={() => openModal('snapshots')} />
+            </>
+          )}
           <IconButton icon="settings" label="Room settings" onClick={() => openModal('settings')} />
-          <Popover
+          {roomOnly ? null : <Popover
             align="end"
             label="Share & print"
             buttonClassName="whitespace-nowrap rounded border border-charcoal/15 px-2.5 py-1.5 text-sm text-charcoal hover:border-gold"
@@ -82,15 +101,17 @@ export default function Toolbar() {
                 {label}
               </button>
             ))}
-          </Popover>
+          </Popover>}
         </div>
         <span className={styles.divider} />
         <div className={styles.group}>
-          <IconButton
-            icon="panel-left"
-            label="Toggle guest panel"
-            onClick={() => togglePanel('left')}
-          />
+          {roomOnly ? null : (
+            <IconButton
+              icon="panel-left"
+              label="Toggle guest panel"
+              onClick={() => togglePanel('left')}
+            />
+          )}
           <IconButton
             icon="panel-right"
             label="Toggle details panel"

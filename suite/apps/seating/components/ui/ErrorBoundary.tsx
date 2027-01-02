@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { downloadWedding } from '@/lib/data/backup'
-import { isWedding, readSource } from '../../store/sliceBridge'
+import { isRoomOnly, isWedding, readSource } from '../../store/sliceBridge'
 import styles from './ErrorBoundary.module.css'
 import { reportError } from '@/lib/sentry/report'
 
@@ -36,7 +36,9 @@ export default class ErrorBoundary extends Component<{ label?: string; children:
           <p className={styles.detail}>
             {/* After a failed save, what is on screen is only in this tab:
                 the download keeps it, a reload would not. */}
-            {readSource().saveError
+            {isRoomOnly()
+              ? 'What you have typed and drawn is kept in this tab, and nothing is published until you say. Reload the page to carry on.'
+              : readSource().saveError
               ? 'Your latest changes have not been saved on this device. Download your wedding before reloading.'
               : 'Your wedding is still saved on this device. Nothing has been lost.'}
           </p>
