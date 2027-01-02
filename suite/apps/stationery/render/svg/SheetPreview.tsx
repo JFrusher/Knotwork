@@ -41,10 +41,10 @@ export const SheetPreview = memo(function SheetPreview({ sheet, fonts, className
         <g key={card.artefactIndex}>
           {card.scene.backgroundHex && (
             <rect
-              x={card.origin.x}
-              y={card.origin.y}
-              width={card.footprint.w}
-              height={card.footprint.h}
+              x={card.origin.x - card.bleedMm}
+              y={card.origin.y - card.bleedMm}
+              width={card.footprint.w + card.bleedMm * 2}
+              height={card.footprint.h + card.bleedMm * 2}
               fill={card.scene.backgroundHex}
             />
           )}

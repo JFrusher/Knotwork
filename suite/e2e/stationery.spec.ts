@@ -99,8 +99,8 @@ test("a seating board goes to a print shop at full size, or onto A4 at home in t
     return pdf.getPages().map((p) => [Math.round((p.getWidth() / 72) * 25.4), Math.round((p.getHeight() / 72) * 25.4)]);
   };
 
-  // One page: the board plus room for its crop marks.
-  expect(await pdfPages("Download print-shop PDF", "Download all 1 sheet")).toEqual([[608, 855]]);
+  // One page: the board plus room for its 3mm of bleed and crop marks.
+  expect(await pdfPages("Download print-shop PDF", "Download all 1 sheet")).toEqual([[614, 861]]);
   // Fifteen A4 sheets, turned whichever way takes fewest.
   const tiles = await pdfPages("Tile it onto A4");
   expect(tiles.length).toBe(15);

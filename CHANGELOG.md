@@ -14,6 +14,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
 - A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
 
+## 0.91.0
+
+- A print-shop PDF now carries the card's colour past the cut on every side, so a slightly off trim leaves no white edge, and you can copy an order note to send with it.
+
 ## 0.90.0
 
 - Free seating plan templates to print: a round table plan, a table by table list and a guest list.

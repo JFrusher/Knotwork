@@ -102,7 +102,7 @@ function sheetWith(template: Template, images = new Map([["img:test", source]]))
     index: 0,
     pageWidthMm: 210,
     pageHeightMm: 297,
-    cards: [{ origin: { x: 0, y: 0 }, footprint: { w: card.widthMm, h: card.heightMm }, artefactIndex: 0, scene }],
+    cards: [{ origin: { x: 0, y: 0 }, footprint: { w: card.widthMm, h: card.heightMm }, artefactIndex: 0, bleedMm: 0, scene }],
     guides: { cropMarks: [], cutLines: [], foldGuides: [], bleedBoxes: [] },
   };
 }

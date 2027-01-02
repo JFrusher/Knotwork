@@ -660,6 +660,8 @@ export interface PlacedCard {
   footprint: Size;
   /** Which artefact this slot holds — one guest, one table, or the whole list. */
   artefactIndex: number;
+  /** How far past the footprint the background is painted. */
+  bleedMm: Mm;
   scene: CardScene;
 }
 
