@@ -289,3 +289,18 @@ test("an agreement stored before empty fields were ignored still counts", () => 
   expect(merged.conflicts).toEqual([]);
   expect((merged.raw["guests"] as Record<string, { notes?: string }>)["g1"]?.notes).toBe("Vegan");
 });
+
+test("a section this version does not know is taken from whichever side changed it", () => {
+  const base = { future: { a: 1 }, dropped: {}, mine: { a: 1 } };
+  const local = { future: { a: 1 }, dropped: {}, mine: { a: 2 } };
+  const server = { future: { a: 2 }, mine: { a: 1 } };
+  const merged = mergeCloudDocument(local, server, fingerprintParts(base), () => null);
+  expect(merged.raw).toEqual({ future: { a: 2 }, mine: { a: 2 } });
+  expect(merged.adopted).toBe(true);
+  expect(merged.conflicts).toEqual([]);
+});
+
+test("the file's own kind and version are not agreed, so an agreement stored before still matches", () => {
+  const doc = { event: { coupleNames: "Alex & Sam" } };
+  expect(fingerprintParts({ ...doc, kind: "knotwork", version: 1, sources: {} })).toEqual(fingerprintParts(doc));
+});

@@ -8,6 +8,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 - With Tables added, a setup taken from a venue says when the venue has changed theirs, and you choose whether to take it.
 - A venue page can show how the venue lays its tables and who brings what, and a couple with Tables can take a setup as their own.
+- A tab left open on an older version no longer overwrites something newer that another device added.
 - With Tables added, name cards, menus and table cards are drawn at the size Stationery prints them, and a menu can be put at each place.
 - With Tables added, tablecloths and napkins start in your colours from Our style, and you can choose a tablecloth colour.
 - With Tables added, a job can point at a table setup, so a helper’s page says how each table is laid, and Delegation offers a “Set the tables” job.

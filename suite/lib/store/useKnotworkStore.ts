@@ -12,7 +12,6 @@ import {
   migrate,
   type SliceName,
   type Knotwork,
-  SLICE_NAMES,
 } from "@jfrusher/knotwork";
 import {
   fetchCloudDocument,
@@ -25,7 +24,7 @@ import {
   type PushResult,
 } from "@/lib/documents/cloudSync";
 import type { WeddingListing } from "@/lib/accounts/handlers";
-import { EXAMPLE_MARK, fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, settleSeats, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
+import { fingerprintParts, isExampleWedding, mergeCloudDocument, partFingerprint, settleSeats, type Agreed, type PartConflict } from "@/lib/documents/mergeCloudDocument";
 import { partsOf, withPart } from "@/lib/documents/parts";
 import { publishDay, readTimeline } from "@/lib/model/slices";
 import { syncAssets } from "@/lib/documents/assets";
@@ -840,17 +839,7 @@ function takeIn(stored: Record<string, unknown>): Record<string, unknown> {
   const { raw: merged, adopted } = mergeCloudDocument(mine, stored, fingerprintParts(onDevice), dayOf);
   // Nobody is asked about two tabs, so the seats are settled here even where both changed one table.
   const raw = { ...settleSeats(merged) };
-  // The merge knows this version's sections. One a newer version added goes by who changed it, whole.
-  let moved = adopted;
-  for (const key of new Set([...Object.keys(mine), ...Object.keys(stored)])) {
-    if (key === EXAMPLE_MARK || (SLICE_NAMES as readonly string[]).includes(key)) continue;
-    const theirs = same(mine[key], onDevice[key]);
-    if (theirs && !same(mine[key], stored[key])) moved = true;
-    const from = theirs ? stored : mine;
-    if (key in from) raw[key] = from[key];
-    else delete raw[key];
-  }
-  if (!moved) return mine;
+  if (!adopted) return mine;
   // This tab's history predates the other's work, and undoing into it would take that back.
   useKnotworkStore.setState({ raw, doc: migrate(raw), past: [], future: [] });
   return raw;
