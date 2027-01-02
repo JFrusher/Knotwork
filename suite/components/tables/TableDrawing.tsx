@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { KINDS } from "@/lib/tables/kinds";
+import { CLOTH, KINDS } from "@/lib/tables/kinds";
 import { placesAround, type PlaceAt } from "@/lib/tables/places";
 import { CHAIR, itemStrokes, tableBounds, tablePath, type Stroke, type TableShape } from "@/lib/tables/shapes";
 import type { SetupItem, TableSetup } from "@/lib/model/types";
@@ -10,7 +10,7 @@ import type { SetupItem, TableSetup } from "@/lib/model/types";
 
 // Lines keep one weight however close the drawing is looked at.
 const INK = { stroke: "var(--color-slate)", strokeWidth: 1, vectorEffect: "non-scaling-stroke" } as const;
-const CLOTH = { fill: "#f6efe0", ...INK };
+const cloth = (setup: TableSetup) => ({ fill: setup.cloth || CLOTH, ...INK });
 
 const strokes = (parts: Stroke[], fill: string) =>
   parts.map((part, i) => <path key={i} d={part.d} {...INK} {...(part.detail ? { fill: "none", strokeOpacity: 0.45 } : { fill })} />);
@@ -113,7 +113,7 @@ export function WholeTable({ table, setup, editing, laying }: { table: TableShap
   return (
     <svg viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} role={editing ? "group" : "img"} aria-label={`${setup.name}: the whole table`} className="h-full w-full">
       {places.map((place, i) => <g key={i} transform={frame(place)}>{chair}</g>)}
-      <path d={tablePath(table)} {...CLOTH} />
+      <path d={tablePath(table)} {...cloth(setup)} />
       {setup.middle.map((item, n) => !editing ? still(item, 1, laying ? setup.place.length + n : undefined) : <Movable key={item.id} item={item} flip={1} editing={editing} focusable />)}
       {places.map((place, i) => (
         <g key={i} transform={frame(place)}>
@@ -128,7 +128,7 @@ export function WholeTable({ table, setup, editing, laying }: { table: TableShap
 export function OnePlace({ setup, editing }: { setup: TableSetup; editing: Editing }) {
   return (
     <svg viewBox="-35.5 -55.5 71 102" role="group" aria-label={`${setup.name}: one place`} className="h-full w-full">
-      <rect x={-35} y={-55} width={70} height={55} {...CLOTH} />
+      <rect x={-35} y={-55} width={70} height={55} {...cloth(setup)} />
       {chair}
       {setup.place.map((item) => <Movable key={item.id} item={item} flip={-1} editing={editing} focusable />)}
     </svg>

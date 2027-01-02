@@ -40,6 +40,9 @@ test("a place designed once is laid at every chair, by keyboard and by dragging"
   await expect.poll(async () => (await setups(page))[0]!.tableIds.length).toBe(1);
   await expect(page.getByRole("heading", { name: "You need, for 1 table" })).toBeVisible();
 
+  await page.getByLabel("Tablecloth").fill("#334455");
+  await expect.poll(async () => ((await setups(page))[0] as unknown as { cloth: string }).cloth).toBe("#334455");
+
   await page.getByRole("button", { name: "One place" }).click();
   await expect(page.getByRole("group", { name: "Simple: one place" })).toBeVisible();
 });

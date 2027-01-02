@@ -1,5 +1,6 @@
 "use client";
 
+import { inOurColours } from "@/lib/tables/colours";
 import { arrivalOf } from "@/lib/suppliers/arrivals";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -92,8 +93,9 @@ function OneTable({ doc, label, onGo }: { doc: Knotwork; label: string; onGo: ()
 
 /** One way their tables are laid: drawn, with how many of each thing it takes and which tables have it. */
 function Laid({ doc, id, onGo }: { doc: Knotwork; id: string | undefined; onGo: () => void }) {
-  const setup = readTableSetups(doc).setups.find((entry) => entry.id === id);
-  if (!setup) return null;
+  const found = readTableSetups(doc).setups.find((entry) => entry.id === id);
+  if (!found) return null;
+  const setup = inOurColours(found, doc.style);
   const tables = tablesLaid(doc, setup.id);
   return (
     <Card href="/tables" title={setup.name || "Unnamed"} detail={tables.length === 0 ? "On no table yet" : tables.map((table) => table.label).join(", ")} onGo={onGo}>

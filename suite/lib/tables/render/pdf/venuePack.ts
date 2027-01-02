@@ -6,7 +6,7 @@ import { addSheet, hexColour, type Colour, type Sheet } from "@/lib/pdf/page";
 import { paginate } from "@/lib/pdf/table";
 import { measureMm, truncate, wrap } from "@/lib/pdf/text";
 import { mmToPt, PAGE_SIZES, type PageSize } from "@/lib/pdf/units";
-import { KINDS } from "../../kinds";
+import { CLOTH, KINDS } from "../../kinds";
 import { placesAround } from "../../places";
 import { needs } from "../../needs";
 import { allNeeds, alike, BROUGHT_BY, placesAt, setupsInUse, type Alike, type VenueSheet, type VenueTable } from "../../sheet";
@@ -36,7 +36,6 @@ const INK = hexColour("#4a4744");
 const MUTED = hexColour("#706d69");
 const RULE = hexColour("#d9d6d0");
 const ACCENT = hexColour("#46617a");
-const CLOTH = "#f6efe0";
 const SEAT = "#eceae6";
 /** Kept clear at each side of a drawing for the names of what is in it. */
 const NAMES_MM = 36;
@@ -99,7 +98,7 @@ const drawItem = (sheet: Sheet, frame: Frame, item: SetupItem, y: number) =>
 function drawTable(sheet: Sheet, frame: Frame, table: TableShape, setup: TableSetup | null, linePt = 0.5) {
   const places = placesAround(table).map((place) => within(frame, place.x, place.y, place.turn));
   for (const place of places) draw(sheet, place, CHAIR, SEAT, linePt);
-  draw(sheet, frame, [{ d: tablePath(table) }], CLOTH, linePt);
+  draw(sheet, frame, [{ d: tablePath(table) }], setup?.cloth || CLOTH, linePt);
   if (!setup) return;
   for (const item of setup.middle) drawItem(sheet, frame, item, item.y);
   for (const place of places) for (const item of setup.place) drawItem(sheet, place, item, -item.y);
@@ -323,7 +322,7 @@ function howItIsLaid(setup: TableSetup, main: Alike, { sheet, box }: { sheet: Sh
   const bottom: Box = { ...box, yMm: box.yMm + half + 7, heightMm: half - 9 };
   const deep = Math.max(50, ...setup.place.map((item) => item.y + Math.max(item.width, item.height) / 2 + 3));
   const place = fit({ x: -32, y: -deep, width: 64, height: deep + 12 }, clear(bottom));
-  draw(sheet, place, [{ d: `M -32 ${-deep} H 32 V 0 H -32 Z` }], CLOTH);
+  draw(sheet, place, [{ d: `M -32 ${-deep} H 32 V 0 H -32 Z` }], setup.cloth || CLOTH);
   // Only the front of the chair: enough to say which side the guest is.
   draw(sheet, place, [{ d: "M -21 11 V 9 Q -21 3 -15 3 H 15 Q 21 3 21 9 V 11" }], SEAT);
   for (const item of setup.place) drawItem(sheet, place, item, -item.y);

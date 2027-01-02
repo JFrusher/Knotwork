@@ -26,6 +26,8 @@ export const removeSetup = (slice: TableSetups, id: string): TableSetups => ({ .
 
 export const renameSetup = (slice: TableSetups, id: string, name: string): TableSetups => change(slice, id, (setup) => ({ ...setup, name }));
 
+export const setCloth = (slice: TableSetups, id: string, cloth: string): TableSetups => change(slice, id, (setup) => ({ ...setup, cloth }));
+
 export function addItem(slice: TableSetups, setupId: string, kind: SetupItemKind): { slice: TableSetups; id: string } {
   const where: Where = KINDS[kind].where;
   const item = newItem(newId("item"), kind);

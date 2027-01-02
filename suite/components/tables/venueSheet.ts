@@ -5,6 +5,7 @@ import { deriveSizeUnits, getTableGeometry, type TableShapeSource } from "@/apps
 import { getTableType } from "@/apps/seating/utils/tableTypes";
 import { formatDimensions } from "@/apps/seating/utils/units";
 import { readTableSetups } from "@/lib/model/slices";
+import { inOurColours } from "@/lib/tables/colours";
 import { getWallSegments } from "@/lib/seating/walls";
 import type { VenueSheet, VenueTable } from "@/lib/tables/sheet";
 
@@ -48,6 +49,6 @@ export function venueSheet(doc: Knotwork): VenueSheet {
       pillars: plan.pillars.map((pillar) => ({ x: cm(pillar.x), y: cm(pillar.y), radius: pillar.radiusUnits })),
     },
     tables,
-    setups,
+    setups: setups.map((setup) => inOurColours(setup, doc.style)),
   };
 }
