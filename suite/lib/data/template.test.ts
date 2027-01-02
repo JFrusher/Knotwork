@@ -83,7 +83,7 @@ describe("toTemplate", () => {
 });
 
 it("keeps a second sitting's room and tables, with nobody at them", () => {
-  const sittings = { sittings: [{ id: "s1", name: "Dinner", tables: { a: { id: "a", seatMode: "seat", assignedGuestIds: ["ada"] } } }] };
+  const sittings = { sittings: [{ id: "s1", name: "Dinner", tables: { a: { id: "a", seatMode: "seat", assignedGuestIds: ["ada"] } }, pins: { ada: "a" }, snapshots: [{ meta: { coupleNames: "Ada & Grace" } }] }] };
   const template = toTemplate({ ...emptyKnotwork(), guests: { ada: { id: "ada" } }, sittings });
-  expect(template.sittings).toEqual({ sittings: [{ id: "s1", name: "Dinner", tables: { a: { id: "a", seatMode: "seat", assignedGuestIds: [null] } } }] });
+  expect(template.sittings).toEqual({ sittings: [{ id: "s1", name: "Dinner", tables: { a: { id: "a", seatMode: "seat", assignedGuestIds: [null] } }, pins: {}, snapshots: [] }] });
 });

@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2027-01-02",
-  digest: "4d4387a3caa6ec2f",
+  digest: "405c90b302fd6b6e",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -82,7 +82,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Guest link",
       paragraphs: [
-        "Names and table numbers, plus the room layout if you choose. If you choose, also your order of service as printed: parts, music, who leads each, your words, the wedding party's names, the times you picked and your notes to guests. Never email addresses, phone numbers, dietary needs, notes for whoever runs the day, or anyone who declined. There is one live link per wedding and it updates as seats change.",
+        "Names and table numbers, plus the room layout if you choose. If you seat a further sitting, such as dinner, also its name, each guest's place in it and, with the room layout, its room. If you choose, also your order of service as printed: parts, music, who leads each, your words, the wedding party's names, the times you picked and your notes to guests. Never email addresses, phone numbers, dietary needs, notes for whoever runs the day, or anyone who declined. There is one live link per wedding and it updates as seats change.",
       ],
     },
     {

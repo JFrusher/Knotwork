@@ -115,3 +115,10 @@
   background: var(--grey-2);
   font-weight: 600;
 }
+
+.sitting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}

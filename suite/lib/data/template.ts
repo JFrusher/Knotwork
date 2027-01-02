@@ -123,7 +123,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     bar: { ...readBar(doc), people: null },
     // How a table is laid names nobody; the tables it was for are the template's own.
     tableSetups: readTableSetups(doc),
-    sittings: { sittings: readSittings(doc).map((sitting) => ({ ...sitting, tables: emptied(sitting.tables) })) },
+    sittings: { sittings: readSittings(doc).map((sitting) => ({ ...sitting, tables: emptied(sitting.tables), pins: {}, snapshots: [] })) },
     timeline: {
       lanes,
       blocks,

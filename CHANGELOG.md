@@ -12,6 +12,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - With Tables added, name cards, menus and table cards are drawn at the size Stationery prints them, and a menu can be put at each place.
 - With Tables added, tablecloths and napkins start in your colours from Our style, and you can choose a tablecloth colour.
 - With Tables added, a job can point at a table setup, so a helper’s page says how each table is laid, and Delegation offers a “Set the tables” job.
+- Lunch and dinner can be seated separately: "Add a sitting" in Seating copies the room, and the guest finder draws each room, and cards, seating boards and supplier sheets can show each sitting.
 - With Tables added, Boxes can make a box of what you are bringing to the tables, counted across every table.
 - Couples and planners can write a note for one supplier, shown on that supplier's sheet only.
 - The Privacy page now says we record whether an account is a venue's, a supplier's or a planner's.

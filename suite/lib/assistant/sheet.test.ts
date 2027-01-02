@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CallSheet } from "@/lib/suppliers/callSheet";
 import { contactDetails } from "./guard";
-import { supplierFacts, venueFacts } from "./sheet";
+import { SHEET_CHARS, supplierFacts, venueFacts } from "./sheet";
 
 const sheet: CallSheet = {
   wedding: { names: "Alex & Sam", date: "2028-06-01", venue: "The Old Granary" },
@@ -33,6 +33,15 @@ describe("supplierFacts", () => {
 it("tells her the note written for this supplier, with names swapped for codes", () => {
   const { facts } = supplierFacts({ ...sheet, note: `Ask for ${sheet.people[0]} at the side gate` });
   expect(JSON.parse(facts).noteForYou).toBe("Ask for P1 at the side gate");
+});
+
+// The route refuses anything longer, so a full two-sitting wedding must fit.
+it("keeps a large sheet with a second sitting within what Charis accepts", () => {
+  const diets = Array.from({ length: 20 }, (_, t) => ({ table: `Table ${t + 1}`, counts: ["Vegetarian", "Vegan", "Gluten free", "Nut allergy"].map((diet) => ({ diet, count: 2 })) }));
+  const jobs = Array.from({ length: 12 }, (_, i) => ({ label: `Set up the flowers for part ${i + 1}`, when: "13:30–14:15", where: "Orangery", during: "Ceremony" }));
+  const events = Array.from({ length: 12 }, (_, i) => ({ id: `e${i}`, label: `Part ${i + 1} of the day`, location: "Great Hall", startMin: 600 + i * 30, endMin: 630 + i * 30 }));
+  const { facts } = supplierFacts({ ...sheet, jobs, diets, wholeDay: events, calendar: { ...sheet.calendar!, events }, sittings: [{ name: "Dinner", diets }] });
+  expect(facts.length).toBeLessThanOrEqual(SHEET_CHARS);
 });
 
 describe("venueFacts", () => {

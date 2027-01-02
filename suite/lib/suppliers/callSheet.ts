@@ -1,3 +1,4 @@
+import { atSitting, readSittings } from "@/lib/seating/sittings";
 import type { Knotwork } from "@jfrusher/knotwork";
 import type { Brand } from "@/lib/brand/brand";
 import { formatClock } from "@/lib/minutes";
@@ -48,6 +49,8 @@ export interface CallSheet {
   room?: { tables: SharedTable[]; room: SharedRoom };
   /** Where ticked: each way of laying a table that some table uses, those tables, and what laying them takes. */
   setups?: Array<{ setup: TableSetup; tables: string[]; on: Pick<SeatTable, "type" | "capacity" | "sizeUnits" | "perSideSeats"> & { pixelsPerUnit: number }; needs: Need[] }>;
+  /** Where the wedding seats them again, such as dinner: the same ticked diets and room, sitting by sitting. */
+  sittings?: Array<{ name: string } & Pick<CallSheet, "diets" | "room">>;
   /** Where ticked: every part of the day, soonest first. */
   wholeDay?: CalendarEvent[];
   /** The planner, where the wedding has one who has given their name. */
@@ -72,6 +75,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
     ...(shares.includes("diets") ? { diets: dietsByTable(doc) } : {}),
     ...(shares.includes("room") ? floorPlan(doc) : {}),
     ...(shares.includes("setups") ? tableSetups(doc) : {}),
+    ...furtherSittings(doc, shares),
     ...(shares.includes("day") ? { wholeDay: calendarDay(timeline).events } : {}),
     ...(brand ? { plannedBy: brand } : {}),
     // No key at all when empty, so no sheet already sent counts as changed.
@@ -96,6 +100,20 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
     // No tag, no blocks of theirs: the same nothing the Timeline has for them.
     calendar: team.tag === null ? { couple: "", tagLabel: "", events: [] } : calendarDay({ ...timeline, tagDetails: withCards(timeline.tagDetails, crew.teams) }, team.tag),
   };
+}
+
+/** No key at all for one sitting, so no sheet already sent counts as changed. */
+function furtherSittings(doc: Knotwork, shares: readonly string[]): Pick<CallSheet, "sittings"> {
+  if (!shares.includes("diets") && !shares.includes("room")) return {};
+  const sittings = readSittings(doc).map((sitting) => {
+    const there = atSitting(doc, sitting);
+    return {
+      name: sitting.name,
+      ...(shares.includes("diets") ? { diets: dietsByTable(there) } : {}),
+      ...(shares.includes("room") ? floorPlan(there) : {}),
+    };
+  });
+  return sittings.length > 0 ? { sittings } : {};
 }
 
 function headCounts(doc: Knotwork): NonNullable<CallSheet["numbers"]> {
