@@ -29,6 +29,12 @@ export function placesAround(table: TableShape): PlaceAt[] {
       if (seat.y > halfHeight) return { x: seat.x, y: halfHeight, turn: 0 };
       return seat.x < 0 ? { x: -halfWidth, y: seat.y, turn: 90 } : { x: halfWidth, y: seat.y, turn: -90 };
     }
+    if (table.shape === "oval") {
+      const [rx, ry] = [table.width / 2, table.height / 2];
+      const angle = Math.atan2(seat.y / ry, seat.x / rx);
+      const [x, y] = [rx * Math.cos(angle), ry * Math.sin(angle)];
+      return { x, y, turn: degrees(-x / (rx * rx), -y / (ry * ry)) };
+    }
     const centre = table.shape === "half-circle" ? (table.cy ?? 0) : 0;
     const away = Math.hypot(seat.x, seat.y - centre);
     const outX = seat.x / away;

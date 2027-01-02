@@ -163,7 +163,7 @@ export default function TableInspector({ tableId }: { tableId: string }) {
 
       <div className={f.group}>
         <span className={f.label}>Size · {formatDimensions(sizeUnits, unitSystem)}</span>
-        {sizeUnits.shape !== 'rect' ? (
+        {'diameter' in sizeUnits ? (
           <TextField
             className={f.input}
             value={dim(sizeUnits.diameter)}

@@ -110,7 +110,7 @@ export function sizeProblem(input: string, system: UnitSystem = 'metric'): strin
 /** Compact label for a table's footprint, e.g. "Ø 1.5 m" or "2.2 × 1.3 m". */
 export function formatDimensions(sizeUnits: SizeUnits | null | undefined, system: UnitSystem = 'metric'): string {
   if (!sizeUnits) return ''
-  if (sizeUnits.shape !== 'rect') {
+  if ('diameter' in sizeUnits) {
     return `Ø ${toDisplay(sizeUnits.diameter, system).label}`
   }
   return `${toDisplay(sizeUnits.width, system).label} × ${toDisplay(sizeUnits.height, system).label}`

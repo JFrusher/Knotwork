@@ -1,5 +1,5 @@
 import type { Table } from '../store/types'
-import { DEFAULT_PPU, SEAT_RADIUS, getTableGeometry } from './seatPositions'
+import { DEFAULT_PPU, SEAT_RADIUS, getTableGeometry, ovalAt } from './seatPositions'
 
 /**
  * Whether two tables, with their chairs, take up the same floor.
@@ -29,6 +29,8 @@ function footprint(table: PlacedTable, ppu: number, chairR: number): Piece[] {
   let body: Piece
   if (g.shape === 'circle') {
     body = { kind: 'circle', c: place({ x: 0, y: 0 }), r: g.radius }
+  } else if (g.shape === 'oval') {
+    body = { kind: 'poly', pts: Array.from({ length: 32 }, (_, i) => place(ovalAt(g.width / 2, g.height / 2, (i / 32) * 2 * Math.PI))) }
   } else if (g.shape === 'half-circle') {
     // The arc's centre sits `cy` below the middle of the node, curving upward.
     const cy = g.cy ?? 0

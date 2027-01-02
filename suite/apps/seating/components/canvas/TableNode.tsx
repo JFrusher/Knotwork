@@ -45,6 +45,9 @@ export function Shape({
   if (geom.shape === 'circle') {
     return <circle cx={0} cy={0} r={geom.radius + inflate} {...props} />
   }
+  if (geom.shape === 'oval') {
+    return <ellipse cx={0} cy={0} rx={geom.width / 2 + inflate} ry={geom.height / 2 + inflate} {...props} />
+  }
   if (geom.shape === 'rect') {
     const w = geom.width + inflate * 2
     const h = geom.height + inflate * 2

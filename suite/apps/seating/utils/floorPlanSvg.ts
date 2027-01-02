@@ -174,6 +174,10 @@ export function tableOutline(g: TableGeometry): { pathD: string; view: { x: numb
       view: { x: -r, y: -r, w: r * 2, h: r * 2 },
     }
   }
+  if (g.shape === 'oval') {
+    const a = g.width / 2, b = g.height / 2
+    return { pathD: `M ${-a} 0 A ${a} ${b} 0 1 0 ${a} 0 A ${a} ${b} 0 1 0 ${-a} 0 Z`, view: { x: -a, y: -b, w: g.width, h: g.height } }
+  }
   if (g.shape === 'half-circle') {
     const cy = g.cy ?? r / 2
     return { pathD: `M ${-r} ${cy} A ${r} ${r} 0 0 1 ${r} ${cy} Z`, view: { x: -r, y: cy - r, w: r * 2, h: r } }

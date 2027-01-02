@@ -53,6 +53,7 @@ export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y'> & Part
   }
   const cos = Math.abs(Math.cos(turn))
   const sin = Math.abs(Math.sin(turn))
+  if (shape === 'oval') return { cx: table.x, cy: table.y, hw: Math.hypot(width * cos, height * sin) / 2, hh: Math.hypot(width * sin, height * cos) / 2 }
   return { cx: table.x, cy: table.y, hw: (width * cos + height * sin) / 2, hh: (width * sin + height * cos) / 2 }
 }
 
@@ -110,6 +111,8 @@ export function sidesFromLayout(cap: number, def: TableTypeDef): PerSideSeats {
   } else if (layout === 'long-sides') {
     top = Math.ceil(cap / 2)
     bottom = Math.floor(cap / 2)
+  } else if (layout === 'even-sides') {
+    ;[top, bottom, left, right] = [0, 1, 2, 3].map((side) => Math.floor((cap + 3 - side) / 4))
   } else {
     // perimeter — put one seat on each short end when there's room
     const ends = cap >= 6 ? 2 : 0
@@ -139,6 +142,41 @@ function minRoundRadius(cap: number, def: TableTypeDef): number {
 
 function minHalfRadius(cap: number, def: TableTypeDef): number {
   return Math.max(def.baseRadius || 0, (cap * SEAT_PITCH) / Math.PI)
+}
+
+// ── oval ────────────────────────────────────────────────────────────────────
+
+/** The point of an ellipse at angle `t`, and the way out of it there. */
+export function ovalAt(rx: number, ry: number, t: number) {
+  const x = rx * Math.cos(t), y = ry * Math.sin(t)
+  const nx = Math.cos(t) / rx, ny = Math.sin(t) / ry
+  const length = Math.hypot(nx, ny)
+  return { x, y, nx: nx / length, ny: ny / length }
+}
+
+/** Seats an equal walk apart round the ellipse their centres sit on, starting at the top. */
+function ovalSeatsAt(cap: number, rx: number, ry: number): Seat[] {
+  const steps = 720
+  const points = Array.from({ length: steps + 1 }, (_, i) => {
+    const p = ovalAt(rx, ry, -Math.PI / 2 + (i / steps) * 2 * Math.PI)
+    return { x: p.x + p.nx * SEAT_OFFSET, y: p.y + p.ny * SEAT_OFFSET }
+  })
+  const walked = [0]
+  for (let i = 1; i <= steps; i++) walked.push(walked[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y))
+  let at = 0
+  return Array.from({ length: cap }, (_, i) => {
+    while (walked[at] < (i * walked[steps]) / cap) at++
+    return points[at]
+  })
+}
+
+/** An oval grown, in proportion, until its seats have room. */
+function seatFitOval(cap: number, width: number, height: number) {
+  const a = width / 2, b = height / 2
+  // Ramanujan's ellipse perimeter.
+  const round = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)))
+  const grow = Math.max(1, (cap * SEAT_PITCH) / round)
+  return { width: width * grow, height: height * grow }
 }
 
 // ── seat-fit-only minimums (real-units path) ────────────────────────────────
@@ -327,6 +365,11 @@ export function getTableGeometry(table: TableShapeSource, pixelsPerUnit = DEFAUL
     }
   }
 
+  if (shape === 'oval') {
+    const size = seatFitOval(cap, box ? box.width * ppu : def.width!, box ? box.height * ppu : def.height!)
+    return { shape: 'oval', ...size, radius: 0, seats: ovalSeatsAt(cap, size.width / 2, size.height / 2) }
+  }
+
   // rect — either per-side custom counts or the preset layout distribution
   const sides = table.perSideSeats || sidesFromLayout(cap, def)
   const min = minRectSize(sides, def)
@@ -355,7 +398,7 @@ export function deriveSizeUnits(table: TableShapeSource, pixelsPerUnit = DEFAULT
   if (g.shape === 'circle' || g.shape === 'half-circle') {
     return { shape: g.shape, diameter: r2(g.radius * 2) }
   }
-  return { shape: 'rect', width: r2(g.width), height: r2(g.height) }
+  return { shape: g.shape, width: r2(g.width), height: r2(g.height) }
 }
 
 /** Fill-level colour for the capacity ring: green → amber → red. */

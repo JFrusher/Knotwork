@@ -12,7 +12,7 @@ export interface Stroke {
 
 /** A table's outline and seats, as Seating works them out (`getTableGeometry`), in any one unit. */
 export interface TableShape {
-  shape: "circle" | "rect" | "half-circle";
+  shape: "circle" | "oval" | "rect" | "half-circle";
   width: number;
   height: number;
   radius: number;
@@ -34,6 +34,7 @@ const CHAIR_DEPTH = 44;
 
 export function tablePath({ shape, width, height, radius: r, cy = 0, rounded }: TableShape): string {
   if (shape === "circle") return oval(r, r);
+  if (shape === "oval") return oval(width / 2, height / 2);
   if (shape === "half-circle") return `M ${-r} ${cy} A ${r} ${r} 0 0 1 ${r} ${cy} Z`;
   return box(-width / 2, -height / 2, width, height, rounded ? 12 : 2);
 }
