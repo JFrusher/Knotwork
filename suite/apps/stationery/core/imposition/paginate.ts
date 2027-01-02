@@ -107,7 +107,9 @@ function headroomOf(template: Template, elements: ResolvedElement[]): number {
 /** A filled box drawn to the edge of the card carries on into the bleed, or a cut a hair out leaves white. */
 function intoBleed(el: ResolvedElement, card: CardSpec): ResolvedElement {
   const b = card.bleedMm;
-  if (b === 0 || el.kind !== "rect" || !el.fillHex || el.strokeHex || el.rotationDeg !== 0) return el;
+  // A filled box, or the couple's own artwork (`artwork`, `back:artwork`), which `cover` enlarges to fill.
+  const fills = (el.kind === "rect" && el.fillHex && !el.strokeHex) || (el.kind === "image" && el.id.endsWith("artwork"));
+  if (b === 0 || !fills || el.rotationDeg !== 0) return el;
   // Only ever outwards: a box already past the bleed stays where it was put.
   const left = el.x <= 0 ? Math.min(el.x, -b) : el.x;
   const top = el.y <= 0 ? Math.min(el.y, -b) : el.y;

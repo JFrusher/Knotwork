@@ -15,12 +15,16 @@ export function OwnArtwork({ piece, onDone }: { piece: string; onDone: () => voi
     useShallow((s) => ({ card: s.card, addImage: s.addImage, setArtwork: s.setArtwork })),
   );
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const box = withBleed(card);
   const size = artworkPixels(box);
 
   async function use(file: File | undefined) {
     if (!file) return;
     setError(null);
+    setBusy(true);
+    // The card the picture was checked against: the dialog can be closed, and another opened, while it uploads.
+    const { pieceId } = useStationery.getState();
     try {
       const picture = await readImageFile(file);
       const pixels = { w: picture.naturalW, h: picture.naturalH };
@@ -33,12 +37,15 @@ export function OwnArtwork({ piece, onDone }: { piece: string; onDone: () => voi
       // On the account before the wedding names it, so a partner's device never looks for a picture that is not there yet.
       const { weddingId } = useKnotworkStore.getState();
       if (weddingId) await uploadAsset(weddingId, imageAssetId(picture.id), picture.data);
+      if (useStationery.getState().pieceId !== pieceId) return;
       addImage(toSource(picture), picture.name);
       setArtwork(picture.id);
       onDone();
     } catch (e) {
       reportError(e, "uploading artwork");
       setError(e instanceof Error ? e.message : "That image could not be read.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -71,6 +78,7 @@ export function OwnArtwork({ piece, onDone }: { piece: string; onDone: () => voi
           type="file"
           accept="image/png,image/jpeg"
           className={styles.file}
+          disabled={busy}
           onChange={(e) => {
             void use(e.target.files?.[0]);
             e.target.value = "";

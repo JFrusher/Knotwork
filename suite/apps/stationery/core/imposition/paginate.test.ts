@@ -143,6 +143,15 @@ describe("paginate", () => {
     );
   });
 
+  it("stretches the couple's own artwork into a print shop's bleed, front and back", () => {
+    const picture = (id: string) =>
+      ({ kind: "image", id, x: 0, y: 0, w: 85, h: 55, z: -1, imageId: "a", fit: "cover", opacity: 1 }) as const;
+    const own = { elements: [picture("artwork"), picture("back:artwork"), picture("photo")], backgroundHex: null };
+    const [front] = paginate(own, guests(1), card(), sheet({ page: "FIT" }), opts).sheets;
+    const widths = Object.fromEntries(front!.cards[0]!.scene.elements.map((el) => [el.id, el.w]));
+    expect(widths).toEqual({ artwork: 91, "back:artwork": 91, photo: 85 });
+  });
+
   it("tags each warning with the guest it came from", () => {
     const { warnings } = paginate(
       { elements: [{ ...nameEl, template: "{{Nickname}}" }], backgroundHex: null },

@@ -21,7 +21,7 @@ export function artworkPixels(box: Box): { w: number; h: number } {
   const h = (box.heightMm / 25.4) * 300;
   const scale = Math.min(1, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_AREA / (w * h)));
   // Nearest pixel at full size; rounded down when scaled, so it cannot creep back over the limit.
-  const round = scale === 1 ? Math.round : Math.floor;
+  const round = scale === 1 && Math.round(w) * Math.round(h) <= MAX_AREA ? Math.round : Math.floor;
   return { w: round(w * scale), h: round(h * scale) };
 }
 
@@ -32,5 +32,6 @@ export function fitsCard(picture: { w: number; h: number }, box: Box): boolean {
 
 /** At least half the asked size (150 dpi for a card): below that a print is visibly soft. */
 export function sharpEnough(picture: { w: number; h: number }, box: Box): boolean {
-  return picture.w >= Math.floor(artworkPixels(box).w / 2);
+  const asked = artworkPixels(box);
+  return picture.w >= Math.floor(asked.w / 2) && picture.h >= Math.floor(asked.h / 2);
 }

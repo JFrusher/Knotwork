@@ -14,6 +14,11 @@ describe("the size to draw your own artwork at", () => {
     expect(fitsCard(size, { widthMm: 594, heightMm: 841 })).toBe(true);
   });
 
+  it("is still inside the limit once rounded to whole pixels", () => {
+    const size = artworkPixels({ widthMm: 320, heightMm: 560 });
+    expect(size.w * size.h).toBeLessThanOrEqual(25_000_000);
+  });
+
   it("refuses a picture of another shape", () => {
     expect(fitsCard({ w: 1080, h: 1080 }, { widthMm: 85, heightMm: 55 })).toBe(false);
   });
@@ -26,6 +31,7 @@ describe("what is drawn on", () => {
 
   it("refuses a picture too small to print sharply", () => {
     expect(sharpEnough({ w: 85, h: 55 }, { widthMm: 85, heightMm: 55 })).toBe(false);
+    expect(sharpEnough({ w: 502, h: 319 }, { widthMm: 85, heightMm: 55 })).toBe(false);
     expect(sharpEnough({ w: 502, h: 325 }, { widthMm: 85, heightMm: 55 })).toBe(true);
   });
 });
