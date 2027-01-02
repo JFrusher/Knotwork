@@ -17,6 +17,10 @@
   ],
   "overrides": [
     {
+      "files": ["suite/e2e-roles/**"],
+      "rules": { "react/rules-of-hooks": "off" }
+    },
+    {
       "files": ["suite/lib/**"],
       "excludeFiles": ["**/*.test.*", "**/*.eval.*"],
       "rules": {
@@ -36,6 +40,7 @@
     }
   ],
   "rules": {
+    "react/rules-of-hooks": "error",
     "react/set-state-in-effect": "off",
     "react/refs": "off",
     "react/immutability": "off",
