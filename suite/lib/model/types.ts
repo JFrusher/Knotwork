@@ -326,7 +326,7 @@ export interface Job {
   links?: JobLinks;
 }
 
-export const LINK_KINDS = ["box", "item", "table", "chair", "zone", "guest", "person", "team", "block", "moment", "shot", "text"] as const;
+export const LINK_KINDS = ["box", "item", "table", "chair", "zone", "guest", "person", "team", "block", "moment", "shot", "setup", "text"] as const;
 
 /** A pointer at something that lives elsewhere in the wedding, or words (or a web address) for something that does not. */
 export interface LinkRef {

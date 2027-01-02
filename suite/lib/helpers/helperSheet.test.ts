@@ -68,4 +68,17 @@ describe("a helper's sheet", () => {
     expect(sheet.boxes).toEqual([]);
     expect(sheet.shots).toEqual([]);
   });
+
+  it("does not say how a table is laid once Tables is hidden", () => {
+    const raw = fixture();
+    const plate = { id: "p", kind: "plate", name: "Plate", x: 0, y: 0, width: 25, height: 25, turn: 0, colour: "", brings: "venue", note: "" };
+    raw.tableSetups = { setups: [{ id: "s1", name: "Ours", place: [plate], middle: [], tableIds: [] }] };
+    const job = (raw.crew.jobs as Array<Record<string, unknown>>).find((entry) => entry.label === "Bring the rings")!;
+    job.links = { with: [{ kind: "setup", ref: "s1" }], at: [], nextTo: [], also: [] };
+    const detail = (shown: string[]) =>
+      helperSheet(migrate({ ...raw, tools: { shown } }), person("Rafferty Sørensen"), null)!.jobs.find((entry) => entry.label === "Bring the rings")!.links!.things[0]!.detail;
+
+    expect(detail(["delegation", "tables"])).toBe("Each place: Plate");
+    expect(detail(["delegation"])).toBe("");
+  });
 });
