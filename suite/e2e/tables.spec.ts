@@ -192,3 +192,13 @@ test("Delegation offers a job to set the tables, from the keyboard", async ({ pa
   await expect(page.getByRole("button", { name: "Unlink Ours" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("a name card is drawn at the size Stationery prints it, and says so", async ({ page }) => {
+  const piece = { id: "place-cards", name: "Place cards", designId: "place-card-classic", card: { widthMm: 85, heightMm: 55, fold: "none", foldPositionMm: 27.5, bleedMm: 0 }, template: { elements: [] } };
+  await seedExampleWedding(page, ["seating", "tables"], { stationery: { version: 3, pieces: [piece] }, tableSetups: { setups: [{ id: "s1", name: "Ours", place: [seat("c", "card", "Name card", -7, 31, 9)].map((item) => ({ ...item, height: 4 })), middle: [], tableIds: [] }] } });
+  await page.goto("/tables");
+  await page.getByRole("group", { name: "Ours: the whole table" }).getByRole("button", { name: "Name card" }).focus();
+  await expect(page.getByRole("spinbutton", { name: "Width (cm)" })).toHaveValue("8.5");
+  await expect(page.getByText("The size of your place cards")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

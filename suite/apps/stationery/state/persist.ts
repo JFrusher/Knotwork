@@ -150,7 +150,7 @@ function readPiece(
  * The design a piece came from. One saved before this was kept says it in its
  * id, unless its size says it was restyled as something else since.
  */
-function readDesignId(value: unknown, pieceId: string, card: Piece["card"]): string | null {
+export function readDesignId(value: unknown, pieceId: string, card: Piece["card"]): string | null {
   if (typeof value === "string" || value === null) return value;
   const id = pieceId === FIRST_PIECE.id ? FIRST_DESIGN : pieceId;
   const entry = GALLERY.find((g) => g.id === id);

@@ -36,6 +36,7 @@ export const KINDS: Record<SetupItemKind, Kind> = {
   glass: { name: "Glass", width: 7, height: 7, where: "place", x: 6, y: 35, colour: CLEAR },
   napkin: { name: "Napkin", width: 9, height: 18, where: "place", x: 0, y: 14.5, colour: "#dfe5d8" },
   card: { name: "Name card", width: 9, height: 4, where: "place", x: -7, y: 31, colour: CHINA },
+  menu: { name: "Menu", width: 10.5, height: 21, where: "place", x: 0, y: 14.5, colour: CHINA },
   favour: { name: "Favour", width: 5, height: 5, where: "place", x: -1, y: 47, colour: "#ead3d0" },
   cup: { name: "Cup and saucer", width: 13, height: 13, where: "place", x: 11, y: 32, colour: CHINA },
   platter: { name: "Sharing platter", width: 36, height: 24, where: "middle", x: 0, y: 0, colour: CHINA },

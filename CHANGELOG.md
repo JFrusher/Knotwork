@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- With Tables added, name cards, menus and table cards are drawn at the size Stationery prints them, and a menu can be put at each place.
 - With Tables added, tablecloths and napkins start in your colours from Our style, and you can choose a tablecloth colour.
 - With Tables added, a job can point at a table setup, so a helper’s page says how each table is laid, and Delegation offers a “Set the tables” job.
 - With Tables added, Boxes can make a box of what you are bringing to the tables, counted across every table.
