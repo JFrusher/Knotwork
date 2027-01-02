@@ -6,13 +6,17 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
-- Importing a guest list now shows the first rows before anything changes, reads more column names (Bridebook, Party, Table, Child), seats people from a Table column and flags names that appear twice.
+- The app no longer stays on loading in a browser that had a last change waiting to be saved.
 - A venue page now shows the doors and openings drawn in Seating, and Seating adds a dance floor, bar or DJ booth in one press.
 - Every venue page now has a way to make your own, and a room drawn in Seating goes on your venue page in one press.
 - Seating can write the email asking your venue for their tables, and a shared supplier sheet tells a venue it can make its own page.
 - Signing out with no connection now removes nothing and says you are still signed in.
 - A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
 - A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
+
+## 0.91.0
+
+- Importing a guest list now shows the first rows before anything changes, reads more column names (Bridebook, Party, Table, Child), seats people from a Table column and flags names that appear twice.
 
 ## 0.90.0
 

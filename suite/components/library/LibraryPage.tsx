@@ -4,6 +4,7 @@ import { useSay } from "@/lib/words/useWords";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { adds, changesFor, extract, KIND_NAMES, KINDS, type Adding, type Kind } from "@/lib/library/items";
 import type { LibraryListing } from "@/lib/library/store";
 import { longDate } from "@/lib/dates";
@@ -23,6 +24,7 @@ const CARRIES: Record<Kind, string> = {
   processional: "The order of service with its music and readings, and who walks by what they are to the couple — nobody by name, and not the vows.",
   boxes: "The boxes and what goes in each — not who takes them, when they are needed, or what is packed.",
   bar: "The kind of bar, the figures, the mix, the prices and the shops — not how many are coming or what a couple has.",
+  tables: "What goes at each place and in the middle, and who brings it — not which tables are laid that way.",
 };
 
 /** What putting it in does to the wedding it goes into, said before it is done. */
@@ -94,7 +96,9 @@ export function LibraryPage() {
     else setNotice("It could not be removed.");
   };
 
-  // Seven rows of "Nothing here" said nothing: one card says what to do first.
+  const hidden = useKnotworkStore((s) => hiddenToolIds(s.doc));
+
+  // A row of "Nothing here" said nothing: one card says what to do first.
   const nothingHere = status === "ready" && KINDS.every((kind) => extract(kind, raw) === null);
   const nothingYet = nothingHere && listing.status === "ready" && listing.items.length === 0;
 
@@ -141,7 +145,7 @@ export function LibraryPage() {
             </h2>
             {status === "ready" ? (
               <ul className="divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-parchment">
-                {KINDS.map((kind) => (
+                {KINDS.filter((kind) => kind !== "tables" || !hidden.has("tables")).map((kind) => (
                   <KeepRow key={kind} kind={kind} available={extract(kind, raw) !== null} couple={couple} onKeep={keep} />
                 ))}
               </ul>
