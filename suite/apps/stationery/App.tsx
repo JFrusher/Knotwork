@@ -162,13 +162,21 @@ export function App() {
   // Sent here for one piece — Seating's Print does this — open it, making it
   // from its design if the wedding has none yet. Asked again on a reload, it is
   // only opened: the piece exists by then.
-  const wanted = useSearchParams().get("piece");
+  const params = useSearchParams();
+  const wanted = params.get("piece");
+  // Seating says which sitting it is showing; empty is the first.
+  const sitting = params.get("sitting");
   useEffect(() => {
     // A link to a piece since removed opens the stationery as it is.
     if (!ready || !wanted) return;
     const id = pieceFor(wanted);
-    if (canOpenPiece(id)) useStationery.getState().openPiece(id);
-  }, [ready, wanted]);
+    if (!canOpenPiece(id)) return;
+    useStationery.getState().openPiece(id);
+    if (sitting === null) return;
+    if ((useStationery.getState().sitting ?? "") !== sitting) useStationery.getState().setSitting(sitting || null);
+    // Said once: a choice made here afterwards outlasts a reload.
+    window.history.replaceState(null, "", `${window.location.pathname}?piece=${wanted}`);
+  }, [ready, wanted, sitting]);
 
   // Esc leaves crop mode, the way it leaves every other transient mode.
   useEffect(() => {

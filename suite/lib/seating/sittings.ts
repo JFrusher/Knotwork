@@ -1,5 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { cached, isComing, readGuests } from "@/lib/model/slices";
+import { eveningOnly } from "@/lib/rsvp/dining";
 
 /** What of the `seating` slice each sitting has its own of. */
 export const SITTING_OWN = ["room", "tables", "zones", "wallElements", "pillars", "snapshots"] as const;
@@ -19,10 +20,11 @@ export interface Sitting {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Those still on the guest list and coming. */
+/** Those still on the guest list, coming, and not only for the evening: the ones who hold a chair. */
 export function stillComing(doc: Knotwork): (id: unknown) => boolean {
   const guests = readGuests(doc);
-  return (id) => typeof id === "string" && guests[id] !== undefined && isComing(guests[id]);
+  const evening = eveningOnly(doc);
+  return (id) => typeof id === "string" && guests[id] !== undefined && isComing(guests[id]) && !evening.has(id);
 }
 
 /** Tables as stored, with anyone `here` turns down out of their chair. */

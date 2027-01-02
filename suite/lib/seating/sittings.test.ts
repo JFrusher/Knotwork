@@ -40,3 +40,13 @@ it("draws nothing of the first sitting's room in another that has none of its ow
   const there = atSitting(doc, { id: "s1", name: "Dinner", tables: {} });
   expect((there.seating as { zones?: unknown }).zones).toBeUndefined();
 });
+
+it("gives an evening guest no chair at a further sitting", () => {
+  const doc = {
+    ...emptyKnotwork(),
+    guests: { ada: { id: "ada", invitedTo: ["party"] } },
+    rsvp: { events: [{ id: "party", name: "Party", meal: false }] },
+    sittings: { sittings: [{ id: "s1", name: "Dinner", tables: { a: { id: "a", assignedGuestIds: ["ada"] } } }] },
+  } as unknown as Knotwork;
+  expect(readSittings(doc)[0]!.tables["a"]!["assignedGuestIds"]).toEqual([]);
+});

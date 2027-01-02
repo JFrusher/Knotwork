@@ -172,7 +172,7 @@ function Match({ guest }: { guest: SharedGuest }) {
             <span className="block text-sm text-slate">Seat {guest.seat}</span>
           ) : null}
         </>
-      ) : (
+      ) : guest.also ? null : (
         <span className="mt-1 block text-sm text-slate">
           No table yet — do ask on the day.
         </span>

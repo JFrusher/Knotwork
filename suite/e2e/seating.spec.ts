@@ -354,6 +354,12 @@ test("dinner keeps its own seats, and the first sitting keeps its own, after a r
   await page.getByLabel("Sitting", { exact: true }).selectOption({ label: "Dinner" });
   expect((await seated())[0]).toBe(before);
 
+  // Printing from a sitting makes that sitting's piece.
+  await page.getByRole("button", { name: "Share & print" }).click();
+  await page.getByRole("button", { name: "Print & PDF" }).or(page.getByRole("menuitem", { name: "Print & PDF" })).click();
+  await expect(page.getByRole("dialog").getByRole("link").first()).toHaveAttribute("href", /&sitting=sitting/);
+  await page.keyboard.press("Escape");
+
   // Charis works on the first sitting, so that is what shows while she is open.
   await page.getByRole("button", { name: /^Ask Charis \(/ }).click();
   await expect(page.getByLabel("Sitting", { exact: true })).toHaveValue("");

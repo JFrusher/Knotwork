@@ -9,7 +9,7 @@ import { matcher, redact, type Named } from "./mentions";
  * venue's own page, or one supplier's call sheet, and nothing else.
  * Built in the browser. Every field is named here; nothing is spread.
  */
-export const SHEET_CHARS = 8_000;
+export const SHEET_CHARS = 16_000;
 /** The most one message of the conversation may hold, her earlier answers included. */
 export const SHEET_MESSAGE_CHARS = 2_000;
 
