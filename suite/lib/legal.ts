@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2027-01-02",
-  digest: "804d9866440aac5a",
+  digest: "14d55f6aca94d37d",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -192,7 +192,7 @@ export const PRIVACY: Policy = {
         "We count how often each venue page and supplier card is opened and used, by day, and nothing about who did.",
         "Cookies are set only when you sign in: a short-lived one during sign-in, then one that keeps you signed in until you sign out. On a shared computer, sign out.",
         "Your browser stores your wedding, images and fonts (IndexedDB) and small settings such as whether you have seen the tour, photo ticks, Charis permissions, front page and feedback prompts, and when a planner last marked their wedding list as seen. Enquiry details and a supplier email waiting for Charis are held in sessionStorage until used or the tab closes. Your wedding also keeps a tally of your own use (time, edits, days and hours, seat moves by internal id) for your Wrapped pictures; it is synced and deleted with the wedding and goes nowhere else.",
-        "To limit abuse, your IP address is counted in server memory only, never written down: for Charis questions when signed out (for the day), RSVP answers, website views and feedback (for an hour).",
+        "To limit abuse, your IP address is counted in server memory only, never written down: for Charis questions when signed out (for the day), RSVP answers, website views, feedback and postcode lookups (for an hour).",
       ],
     },
     {
@@ -206,6 +206,7 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "Vercel hosts the site; Supabase holds the database; 20i (StackMail), a UK email host, delivers sign-in emails; Cloudflare checks that whoever signs in is a person; Groq answers Charis and reads quotes; Resend sends countdown emails; GitHub makes and keeps backups; Sentry receives error reports; Google or Microsoft deliver mail you send if you connect them.",
         "The database is in Ireland, in the EU, which UK law treats as adequate. Apart from 20i, these companies, and Apple for speech, are US companies and may process data in the United States, under the UK–US data bridge or the UK's approved contract terms.",
+        "If you look up your venue's postcode, our server sends that postcode to postcodes.io to get its position on the map. Nothing else is sent, and we do not save it.",
       ],
     },
     {

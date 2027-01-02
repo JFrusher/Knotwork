@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { useState } from "react";
 import { formatClock } from "@/lib/minutes";
+import { lookUpPostcode } from "@/lib/postcode/lookUp";
 import { useSchedule, useStore, useTimelineDoc } from "../../state/store";
-import { Field, NumberField, Panel, Row, TimeField } from "@/components/ui/fields";
+import { Button, Field, NumberField, Panel, Row, TextField, TimeField } from "@/components/ui/fields";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import styles from "./DayPanel.module.css";
 
@@ -47,6 +49,8 @@ export function DayPanel() {
         onChange={(curfewMin) => setDay({ curfewMin })}
         hint="Everything must be finished by this. Past midnight, type 01:00 +1."
       />
+
+      <PostcodeFinder onFound={setDay} />
 
       <Row>
         <NumberField
@@ -100,6 +104,49 @@ export function DayPanel() {
           : `Sunset ${formatClock(sun.sunsetMin)}, golden hour from ${formatClock(sun.goldenHourStartMin ?? sun.sunsetMin)}.`}
       </p>
     </Panel>
+  );
+}
+
+/** Fills the latitude and longitude below from a UK postcode. The postcode itself is not kept. */
+function PostcodeFinder({ onFound }: { onFound: (position: { latitude: number; longitude: number }) => void }) {
+  const [postcode, setPostcode] = useState("");
+  const [looking, setLooking] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [done, setDone] = useState("");
+
+  const find = async () => {
+    if (looking || !postcode.trim()) return;
+    setLooking(true);
+    setProblem("");
+    setDone("");
+    const answer = await lookUpPostcode(postcode);
+    if ("error" in answer) setProblem(answer.error);
+    else {
+      onFound(answer);
+      setDone("Latitude and longitude filled in.");
+    }
+    setLooking(false);
+  };
+
+  return (
+    <form
+      className={styles.postcode}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void find();
+      }}
+    >
+      <TextField label="Venue postcode" value={postcode} onChange={setPostcode} />
+      <Button onClick={() => void find()}>
+        {looking ? "Finding…" : "Find"}
+      </Button>
+      <p role="status" className="sr-only">
+        {done}
+      </p>
+      <p role="alert" className={styles.sun}>
+        {problem}
+      </p>
+    </form>
   );
 }
 
