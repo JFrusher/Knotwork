@@ -1,5 +1,5 @@
 import { useSay } from '@/lib/words/useWords'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { useSource } from '../../store/sliceBridge'
 import { useStore } from '../../store/useStore'
 import { DEFAULT_PPU } from '../../utils/seatPositions'
 import { toDisplay, parseDisplay, sizeProblem } from '../../utils/units'
@@ -21,7 +21,7 @@ export default function SpaceInspector({ spaceId }: { spaceId: string }) {
   const say = useSay()
   const space = useStore((s) => (s.room.spaces || []).find((sp) => sp.id === spaceId))
   // The venue's rooms, named once in Settings, offered as names for what is drawn.
-  const rooms = useKnotworkStore((s) => s.doc.event.rooms)
+  const rooms = useSource((s) => s.doc.event.rooms)
   const spaceCount = useStore((s) => (s.room.spaces || []).length)
   const renameSpace = useStore((s) => s.renameSpace)
   const recolourSpace = useStore((s) => s.recolourSpace)

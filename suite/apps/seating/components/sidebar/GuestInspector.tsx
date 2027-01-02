@@ -6,7 +6,7 @@ import { DIETARY_META, normaliseDietary } from '@/lib/model/dietary'
 import { partnerNames } from '@/lib/model/partners'
 import { placeOf, placesIn, PLACE_KINDS } from '@/lib/guests/places'
 import { repliesOf } from '@/lib/rsvp/settings'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { useSource } from '../../store/sliceBridge'
 import Icon from '../ui/Icon'
 import IconButton from '../ui/IconButton'
 import Button from '../ui/Button'
@@ -19,7 +19,7 @@ const RSVPS: RsvpStatus[] = ['confirmed', 'pending', 'declined']
 
 export default function GuestInspector({ guestId }: { guestId: string }) {
   const guest = useStore((s) => s.guests[guestId])
-  const doc = useKnotworkStore((s) => s.doc)
+  const doc = useSource((s) => s.doc)
   const groups = useStore((s) => s.groups)
   const subgroups = useStore((s) => s.subgroups)
   const families = useStore((s) => s.families)

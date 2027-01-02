@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { readSource } from '../store/sliceBridge'
 import { useStore } from '../store/useStore'
 import { fitCanvasToContent, zoomCanvasBy } from '../utils/canvasCoords'
 
@@ -38,8 +38,8 @@ export function useKeyboardShortcuts(): void {
       // Don't hijack keys while typing in a field.
       if (isEditable(document.activeElement)) return
 
-      // The wedding's one history: what the header's buttons drive.
-      const history = useKnotworkStore.getState()
+      // The plan's one history: for the wedding, what the header's buttons drive.
+      const history = readSource()
       if (mod && key.toLowerCase() === 'z') {
         e.preventDefault()
         if (e.shiftKey) history.redo()
