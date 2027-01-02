@@ -21,7 +21,10 @@ import type { Plan } from './types'
  */
 
 /** What Seating needs of wherever its plan is kept. */
-export type SeatingSource = Pick<KnotworkState, 'status' | 'raw' | 'doc' | 'saveError' | 'setSlices' | 'undo' | 'redo'>
+export type SeatingSource = Pick<KnotworkState, 'status' | 'raw' | 'doc' | 'saveError' | 'setSlices' | 'undo' | 'redo'> & {
+  /** A view onto part of the wedding, such as a further sitting: saved with it. */
+  ofWedding?: true
+}
 
 let source: StoreApi<SeatingSource> = useKnotworkStore
 let listener: (state: SeatingSource, prev: SeatingSource) => void
@@ -35,7 +38,7 @@ export const readSource = () => source.getState()
 export const useSource = <T,>(select: (state: SeatingSource) => T): T => useZustand(source, select)
 
 /** True while the plan is the wedding's own. */
-export const isWedding = () => source === useKnotworkStore
+export const isWedding = () => source === useKnotworkStore || source.getState().ofWedding === true
 
 /** Seating's store follows the source from here; `setSource` moves it with it. */
 export function followSource(onChange: typeof listener, onSwap: typeof reread): void {

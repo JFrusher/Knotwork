@@ -10,6 +10,8 @@ import { ToolUndo } from '@/components/shell/ToolUndo'
 import Icon from '../ui/Icon'
 import TablePalette from '../toolbar/TablePalette'
 import styles from './Toolbar.module.css'
+import SittingBar from './SittingBar'
+import { useViewed } from '../../store/sittingSource'
 
 function WarningsButton() {
   const { list } = useWarnings()
@@ -33,6 +35,8 @@ export default function Toolbar() {
   const openModal = useStore((s) => s.openModal)
   const togglePanel = useStore((s) => s.togglePanel)
   const allow = useAllow()
+  // Charis seats the wedding itself, so she is only offered with the first sitting in view.
+  const first = useViewed((s) => s.id) === null
 
   return (
     <div className={styles.toolbar}>
@@ -42,13 +46,14 @@ export default function Toolbar() {
         * into the shell's header. There is no Save: the plan saves itself.
         */}
       <ToolUndo />
+      <SittingBar />
 
       <div className={styles.center}>
         <TablePalette />
       </div>
 
       <div className={styles.right}>
-        {allow.level !== 'off' && mayDo(allow, 'seat-unseated') && (
+        {first && allow.level !== 'off' && mayDo(allow, 'seat-unseated') && (
           <Button variant="primary" size="sm" icon="users" onClick={() => {
               // The floor plan needs the room: with Charis docked beside it, the overview would hide half the tables.
               if (useStore.getState().panels.right) togglePanel('right')

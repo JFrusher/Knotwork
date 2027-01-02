@@ -217,3 +217,29 @@ test("the card on screen and a chosen reprint follow the guest list when it shri
   // A reprint cannot ask for a card that is no longer there.
   expect(stationery().printOnly).toEqual([`row:${stationery().rowIds[0]}`]);
 });
+
+const DINNER = { sittings: [{ id: "s2", name: "Dinner", tables: { d1: { id: "d1", label: "Long table", assignedGuestIds: ["g2"] } } }] };
+const rowOf = (name: string) => stationery().rows[stationery().rows.findIndex((row) => row["First Name"] === name)]!;
+
+test("a change to a second sitting reaches the cards at once", () => {
+  expect(rowOf("Eleanor")["Other Sittings"]).toBe("");
+  shared().setSlice("sittings", DINNER, { label: "dinner" });
+  expect(rowOf("Eleanor")["Other Sittings"]).toBe("Dinner: Long table");
+});
+
+test("a piece set to a second sitting prints that sitting's tables only", () => {
+  shared().setSlice("sittings", DINNER, { label: "dinner" });
+  stationery().setSitting("s2");
+  expect(piece().sitting).toBe("s2");
+  expect(rowOf("Eleanor")).toMatchObject({ Table: "Long table", Place: "Long table", "Other Sittings": "" });
+  expect(rowOf("Charis").Table).toBe("");
+  expect(stationery().room.tables.map((table) => table.label)).toEqual(["Long table"]);
+});
+
+test("a piece whose sitting was removed says so rather than printing the first", () => {
+  shared().setSlice("sittings", DINNER, { label: "dinner" });
+  stationery().setSitting("s2");
+  shared().setSlice("sittings", { sittings: [] }, { label: "no dinner" });
+  expect(rowOf("Eleanor").Table).toBe("");
+  expect(stationery().rowIssues.map((issue) => issue.message)).toContain("The sitting this piece was made for has been removed. Choose another.");
+});

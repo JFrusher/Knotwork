@@ -7,6 +7,7 @@ import { longDate } from "@/lib/dates";
 import { runningOrder } from "@/lib/binder/binder";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { neededAt, whereBy } from "@/lib/boxes/view";
+import { otherSeats } from "@/lib/model/seats";
 import { dayPlaces, readBoxes, readCast, readCrew, readGuests, readSeating, readShots } from "@/lib/model/slices";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { viewLinks } from "@/lib/model/jobLinks";
@@ -34,6 +35,7 @@ export function helperSheet(doc: Knotwork, personId: string, brand: Brand | null
   const teamName = new Map(crew.teams.map((team) => [team.id, team.name]));
   const personName = new Map(crew.people.map((entry) => [entry.id, entry.name]));
   const hidden = hiddenToolIds(doc);
+  const others = otherSeats(doc);
   const day = runningOrder(doc);
   const blocks = new Map(day.map((block) => [block.id, block]));
 
@@ -46,7 +48,12 @@ export function helperSheet(doc: Knotwork, personId: string, brand: Brand | null
   ].filter(Boolean);
   const linked = (job: (typeof mine)[number]) => {
     // Something since deleted is the couple's to fix, not the helper's to read about.
-    const found = viewLinks(doc, job.links).flatMap(({ slot, found }) => (found ? [{ slot, ...found }] : []));
+    const found = viewLinks(doc, job.links).flatMap(({ slot, ref, found }) => {
+      if (!found) return [];
+      // A guest the job is about sits somewhere else at dinner.
+      const also = ref.kind === "guest" || ref.kind === "chair" ? others.get(ref.ref) : undefined;
+      return [{ slot, ...found, detail: [found.detail, also].filter(Boolean).join(" · ") }];
+    });
     if (found.length === 0) return undefined;
     return {
       things: found.map(({ slot, label, detail, kind }) => ({ slot, label, detail: (kind === "box" && hidden.has("boxes")) || (kind === "setup" && hidden.has("tables")) ? "" : detail })),

@@ -1,4 +1,5 @@
 import type { Knotwork } from "@jfrusher/knotwork";
+import { atSitting, readSittings } from "@/lib/seating/sittings";
 import { cached, readSeating } from "./slices";
 import type { Seating } from "./types";
 
@@ -52,4 +53,21 @@ export function readSeats(doc: Knotwork): Map<string, SeatAt> {
 /** A top table by its shape or by what it is for: either way, it comes first. */
 function isTop(table: Seating["tables"][string]): boolean {
   return table.type === "top-table" || table.designation === "top-table";
+}
+
+/**
+ * Where each guest sits at the further sittings, in words, by guest id:
+ * "Dinner: Table 3, seat 2". Empty for a wedding with one sitting.
+ */
+export function otherSeats(doc: Knotwork): Map<string, string> {
+  return cached(doc, "otherSeats", () => {
+    const out = new Map<string, string>();
+    for (const sitting of readSittings(doc)) {
+      for (const [guest, at] of seatsOf(readSeating(atSitting(doc, sitting)))) {
+        const here = `${sitting.name}: ${at.table}${at.seat ? `, seat ${at.seat}` : ""}`;
+        out.set(guest, [out.get(guest), here].filter(Boolean).join(" · "));
+      }
+    }
+    return out;
+  });
 }

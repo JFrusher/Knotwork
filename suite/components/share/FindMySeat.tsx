@@ -139,7 +139,16 @@ export function SeatSearch({ snapshot, embedded = false }: { snapshot: ShareSnap
         )}
       </div>
 
-      {snapshot.tables ? <GuestRoom snapshot={snapshot} highlight={matches[0] ?? null} heading={embedded ? "h3" : "h2"} /> : null}
+      {snapshot.tables ? <GuestRoom snapshot={snapshot} highlight={matches[0] ?? null} heading={embedded ? "h3" : "h2"} sitting={snapshot.sittings ? "First sitting" : undefined} /> : null}
+      {snapshot.sittings?.map((sitting, i) => (
+        <GuestRoom
+          key={i}
+          snapshot={sitting}
+          highlight={matches[0] ? { ...matches[0], table: null, tableId: null, seat: null, ...matches[0].at?.[i] } : null}
+          heading={embedded ? "h3" : "h2"}
+          sitting={sitting.name}
+        />
+      ))}
 
       {/* Absent from a link published before it could carry one. */}
       {snapshot.ceremony ? <OrderOfService parts={snapshot.ceremony} embedded={embedded} /> : null}
@@ -163,11 +172,12 @@ function Match({ guest }: { guest: SharedGuest }) {
             <span className="block text-sm text-slate">Seat {guest.seat}</span>
           ) : null}
         </>
-      ) : (
+      ) : guest.also ? null : (
         <span className="mt-1 block text-sm text-slate">
           No table yet — do ask on the day.
         </span>
       )}
+      {typeof guest.also === "string" ? <span className="mt-1 block text-sm text-charcoal">{guest.also}</span> : null}
     </li>
   );
 }

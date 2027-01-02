@@ -28,6 +28,8 @@ export interface Design {
   currentLook: CurrentLook | null;
   /** Guests printed together on one card. See `withMerges`. */
   merged: Merged;
+  /** The further sitting this piece prints, such as dinner; null for the first. */
+  sitting: string | null;
   /** What this piece last went to the printer as, or null if it never has. */
   printed: Printed | null;
   uploadedIcons: Record<string, string>;
@@ -50,6 +52,7 @@ export const DESIGN_KEYS = [
   "currentLook",
   "merged",
   "printed",
+  "sitting",
   "uploadedIcons",
   "assetNames",
   "snapEnabled",
@@ -67,6 +70,7 @@ export function initialDesign(): Design {
     currentLook: null,
     merged: {},
     printed: null,
+    sitting: null,
     uploadedIcons: {},
     assetNames: {},
     snapEnabled: true,
@@ -80,7 +84,7 @@ export function designOf(source: Design): Design {
 }
 
 /** What each piece has of its own. Everything else in a `Design` is shared by the suite. */
-const PIECE_KEYS = ["card", "sheet", "template", "booklet", "designId", "currentLook", "merged", "printed"] as const satisfies readonly (keyof Design)[];
+const PIECE_KEYS = ["card", "sheet", "template", "booklet", "designId", "currentLook", "merged", "printed", "sitting"] as const satisfies readonly (keyof Design)[];
 
 type PieceDesign = Pick<Design, (typeof PIECE_KEYS)[number]>;
 type SharedDesign = Omit<Design, (typeof PIECE_KEYS)[number]>;
