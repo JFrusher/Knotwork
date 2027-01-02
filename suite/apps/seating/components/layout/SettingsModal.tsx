@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { isRoomOnly } from '../../store/sliceBridge'
 import clsx from 'clsx'
 import type { Settings } from '../../store/types'
 import { useStore } from '../../store/useStore'
@@ -121,14 +122,17 @@ export default function SettingsModal() {
         </div>
       </section>
 
-      <section className={styles.sectionLast}>
-        <Button variant="secondary" icon="users" fullWidth onClick={() => openModal('constraints')}>
-          Manage seating rules
-        </Button>
-        <p className={styles.rowLabel}>
-          Units, chairs, badges and colours are in <Link href="/settings?tab=tools" className="underline decoration-gold underline-offset-4">Settings</Link>.
-        </p>
-      </section>
+      {/* Rules are about guests, and Settings is the couple's page: a room on its own has neither. */}
+      {isRoomOnly() ? null : (
+        <section className={styles.sectionLast}>
+          <Button variant="secondary" icon="users" fullWidth onClick={() => openModal('constraints')}>
+            Manage seating rules
+          </Button>
+          <p className={styles.rowLabel}>
+            Units, chairs, badges and colours are in <Link href="/settings?tab=tools" className="underline decoration-gold underline-offset-4">Settings</Link>.
+          </p>
+        </section>
+      )}
     </Modal>
   )
 }

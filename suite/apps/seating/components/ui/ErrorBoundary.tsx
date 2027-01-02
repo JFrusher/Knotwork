@@ -37,7 +37,7 @@ export default class ErrorBoundary extends Component<{ label?: string; children:
             {/* After a failed save, what is on screen is only in this tab:
                 the download keeps it, a reload would not. */}
             {isRoomOnly()
-              ? 'Your venue page is as you last published it. Reload the page to carry on.'
+              ? 'What you have typed and drawn is kept in this tab, and nothing is published until you say. Reload the page to carry on.'
               : readSource().saveError
               ? 'Your latest changes have not been saved on this device. Download your wedding before reloading.'
               : 'Your wedding is still saved on this device. Nothing has been lost.'}

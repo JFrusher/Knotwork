@@ -22,7 +22,14 @@ export default function VenueRoomEditor({ name, room, onChange, onDone }: { name
   const [printed, setPrinted] = useState(room);
 
   useEffect(() => {
-    useStore.getState().clearSelection();
+    // Seating keeps one store: what was picked up or left open last time must not carry over.
+    const calm = () => {
+      const seating = useStore.getState();
+      seating.clearSelection();
+      seating.closeModal();
+      seating.setActiveTool("select");
+    };
+    calm();
     setSource(
       roomSource(opened.room, (next) => {
         const held = next as Room;
@@ -31,7 +38,10 @@ export default function VenueRoomEditor({ name, room, onChange, onDone }: { name
       }),
     );
     setReady(true);
-    return resetSource;
+    return () => {
+      calm();
+      resetSource();
+    };
   }, [opened]);
 
   const drawn = printed ? drawLayout(printed) : null;
@@ -41,14 +51,17 @@ export default function VenueRoomEditor({ name, room, onChange, onDone }: { name
       <div className="flex items-center justify-between gap-3 px-4 py-2 print:hidden">
         <h2 className="text-lg text-charcoal">{name}</h2>
         <span className="flex gap-2">
-          {drawn ? <Button onClick={() => window.print()}>Print floor plan</Button> : null}
+          {drawn?.tables.length ? <Button onClick={() => window.print()}>Print floor plan</Button> : null}
           <Button tone="primary" onClick={onDone}>
             Back to your page
           </Button>
         </span>
       </div>
-      <div className="seating-scope h-[calc(100dvh-var(--shell-header-h)-3.5rem)] print:hidden">{ready ? <App /> : null}</div>
-      {drawn ? (
+      {/* Seating's own height is the whole screen under the header; here a title bar sits above it. */}
+      <div className="h-[calc(100dvh-var(--shell-header-h)-3.5rem)] print:hidden">
+        <div className="seating-scope" style={{ height: "100%" }}>{ready ? <App /> : null}</div>
+      </div>
+      {drawn?.tables.length ? (
         <div className="hidden print:block">
           <GuestRoom snapshot={drawn} highlight={null} label={`Floor plan of ${name}`} zoomLabel="Zoom in" />
         </div>

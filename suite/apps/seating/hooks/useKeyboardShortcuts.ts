@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
-import { readSource } from '../store/sliceBridge'
+import { isRoomOnly, readSource } from '../store/sliceBridge'
 import { useStore } from '../store/useStore'
-import { isRoomOnly } from '../store/sliceBridge'
 import { fitCanvasToContent, zoomCanvasBy } from '../utils/canvasCoords'
 
 const isEditable = (el: Element | null): boolean =>

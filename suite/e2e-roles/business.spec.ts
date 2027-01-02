@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./people";
 
 test("a venue sees its screens on the business side", async ({ person }) => {
@@ -34,6 +35,8 @@ test("a venue draws a layout on the business side with no guest controls, and pu
   await page.getByRole("button", { name: /^Round/ }).first().press("Enter");
   await expect(page.getByRole("button", { name: "Table 1, 8 seats" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Guests" })).toHaveCount(0);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
   await expect(page.getByRole("button", { name: /Seating rules|Warnings|Snapshots|Seat with Charis/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Back to your page" }).click();
   await page.getByRole("button", { name: "Update the page" }).click();

@@ -24,6 +24,10 @@ test("a venue adds a table, with no guest controls and the wedding on the device
 
   for (const name of [/guest/i, /seating rules/i, /warnings/i, /snapshots/i, /charis/i, /share/i, /venue/i]) expect(screen.queryAllByRole("button", { name })).toEqual([]);
   expect(screen.queryByRole("complementary", { name: "Guests" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Room settings" }));
+  expect(screen.queryByRole("button", { name: /seating rules/i })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   expect(changed.mock.lastCall![0].tables).toEqual({});
