@@ -1,7 +1,7 @@
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { applyPatch } from "@/apps/seating/store/patch";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
-import { addConstraint, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest, actionCreators } from "@/apps/seating/store/actions";
+import { addConstraint, addTable, assignGuest, ruleFor, removeGuests, unassignGuest, updateGuest, actionCreators } from "@/apps/seating/store/actions";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { emptyPlan, SEATING_KEYS } from "@/apps/seating/store/plan";
 import type { Action, Constraint, Guest, Plan } from "@/apps/seating/store/types";
@@ -219,6 +219,52 @@ export function seatGuests(slices: GuestSlices, ids: readonly string[], tableId:
     slices,
     ids.map((id) => (tableId === null ? unassignGuest(id) : assignGuest(id, tableId))),
   );
+}
+
+/** The table a file calls `name`: its label, or for "3" the label "Table 3". */
+export function tableNamed(seating: Raw, name: string): string | null {
+  const wanted = name.trim().toLowerCase();
+  const tables = (seating["tables"] ?? {}) as Record<string, { label?: string }>;
+  const found = Object.entries(tables).find(([, table]) => {
+    const label = String(table.label ?? "").trim().toLowerCase();
+    return label === wanted || label === `table ${wanted}`;
+  });
+  return found?.[0] ?? null;
+}
+
+/**
+ * Seat people at the tables a file names. A room with no tables yet gets them made; a room already
+ * laid out gets none, so nothing new lands on top of what is there. Nobody joins a full table.
+ */
+export function seatByTableName(slices: GuestSlices, byName: ReadonlyMap<string, readonly string[]>): GuestSlices {
+  const empty = Object.keys((slices.seating["tables"] ?? {}) as Raw).length === 0;
+  let next = slices;
+  for (const [name, ids] of byName) {
+    if (empty && !tableNamed(next.seating, name)) next = makeTable(next, name, ids.length);
+    const tableId = tableNamed(next.seating, name);
+    if (!tableId) continue;
+    for (const id of ids) {
+      const table = (next.seating["tables"] as Record<string, { capacity: number; seatMode?: string; assignedGuestIds?: Array<string | null> }>)[tableId]!;
+      const seats = table.assignedGuestIds ?? [];
+      if (seats.filter(Boolean).length >= table.capacity) break;
+      // A table with numbered seats is given the first free one, or Seating would close the gaps up.
+      const free = table.seatMode === "seat" ? Array.from({ length: table.capacity }, (_, i) => seats[i]).findIndex((seat) => !seat) : null;
+      next = run(next, [assignGuest(id, tableId, free)]);
+    }
+  }
+  return next;
+}
+
+/** A round table in setup's starting-room spacing, five to a row, called as the file calls it. */
+function makeTable(slices: GuestSlices, name: string, people: number): GuestSlices {
+  const at = Object.keys((slices.seating["tables"] ?? {}) as Raw).length;
+  const y = 150 + Math.floor(at / 5) * 210;
+  const label = /^\d+$/.test(name) ? `Table ${name}` : name;
+  const made = run(slices, [addTable({ type: "round", x: 150 + (at % 5) * 200, y, label, capacity: Math.max(8, people) })]);
+  const room = made.seating["room"] as { height?: number; spaces?: unknown } | undefined;
+  // shortcut: a room Seating has saved keeps its size, so past twenty tables some sit below it until dragged.
+  if (room?.spaces || y + 150 <= (room?.height ?? 900)) return made;
+  return { ...made, seating: { ...made.seating, room: { width: 1200, ...room, height: y + 150 } } };
 }
 
 /** Off the list, and out of everything that points at them. */

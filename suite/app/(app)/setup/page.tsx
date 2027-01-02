@@ -227,7 +227,7 @@ function Guests({ draft, setDraft, onNext, replyLink, setReplyLink }: StepProps 
       <p className="text-sm text-slate">
         {count > 0
           ? `${count} ${count === 1 ? "guest" : "guests"} so far.`
-          : "A list from wherever the replies arrive — Joy, Zola, a spreadsheet — or just names."}
+          : "A list from wherever the replies arrive — Bridebook, Hitched, a spreadsheet — or just names."}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button icon={FileUp} onClick={() => showImport(intoDraft)}>
