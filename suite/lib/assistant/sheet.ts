@@ -9,7 +9,7 @@ import { matcher, redact, type Named } from "./mentions";
  * venue's own page, or one supplier's call sheet, and nothing else.
  * Built in the browser. Every field is named here; nothing is spread.
  */
-export const SHEET_CHARS = 8_000;
+export const SHEET_CHARS = 16_000;
 /** The most one message of the conversation may hold, her earlier answers included. */
 export const SHEET_MESSAGE_CHARS = 2_000;
 
@@ -65,6 +65,7 @@ export function supplierFacts(sheet: CallSheet) {
     wholeDay: sheet.wholeDay ? parts(sheet.wholeDay) : undefined,
     numbers: sheet.numbers && { ...sheet.numbers, courses: sheet.numbers.courses.map(({ course, count }) => ({ course: hide(course), count })) },
     dietsByTable: sheet.diets?.map(({ table, counts }) => ({ table: hide(table), counts })),
+    otherSittings: sheet.sittings?.map(({ name, diets }) => ({ sitting: hide(name), dietsByTable: diets?.map(({ table, counts }) => ({ table: hide(table), counts })) })),
   });
   return { facts, names, hide };
 }

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { openSeating, seedExampleWedding, storedDocument, unassignedCount } from "./wedding";
 
@@ -323,4 +324,54 @@ test("Share my plan leaves guests' names off until they are chosen", async ({ pa
   expect(await svg()).not.toContain(UNSEATED);
   await page.getByRole("radio", { name: /Full names/ }).check();
   expect(await svg()).toMatch(/[A-Z][a-z]+ [A-Z][a-z]+/);
+});
+
+test("dinner keeps its own seats, and the first sitting keeps its own, after a reload", async ({ page }) => {
+  const seated = async () => {
+    const doc = await storedDocument(page);
+    const count = (tables: Record<string, { assignedGuestIds: Array<string | null> }>) =>
+      Object.values(tables).flatMap((table) => table.assignedGuestIds.filter(Boolean)).length;
+    const sittings = (doc.sittings?.sittings ?? []) as Array<{ tables: Parameters<typeof count>[0] }>;
+    return [count(doc.seating.tables as Parameters<typeof count>[0]), ...sittings.map((sitting) => count(sitting.tables))];
+  };
+  const [before] = await seated();
+
+  await page.getByRole("button", { name: "Add a sitting" }).click();
+  await expect(page.getByLabel("Sitting", { exact: true })).toHaveValue(/sitting/);
+  await page.getByLabel("Sitting name").fill("Dinner");
+  await page.getByLabel("Sitting name").press("Enter");
+  await expect(page.getByRole("option", { name: "Dinner" })).toBeAttached();
+  expect((await new AxeBuilder({ page }).include("header, .seating-scope").analyze()).violations).toEqual([]);
+
+  const laid = await tables(page).count();
+  await tables(page).first().press("Enter");
+  await page.keyboard.press("Delete");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+
+  await expect.poll(async () => (await seated())[1]).toBeLessThan(before!);
+  expect((await seated())[0]).toBe(before);
+  const dinner = (await seated())[1];
+  await page.reload();
+  await openSeating(page);
+  await page.getByLabel("Sitting", { exact: true }).selectOption({ label: "Dinner" });
+  await expect(tables(page)).toHaveCount(laid - 1);
+  expect(await seated()).toEqual([before, dinner]);
+
+  // Printing from a sitting makes that sitting's piece.
+  await page.getByRole("button", { name: "Share & print" }).click();
+  await page.getByRole("button", { name: "Print & PDF" }).or(page.getByRole("menuitem", { name: "Print & PDF" })).click();
+  await expect(page.getByRole("dialog").getByRole("link").first()).toHaveAttribute("href", /&sitting=sitting/);
+  await page.keyboard.press("Escape");
+
+  // Charis works on the first sitting, so that is what shows while she is open.
+  await page.getByRole("button", { name: /^Ask Charis \(/ }).click();
+  await expect(page.getByLabel("Sitting", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Sitting", { exact: true })).toBeDisabled();
+
+  // A printed piece can be made for that sitting.
+  await page.goto("/stationery");
+  const choice = page.getByRole("navigation", { name: "Pieces" }).getByLabel("Sitting");
+  await choice.selectOption({ label: "Dinner" });
+  await expect.poll(async () => (await storedDocument(page)).stationery?.pieces[0].sitting).toMatch(/sitting/);
+  expect((await new AxeBuilder({ page }).include('nav[aria-label="Pieces"]').analyze()).violations).toEqual([]);
 });

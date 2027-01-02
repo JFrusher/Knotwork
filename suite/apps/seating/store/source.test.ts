@@ -47,5 +47,5 @@ it("is the only way Seating's own code reaches the wedding store", () => {
   const reaching = (readdirSync(root, { recursive: true }) as string[]).filter(
     (file) => /\.tsx?$/.test(file) && !/\.test\.|^test[\\/]/.test(file) && readFileSync(join(root, file), 'utf8').includes('useKnotworkStore'),
   )
-  expect(reaching).toEqual([join('store', 'sliceBridge.ts')])
+  expect(reaching.sort()).toEqual([join('store', 'sittingSource.ts'), join('store', 'sliceBridge.ts')])
 })

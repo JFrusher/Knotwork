@@ -4,6 +4,7 @@ import { useConfirm } from "@/components/ui/Confirm";
 import { canWear } from "../state/ourStyle";
 import { useStationery } from "../state/store";
 import { readStyle } from "@/lib/style/style";
+import { readSittings } from "@/lib/seating/sittings";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { DesignsGallery } from "./DesignsGallery";
 import styles from "./PiecesBar.module.css";
@@ -15,7 +16,10 @@ import styles from "./PiecesBar.module.css";
 export function PiecesBar() {
   const pieces = useStationery((s) => s.pieces);
   const pieceId = useStationery((s) => s.pieceId);
-  const { switchPiece, addPiece, duplicatePiece, renamePiece, removePiece, setOurs } = useStationery.getState();
+  const sitting = useStationery((s) => s.sitting);
+  const booklet = useStationery((s) => s.booklet);
+  const sittings = readSittings(useKnotworkStore((s) => s.doc));
+  const { switchPiece, addPiece, duplicatePiece, renamePiece, removePiece, setOurs, setSitting } = useStationery.getState();
   const confirm = useConfirm();
   // Which piece's name is being typed, if any.
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -102,6 +106,21 @@ export function PiecesBar() {
             Our style
           </button>
         </div>
+      )}
+
+      {!booklet && (sittings.length > 0 || sitting !== null) && (
+        <label className={styles.sitting}>
+          Sitting
+          <select value={sitting ?? ""} onChange={(e) => setSitting(e.target.value || null)}>
+            <option value="">First sitting</option>
+            {sittings.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name || "Unnamed sitting"}
+              </option>
+            ))}
+            {sitting !== null && !sittings.some((s) => s.id === sitting) && <option value={sitting}>Removed sitting</option>}
+          </select>
+        </label>
       )}
 
       <div className={styles.actions}>

@@ -137,3 +137,12 @@ test("the room carries the couple's choices for how a guest's seat is shown", ()
   expect(room).toMatchObject({ animate: false, markSeat: false });
   expect(shareSnapshot(guests, off, event, { showPlan: false, ceremony: null }).room).toBeNull();
 });
+
+test("a second sitting has its own room, and each guest's place in it", () => {
+  const person = { id: "g1", firstName: "Ada", lastName: "Byron" } as never;
+  const plan = (id: string, label: string) =>
+    ({ tables: { [id]: { id, label, x: 0, y: 0, type: "round", capacity: 8, rotation: 0, seatMode: "table", assignedGuestIds: ["g1"] } }, zones: {}, room: { spaces: [] }, settings: { pixelsPerUnit: 20 } }) as never;
+  const snapshot = shareSnapshot({ g1: person }, plan("t1", "Oak"), { coupleNames: "", venueName: "", date: "" }, { showPlan: true, ceremony: null, sittings: [{ name: "Dinner", seating: plan("d1", "Elm") }] });
+  expect(snapshot.sittings!.map((s) => [s.name, s.tables.map((t) => t.label)])).toEqual([["Dinner", ["Elm"]]]);
+  expect(snapshot.guests[0]!.at).toEqual([{ table: "Elm", tableId: "d1", seat: null }]);
+});

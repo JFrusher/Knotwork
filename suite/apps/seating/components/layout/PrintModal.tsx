@@ -1,3 +1,4 @@
+import { useViewed } from '../../store/sittingSource'
 import Link from 'next/link'
 import { useStore } from '../../store/useStore'
 import Modal from '../ui/Modal'
@@ -21,6 +22,7 @@ const PIECES: Array<{ piece: string; label: string; desc: string; icon: 'maximiz
 
 export default function PrintModal() {
   const closeModal = useStore((s) => s.closeModal)
+  const sitting = useViewed((s) => s.id)
 
   return (
     <Modal title="Print" size="sm" onClose={closeModal}>
@@ -28,7 +30,7 @@ export default function PrintModal() {
         {PIECES.map((p) => (
           <Link
             key={p.piece}
-            href={`/stationery?piece=${p.piece}`}
+            href={`/stationery?piece=${p.piece}&sitting=${encodeURIComponent(sitting ?? '')}`}
             className={styles.option}
             onClick={closeModal}
           >

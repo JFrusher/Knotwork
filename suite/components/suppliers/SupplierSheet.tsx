@@ -243,32 +243,11 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
         </section>
       ) : null}
 
-      {sheet.diets ? (
-        <section aria-labelledby="diets" className="mb-6">
-          <h2 id="diets" className="text-lg text-charcoal">
-            Diets by table
-          </h2>
-          <p className="text-sm text-slate">
-            {sheet.diets.length === 0
-              ? "None recorded."
-              : "A guest with two needs is counted under both. Check allergies with whoever sent this."}
-          </p>
-          <ul className="divide-y divide-charcoal/10">
-            {sheet.diets.map(({ table, counts }, index) => (
-              <li key={index} className="flex justify-between gap-4 py-2">
-                <span className="text-charcoal">{table}</span>
-                <span className="text-right text-charcoal">{counts.map(({ diet, count }) => `${count} ${diet}`).join(", ")}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {sheet.room ? (
-        <div className="mb-6">
-          <GuestRoom snapshot={sheet.room} highlight={null} label="The room plan" zoomLabel="Zoom in" />
-        </div>
-      ) : null}
+      {/* The first sitting, then any further ones, each under its own name. */}
+      <SittingView id="diets" diets={sheet.diets} room={sheet.room} />
+      {(sheet.sittings ?? []).map((sitting, index) => (
+        <SittingView key={index} id={`diets-${index}`} name={sitting.name} diets={sitting.diets} room={sitting.room} />
+      ))}
 
       {sheet.wholeDay && sheet.wholeDay.length > 0 ? (
         <section aria-labelledby="whole-day" className="mb-6">
@@ -348,5 +327,38 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
         </>
       )}
     </Frame>
+  );
+}
+
+/** One sitting's diets and room, where the couple ticked them. */
+function SittingView({ id, name, diets, room }: { id: string; name?: string } & Pick<CallSheet, "diets" | "room">) {
+  const at = name ? ` at ${name}` : "";
+  return (
+    <>
+      {diets ? (
+        <section aria-labelledby={id} className="mb-6">
+          <h2 id={id} className="text-lg text-charcoal">
+            Diets by table{at}
+          </h2>
+          <p className="text-sm text-slate">
+            {diets.length === 0 ? "None recorded." : "A guest with two needs is counted under both. Check allergies with whoever sent this."}
+          </p>
+          <ul className="divide-y divide-charcoal/10">
+            {diets.map(({ table, counts }, index) => (
+              <li key={index} className="flex justify-between gap-4 py-2">
+                <span className="text-charcoal">{table}</span>
+                <span className="text-right text-charcoal">{counts.map(({ diet, count }) => `${count} ${diet}`).join(", ")}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {room ? (
+        <div className="mb-6">
+          {name ? <h2 className="text-lg text-charcoal">Room for {name}</h2> : null}
+          <GuestRoom snapshot={room} highlight={null} label={`The room plan${at}`} zoomLabel="Zoom in" />
+        </div>
+      ) : null}
+    </>
   );
 }
