@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2027-01-02",
-  digest: "b0bc8af898312710",
+  digest: "e9ff9856b24edf62",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -190,9 +190,10 @@ export const PRIVACY: Policy = {
       paragraphs: [
         "No advertising, tracking pixels or cross-site tracking. The hosted site counts visits with Vercel Web Analytics (page address, referring site, country, browser, system and device) and measures load speed with Vercel Speed Insights. Before an address is sent, link tokens, wedding, quote and invoice ids and everything after ? or # are cut. Nothing from your wedding is in it. No cookie is set for this and nothing is stored on your device; a code that changes daily tells visits apart.",
         "We count how often each venue page and supplier card is opened and used, by day, and nothing about who did.",
+        "We also count, by day, how often the app's pages and the example wedding are opened by people not signed in, and whether on a phone; nothing about who.",
         "Cookies are set only when you sign in: a short-lived one during sign-in, then one that keeps you signed in until you sign out. On a shared computer, sign out.",
         "Your browser stores your wedding, images and fonts (IndexedDB) and small settings such as whether you have seen the tour, photo ticks, Charis permissions, front page and feedback prompts, and when a planner last marked their wedding list as seen. Enquiry details and a supplier email waiting for Charis are held in sessionStorage until used or the tab closes. Your wedding also keeps a tally of your own use (time, edits, days and hours, seat moves by internal id) for your Wrapped pictures; it is synced and deleted with the wedding and goes nowhere else.",
-        "To limit abuse, your IP address is counted in server memory only, never written down: for Charis questions when signed out (for the day), RSVP answers, website views, feedback and postcode lookups (for an hour).",
+        "To limit abuse, your IP address is counted in server memory only, never written down: for Charis questions when signed out (for the day), RSVP answers, website views, feedback, visit counts and postcode lookups (for an hour).",
       ],
     },
     {

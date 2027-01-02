@@ -7,6 +7,7 @@ import { adminDocumentsClient } from "@/lib/documents/supabaseStore";
 import { env } from "@/lib/env";
 import { switchedOn } from "@/lib/switches";
 import { funnel } from "@/lib/usage/funnel";
+import { visitBuckets, type VisitRow } from "@/lib/usage/visits";
 import { area, average, cumulative, histogram, insights, latest, median, pct, perDay, planningStage, ratingsByTopic, type Night, type Rating } from "@/lib/usage/stats";
 
 export const metadata: Metadata = { title: "Usage", robots: { index: false } };
@@ -38,11 +39,13 @@ export default async function Usage() {
   const today = new Date();
   const since = new Date(today.getTime() - DAYS * 86_400_000).toISOString();
   // Never `message`, and never an id: stars, topic, page and times only.
-  const [rows, ratings, created, saves] = await Promise.all([
+  const [rows, ratings, created, saves, visitRows] = await Promise.all([
     all<Night>(admin, "usage_daily", "ref, day, guests, seated, tables, timeline_blocks, tools_on, stationery_started, sittings, helper_links, guest_link, feedback, problems, days_to_wedding", "day"),
     all<Rating>(admin, "feedback", "topic, rating, created_at, page", "created_at"),
     all<{ created_at: string }>(admin, "account_weddings", "created_at", "created_at"),
     all<{ saved_at: string }>(admin, "wedding_document_history", "saved_at", "saved_at", ["saved_at", since]),
+    // Ordered by the whole key, so no row is missed or repeated between pages.
+    all<VisitRow>(admin, "visit_counts", "step, phone, example, count", "day,step,phone,example", ["day", since.slice(0, 10)]),
   ]);
 
   const now = latest(rows);
@@ -57,6 +60,7 @@ export default async function Usage() {
   const savesPerDay = perDay(saves.map((s) => s.saved_at), DAYS, today);
   const stars = [1, 2, 3, 4, 5].map((s) => ({ label: `${s} star${s === 1 ? "" : "s"}`, value: ratings.filter((r) => r.rating === s).length }));
   const problemAreas = [...Map.groupBy(ratings.filter((r) => r.topic === "problem"), (r) => area(r.page))].map(([label, list]) => ({ label, value: list.length })).sort((a, b) => b.value - a.value);
+  const visits = visitBuckets(visitRows);
   const firstSnapshot = rows.reduce<string | null>((min, r) => (min === null || r.day < min ? r.day : min), null);
 
   return (
@@ -76,6 +80,14 @@ export default async function Usage() {
             <li key={line}>{line}</li>
           ))}
         </ul>
+      </Panel>
+
+      <Panel title="What visitors looked at" note={`Times opened in the last ${DAYS} days by people not signed in. ${visits.phone}% on a phone.`}>
+        <Bars data={visits.all} />
+      </Panel>
+
+      <Panel title="What they looked at in the example wedding" note="The same, counting only opens while the example wedding was up.">
+        <Bars data={visits.example} />
       </Panel>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

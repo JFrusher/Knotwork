@@ -135,3 +135,6 @@ export const FEEDBACK_LIMIT: Limit = { max: 5, windowMs: 60 * 60 * 1000 };
 
 /** Looking a venue's postcode up, per address: a few venues and some typos. It is another service's free quota. */
 export const POSTCODE_LIMIT: Limit = { max: 30, windowMs: 60 * 60 * 1000 };
+
+/** Visit counts, per address: a long look round by a few people behind one address, not a script. */
+export const VISIT_LIMIT: Limit = { max: 300, windowMs: 60 * 60 * 1000 };
