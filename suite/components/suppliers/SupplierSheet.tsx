@@ -244,9 +244,9 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
       ) : null}
 
       {/* The first sitting, then any further ones, each under its own name. */}
-      <SittingView id="first" diets={sheet.diets} room={sheet.room} />
+      <SittingView id="diets" diets={sheet.diets} room={sheet.room} />
       {(sheet.sittings ?? []).map((sitting, index) => (
-        <SittingView key={index} id={`sitting-${index}`} name={sitting.name} diets={sitting.diets} room={sitting.room} />
+        <SittingView key={index} id={`diets-${index}`} name={sitting.name} diets={sitting.diets} room={sitting.room} />
       ))}
 
       {sheet.wholeDay && sheet.wholeDay.length > 0 ? (
@@ -336,8 +336,8 @@ function SittingView({ id, name, diets, room }: { id: string; name?: string } & 
   return (
     <>
       {diets ? (
-        <section aria-labelledby={`diets-${id}`} className="mb-6">
-          <h2 id={`diets-${id}`} className="text-lg text-charcoal">
+        <section aria-labelledby={id} className="mb-6">
+          <h2 id={id} className="text-lg text-charcoal">
             Diets by table{at}
           </h2>
           <p className="text-sm text-slate">
