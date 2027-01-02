@@ -1,5 +1,5 @@
 import { cardGuides } from "../geometry/cropMarks";
-import { cardOriginOnSheet, computeLayout, type PageLayout } from "../geometry/pageLayout";
+import { cardOriginOnSheet, computeLayout, printCard, type PageLayout } from "../geometry/pageLayout";
 import { cardToSheet } from "../geometry/transform";
 import { GRID_HEADING, resolveCard, type CardWarning, type ResolveOptions } from "../template/bindings";
 import type { Artefact } from "../data/artefacts";
@@ -104,6 +104,18 @@ function headroomOf(template: Template, elements: ResolvedElement[]): number {
   return tightest;
 }
 
+/** A filled box drawn to the edge of the card carries on into the bleed, or a cut a hair out leaves white. */
+function intoBleed(el: ResolvedElement, card: CardSpec): ResolvedElement {
+  const b = card.bleedMm;
+  if (b === 0 || el.kind !== "rect" || !el.fillHex || el.strokeHex || el.rotationDeg !== 0) return el;
+  // Only ever outwards: a box already past the bleed stays where it was put.
+  const left = el.x <= 0 ? Math.min(el.x, -b) : el.x;
+  const top = el.y <= 0 ? Math.min(el.y, -b) : el.y;
+  const right = el.x + el.w >= card.widthMm ? Math.max(el.x + el.w, card.widthMm + b) : el.x + el.w;
+  const bottom = el.y + el.h >= card.heightMm ? Math.max(el.y + el.h, card.heightMm + b) : el.y + el.h;
+  return { ...el, x: left, y: top, w: right - left, h: bottom - top };
+}
+
 /**
  * Lays every artefact out across as many sheets as it takes.
  *
@@ -128,6 +140,7 @@ export function paginate(
   }
 
   const cardSize = { w: card.widthMm, h: card.heightMm };
+  const printed = printCard(card, sheet);
   const skip = options.skip ?? 0;
   const pageCount = Math.ceil((skip + artefacts.length) / layout.perSheet);
   const from = Math.max(0, options.pages?.from ?? 0);
@@ -155,7 +168,8 @@ export function paginate(
       );
       for (const w of resolved.warnings) warnings.push({ ...w, artefactIndex });
 
-      const elements: ResolvedElement[] = resolved.scene.elements.map((el) => {
+      const elements: ResolvedElement[] = resolved.scene.elements.map((drawn) => {
+        const el = intoBleed(drawn, printed);
         const box = cardToSheet(
           { x: el.x, y: el.y, w: el.w, h: el.h },
           cardSize,
@@ -172,7 +186,7 @@ export function paginate(
         };
       });
 
-      const g = cardGuides(origin, card, sheet.cardRotationDeg, {
+      const g = cardGuides(origin, printed, sheet.cardRotationDeg, {
         cropMarks: sheet.cropMarks,
         cutLines: sheet.cutLines,
         foldGuides: sheet.foldGuides,
@@ -187,6 +201,7 @@ export function paginate(
         origin,
         footprint: layout.footprint,
         artefactIndex,
+        bleedMm: printed.bleedMm,
         scene: { elements, backgroundHex: resolved.scene.backgroundHex },
       });
     }
@@ -197,6 +212,7 @@ export function paginate(
       pageHeightMm: layout.pageHeightMm,
       cards,
       guides,
+      ...(sheet.page === "FIT" ? { ownPage: true } : {}),
     });
   }
 

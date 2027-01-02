@@ -35,7 +35,7 @@ export function galleryPreview(entry: GalleryTemplate, doc: Knotwork, fonts: Map
     index: 0,
     pageWidthMm: card.widthMm,
     pageHeightMm: card.heightMm,
-    cards: [{ origin: { x: 0, y: 0 }, footprint: { w: card.widthMm, h: card.heightMm }, artefactIndex: 0, scene }],
+    cards: [{ origin: { x: 0, y: 0 }, footprint: { w: card.widthMm, h: card.heightMm }, artefactIndex: 0, bleedMm: 0, scene }],
     guides: { cropMarks: [], cutLines: [], foldGuides: [], bleedBoxes: [] },
   };
 }

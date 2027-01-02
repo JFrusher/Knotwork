@@ -74,3 +74,11 @@ test("Who made our day names only the suppliers the couple ticked, and nothing t
   const thanks = sectionOf({ ...raw, site: patchSection({}, "thanks", { on: true, teams: [florist.id, "gone"] }) }, "thanks")!;
   expect(thanks.items).toEqual([{ time: "", title: florist.name, text: "Florist", link: null }]);
 });
+
+test("a guest's page still opens when it holds a section from a newer version, without that section", () => {
+  const page = siteSnapshot(migrate(raw), null, null);
+  const newer = { ...page, sections: [...page.sections, { id: "from-a-newer-version", heading: "New", text: "", button: null, items: [], empty: false }] };
+  expect(siteSchema.parse(newer)).toEqual(page);
+  // A section this version knows is still held to its shape.
+  expect(siteSchema.safeParse({ ...page, sections: [{ id: "gifts" }] }).success).toBe(false);
+});

@@ -660,6 +660,8 @@ export interface PlacedCard {
   footprint: Size;
   /** Which artefact this slot holds — one guest, one table, or the whole list. */
   artefactIndex: number;
+  /** How far past the footprint the background is painted. */
+  bleedMm: Mm;
   scene: CardScene;
 }
 
@@ -677,4 +679,6 @@ export interface Sheet {
   pageHeightMm: Mm;
   cards: PlacedCard[];
   guides: SheetGuides;
+  /** One card to a page made for it: the PDF says where to trim. */
+  ownPage?: boolean;
 }
