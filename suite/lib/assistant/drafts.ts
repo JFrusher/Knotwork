@@ -306,7 +306,7 @@ export function realDate(iso: string): boolean {
 // ── What they want from the seating, in their own words ─────────────────────
 
 /** The weighted kinds, and what each needs besides guests and a weight: tables by label, other guests, a limit, a smallest number of guests. */
-const WEIGHTED: Record<string, { tables?: true; others?: true; max?: true; least?: number }> = {
+const WEIGHTED: Record<string, { tables?: true; others?: true; max?: true; least?: number; most?: number; later?: true }> = {
   onTables: { tables: true },
   notOnTables: { tables: true },
   nearTables: { tables: true },
@@ -317,6 +317,10 @@ const WEIGHTED: Record<string, { tables?: true; others?: true; max?: true; least
   awayFromTopTable: {},
   farApart: { others: true },
   maxPerTable: { max: true, least: 2 },
+  atLeast: { others: true, max: true, later: true },
+  // Its guests are the ones it leaves out, so there may be none.
+  eachFamily: { least: 0, later: true },
+  nextTo: { least: 2, most: 2, later: true },
 };
 export const BRIEF_KINDS = ["kids", "sides", "topTable", "nearZone", "awayFromZone", ...Object.keys(WEIGHTED)] as const;
 const MODES: Record<string, readonly string[]> = { kids: ["with-parents", "kids-table", "either"], sides: ["mix", "keep"] };
@@ -327,7 +331,10 @@ export interface BriefDraft {
   rules: Array<{ kind: string; mode: string; zone: string; guests: string[]; tables: string[]; others: string[]; max: number; weight: number }>;
 }
 
-export const BRIEF: Schema = {
+/** The kinds she may draft: the later ones only with the new seating on, as the old engine takes no notice of them. */
+const kindsFor = (richer: boolean) => BRIEF_KINDS.filter((kind) => richer || !WEIGHTED[kind]?.later);
+
+export const briefSchema = (richer: boolean): Schema => ({
   name: "brief",
   schema: {
     type: "object",
@@ -342,7 +349,7 @@ export const BRIEF: Schema = {
           additionalProperties: false,
           required: ["kind", "mode", "zone", "guests", "tables", "others", "max", "weight"],
           properties: {
-            kind: { type: "string", enum: [...BRIEF_KINDS] },
+            kind: { type: "string", enum: kindsFor(richer) },
             mode: { type: "string" },
             zone: { type: "string" },
             guests: { type: "array", items: { type: "string" } },
@@ -355,12 +362,12 @@ export const BRIEF: Schema = {
       },
     },
   },
-};
+});
 
 const MAX_RULES = 8;
 
 /** What is wrong with each rule, by its place in the list; and with the list as a whole, under -1. */
-export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, string> {
+export function briefProblems(draft: BriefDraft, facts: Facts, richer = false): Map<number, string> {
   const problems = new Map<number, string>();
   const zoneKeys = facts.zones.map((z) => fold(safe(z)));
   const tableKeys = facts.tables.map((t) => fold(safe(t)));
@@ -377,14 +384,16 @@ export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, stri
     const spec = WEIGHTED[rule.kind];
     const unknown = unknownCode([...rule.guests, ...(spec?.others ? rule.others : [])]);
     const why =
-      !(BRIEF_KINDS as readonly string[]).includes(rule.kind) ? `"${rule.kind}" is not a kind of rule.`
+      !(kindsFor(richer) as readonly string[]).includes(rule.kind) ? `"${rule.kind}" is not a kind of rule.`
       : modes ? (modes.includes(rule.mode) ? null : `${rule.kind} mode must be one of ${modes.join(", ")}.`)
-      : rule.guests.length === 0 ? "it names no guests."
+      : rule.guests.length === 0 && spec?.least !== 0 ? "it names no guests."
       : unknown ? `${unknown} is nobody in this wedding.`
       : spec && !(rule.weight >= 1 && rule.weight <= 10) ? "weight must be from 1 to 10."
       : spec?.least && rule.guests.length < spec.least ? `${rule.kind} needs at least ${spec.least} guests.`
+      : spec?.most && rule.guests.length > spec.most ? `${rule.kind} takes ${spec.most} guests at most.`
       : spec?.others && rule.others.length === 0 ? `${rule.kind} names nobody to keep away from.`
       : spec?.max && !(Number.isInteger(rule.max) && rule.max >= 1) ? `${rule.kind} needs a whole number limit of at least 1.`
+      : rule.kind === "atLeast" && rule.max > rule.others.length ? "atLeast asks for more of the others than it names."
       : spec?.tables ? (rule.tables.length === 0 ? `${rule.kind} names no tables.` : rule.tables.map((t) => labelProblem(t, tableKeys, "table")).find(Boolean) ?? null)
       : rule.kind === "nearZone" || rule.kind === "awayFromZone" ? labelProblem(rule.zone, zoneKeys, "zone")
       : null;
@@ -397,8 +406,8 @@ export function briefProblems(draft: BriefDraft, facts: Facts): Map<number, stri
 const safe = (text: string) => text.replace(/[[\]|>:,;]/g, " ").replace(/\s+/g, " ").trim();
 
 /** Her words, then the rules that check out as a card to confirm. Each rule is `kind>value`, guests as codes. */
-export function briefReply(draft: BriefDraft, facts: Facts): string {
-  const problems = briefProblems(draft, facts);
+export function briefReply(draft: BriefDraft, facts: Facts, richer = false): string {
+  const problems = briefProblems(draft, facts, richer);
   const good = draft.rules.filter((_, i) => !problems.has(i)).slice(0, MAX_RULES);
   if (good.length === 0 && draft.rules.length > 0) return "I could not get those wishes right. Tell me again how you would like the seating?";
   if (good.length === 0) return untagged(draft.say) || "Tell me how you would like the seating, in your own words?";
@@ -438,7 +447,7 @@ export function briefRulesFrom(
       const tableIds = (labels ?? "").split(";").map((label) => named(tables, label)?.id).filter((id): id is string => Boolean(id));
       const otherIds = guestsOf(others);
       const limit = Math.max(1, Math.round(Number(max) || 1));
-      const ok = guestIds.length >= (spec.least ?? 1) && (!spec.tables || tableIds.length > 0) && (!spec.others || otherIds.length > 0);
+      const ok = guestIds.length >= (spec.least ?? 1) && guestIds.length <= (spec.most ?? Infinity) && (!spec.tables || tableIds.length > 0) && (!spec.others || otherIds.length > 0);
       return ok ? [{ kind, guestIds, ...(spec.tables ? { tableIds } : {}), ...(spec.others ? { otherIds } : {}), ...(spec.max ? { max: limit } : {}), weight: weightOf(weight) } as NewRule] : [];
     }
     const [zoneLabel, codes] = kind === "topTable" ? ["", value] : value.split(":");

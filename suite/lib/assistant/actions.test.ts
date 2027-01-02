@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { aloneAtTables, offerIn, offers, ON_REQUEST, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
-import { solve } from "@jfrusher/knotwork/seating";
+import { solve, solveAnnealed } from "@jfrusher/knotwork/seating";
 
 const wedding = (extra: Record<string, unknown>) => {
   const raw = { ...emptyKnotwork(), ...extra } as Record<string, unknown>;
@@ -679,5 +679,83 @@ describe("with the new seating on, the engine plans away from the page", () => {
     const again = planAction("seat-unseated", held, { engine });
     expect(again?.steps.find((step) => step.key === "d")?.why).toContain("pinned to Table 2");
     expect(kept!.unplaced).toHaveLength(unplaced);
+  });
+
+  it("says which of the couple's wishes the plan meets, in words", () => {
+    const table = Object.keys(TABLES)[0]!;
+    const { doc: told } = wedding({
+      seating: { tables: TABLES },
+      guests: { d: { id: "d", firstName: "Dee", rsvpStatus: "confirmed" } },
+      seatingBrief: { rules: [{ kind: "onTables", guestIds: ["d"], tableIds: [table], weight: 10, by: "wishes" }] },
+    });
+    const plan = planAction("seat-unseated", told, { engine: (input) => solve(input) });
+    expect(plan?.wishes?.list).toEqual([{ index: 0, met: true, words: expect.stringContaining("Dee") }]);
+    expect(planAction("seat-unseated", told)?.wishes).toBeUndefined();
+  });
+
+  it("re-seats by listing only who moves, and starts again when asked", () => {
+    const engine = (input: Parameters<typeof solve>[0]) => solveAnnealed(input);
+    const gentle = planAction("reseat-all", doc, { engine })!;
+    expect(gentle.note).toBeDefined();
+    expect(gentle.steps.every((step) => step.guestId !== undefined)).toBe(true);
+    expect(planAction("reseat-all", doc, { engine, fresh: true })?.note).toBeUndefined();
+  });
+});
+
+describe("a next-to wish, with the new seating on", () => {
+  const chairs = () => Array.from({ length: 6 }, (_, i) => ({ x: 100 * Math.cos((i * Math.PI) / 3), y: 100 * Math.sin((i * Math.PI) / 3) }));
+  const engine = (input: Parameters<typeof solve>[0]) => solveAnnealed(input);
+
+  it("gives the table numbered seats with the two side by side, even when nobody changes table", () => {
+    const guests = Object.fromEntries(["a", "b", "c", "d"].map((id) => [id, { id, firstName: id, assignedTableId: "t1", rsvpStatus: "confirmed" }]));
+    const { raw, doc } = wedding({
+      seating: { tables: { t1: { id: "t1", label: "Table 1", capacity: 6, assignedGuestIds: ["a", "b", "c", "d"] } } },
+      guests,
+      seatingBrief: { laterRules: [{ kind: "nextTo", guestIds: ["a", "c"], weight: 10, by: "wishes" }] },
+    });
+    const plan = planAction("reseat-all", doc, { engine, chairs })!;
+    expect(plan.title).toBe("Seat them side by side");
+    expect(plan.reorders).toBe(true);
+    expect(plan.note).toContain("Table 1 will have numbered seats");
+    expect(plan.wishes?.list).toEqual([{ index: 0, met: true, words: expect.any(String) }]);
+    const written = Object.fromEntries((plan as Extract<typeof plan, { kind: "write" }>).slices(raw)) as unknown as { seating: { tables: { t1: { seatMode: string; assignedGuestIds: Array<string | null> } } } };
+    const { seatMode, assignedGuestIds } = written.seating.tables.t1;
+    expect(seatMode).toBe("seat");
+    expect([1, 5]).toContain(Math.abs(assignedGuestIds.indexOf("a") - assignedGuestIds.indexOf("c")));
+    expect(assignedGuestIds.filter(Boolean).sort()).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("numbered tables, with the new seating on", () => {
+  const engine = (input: Parameters<typeof solve>[0]) => solveAnnealed(input);
+  const line = () => Array.from({ length: 6 }, (_, i) => ({ x: i * 30, y: 0 }));
+  const seated = (table: string, seat: number) => ({ assignedTableId: table, assignedSeatId: `seat_${table}_${seat}`, rsvpStatus: "confirmed" });
+  const room = (brief: Record<string, unknown>, extra: Record<string, object> = {}) =>
+    wedding({
+      seating: {
+        tables: {
+          t1: { id: "t1", label: "Table 1", capacity: 6, assignedGuestIds: ["a", "b", "c", "d"] },
+          t2: { id: "t2", label: "Table 2", capacity: 6, seatMode: "seat", assignedGuestIds: [null, "z", null, "y", null, null] },
+        },
+      },
+      guests: {
+        ...Object.fromEntries(["a", "b", "c", "d"].map((id) => [id, { id, firstName: id, assignedTableId: "t1", rsvpStatus: "confirmed" }])),
+        z: { id: "z", firstName: "z", ...seated("t2", 1) },
+        y: { id: "y", firstName: "y", ...seated("t2", 3) },
+        ...extra,
+      },
+      seatingBrief: brief,
+    });
+  type Written = { seating: { tables: Record<string, { assignedGuestIds: Array<string | null> }> }; guests: Record<string, { assignedSeatId: string | null }> };
+  const written = (plan: ReturnType<typeof planAction>, raw: Record<string, unknown>) => Object.fromEntries((plan as Extract<NonNullable<typeof plan>, { kind: "write" }>).slices(raw)) as unknown as Written;
+  const wish = { laterRules: [{ kind: "nextTo", guestIds: ["a", "c"], weight: 10, by: "wishes" }] };
+
+  it("leaves the chairs of a table it changes nothing at as they were", () => {
+    const { raw, doc } = room(wish);
+    const plan = planAction("reseat-all", doc, { engine, chairs: line })!;
+    const out = written(plan, raw);
+    expect(out.seating.tables.t2!.assignedGuestIds).toEqual([null, "z", null, "y", null, null]);
+    expect([out.guests["z"]!.assignedSeatId, out.guests["y"]!.assignedSeatId]).toEqual(["seat_t2_1", "seat_t2_3"]);
+    for (const [i, id] of out.seating.tables.t1!.assignedGuestIds.entries()) if (id) expect(out.guests[id]!.assignedSeatId).toBe(`seat_t1_${i}`);
   });
 });

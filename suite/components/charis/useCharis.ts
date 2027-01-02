@@ -1,3 +1,4 @@
+import { useNewSeating } from "@/lib/seating/useNewSeating";
 import { useHelperLinks } from "@/lib/helpers/links";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { create } from "zustand";
@@ -219,7 +220,7 @@ export const useCharis = create<CharisState>()((set, get) => ({
       .filter((message) => message.content);
     const kept = lastFew(all);
     // Only what this person lets her see, and offer, in Settings.
-    const sent = { wedding: within(context.wedding, currentAllow()), page, skill, planner: planning(), messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
+    const sent = { wedding: within(context.wedding, currentAllow()), page, skill, planner: planning(), richer: useNewSeating.getState().on, messages: withEarlier(kept, all.slice(0, all.length - kept.length)) };
     const answer: Turn = { id: nextId++, role: "assistant", text: "", names: context.names, ids: context.ids, sent, colours: readStyle(doc.style)?.colours };
     set({ open: inPlace ? get().open : true, status: "thinking", turns: [...get().turns, history.at(-1)!, answer] });
 

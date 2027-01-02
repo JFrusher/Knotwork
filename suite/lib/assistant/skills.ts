@@ -34,6 +34,8 @@ export interface Skill {
   reads: Slice[];
   /** Its own instructions, after the ones every skill has. */
   guide: string[];
+  /** Further instructions, for a wedding with the new seating. */
+  richer?: string[];
   /** What she is doing while it works, in order, for the person to watch. */
   steps: string[];
   /** Which model answers: the small one, with its own token allowance, where the eval shows it is as right (guests, money, day: 15 of 15). */
@@ -134,6 +136,9 @@ export const SKILLS: Record<SkillId, Skill> = {
       "If something they want cannot be made from these kinds, say so in `say` in one plain sentence, and make rules for the rest.",
       "Only wishes they have said. No rules when they are only asking: then `rules` is empty and `say` answers.",
       "`say`: one or two warm sentences. Do not list the rules in it; the app shows them.",
+    ],
+    richer: [
+      "Three more weighted kinds. `nextTo`: exactly two `guests` on neighbouring chairs. `atLeast`: at least `max` of `guests` at the table of `others` (codes), as in \"at least two of the cousins with Lily\". `eachFamily`: every family sits together; `guests` are the ones this is not asked of, usually an empty list.",
     ],
     steps: ["Reading your seating plan", "Turning your wishes into rules", "Checking every guest and zone"],
     model: "big",
