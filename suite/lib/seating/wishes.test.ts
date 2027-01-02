@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { solveAnnealed, whyNot, wishesMet, type SolveInput } from "@jfrusher/knotwork/seating";
+import { emptySeatingBrief, type Rule } from "./brief";
+import { smallFamilies } from "./fixtures";
+
+const plan = smallFamilies();
+const ids = [...plan.guests.keys()];
+const [t1, t2] = plan.tables.map((t) => t.id) as [string, string];
+const on = (tableId: string): Rule => ({ kind: "onTables", guestIds: [ids[0]!], tableIds: [tableId], weight: 10, by: "wishes" });
+const withRules = (rules: Rule[]): SolveInput => ({ ...plan, brief: { ...emptySeatingBrief(), rules }, frozen: {}, seed: 1 });
+
+describe("the couple's wishes", () => {
+  it("says which are met, and passes over their answers about kids and sides", () => {
+    const input = withRules([{ kind: "sides", mode: "mix", by: "sides" }, on(t1)]);
+    expect(wishesMet(input, { [ids[0]!]: t1 })).toEqual([{ index: 1, met: true }]);
+    expect(wishesMet(input, { [ids[0]!]: t2 })).toEqual([{ index: 1, met: false }]);
+  });
+
+  it("names the wish another one clashes with", () => {
+    const input = withRules([on(t1), on(t2)]);
+    const { assignment } = solveAnnealed(input);
+    const missed = wishesMet(input, assignment).filter((w) => !w.met);
+    expect(missed).toHaveLength(1);
+    expect(whyNot(input, missed[0]!.index)).toEqual({ kind: "clashes", with: [1 - missed[0]!.index] });
+  });
+
+  it("says when a wish cannot be met even on its own", () => {
+    const guests = ids.slice(0, 2);
+    const input = withRules([{ kind: "sameTable", guestIds: guests, weight: 10, by: "wishes" }]);
+    input.constraints = [{ kind: "apart", guestIds: [guests[0]!, guests[1]!] }];
+    expect(whyNot(input, 0)).toEqual({ kind: "impossible" });
+  });
+});

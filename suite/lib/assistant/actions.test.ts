@@ -680,4 +680,16 @@ describe("with the new seating on, the engine plans away from the page", () => {
     expect(again?.steps.find((step) => step.key === "d")?.why).toContain("pinned to Table 2");
     expect(kept!.unplaced).toHaveLength(unplaced);
   });
+
+  it("says which of the couple's wishes the plan meets, in words", () => {
+    const table = Object.keys(TABLES)[0]!;
+    const { doc: told } = wedding({
+      seating: { tables: TABLES },
+      guests: { d: { id: "d", firstName: "Dee", rsvpStatus: "confirmed" } },
+      seatingBrief: { rules: [{ kind: "onTables", guestIds: ["d"], tableIds: [table], weight: 10, by: "wishes" }] },
+    });
+    const plan = planAction("seat-unseated", told, { engine: (input) => solve(input) });
+    expect(plan?.wishes?.list).toEqual([{ index: 0, met: true, words: expect.stringContaining("Dee") }]);
+    expect(planAction("seat-unseated", told)?.wishes).toBeUndefined();
+  });
 });

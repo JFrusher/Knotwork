@@ -10,7 +10,7 @@ import { fold } from "./mentions";
 import { layTables } from "./lay";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { editSite, type SiteChange } from "./site";
-import { addJobs, addMoments, fillBar, saveBrief, readQuote, seedBoxes } from "./makers";
+import { addJobs, addMoments, fillBar, saveBrief, readQuote, seedBoxes, describeRule } from "./makers";
 import { dietaryLabel, dietaryNeeds } from "@/lib/model/dietary";
 import { guestName, isComing, personName, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import type { Guest, Job, Seating, Table } from "@/lib/model/types";
@@ -23,7 +23,7 @@ import { planFrom } from "@/apps/seating/store/plan";
 import { makeId } from "@/apps/seating/utils/ids";
 import { readSeatingBrief, type Emphasis, type NewRule } from "@/lib/seating/brief";
 import { livePins } from "@/lib/seating/pins";
-import { solve, type SolveResult } from "@jfrusher/knotwork/seating";
+import { solve, wishesMet, type SolveInput, type SolveResult } from "@jfrusher/knotwork/seating";
 import type { Engine } from "@/lib/seating/useEngine";
 import { useNewSeating } from "@/lib/seating/useNewSeating";
 import { dining } from "@/lib/rsvp/dining";
@@ -88,6 +88,15 @@ interface Base {
   done: string;
   /** Ways out for the whole plan, such as every task in their calendar. */
   reach?: Reach[];
+  /** With the new seating on: how the plan does on what the couple asked for. */
+  wishes?: Wishes;
+}
+
+export interface Wishes {
+  /** What was planned from, to ask why a wish was missed. */
+  input: SolveInput;
+  /** `index` is the wish's place in the seating brief's rules. */
+  list: Array<{ index: number; words: string; met: boolean }>;
 }
 
 export type ActionPlan =
@@ -359,7 +368,7 @@ function bestTable(guest: Guest, seating: Seating, guests: Record<string, Guest>
  * conversation are kept where that table has room. Seats held by guests who
  * are not coming still count as taken.
  */
-function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Record<string, string> = {}, emphasis?: Emphasis, engine: Engine = solve): { result: SolveResult; asked: Set<string>; pinned: Set<string> } | null {
+function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Record<string, string> = {}, emphasis?: Emphasis, engine: Engine = solve): { result: SolveResult; asked: Set<string>; pinned: Set<string>; wishes?: Wishes } | null {
   const seating = readSeating(doc);
   const seated = staying.filter((g) => g.assignedTableId !== null && seating.tables[g.assignedTableId]);
   const members = new Map([...moving, ...seated].map((g) => [g.id, g]));
@@ -391,7 +400,7 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
     }
   }
 
-  const planned = engine({
+  const input: SolveInput = {
     guests: new Map([...members].filter(([id]) => !held.has(id))),
     tables,
     constraints: seating.constraints,
@@ -401,11 +410,17 @@ function engineFor(doc: Knotwork, moving: Guest[], staying: Guest[], pins: Recor
     frozen,
     seed: 1,
     groupNames: Object.fromEntries(Object.values(seating.groups).map((group) => [group.id, group.name])),
-  });
+  };
+  const planned = engine(input);
   if (!planned) return null;
   // A copy: a plan made elsewhere is kept and handed out again.
   const result = { ...planned, unplaced: [...planned.unplaced, ...[...held].map(([guestId, reason]) => ({ guestId, reason }))] };
-  return { result, asked, pinned };
+  if (engine === solve) return { result, asked, pinned };
+  const list = wishesMet(input, result.assignment).map(({ index, met }) => {
+    const { name, to } = describeRule(doc, input.brief.rules[index]!);
+    return { index, met, words: to ? `${name}: ${to}` : name };
+  });
+  return { result, asked, pinned, wishes: { input, list } };
 }
 
 /** Seat everyone coming who has no table, by family, group, plus-ones and the rules. Nobody seated moves. */
@@ -418,7 +433,7 @@ function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<st
   const staying = dining(doc).filter((g) => g.assignedTableId !== null);
   const found = engineFor(doc, waiting, staying, pins, emphasis, engine);
   if (!found) return null;
-  const { result, asked, pinned } = found;
+  const { result, asked, pinned, wishes } = found;
 
   // Plus-ones after the guest they come with, as they are shown.
   waiting.sort((a, b) => Number(Boolean(a.plusOneOf)) - Number(Boolean(b.plusOneOf)));
@@ -446,6 +461,7 @@ function seatUnseated(doc: Knotwork, pins: Record<string, string>, leave: Set<st
   return {
     id: "seat-unseated",
     kind: "write",
+    ...(wishes ? { wishes } : {}),
     title: seatTitle(n, waiting.length),
     verb: n === 1 ? "Seat them" : `Seat all ${n}`,
     done: `Seated ${plural(n, "guest")}`,
@@ -699,7 +715,7 @@ function reseatAll(doc: Knotwork, leave: Set<string>, emphasis?: Emphasis, engin
   const staying = dining(doc).filter(stays);
   const found = engineFor(doc, moving, staying, {}, emphasis, engine);
   if (!found) return null;
-  const { result, pinned } = found;
+  const { result, pinned, wishes } = found;
   // An empty room but for who stays: a copy, as readGuests is shared by every view of this doc.
   const guests: Record<string, Guest> = { ...all };
   for (const g of moving) guests[g.id] = { ...g, assignedTableId: null };
@@ -737,6 +753,7 @@ function reseatAll(doc: Knotwork, leave: Set<string>, emphasis?: Emphasis, engin
   return {
     id: "reseat-all",
     kind: "write",
+    ...(wishes ? { wishes } : {}),
     title: reseatTitle(moving.length),
     verb: `Re-seat ${placed.length}`,
     done: `Re-seated ${plural(placed.length, "guest")}`,

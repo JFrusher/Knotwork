@@ -42,6 +42,36 @@ export const WEIGHTS = { partner: 50, wanted: 40, family: 8, subgroup: 5, group:
 
 const KID = /^(kid|kids|child|children)$/i;
 
+/**
+ * One thing the couple asked for, about some of their guests, as one rule. Null
+ * for their answers about kids and sides, and for a zone that has gone.
+ */
+export function wishRule(input: Pick<WeddingInput, "guests" | "tables" | "zones">, r: WeddingRule): Rule | null {
+  if (r.kind === "kids" || r.kind === "sides") return null;
+  const known = (ids: string[]) => ids.filter((id) => input.guests.has(id));
+  const who: Selector = { ids: known(r.guestIds) };
+  const top: Selector = { tag: "top" };
+  if (r.kind === "topTable") return { type: "seat", who, at: top, weight: WEIGHTS.top, label: "top table" };
+  if (!("weight" in r)) {
+    return input.zones.some((z) => z.id === r.zoneId) ? { type: "distance", who, to: { place: r.zoneId }, want: r.kind === "nearZone" ? "near" : "far", weight: WEIGHTS.zone, label: "zones" } : null;
+  }
+  const weight = WEIGHTS.wish * r.weight;
+  const at: Selector = { ids: "tableIds" in r ? r.tableIds.filter((id) => input.tables.some((t) => t.id === id)) : [] };
+  const label = `wish: ${r.kind}`;
+  switch (r.kind) {
+    case "onTables": return { type: "seat", who, at, weight, otherwise: -weight, label };
+    case "notOnTables": return { type: "seat", who, at, weight: -weight, label };
+    case "nearTables": return { type: "distance", who, to: { tables: at }, want: "near", weight, label };
+    case "nearTopTable": return { type: "distance", who, to: { tables: top }, want: "near", weight, label };
+    case "awayFromTopTable": return { type: "distance", who, to: { tables: top }, want: "far", weight, label };
+    case "sameTable": return { type: "share", who, weight, label };
+    case "spreadOut": return { type: "share", who, weight: -weight, label };
+    case "nearEachOther": return { type: "gap", who, want: "near", weight, label };
+    case "farApart": return { type: "gap", who, with: { ids: known(r.otherIds) }, want: "far", weight, label };
+    case "maxPerTable": return { type: "limit", who, max: r.max, weight, label };
+  }
+}
+
 /** A wedding, said in the standard's rules. Guests or tables the wedding no longer has are left out. */
 export function fromWedding(input: WeddingInput): Problem {
   const guests = [...input.guests.values()];
@@ -102,25 +132,7 @@ export function fromWedding(input: WeddingInput): Problem {
     }
   }
 
-  for (const r of input.brief.rules) {
-    if (!("weight" in r)) continue;
-    const who: Selector = { ids: known(r.guestIds) };
-    const weight = WEIGHTS.wish * r.weight;
-    const at: Selector = { ids: "tableIds" in r ? r.tableIds.filter((id) => tableIds.has(id)) : [] };
-    const label = `wish: ${r.kind}`;
-    switch (r.kind) {
-      case "onTables": rules.push({ type: "seat", who, at, weight, otherwise: -weight, label }); break;
-      case "notOnTables": rules.push({ type: "seat", who, at, weight: -weight, label }); break;
-      case "nearTables": rules.push({ type: "distance", who, to: { tables: at }, want: "near", weight, label }); break;
-      case "nearTopTable": rules.push({ type: "distance", who, to: { tables: top }, want: "near", weight, label }); break;
-      case "awayFromTopTable": rules.push({ type: "distance", who, to: { tables: top }, want: "far", weight, label }); break;
-      case "sameTable": rules.push({ type: "share", who, weight, label }); break;
-      case "spreadOut": rules.push({ type: "share", who, weight: -weight, label }); break;
-      case "nearEachOther": rules.push({ type: "gap", who, want: "near", weight, label }); break;
-      case "farApart": rules.push({ type: "gap", who, with: { ids: known(r.otherIds) }, want: "far", weight, label }); break;
-      case "maxPerTable": rules.push({ type: "limit", who, max: r.max, weight, label }); break;
-    }
-  }
+  for (const r of input.brief.rules) if ("weight" in r) rules.push(wishRule(input, r)!);
   rules.push({ type: "balance", weight: WEIGHTS.balance * (emphasis === "even-tables" ? 8 : 1), label: "even tables" });
 
   const places = input.zones.map((z) => ({ id: z.id, x: z.x + z.width / 2, y: z.y + z.height / 2 }));

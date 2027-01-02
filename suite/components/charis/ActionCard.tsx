@@ -11,6 +11,7 @@ import { useReplies } from "@/lib/rsvp/useReplies";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { BriefBox } from "./BriefBox";
+import { WishReport } from "./WishReport";
 import { PinBox } from "./PinBox";
 import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
 import { useEngine } from "@/lib/seating/useEngine";
@@ -312,6 +313,8 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                   See it on your website first
                 </Link>
               ) : null}
+
+              {(live ?? plan).wishes?.list.length ? <WishReport wishes={(live ?? plan).wishes!} /> : null}
 
               {plan.id === "seat-unseated" || plan.id === "reseat-all" ? (
                 <>
