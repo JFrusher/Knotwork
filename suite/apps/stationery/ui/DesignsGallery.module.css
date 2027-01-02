@@ -191,3 +191,35 @@
   color: #fff;
   font-weight: 600;
 }
+
+.own {
+  max-width: 36rem;
+}
+
+.steps {
+  padding-left: var(--sp-4);
+  font-size: var(--text-sm);
+  line-height: 2;
+}
+
+.drop {
+  position: relative;
+  display: block;
+  padding: var(--sp-4);
+  border: 2px dashed var(--text-muted);
+  border-radius: var(--radius);
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop:focus-within {
+  border-color: var(--text);
+}
+
+/* Hidden from sight, still reached by keyboard. */
+.file {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}

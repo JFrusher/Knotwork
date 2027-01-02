@@ -2,7 +2,7 @@ import { flagsClient } from "@vercel/flags-core";
 import { onVercel } from "./env";
 
 /** Every switch in the app. Each needs a boolean flag of the same name in the Vercel dashboard (project, Flags). */
-export type Switch = "switch-check" | "tables" | "business" | "seating";
+export type Switch = "switch-check" | "tables" | "business" | "seating" | "own-artwork";
 
 /**
  * Whether a new feature is on for this person. Vercel Flags holds who sees it

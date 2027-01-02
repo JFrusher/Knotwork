@@ -20,6 +20,7 @@ import { applyPreset, type StockPreset } from "../core/data/stockPresets";
  * whatever the loaded CSV calls the same roles.
  */
 import type {
+  ImageElement,
   CardElement,
   CardSide,
   CardSpec,
@@ -241,6 +242,8 @@ export interface StationeryState extends Design, RoomData {
 
   setImages: (images: Map<string, ResolvedImageSource>, names: Record<string, string>) => void;
   addImage: (source: ResolvedImageSource, name: string) => void;
+  /** Puts a loaded picture behind everything on the front of the card, in place of the last one. */
+  setArtwork: (imageId: string) => void;
   removeImage: (id: string) => void;
 
   setFonts: (fonts: Map<string, LoadedFont>, labels: Record<string, string>, uploadedFontIds: string[]) => void;
@@ -775,6 +778,28 @@ export const useStationery = create<StationeryState>()((set, get) => {
         assetNames: { ...s.assetNames, [source.id]: name },
       })),
 
+    setArtwork: (imageId) =>
+      commit("the artwork", (s) => {
+        const backId = backOf({ id: ARTWORK_ID } as CardElement).id;
+        const bleed = s.card.bleedMm;
+        const others = s.template.elements.filter((el) => el.id !== ARTWORK_ID && el.id !== backId);
+        const artwork: ImageElement = {
+          id: ARTWORK_ID,
+          kind: "image",
+          x: -bleed,
+          y: -bleed,
+          w: s.card.widthMm + 2 * bleed,
+          h: s.card.heightMm + 2 * bleed,
+          z: Math.min(0, ...others.map((el) => el.z)) - 1,
+          imageId,
+          fit: "cover",
+          opacity: 1,
+        };
+        // A back copied from the front takes the new picture too.
+        const back = s.template.elements.some((el) => el.id === backId) ? [backOf(artwork)] : [];
+        return { template: { ...s.template, elements: [...others, artwork, ...back] }, selectedId: null };
+      }),
+
     removeImage: (id) =>
       commit("removing an image", (s) => {
         const images = new Map(s.images);
@@ -1112,6 +1137,9 @@ function inBothLooks({ template, currentLook }: Design, change: (el: CardElement
   const changed = (one: Template): Template => ({ ...one, elements: one.elements.map(change) });
   return { template: changed(template), currentLook: currentLook && { ...currentLook, template: changed(currentLook.template) } };
 }
+
+/** One per card: choosing other artwork replaces it. */
+const ARTWORK_ID = "artwork";
 
 function nextZ(template: Template): number {
   return Math.max(0, ...template.elements.map((el) => el.z)) + 1;

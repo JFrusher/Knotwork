@@ -12,6 +12,8 @@ import { cardStyle, takesStyle } from "../state/ourStyle";
 import type { Style } from "@/lib/style/style";
 import { LOOK_NAMES, LOOKS } from "@/lib/site/site";
 import { OurStyle } from "./OurStyle";
+import { OwnArtwork } from "./OwnArtwork";
+import { useSwitch } from "@/lib/useSwitch";
 import styles from "./DesignsGallery.module.css";
 
 /** The gallery's shelves, in the order a couple comes to need them. */
@@ -52,11 +54,12 @@ function tilesOf(kind: string, style: Style | null): Tile[] {
  */
 export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => void; opensOn?: "cards" | "style" }) {
   const say = useSay();
+  const ownArtwork = useSwitch("own-artwork");
   const dialog = useRef<HTMLDialogElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const items = useRef(new Map<string, HTMLButtonElement>());
   const doc = useKnotworkStore((s) => s.doc);
-  const { fonts, room, pieces, pieceId, booklet, designId } = useStationery(
+  const { fonts, room, pieces, pieceId, booklet, designId, card } = useStationery(
     useShallow((s) => ({
       fonts: s.fonts,
       room: s.room,
@@ -64,10 +67,11 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
       pieceId: s.pieceId,
       booklet: s.booklet,
       designId: s.designId,
+      card: s.card,
     })),
   );
   const { switchPiece, addFromGallery, applyGalleryTemplate } = useStationery.getState();
-  const [showing, setShowing] = useState(opensOn);
+  const [showing, setShowing] = useState<"cards" | "style" | "own">(opensOn);
   // Kept here, so a look at the card designs loses none of it.
   const [picks, setPicks] = useState<Partial<Style>>({});
   const style = useMemo(() => cardStyle(doc), [doc]);
@@ -127,6 +131,12 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
           <button type="button" className={styles.button} aria-pressed={showing === "style"} onClick={() => setShowing("style")}>
             Our style
           </button>
+          {/* A booklet's pages, and a folded card's panels, are not one picture the right way up. */}
+          {ownArtwork && !booklet && card.fold === "none" && (
+            <button type="button" className={styles.button} aria-pressed={showing === "own"} onClick={() => setShowing("own")}>
+              From Canva
+            </button>
+          )}
         </div>
         <button type="button" className={styles.button} onClick={onClose}>
           Close
@@ -134,6 +144,8 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
       </div>
 
       {showing === "style" && <OurStyle picks={picks} setPicks={setPicks} />}
+
+      {showing === "own" && <OwnArtwork piece={current.name} onDone={onClose} />}
 
       {showing === "cards" && chosen && (
         <section className={styles.detail} aria-label={say(`${nameParts(chosen.entry)[0]} — ${detailOf(chosen)}`)}>
@@ -173,7 +185,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
       )}
 
       {/* Kept while one is shown large, so going back lands where it was. */}
-      <div hidden={Boolean(chosen) || showing === "style"}>
+      <div hidden={Boolean(chosen) || showing !== "cards"}>
         <p className={styles.intro}>
           Pick one to see it large, then make it yours: every font, colour, picture and position can be changed afterwards.
           Each is shown with your own names.

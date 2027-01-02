@@ -26,6 +26,9 @@ export interface PortableAsset {
   bytes: Uint8Array;
 }
 
+/** The id an uploaded picture is kept under on the account. */
+export const imageAssetId = (id: string): string => IMAGE + id;
+
 /** True for ids this module owns, so the aggregator knows where to send them. */
 export function owns(id: string): boolean {
   return id.startsWith(FONT) || id.startsWith(IMAGE);
