@@ -8,6 +8,8 @@ export interface SolveInput extends Plan {
   /** Guest id to table id: seated and not to move (already seated, pinned, or asked for). */
   frozen: Record<string, string>;
   seed: number;
+  /** The plan as it stands. `solveAnnealed` moves people from it only for a better plan; `solve` takes no notice. */
+  from?: Record<string, string>;
   /** Group id to its name, for the reasons. */
   groupNames?: Record<string, string>;
 }

@@ -18,7 +18,8 @@ export interface Options {
 }
 
 /** What staying at the same table is worth while searching from a plan. Without it whole tables swap places for nothing. */
-const STAY = 2;
+// On the example wedding 4 scores what 2 did and moves 23 guests, not 31; 8 moves nobody already seated.
+const STAY = 4;
 
 export interface Result {
   /** Person id to table id, for everyone who has a seat. */

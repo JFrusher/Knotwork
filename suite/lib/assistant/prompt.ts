@@ -41,7 +41,7 @@ export function sheetPrompt(who: keyof typeof SHEET_WHO, facts: string): string 
   return [...SHEET_WHO[who], ...SHEET_RULES, "", "## The data", facts].join("\n");
 }
 
-export function systemPrompt(skill: SkillId, wedding: string, planner = false): string {
+export function systemPrompt(skill: SkillId, wedding: string, planner = false, richer = false): string {
   const spec = SKILLS[skill];
   return [
     planner ? FOR_PLANNER : FOR_COUPLE,
@@ -79,7 +79,7 @@ export function systemPrompt(skill: SkillId, wedding: string, planner = false): 
     "- Settings, the gear: their names, the date and the venue.",
     "",
     `## Your job now: ${spec.label}`,
-    ...spec.guide.map((line) => `- ${line}`),
+    ...[...spec.guide, ...(richer ? (spec.richer ?? []) : [])].map((line) => `- ${line}`),
     "",
     "## The wedding, as JSON",
     wedding,

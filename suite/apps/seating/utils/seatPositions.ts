@@ -608,3 +608,9 @@ function _adaptCircle(
     patch: { seatArcRange },
   }
 }
+
+/** A table's chairs, those on a straight table's two long sides saying which, so facing is not taken for next to. */
+export function chairsOf(table: TableShapeSource, pixelsPerUnit?: number): Array<Seat & { side?: number }> {
+  const { shape, height, seats } = getTableGeometry(table, pixelsPerUnit)
+  return shape === 'rect' ? seats.map((seat) => (Math.abs(seat.y) > height / 2 ? { ...seat, side: Math.sign(seat.y) } : seat)) : seats
+}

@@ -31,7 +31,17 @@ const ruleSchema = z.discriminatedUnion("kind", [
   ...GUEST_WISHES.map((kind) => z.object({ kind: z.literal(kind), guestIds: ids, weight, by })),
   z.object({ kind: z.literal("farApart"), guestIds: ids, otherIds: ids, weight, by }),
   z.object({ kind: z.literal("maxPerTable"), guestIds: ids, max: z.number().int().min(1), weight, by }),
+  z.object({ kind: z.literal("atLeast"), guestIds: ids, otherIds: ids, max: z.number().int().min(1), weight, by }),
+  z.object({ kind: z.literal("eachFamily"), guestIds: ids, weight, by }),
+  z.object({ kind: z.literal("nextTo"), guestIds: ids.length(2), weight, by }),
 ]);
+
+/**
+ * Kinds added after the first release are stored under their own key: a tab
+ * still running an older version drops a kind it does not know from `rules`,
+ * but keeps a key it does not know.
+ */
+const LATER: ReadonlySet<Rule["kind"]> = new Set<Rule["kind"]>(["atLeast", "eachFamily", "nextTo"]);
 
 /** One thing the couple wants, and the question it came from. */
 export type Rule = z.infer<typeof ruleSchema>;
@@ -65,7 +75,7 @@ export function parseSeatingBrief(stored: unknown): SeatingBrief {
   const raw: Record<string, unknown> = isRecord(stored) ? stored : {};
   const rules: Rule[] = [];
   const answers = stringsOf(raw["answers"]);
-  for (const r of Array.isArray(raw["rules"]) ? raw["rules"] : []) {
+  for (const r of [raw["rules"], raw["laterRules"]].flatMap((list): unknown[] => (Array.isArray(list) ? list : []))) {
     const parsed = ruleSchema.safeParse(r);
     if (parsed.success) rules.push(parsed.data);
     // A rule an answer made that no longer reads: ask the question again.
@@ -90,10 +100,25 @@ export function answerQuestion(brief: SeatingBrief, questionId: string, choice: 
   };
 }
 
+/**
+ * The brief with one wish dropped: by what it says, as its place may have moved.
+ * A question whose last rule goes is asked again.
+ */
+export function withoutRule(brief: SeatingBrief, rule: object): SeatingBrief {
+  const gone = JSON.stringify(rule);
+  const rules = brief.rules.filter((r) => JSON.stringify(r) !== gone);
+  const asked = new Set(rules.map((r) => r.by));
+  const emptied = new Set(brief.rules.filter((r) => !asked.has(r.by)).map((r) => r.by));
+  const answers = Object.fromEntries(Object.entries(brief.answers).filter(([id]) => !emptied.has(id)));
+  return { ...brief, rules, answers };
+}
+
 /** The write that stores a brief, keeping whatever else the stored slice holds. */
 export function briefWrite(raw: Record<string, unknown>, brief: SeatingBrief): ["seatingBrief", unknown] {
   const stored = raw["seatingBrief"];
-  return ["seatingBrief", { ...(typeof stored === "object" && stored !== null ? stored : {}), ...brief }];
+  const rules = brief.rules.filter((r) => !LATER.has(r.kind));
+  const laterRules = brief.rules.filter((r) => LATER.has(r.kind));
+  return ["seatingBrief", { ...(typeof stored === "object" && stored !== null ? stored : {}), ...brief, rules, laterRules }];
 }
 
 /** The brief as if the questions had never been asked: wishes in their own words and pins are kept. */
