@@ -1,4 +1,4 @@
-/** The seating-problem standard, version 1. docs/RULES.md says what each rule means. */
+/** The seating-problem standard, version 1: what the annealing engine is asked. */
 export interface Person {
   id: string;
   /** Named facts, such as family, group or side. */
