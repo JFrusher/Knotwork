@@ -26,6 +26,7 @@ export default defineConfig({
     command: "npx next start -p 3100",
     url: "http://localhost:3100",
     reuseExistingServer: !process.env.CI,
-    env: { GROQ_API_KEY: "e2e-not-a-key" },
+    // The switches on for the browser tests, so the screens behind them are tested.
+    env: { GROQ_API_KEY: "e2e-not-a-key", SWITCHES_ON: "own-artwork" },
   },
 });
