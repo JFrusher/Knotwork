@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { isRoomOnly } from '../../store/sliceBridge'
 import { useStore } from '../../store/useStore'
 import Toolbar from './Toolbar'
 import GuestPanel from '../guestPanel/GuestPanel'
@@ -21,14 +22,16 @@ export default function AppShell() {
         <Toolbar />
       </ErrorBoundary>
       <div className={styles.body}>
-        <aside
-          aria-label="Guests"
-          className={clsx('panel-dark', styles.left, !panels.left && styles.collapsedLeft)}
-        >
-          <ErrorBoundary label="The guest panel hit a snag">
-            <GuestPanel />
-          </ErrorBoundary>
-        </aside>
+        {isRoomOnly() ? null : (
+          <aside
+            aria-label="Guests"
+            className={clsx('panel-dark', styles.left, !panels.left && styles.collapsedLeft)}
+          >
+            <ErrorBoundary label="The guest panel hit a snag">
+              <GuestPanel />
+            </ErrorBoundary>
+          </aside>
+        )}
 
         <div className={styles.center}>
           <ErrorBoundary label="The canvas hit a snag">

@@ -6,6 +6,8 @@ import TableInspector from './TableInspector'
 import GuestInspector from './GuestInspector'
 import SpaceInspector from './SpaceInspector'
 import SelectionPanel from './SelectionPanel'
+import RoomStats from './RoomStats'
+import { isRoomOnly } from '../../store/sliceBridge'
 import styles from './RightSidebar.module.css'
 
 export default function RightSidebar() {
@@ -25,12 +27,12 @@ export default function RightSidebar() {
   else if (exists && selection.type === 'table') body = <TableInspector tableId={id} />
   else if (exists && selection.type === 'guest') body = <GuestInspector guestId={id} />
   else if (exists && selection.type === 'space') body = <SpaceInspector spaceId={id} />
-  else body = <StatsPanel />
+  else body = isRoomOnly() ? <RoomStats /> : <StatsPanel />
 
   return (
     <div className={styles.sidebar}>
       {/* Above whatever is selected: a venue that has just added a table still needs the way back. */}
-      <BackToVenue className={styles.back} />
+      {isRoomOnly() ? null : <BackToVenue className={styles.back} />}
       {body}
     </div>
   )

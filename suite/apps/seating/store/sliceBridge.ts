@@ -24,6 +24,8 @@ import type { Plan } from './types'
 export type SeatingSource = Pick<KnotworkState, 'status' | 'raw' | 'doc' | 'saveError' | 'setSlices' | 'undo' | 'redo'> & {
   /** A view onto part of the wedding, such as a further sitting: saved with it. */
   ofWedding?: true
+  /** A room with no guests to seat, such as a venue's layout: Seating shows none of its guest side. */
+  roomOnly?: true
 }
 
 let source: StoreApi<SeatingSource> = useKnotworkStore
@@ -54,6 +56,11 @@ export function setSource(next: StoreApi<SeatingSource>): void {
   stop = source.subscribe(listener)
   reread()
 }
+
+/** Back to the wedding. */
+export const resetSource = () => setSource(useKnotworkStore)
+
+export const isRoomOnly = () => source.getState().roomOnly === true
 
 /** The plan the source holds now. */
 export function readDoc(): Plan {
