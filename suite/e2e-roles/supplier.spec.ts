@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 import { proofPath, shot, expect, test, exampleWedding, type Person } from "./people";
 
@@ -441,6 +442,8 @@ test("on the business side a kept wedding opens as my day, and goes when the cou
   await sheet.goto("/business/supplier");
   await sheet.locator('a[href^="/business/supplier/weddings/"]').click();
   await expect(sheet.getByRole("heading", { name: "Arrive" })).toBeVisible();
+  // Signed-in screens are only reachable here, so this is where axe sees them.
+  expect((await new AxeBuilder({ page: sheet }).analyze()).violations.map((v) => v.id)).toEqual([]);
 
   await (await teamOf(app, FLORIST)).getByRole("button", { name: "Take it down" }).click();
   await app.getByRole("dialog").or(app.getByRole("alertdialog")).getByRole("button", { name: "Take it down" }).click();

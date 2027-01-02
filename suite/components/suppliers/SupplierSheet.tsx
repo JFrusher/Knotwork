@@ -95,7 +95,7 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
         setConfirmedAt(sealed.confirmedAt);
       } catch (cause) {
         reportError(cause, "opening a supplier link");
-        if (live) failed("This link could not be opened. Copy the whole link and try again.");
+        if (live) failed(shareKey ? "This wedding could not be opened. Try again in a moment." : "This link could not be opened. Copy the whole link and try again.");
       }
     })();
 
@@ -132,7 +132,7 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
   if (problem) {
     return (
       <Frame className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="mb-3 text-2xl">Not this link</h1>
+        <h1 className="mb-3 text-2xl">{onBusiness ? "This wedding did not open" : "Not this link"}</h1>
         <p className="text-slate">{problem}</p>
       </Frame>
     );

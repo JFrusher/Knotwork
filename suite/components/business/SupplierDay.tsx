@@ -2,37 +2,47 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SignInPrompt } from "@/components/business/SignInPrompt";
 import { SupplierSheet } from "@/components/suppliers/SupplierSheet";
 import { reportError } from "@/lib/sentry/report";
-import { COULD_NOT_LOAD, loadBookings } from "@/lib/suppliers/kept";
+import { loadBookings } from "@/lib/suppliers/kept";
 
 /** One booked wedding's day, opened with the key the account keeps. A link taken down is not among them. */
 export function SupplierDay({ token, charis }: { token: string; charis: boolean }) {
   const [shareKey, setShareKey] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
 
   useEffect(() => {
     loadBookings()
       .then((bookings) => {
-        const booking = bookings?.find((entry) => entry.token === token);
+        // Signed out since the server drew the page.
+        if (!bookings) return setSignedOut(true);
+        const booking = bookings.find((entry) => entry.token === token);
         if (booking) setShareKey(booking.key);
         else setProblem("This wedding is not among your bookings. Whoever shared it may have taken the link down.");
       })
       .catch((cause: unknown) => {
         reportError(cause, "opening a booked wedding");
-        setProblem(COULD_NOT_LOAD);
+        setProblem((cause as Error).message);
       });
   }, [token]);
 
+  if (signedOut) return <SignInPrompt />;
   if (shareKey) return <SupplierSheet token={token} charis={charis} shareKey={shareKey} />;
   return (
     <div className="mx-auto max-w-md px-4 py-24 text-center text-slate">
-      {problem ? <p role="alert">{problem}</p> : <p>Opening…</p>}
+      <h1 className="mb-3 text-2xl text-charcoal">Your day</h1>
       {problem ? (
-        <Link href="/business/supplier" className="underline">
-          Your bookings
-        </Link>
-      ) : null}
+        <>
+          <p role="alert">{problem}</p>
+          <Link href="/business/supplier" className="underline">
+            Your bookings
+          </Link>
+        </>
+      ) : (
+        <p>Opening…</p>
+      )}
     </div>
   );
 }

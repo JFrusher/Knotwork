@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button, Empty } from "@/components/ui/controls";
 import { longDate } from "@/lib/dates";
 import { reportError } from "@/lib/sentry/report";
-import { COULD_NOT_LOAD, loadBookings, type Booking } from "@/lib/suppliers/kept";
+import { loadBookings, type Booking } from "@/lib/suppliers/kept";
 
 type State = { status: "loading" } | { status: "ready"; bookings: Booking[] } | { status: "signed-out" } | { status: "failed"; message: string };
 
@@ -18,7 +18,7 @@ export function Booked({ business = false }: { business?: boolean }) {
       .then((bookings) => setState(bookings ? { status: "ready", bookings } : { status: "signed-out" }))
       .catch((cause: unknown) => {
         reportError(cause, "loading kept supplier links");
-        setState({ status: "failed", message: COULD_NOT_LOAD });
+        setState({ status: "failed", message: (cause as Error).message });
       });
   }, []);
 

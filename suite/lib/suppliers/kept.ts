@@ -21,12 +21,14 @@ async function open(link: KeptSheet): Promise<Booking> {
   }
 }
 
-/** The weddings this account has kept, soonest first. Null for nobody signed in. */
+/** The weddings this account has kept, soonest first. Null for nobody signed in. What it throws is fit to show. */
 export async function loadBookings(): Promise<Booking[] | null> {
-  const response = await fetch("/api/suppliers/kept");
+  const response = await fetch("/api/suppliers/kept").catch((cause: unknown) => {
+    throw new Error(COULD_NOT_LOAD, { cause });
+  });
   if (response.status === 401) return null;
-  const body = (await response.json()) as { links?: KeptSheet[]; error?: string };
-  if (!response.ok || !body.links) throw new Error(body.error ?? COULD_NOT_LOAD);
+  const body = (await response.json().catch(() => null)) as { links?: KeptSheet[]; error?: string } | null;
+  if (!response.ok || !body?.links) throw new Error(body?.error ?? COULD_NOT_LOAD);
   // One at a time: anyone can share a link with any address, and one that does not open must not hide the rest.
   const bookings = await Promise.all(body.links.map((link) => open(link)));
   return bookings.sort((a, b) => (a.sheet?.wedding.date ?? "").localeCompare(b.sheet?.wedding.date ?? ""));
