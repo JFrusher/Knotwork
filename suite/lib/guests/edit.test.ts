@@ -323,3 +323,26 @@ it("keeps the child tick on a guest being added", () => {
   const next = addOneGuest(slices(), { firstName: "Joan", child: true }, null);
   expect((Object.values(next.guests) as Array<{ firstName: string }>).find((guest) => guest.firstName === "Joan")).toMatchObject({ child: true });
 });
+
+describe("seating someone at a table with numbered chairs", () => {
+  it("gives them a free chair and moves nobody else", () => {
+    const guest = (id: string, table: string | null, seat: number | null) => ({ id, firstName: id, assignedTableId: table, assignedSeatId: seat === null ? null : `seat_t1_${seat}` });
+    const next = seatGuests(
+      {
+        guests: { a: guest("a", "t1", 1), b: guest("b", "t1", 3), c: guest("c", null, null) },
+        seating: { tables: { t1: { id: "t1", label: "1", capacity: 4, seatMode: "seat", assignedGuestIds: [null, "a", null, "b"] } } },
+      },
+      ["c"],
+      "t1",
+    );
+    expect((next.seating as { tables: { t1: { assignedGuestIds: unknown } } }).tables.t1.assignedGuestIds).toEqual(["c", "a", null, "b"]);
+    expect(Object.values(next.guests as Record<string, { assignedSeatId: string | null }>).map((g) => g.assignedSeatId)).toEqual(["seat_t1_1", "seat_t1_3", "seat_t1_0"]);
+  });
+
+  it("leaves everyone seated when one already there is seated there again, even over capacity", () => {
+    const ids = ["a", "b", "c", "d"];
+    const guests = Object.fromEntries(ids.map((id) => [id, { id, firstName: id, assignedTableId: "t1", assignedSeatId: null }]));
+    const seating = { tables: { t1: { id: "t1", label: "1", capacity: 2, seatMode: "seat", assignedGuestIds: ids } } };
+    expect(seatGuests({ guests, seating }, ["c"], "t1")).toEqual({ guests, seating });
+  });
+});

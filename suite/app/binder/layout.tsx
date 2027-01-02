@@ -3,6 +3,7 @@ import { SiteLinkKeeper } from "@/components/shell/SiteLinkKeeper";
 import { HelperLinkKeeper } from "@/components/shell/HelperLinkKeeper";
 import { LiveWedding } from "@/components/shell/LiveWedding";
 import { StoreHydrator } from "@/lib/store/StoreHydrator";
+import { VisitCounter } from "@/components/shell/VisitCounter";
 import { BinderCharis } from "@/components/binder/BinderCharis";
 import { charisAvailable } from "@/lib/env";
 
@@ -17,6 +18,7 @@ export default function BinderLayout({ children }: { children: React.ReactNode }
   return (
     <>
       <StoreHydrator />
+      <VisitCounter />
       <LiveWedding />
       {/* What helpers have ticked, so she knows which group photos are taken. */}
       <HelperLinkKeeper />

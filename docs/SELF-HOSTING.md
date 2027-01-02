@@ -250,6 +250,8 @@ On Vercel, and only there, the app counts page visits with Vercel Web
 Analytics, which is switched on in the project's settings. Every address is
 cut to its page before it is sent (`lib/pageCounts.ts`), and the Privacy
 Policy describes exactly that — change one and you must change the other.
+It also keeps a daily total of how often the app's pages and the example
+wedding are opened by people not signed in (`visit_counts`), shown on `/usage`.
 
 ## Keeping up with changes
 
