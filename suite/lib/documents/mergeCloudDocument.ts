@@ -108,9 +108,14 @@ export function isExampleWedding(raw: Record<string, unknown>): boolean {
   return raw[EXAMPLE_MARK] === true && (!event?.coupleNames || event.coupleNames === EXAMPLE_NAMES);
 }
 
+/** The top-level keys this version has never heard of: a slice a newer one added, each merged whole. */
+const unknownKeys = (raw: Record<string, unknown>) =>
+  Object.keys(raw).filter((key) => key !== EXAMPLE_MARK && !(SLICE_NAMES as readonly string[]).includes(key));
+
 export function fingerprintParts(raw: Record<string, unknown>): Agreed {
   const agreed: Agreed = {};
   for (const [key, value] of partsOf(raw)) agreed[key] = partFingerprint(value);
+  for (const key of unknownKeys(raw)) agreed[key] = partFingerprint(raw[key]);
   if (raw[EXAMPLE_MARK] === true) agreed[EXAMPLE_MARK] = fingerprint(true);
   return agreed;
 }
@@ -227,11 +232,7 @@ export function mergeCloudDocument(
   const agreed: Agreed = { ...agreedBefore };
   const conflicts: PartConflict[] = [];
   const orders: string[] = [];
-  // A top-level key this build has never heard of — a slice a newer version
-  // of the suite added — is the server's, and taking it is adopting it.
-  let adopted = Object.keys(serverRaw).some(
-    (key) => key !== EXAMPLE_MARK && !(key in localRaw) && !(SLICE_NAMES as readonly string[]).includes(key),
-  );
+  let adopted = false;
 
   // This side's order first, so an unchanged document assembles as it was.
   const keys = [...mine.keys(), ...[...theirs.keys()].filter((key) => !mine.has(key))];
@@ -299,6 +300,20 @@ export function mergeCloudDocument(
   // Seeded from the server and overlaid with this side, so a key only the
   // server has survives; every slice with parts is then set from them.
   let raw = assemble(merged, { ...serverRaw, ...localRaw });
+
+  // The same rule as for a part, or a tab still on an older version would put
+  // its stale copy of a newer section back over the account's.
+  const ours = new Map(unknownKeys(localRaw).map((key) => [key, localRaw[key]]));
+  const newer = new Map(unknownKeys(serverRaw).map((key) => [key, serverRaw[key]]));
+  for (const key of new Set([...ours.keys(), ...newer.keys()])) {
+    const theirFp = fp(newer, key);
+    const takeTheirs = isAsAgreed(ours, key, agreedBefore[key] ?? ABSENT);
+    const from = takeTheirs ? newer : ours;
+    if (from.has(key)) raw[key] = from.get(key);
+    else delete raw[key];
+    if (takeTheirs || fp(ours, key) === theirFp) agreed[key] = theirFp;
+    if (takeTheirs && fp(ours, key) !== theirFp) adopted = true;
+  }
 
   // The published day follows whichever timeline and event it is: this
   // side's, the server's, or — when they were merged from both — worked out
