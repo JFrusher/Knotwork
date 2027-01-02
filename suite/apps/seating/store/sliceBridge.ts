@@ -1,11 +1,14 @@
-import { useKnotworkStore, type WriteOptions } from '@/lib/store/useKnotworkStore'
+import { useStore as useZustand, type StoreApi } from 'zustand'
+import { useKnotworkStore, type KnotworkState, type WriteOptions } from '@/lib/store/useKnotworkStore'
 import { readGuests } from '@/lib/model/slices'
 import { followMoves } from '@/lib/seating/pins'
 import { planFrom, slicesOf } from './plan'
 import type { Plan } from './types'
 
 /**
- * Where Seating's plan lives: the wedding in the shared store.
+ * Where Seating's plan lives: the wedding in the shared store, unless a screen
+ * hands it a room of its own with `setSource`. Nothing else in Seating reads or
+ * writes the wedding (`source.test.ts`).
  *
  * Seating started as Tableaux, the one tool with a back end of its own: an Express server, a
  * Supabase account, plan revisions and optimistic concurrency. All of that is
@@ -15,9 +18,41 @@ import type { Plan } from './types'
  * it is read and written.
  */
 
-/** The plan the wedding holds now. */
+/** What Seating needs of wherever its plan is kept. */
+export type SeatingSource = Pick<KnotworkState, 'status' | 'raw' | 'doc' | 'saveError' | 'setSlices' | 'undo' | 'redo'>
+
+let source: StoreApi<SeatingSource> = useKnotworkStore
+let listener: (state: SeatingSource, prev: SeatingSource) => void
+let reread: () => void
+let stop: () => void
+
+/** The source as it stands: for handlers, where `useSource` cannot be used. */
+export const readSource = () => source.getState()
+
+/** A part of the source, followed by a component. */
+export const useSource = <T,>(select: (state: SeatingSource) => T): T => useZustand(source, select)
+
+/** True while the plan is the wedding's own. */
+export const isWedding = () => source === useKnotworkStore
+
+/** Seating's store follows the source from here; `setSource` moves it with it. */
+export function followSource(onChange: typeof listener, onSwap: typeof reread): void {
+  listener = onChange
+  reread = onSwap
+  stop = source.subscribe(listener)
+}
+
+/** Points Seating at another plan. */
+export function setSource(next: StoreApi<SeatingSource>): void {
+  stop()
+  source = next
+  stop = source.subscribe(listener)
+  reread()
+}
+
+/** The plan the source holds now. */
 export function readDoc(): Plan {
-  const { raw, doc } = useKnotworkStore.getState()
+  const { raw, doc } = source.getState()
   return planFrom(raw, doc.event)
 }
 
@@ -42,12 +77,12 @@ export function isWriting(): boolean {
  */
 export function writeDoc(plan: Plan, options: WriteOptions): void {
   const { guests, seating } = slicesOf(plan)
-  const stored = useKnotworkStore.getState().raw['seatingBrief']
-  const pins = followMoves(stored, readGuests(useKnotworkStore.getState().doc), guests)
+  const stored = source.getState().raw['seatingBrief']
+  const pins = followMoves(stored, readGuests(source.getState().doc), guests)
   const brief: Array<['seatingBrief', unknown]> = pins ? [['seatingBrief', { ...(typeof stored === 'object' ? stored : {}), pins }]] : []
   writing = true
   try {
-    useKnotworkStore.getState().setSlices(
+    source.getState().setSlices(
       [
         ['guests', guests],
         ['seating', seating],

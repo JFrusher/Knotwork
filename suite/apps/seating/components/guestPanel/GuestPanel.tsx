@@ -13,7 +13,7 @@ import ContextMenu, { type MenuItem } from '../ui/ContextMenu'
 import { useGuestImport } from '@/components/shell/guestImportPanel'
 import { matchesSearch, matchesFilters } from '../../utils/guestFilters'
 import { isComing } from '@/lib/model/slices'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { useSource } from '../../store/sliceBridge'
 import { readSeatingBrief } from '@/lib/seating/brief'
 import { pinGuest, unpinGuest } from '../../utils/pinning'
 import type { ShownFamily, ShownGroup, ShownSubgroup } from './tree'
@@ -59,7 +59,7 @@ export default function GuestPanel() {
   const addGuest = useStore((s) => s.addGuest)
   const togglePanel = useStore((s) => s.togglePanel)
 
-  const pins = useKnotworkStore((s) => readSeatingBrief(s.doc).pins)
+  const pins = useSource((s) => readSeatingBrief(s.doc).pins)
   const [cardMenu, setCardMenu] = useState<{ x: number; y: number; guestId: string } | null>(null)
 
   // Create a blank guest and open it in the inspector for editing.

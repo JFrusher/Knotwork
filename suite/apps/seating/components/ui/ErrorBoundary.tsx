@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { downloadWedding } from '@/lib/data/backup'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
+import { isWedding, readSource } from '../../store/sliceBridge'
 import styles from './ErrorBoundary.module.css'
 import { reportError } from '@/lib/sentry/report'
 
@@ -36,14 +36,16 @@ export default class ErrorBoundary extends Component<{ label?: string; children:
           <p className={styles.detail}>
             {/* After a failed save, what is on screen is only in this tab:
                 the download keeps it, a reload would not. */}
-            {useKnotworkStore.getState().saveError
+            {readSource().saveError
               ? 'Your latest changes have not been saved on this device. Download your wedding before reloading.'
               : 'Your wedding is still saved on this device. Nothing has been lost.'}
           </p>
           <div className={styles.actions}>
-            <button type="button" className={styles.retry} onClick={downloadWedding}>
-              Download your wedding
-            </button>
+            {isWedding() ? (
+              <button type="button" className={styles.retry} onClick={downloadWedding}>
+                Download your wedding
+              </button>
+            ) : null}
             <button type="button" className={styles.retry} onClick={() => window.location.reload()}>
               Reload the page
             </button>
