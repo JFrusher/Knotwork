@@ -13,7 +13,7 @@ vi.mock("@/lib/accounts/serverClient", () => ({
   serverClient: async () => ({ from: () => ({ select: () => ({ eq: async () => ({ data: rows, error: null }) }) }) }),
 }));
 
-const { businessKinds } = await import("./access");
+const { businessKinds, isBusiness } = await import("./access");
 
 beforeEach(() => {
   currentUser.mockResolvedValue({ id: "u1", email: "venue@example.com" });
@@ -39,5 +39,17 @@ describe("businessKinds", () => {
   it("is not found for an account with no kind, such as a couple's", async () => {
     rows = [];
     await expect(businessKinds()).rejects.toThrow("not found");
+  });
+});
+
+describe("isBusiness", () => {
+  it("is not found for an account of another kind", async () => {
+    await expect(isBusiness("supplier")).rejects.toThrow("not found");
+    expect(await isBusiness("venue")).toBe(true);
+  });
+
+  it("is false for nobody signed in", async () => {
+    currentUser.mockResolvedValue(null);
+    expect(await isBusiness("supplier")).toBe(false);
   });
 });

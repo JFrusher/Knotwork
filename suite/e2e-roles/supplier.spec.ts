@@ -429,6 +429,26 @@ test("I can keep the wedding in an account of my own, and it goes when the coupl
   await expect(sheet.getByText("Nothing kept yet.", { exact: false })).toBeVisible();
 });
 
+test("on the business side a kept wedding opens as my day, and goes when the couple take the link down", async ({ couple, person }) => {
+  const us = await couple();
+  const app = await crew(us);
+  const url = await makeLink(app, FLORIST);
+
+  const florist = await person("florist");
+  const sheet = await open(async () => florist.context, url);
+  await sheet.getByRole("button", { name: "Keep this wedding" }).click();
+  await expect(sheet.getByRole("link", { name: "Your bookings" })).toBeVisible();
+  await sheet.goto("/business/supplier");
+  await sheet.locator('a[href^="/business/supplier/weddings/"]').click();
+  await expect(sheet.getByRole("heading", { name: "Arrive" })).toBeVisible();
+
+  await (await teamOf(app, FLORIST)).getByRole("button", { name: "Take it down" }).click();
+  await app.getByRole("dialog").or(app.getByRole("alertdialog")).getByRole("button", { name: "Take it down" }).click();
+  await expect((await teamOf(app, FLORIST)).getByRole("button", { name: `Make ${FLORIST} a link` })).toBeVisible();
+  await sheet.reload();
+  await expect(sheet.getByText("not among your bookings", { exact: false })).toBeVisible();
+});
+
 test("when the couple share it with my address, it is waiting for me when I sign in", async ({ couple, person }) => {
   const us = await couple();
   const florist = await person("florist");

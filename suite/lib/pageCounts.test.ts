@@ -6,6 +6,7 @@ import { countedUrl, PUBLIC_ROUTES } from "./pageCounts";
 test("a counted page view carries the route, never a link's token, a wedding's id, a query or a fragment", () => {
   expect(countedUrl("https://knotwork.app/seat/abc123#key")).toBe("https://knotwork.app/seat/[token]");
   expect(countedUrl("https://knotwork.app/supplier/def456#key")).toBe("https://knotwork.app/supplier/[token]");
+  expect(countedUrl("https://knotwork.app/business/supplier/weddings/def456")).toBe("https://knotwork.app/business/supplier/weddings/[token]");
   expect(countedUrl("https://knotwork.app/helper/fed654#k=key")).toBe("https://knotwork.app/helper/[token]");
   expect(countedUrl("https://knotwork.app/rsvp/fed654#k=key&h=house")).toBe("https://knotwork.app/rsvp/[token]");
   expect(countedUrl("https://knotwork.app/site/fed654#k=key&h=house")).toBe("https://knotwork.app/site/[token]");

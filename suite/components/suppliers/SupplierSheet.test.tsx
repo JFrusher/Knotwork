@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { unseal } from "@/lib/share/crypto";
 import { SupplierSheet } from "./SupplierSheet";
 
 vi.mock("@/lib/share/crypto", () => ({
@@ -42,4 +43,20 @@ test("the sheet tells a venue where to make its page", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ publishedAt: "2026-10-07T12:00:00Z", confirmedAt: null })));
   render(<SupplierSheet token="token" charis={false} />);
   expect((await screen.findByRole("link", { name: "Make your venue page" })).getAttribute("href")).toBe("/venues");
+});
+
+test("on the business side the parts they are in are marked within the whole day, with no invitations to join", async () => {
+  const part = (id: string, label: string) => ({ id, label, startMin: 600, endMin: 660, location: "" });
+  vi.mocked(unseal).mockResolvedValueOnce({
+    supplier: "Band", arrival: "", people: [], jobs: [], before: [],
+    wedding: { names: "Alex & Sam", venue: "", date: "" },
+    calendar: { events: [part("b", "First dance")] },
+    wholeDay: [part("a", "Ceremony"), part("b", "First dance")],
+  });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ publishedAt: "2026-10-07T12:00:00Z", confirmedAt: null })));
+  render(<SupplierSheet token="token" charis={false} shareKey="kept-key" />);
+  expect((await screen.findByText("You")).parentElement?.textContent).toContain("First dance");
+  expect(screen.getAllByText("First dance")).toHaveLength(1);
+  expect(screen.queryByRole("link", { name: "Make your venue page" })).toBeNull();
+  expect(screen.queryByRole("main")).toBeNull();
 });

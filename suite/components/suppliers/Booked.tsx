@@ -5,49 +5,21 @@ import { useEffect, useState } from "react";
 import { Button, Empty } from "@/components/ui/controls";
 import { longDate } from "@/lib/dates";
 import { reportError } from "@/lib/sentry/report";
-import { importShareKey, unseal } from "@/lib/share/crypto";
-import type { CallSheet } from "@/lib/suppliers/callSheet";
-import type { KeptSheet } from "@/lib/suppliers/store";
+import { COULD_NOT_LOAD, loadBookings, type Booking } from "@/lib/suppliers/kept";
 
-type Booking = { token: string; key: string; sheet: CallSheet | null; changed: boolean };
 type State = { status: "loading" } | { status: "ready"; bookings: Booking[] } | { status: "signed-out" } | { status: "failed"; message: string };
 
-const COULD_NOT = "Your bookings could not be loaded. Try again in a moment.";
-
-/** A link as a row: its sheet opened here in the browser, or null if it will not open. */
-async function open(link: KeptSheet): Promise<Booking> {
-  const changed = link.confirmedAt !== null && Date.parse(link.publishedAt) > Date.parse(link.confirmedAt);
-  try {
-    const sheet = (await unseal(await importShareKey(link.key), link)) as CallSheet;
-    // Sealed by whoever shared it: anything that is not text where text is drawn would take the whole list down.
-    if (![sheet?.wedding?.date, sheet?.wedding?.names, sheet?.wedding?.venue, sheet?.supplier].every((part) => typeof part === "string")) throw new Error("not a call sheet");
-    return { token: link.token, key: link.key, sheet, changed };
-  } catch (cause) {
-    reportError(cause, "opening a kept supplier link");
-    return { token: link.token, key: link.key, sheet: null, changed };
-  }
-}
-
-/** The weddings a business has kept, each opened here in the browser from its sealed sheet. */
-export function Booked() {
+/** The weddings a business has kept. `business`: shown on the business side, where a wedding opens in its frame. */
+export function Booked({ business = false }: { business?: boolean }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
-    void (async () => {
-      try {
-        const response = await fetch("/api/suppliers/kept");
-        if (response.status === 401) return setState({ status: "signed-out" });
-        const body = (await response.json()) as { links?: KeptSheet[]; error?: string };
-        if (!response.ok || !body.links) return setState({ status: "failed", message: body.error ?? COULD_NOT });
-        // One at a time: anyone can share a link with any address, and one that does not open must not hide the rest.
-        const bookings = await Promise.all(body.links.map((link) => open(link)));
-        bookings.sort((a, b) => (a.sheet?.wedding.date ?? "").localeCompare(b.sheet?.wedding.date ?? ""));
-        setState({ status: "ready", bookings });
-      } catch (cause) {
+    loadBookings()
+      .then((bookings) => setState(bookings ? { status: "ready", bookings } : { status: "signed-out" }))
+      .catch((cause: unknown) => {
         reportError(cause, "loading kept supplier links");
-        setState({ status: "failed", message: COULD_NOT });
-      }
-    })();
+        setState({ status: "failed", message: COULD_NOT_LOAD });
+      });
   }, []);
 
   const remove = async (token: string) => {
@@ -92,7 +64,7 @@ export function Booked() {
               <li key={token} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <span>
                   {sheet ? (
-                    <a href={`/supplier/${token}#k=${key}`} className="font-display text-xl text-charcoal underline">
+                    <a href={business ? `/business/supplier/weddings/${token}` : `/supplier/${token}#k=${key}`} className="font-display text-xl text-charcoal underline">
                       {name}
                     </a>
                   ) : (
