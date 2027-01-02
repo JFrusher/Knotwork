@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BusinessHeader } from "@/components/business/BusinessHeader";
+import { FeedbackPrompt } from "@/components/shell/FeedbackPrompt";
 import { businessKinds } from "@/lib/business/access";
 
 export const metadata: Metadata = { title: "Business", robots: { index: false } };
@@ -18,6 +19,8 @@ export default async function BusinessLayout({ children }: { children: React.Rea
       </a>
       <BusinessHeader />
       <main id="main">{children}</main>
+      {/* The sign-in form asks for it after repeated or slow failures. */}
+      <FeedbackPrompt />
     </div>
   );
 }

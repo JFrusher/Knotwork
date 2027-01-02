@@ -7,3 +7,8 @@ test("a visitor to the business side is asked to sign in, by keyboard, with none
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/business\/sign-in$/);
 });
+
+test("a sign-in that failed says so on the business side", async ({ page }) => {
+  await page.goto("/business?signin=failed");
+  await expect(page.getByText("That link did not sign you in.")).toBeVisible();
+});

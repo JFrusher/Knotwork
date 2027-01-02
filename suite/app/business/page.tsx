@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AuthCard, BIG } from "@/components/auth/AuthCard";
+import { SignInFailed } from "@/components/shell/SignInFailed";
 import { businessKinds, type BusinessKind } from "@/lib/business/access";
 
 const SCREENS: Record<BusinessKind, [href: string, label: string][]> = {
@@ -16,6 +17,7 @@ export default async function BusinessHome() {
   if (!kinds) {
     return (
       <AuthCard eyebrow="Knotwork" title="Business" lede="For venues, suppliers and planners.">
+        <SignInFailed />
         <Link href="/business/sign-in" className={BIG.primary}>
           Sign in
         </Link>
