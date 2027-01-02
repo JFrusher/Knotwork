@@ -7,7 +7,7 @@ const firstSignInHandler = vi.fn(async (): Promise<{ status: number; body: { wed
 }));
 const owned = new Set<string>();
 const from = (table: string) => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: owned.has(table) ? [{}] : [], error: null }) }) }) });
-const rpc = vi.fn(async (): Promise<{ data: unknown[]; error: null }> => ({ data: [], error: null }));
+const rpc = vi.fn(async (..._: unknown[]): Promise<{ data: unknown[]; error: null }> => ({ data: [], error: null }));
 const updateUser = vi.fn(async (_: unknown) => ({ error: null }));
 vi.mock("@/lib/accounts/serverClient", () => ({ serverClient: async () => ({ auth: { getUser, updateUser }, from, rpc }) }));
 vi.mock("@/lib/accounts/handlers", () => ({ firstSignInHandler }));
@@ -87,6 +87,7 @@ describe("startsAWedding", () => {
     updateUser.mockClear();
     await GET(new Request(`${origin}/auth/callback?next=%2Fsupplier%2Fcard`));
     expect(updateUser).toHaveBeenCalledWith({ data: { supplier: true } });
+    expect(rpc).toHaveBeenCalledWith("claim_business_kind", { p_kind: "supplier" });
     getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { supplier: true } } } });
     await GET(new Request(`${origin}/auth/callback?next=%2F`));
     expect(firstSignInHandler).not.toHaveBeenCalled();
@@ -115,6 +116,7 @@ describe("startsAWedding", () => {
     expect(updateUser).not.toHaveBeenCalled();
     await GET(new Request(`${origin}/auth/callback?next=%2Fyour-venue%3Ffrom%3Dvenues`));
     expect(updateUser).toHaveBeenCalledWith({ data: { venue: true } });
+    expect(rpc).toHaveBeenCalledWith("claim_business_kind", { p_kind: "venue" });
     getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { venue: true } } } });
     await GET(new Request(`${origin}/auth/callback?next=%2F`));
     expect(firstSignInHandler).not.toHaveBeenCalled();

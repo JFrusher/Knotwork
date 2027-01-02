@@ -100,6 +100,8 @@ export async function GET(request: Request) {
       if (!(await hasWedding(client, userId))) {
         const { error } = await client.auth.updateUser({ data: { [mark]: true } });
         if (error) throw error;
+        const claim = await client.rpc("claim_business_kind", { p_kind: mark });
+        if (claim.error) throw new Error(claim.error.message);
       }
     } catch (error) {
       requestLog(request).error({ err: error }, `[accounts] GET /auth/callback: marking a ${mark}`);
