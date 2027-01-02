@@ -10,6 +10,7 @@ import IconButton from '../ui/IconButton'
 import Button from '../ui/Button'
 import ColorPicker from '../ui/ColorPicker'
 import TableThumbnail from '../toolbar/TableThumbnail'
+import SizeChips from './SizeChips'
 import TextField from './TextField'
 import { JobsHere } from '@/components/jobs/JobLinks'
 import f from './fields.module.css'
@@ -189,6 +190,7 @@ export default function TableInspector({ tableId }: { tableId: string }) {
             />
           </div>
         )}
+        <SizeChips table={table} size={sizeUnits} ppu={ppu} onPick={(size) => resizeTable(tableId, size)} />
       </div>
 
       <div className={f.group}>

@@ -101,3 +101,18 @@
   font-size: var(--text-sm);
   color: var(--ink-soft);
 }
+
+.sizeChip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.sizeChip[aria-pressed='true'] {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.sizeChip:disabled {
+  opacity: 0.4;
+}
