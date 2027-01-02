@@ -6,6 +6,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- With Tables added, Boxes can make a box of what you are bringing to the tables, counted for every place.
 - Dragging a table, or changing its seats per side, no longer leaves a guest holding an old seat number that stopped the next change saving.
 - A turned table keeps its chairs on the right sides when you drag another table past it.
 - The app no longer stays on loading in a browser that had a last change waiting to be saved.
