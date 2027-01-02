@@ -45,8 +45,12 @@ function nextName(layouts: VenuePage["layouts"]): string {
   return `Layout ${n}`;
 }
 
-/** For a venue: the page couples can open, with layouts and table setups from this wedding or kept in the library. */
-export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[]; tables?: LibraryListing[] }) {
+/**
+ * For a venue: the page couples can open, with layouts and table setups kept in
+ * the library. On the couple's side it can also take them from the wedding on
+ * the device; the business side (`onBusiness`) has no wedding.
+ */
+export function VenuePageEditor({ rooms, tables = [], onBusiness = false }: { rooms: LibraryListing[]; tables?: LibraryListing[]; onBusiness?: boolean }) {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<VenuePage | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -59,9 +63,9 @@ export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[
   const [busy, setBusy] = useState(false);
   // The room drawn in Seating on this account, ready to add without keeping it in the library first.
   const raw = useKnotworkStore((s) => s.raw);
-  const drawn = extract("room", raw) as VenuePage["layouts"][number]["room"] | null;
+  const drawn = (onBusiness ? null : extract("room", raw)) as VenuePage["layouts"][number]["room"] | null;
 
-  const laid = (extract("tables", raw) as { setups: VenueSetup[] } | null)?.setups ?? [];
+  const laid = (onBusiness ? null : extract("tables", raw) as { setups: VenueSetup[] } | null)?.setups ?? [];
 
   useEffect(() => {
     void (async () => {
@@ -254,7 +258,7 @@ export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[
             </select>
           </label>
         ) : null}
-        {drawn ? null : (
+        {drawn || onBusiness ? null : (
           <p className="text-slate">
             To suggest a layout, <Link href="/seating" className="underline">draw your room in Seating</Link> on a computer, then add it here.
           </p>
