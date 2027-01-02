@@ -13,7 +13,8 @@
 import type { SeatMode } from '@/lib/model/types'
 import { makeId, seatId } from '../utils/ids'
 import { getTableType, clampCapacity, clampPerSide, seatCountFromPerSide } from '../utils/tableTypes'
-import { deriveSizeUnits, DEFAULT_PPU, sidesFromLayout, remapSeatsForSides } from '../utils/seatPositions'
+import { deriveSizeUnits, getTableGeometry, DEFAULT_PPU, DEFAULT_CHAIR_CM, sidesFromLayout, remapSeatsForSides, reseat } from '../utils/seatPositions'
+import { layoutPieces, type LayoutName } from '../utils/tableLayouts'
 import { applyPatch } from './patch'
 import {
   addPillar,
@@ -234,6 +235,39 @@ export const addTable =
     }
   }
 
+/** A ready-made arrangement of 6 ft trestles, added and undone as one. */
+const addLayout =
+  (name: LayoutName, x: number, y: number): Action =>
+  (plan) => {
+    const ppu = plan.settings?.pixelsPerUnit || DEFAULT_PPU
+    const sizeUnits: SizeUnits = { shape: 'rect', width: 183, height: 76 }
+    // The size as drawn with chairs down the long sides, which is what joins to its neighbour.
+    const drawn = getTableGeometry({ type: 'banquet', capacity: 6, sizeUnits, perSideSeats: { top: 3, bottom: 3, left: 0, right: 0 } }, ppu)
+    const even = (n: number) => 2 * Math.ceil(n / 2)
+    const depth = even(drawn.height)
+    const tables: Record<string, Table> = {}
+    for (const piece of layoutPieces(name, even(drawn.width), depth, (plan.settings?.chairSizeUnits || DEFAULT_CHAIR_CM) * ppu)) {
+      const id = makeId('tbl')
+      tables[id] = {
+        id,
+        label: nextTableLabel({ tables: { ...plan.tables, ...tables } }),
+        designation: null,
+        type: 'banquet',
+        custom: true,
+        capacity: seatCountFromPerSide(piece.perSideSeats),
+        x: Math.round(x + piece.x),
+        y: Math.round(y + piece.y),
+        rotation: piece.rotation,
+        assignedGuestIds: [],
+        seatMode: plan.settings?.defaultSeatMode || 'table',
+        colour: null,
+        perSideSeats: piece.perSideSeats,
+        sizeUnits,
+      }
+    }
+    return { type: 'ADD_TABLE', label: `Add ${name.toLowerCase()}`, payload: { tables } }
+  }
+
 const removeTable =
   (id: string): Action =>
   (plan) => {
@@ -308,6 +342,35 @@ const changeTableType =
     return patchTable(plan, id, 'CHANGE_TYPE', 'Change table type', { ...base, sizeUnits: deriveSizeUnits(base, ppu) })
   }
 
+/** A drag's drop: the moved table and any neighbours whose chairs moved out of its way, as one step. */
+const moveTables =
+  (dropped: Record<string, Table>): Action =>
+  (plan) => {
+    const tables = { ...dropped }
+    for (const table of Object.values(dropped)) {
+      const was = plan.tables[table.id]
+      if (table.seatMode !== 'seat' || !was || !table.perSideSeats) continue
+      // Who sits where is read now, not when the drag began: someone may have been seated since.
+      const sides = was.perSideSeats || sidesFromLayout(was.capacity, getTableType(was.type))
+      const now = table.perSideSeats
+      if ((['top', 'bottom', 'left', 'right'] as const).every((side) => sides[side] === now[side])) continue
+      tables[table.id] = { ...table, assignedGuestIds: reseat(was.assignedGuestIds, sides, now) }
+    }
+    return { type: 'MOVE_TABLE', label: 'Move table', payload: { tables, guests: reseatedGuests(plan, Object.values(tables)) } }
+  }
+
+/** In seat mode a guest's seat id is their place in the table's list, so a reordered list renames it. */
+const reseatedGuests = (plan: Plan, tables: Table[]): Record<string, Guest> => {
+  const guests: Record<string, Guest> = {}
+  for (const table of tables) {
+    if (table.seatMode !== 'seat') continue
+    table.assignedGuestIds.forEach((gid, index) => {
+      if (gid && plan.guests[gid]) guests[gid] = { ...plan.guests[gid], assignedSeatId: seatId(table.id, index) }
+    })
+  }
+  return guests
+}
+
 // Set independent seat counts per edge for a (custom) rectangle. Capacity is
 // derived from the sum, and seat-level arrays are re-sliced side by side so a
 // resize on one edge can't evict a guest sitting on a different, untouched one.
@@ -323,11 +386,12 @@ const setPerSideSeats =
       const oldSides = table.perSideSeats || sidesFromLayout(table.capacity, getTableType(table.type))
       assignedGuestIds = remapSeatsForSides(assignedGuestIds, oldSides, clean)
     }
-    return patchTable(plan, id, 'SET_PER_SIDE_SEATS', 'Set seats per side', {
-      perSideSeats: clean,
-      capacity,
-      assignedGuestIds,
-    })
+    const next = { ...table, perSideSeats: clean, capacity, assignedGuestIds }
+    return {
+      type: 'SET_PER_SIDE_SEATS',
+      label: 'Set seats per side',
+      payload: { tables: { [id]: next }, guests: reseatedGuests(plan, [next]) },
+    }
   }
 
 // Create a rectangle/square table with per-edge seat counts (the custom builder).
@@ -1315,8 +1379,10 @@ export const removeConstraint =
 /** Every action, by name — the store binds each one to a dispatcher. */
 export const actionCreators = {
   addTable,
+  addLayout,
   createCustomTable,
   setPerSideSeats,
+  moveTables,
   removeTable,
   duplicateTable,
   moveTable,
