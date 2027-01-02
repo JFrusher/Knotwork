@@ -133,3 +133,20 @@ test("a couple with no account is offered one from the venue's Connect button", 
   await expect(page.getByRole("button", { name: "go on without signing up" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+const SETUP = { name: "Guest tables", place: [{ kind: "plate", name: "Dinner plate", x: 0, y: 14.5, width: 25, height: 25, turn: 0, colour: "", brings: "venue" }], middle: [] };
+
+test("a couple sees how the venue lays its tables, and can ask for a copy by keyboard", async ({ page }) => {
+  await page.route(`**/api/venues/${TOKEN}`, (route) => route.fulfill({ json: { page: { ...PAGE, setups: [SETUP] } } }));
+  await page.goto(`/venue/${TOKEN}`);
+  await expect(page.getByRole("img", { name: "Guest tables: the whole table" })).toBeVisible();
+  await expect(page.getByText("We bring: Dinner plate.")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole("link", { name: "Use “Guest tables” in my wedding" }).focus();
+  await page.keyboard.press("Enter");
+  // No Tables switch here, and no account: it says so and changes nothing.
+  await expect(page.getByRole("button", { name: "Use this setup" })).toBeDisabled();
+  await expect(page.getByText("Table setups are not open to your account yet.")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

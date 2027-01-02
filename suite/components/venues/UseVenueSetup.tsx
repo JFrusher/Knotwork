@@ -18,6 +18,7 @@ export function UseVenueSetup({ token, index, name, offered }: { token: string; 
   const { page, problem } = useVenuePage(token);
   const { waiting, unreachable } = useMyWedding();
   const doc = useKnotworkStore((state) => state.doc);
+  const weddingId = useKnotworkStore((state) => state.weddingId);
   const [done, setDone] = useState(false);
 
   if (!page) return <p className="mx-auto max-w-md px-4 py-24 text-center text-slate">{problem ?? "Opening…"}</p>;
@@ -56,6 +57,15 @@ export function UseVenueSetup({ token, index, name, offered }: { token: string; 
             : hidden && !offered
               ? "Table setups are not open to your account yet."
               : "You get your own copy in Tables, to change as you like. Nothing you already have is replaced."}
+        {/* The switch knows people by email, so nobody signed out is on it. */}
+        {!waiting && hidden && !offered && weddingId === null ? (
+          <>
+            {" "}
+            <Link href={`/login?next=${encodeURIComponent(`/venue/${token}`)}`} className="underline">
+              Sign in
+            </Link>
+          </>
+        ) : null}
       </p>
       {done ? (
         <p role="status" className="text-charcoal">

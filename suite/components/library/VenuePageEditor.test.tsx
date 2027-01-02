@@ -120,3 +120,19 @@ test("a table setup laid in this wedding goes on the page, without the tables it
   const { id: _id, ...bare } = plate;
   expect((sent as { setups: unknown }).setups).toEqual([{ name: "Guest tables", place: [bare], middle: [] }]);
 });
+
+test("picking a setup from the library again updates the one on the page, and one name is held once", async () => {
+  const setups = [{ name: "Guest tables", place: [], middle: [] }, { name: "Guest tables", cloth: "#000000", place: [], middle: [] }];
+  vi.stubGlobal("fetch", (url: string) => Promise.resolve(answer(url === "/api/venues" ? { page: null } : { content: { setups } })));
+  render(
+    <ConfirmProvider>
+      <VenuePageEditor rooms={[]} tables={[{ id: "k", kind: "tables", name: "Kept", createdAt: "2026-01-01" }]} />
+    </ConfirmProvider>,
+  );
+  const pick = async () => fireEvent.change(await screen.findByLabelText("Add table setups from your library"), { target: { value: "k" } });
+  await pick();
+  await screen.findByText("Table setup: Guest tables");
+  await pick();
+  await waitFor(() => expect(screen.getAllByText("Table setup: Guest tables")).toHaveLength(1));
+  expect(JSON.parse(sessionStorage.getItem("knotwork.venue.unsaved")!).draft.setups).toEqual([setups[1]]);
+});

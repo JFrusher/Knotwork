@@ -85,7 +85,7 @@ const layoutSchema = z.object({
 });
 
 // How a table is laid, and none of which tables. Colours are hex or the kind's own: anything else is drawn into the page as written.
-const tint = z.union([z.literal(""), z.string().regex(/^#[0-9a-fA-F]{3,8}$/)]);
+const tint = z.union([z.literal(""), z.string().regex(/^#[0-9a-fA-F]{6}$/)]);
 const cm = z.number().min(-500).max(500);
 const thing = z.object({
   kind: z.enum(SETUP_ITEM_KINDS),
@@ -94,7 +94,7 @@ const thing = z.object({
   y: cm,
   width: z.number().min(0).max(500),
   height: z.number().min(0).max(500),
-  turn: z.number().min(-360).max(360),
+  turn: z.number(),
   colour: tint,
   brings: z.enum(BRINGS),
 });

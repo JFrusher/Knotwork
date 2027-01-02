@@ -13,6 +13,8 @@ describe("a venue page's table setups", () => {
 
   it("refuses what a stranger could use to make a browser fetch or draw without end", () => {
     expect(page([{ ...setup, cloth: "url(https://example.com/x.svg#a)" }]).success).toBe(false);
+    // Only what a couple's copy keeps.
+    expect(page([{ ...setup, cloth: "#f00" }]).success).toBe(false);
     expect(page([{ ...setup, place: [{ ...item, colour: "red;x" }] }]).success).toBe(false);
     expect(page([{ ...setup, place: [{ ...item, width: 1e9 }] }]).success).toBe(false);
     expect(page([{ ...setup, middle: Array(61).fill(item) }]).success).toBe(false);

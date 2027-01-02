@@ -132,11 +132,11 @@ export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[
     setDraft((now) => now && { ...now, layouts: [...now.layouts, { name: item.name, room }] });
   };
 
-  // One of each name, and no more than a page holds.
-  const withSetups = (held: VenuePage, more: VenueSetup[]): VenuePage => {
-    const have = held.setups ?? [];
-    return { ...held, setups: [...have, ...more.filter((setup) => !have.some((own) => own.name === setup.name))].slice(0, 6) };
-  };
+  // One of each name: adding a name again replaces it, which is how a changed setup gets onto the page.
+  const withSetups = (held: VenuePage, more: VenueSetup[]): VenuePage => ({
+    ...held,
+    setups: [...new Map([...(held.setups ?? []), ...more].map((setup) => [setup.name, setup])).values()],
+  });
   const onPage = draft.setups ?? [];
   const toAdd = onPage.length < 6 ? laid.filter((setup) => !onPage.some((own) => own.name === setup.name)) : [];
 
@@ -144,6 +144,7 @@ export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[
     const { ok, body } = await ask<{ content?: { setups: VenueSetup[] } }>(`/api/library/${id}`);
     if (!ok || !body?.content) return setNotice(body?.error ?? "Those table setups could not be loaded.");
     const { setups } = body.content;
+    // Past six, publishing says a page holds no more.
     setDraft((now) => now && withSetups(now, setups));
   };
 
@@ -170,7 +171,7 @@ export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[
         Your venue page
       </h2>
       <p className="mb-3 max-w-2xl text-sm text-slate">
-        Say what tables you have and, if you like, suggest layouts. Anyone with the link can see the page, and the names typed on its tables and areas show as typed, so check them for anybody’s name.
+        Say what tables you have and, if you like, suggest layouts. Anyone with the link can see the page, and the names typed on its tables, areas, table setups and the things on them show as typed, so check them for anybody’s name.
       </p>
       <div className="grid gap-3 rounded-lg border border-charcoal/10 bg-parchment p-4 text-sm text-charcoal">
         <label className="grid gap-1">
@@ -276,7 +277,7 @@ export function VenuePageEditor({ rooms, tables = [] }: { rooms: LibraryListing[
             ))}
           </div>
         ) : null}
-        {tables.length > 0 && onPage.length < 6 ? (
+        {tables.length > 0 ? (
           <label className="grid gap-1">
             Add table setups from your library
             <select className={`${CONTROL} w-64`} value="" onChange={(event) => void addKeptSetups(event.target.value)}>
