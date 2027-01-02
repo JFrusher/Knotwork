@@ -707,16 +707,26 @@ export const assignGuest =
       working[prevTableId] = withoutGuest(working[prevTableId], guestId, plan.tables[prevTableId].seatMode)
     }
 
+    // Already at this numbered table and no chair named: they stay in theirs.
+    if (target.seatMode === 'seat' && seatIndex == null && prevTableId === tableId && target.assignedGuestIds.includes(guestId)) return null
+
     const guests: Record<string, Guest> = {}
-    if (target.seatMode === 'seat' && seatIndex != null) {
+    // At a numbered table, no seat named means the first free one: closing gaps would move everyone's chair.
+    let index = seatIndex
+    if (target.seatMode === 'seat' && index == null) {
+      const chairs = normaliseSeats(plan.tables[tableId].assignedGuestIds, target.capacity)
+      const found = chairs.indexOf(null)
+      index = found < 0 ? null : found
+    }
+    if (target.seatMode === 'seat' && index != null) {
       const arr = normaliseSeats(withoutGuest(working[tableId], guestId, 'seat'), target.capacity)
-      const occupant = arr[seatIndex]
+      const occupant = arr[index]
       if (occupant && occupant !== guestId) {
         guests[occupant] = { ...plan.guests[occupant], assignedTableId: null, assignedSeatId: null }
       }
-      arr[seatIndex] = guestId
+      arr[index] = guestId
       working[tableId] = arr
-      guests[guestId] = { ...guest, assignedTableId: tableId, assignedSeatId: seatId(tableId, seatIndex) }
+      guests[guestId] = { ...guest, assignedTableId: tableId, assignedSeatId: seatId(tableId, index) }
     } else {
       const arr = working[tableId].filter((id) => id && id !== guestId)
       arr.push(guestId)
