@@ -56,7 +56,7 @@ export function Shape({
     return <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={rx} ry={rx} {...props} />
   }
   if (geom.shape === 'arc') {
-    return <path d={tablePath({ ...geom, radius: geom.radius + inflate, inner: geom.inner! - inflate })} {...props} />
+    return <path d={tablePath({ ...geom, radius: geom.radius + inflate, inner: Math.max(0, geom.inner! - inflate) })} {...props} />
   }
   // half-circle
   const r = geom.radius + inflate

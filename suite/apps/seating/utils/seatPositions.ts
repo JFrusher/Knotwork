@@ -379,7 +379,7 @@ export function getTableGeometry(table: TableShapeSource, pixelsPerUnit = DEFAUL
   if (shape === 'arc') {
     // 76 cm deep, a trestle's depth, whatever the curve. Chairs go round the outside only.
     const depth = CURVED_DEPTH_CM * ppu
-    const radius = Math.max(((diameter ?? CURVED_DIAMETER_CM) * ppu) / 2, (cap * SEAT_PITCH) / ARC.sweep, depth)
+    const radius = Math.max(((diameter ?? CURVED_DIAMETER_CM) * ppu) / 2, (cap * SEAT_PITCH) / ARC.sweep - SEAT_OFFSET, depth)
     const inner = radius - depth
     const end = Math.SQRT1_2
     const cy = (radius + inner * end) / 2

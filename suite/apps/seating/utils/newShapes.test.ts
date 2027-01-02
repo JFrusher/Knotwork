@@ -114,6 +114,19 @@ describe('serpentine tables', () => {
     expect(overlappingTables([table, { ...other, y: drawn.cy! - (drawn.radius + drawn.inner!) / 2 }])).toHaveLength(1)
   })
 
+  it('lets a straight table sit in the hollow of a big curve', () => {
+    const big = { ...curved, rotation: 0, sizeUnits: { shape: 'arc' as const, diameter: 600 } }
+    const drawn = getTableGeometry(big)
+    const other = { type: 'rect', capacity: 4, x: 0, rotation: 0, sizeUnits: { shape: 'rect' as const, width: 60, height: 40 }, perSideSeats: { top: 0, right: 0, bottom: 0, left: 0 } }
+    const innerTop = drawn.cy! - drawn.inner!
+    expect(overlappingTables([big, { ...other, y: innerTop + 45 }])).toHaveLength(0)
+  })
+
+  it('is the size it was given with every chair taken', () => {
+    expect(getTableGeometry({ ...curved, capacity: 6 }).radius).toBeCloseTo(137 * DEFAULT_PPU)
+    expect(deriveSizeUnits({ ...curved, capacity: 6 })).toEqual({ shape: 'arc', diameter: 274 })
+  })
+
   it('keeps names inside the band', () => {
     const drawn = getTableGeometry(curved)
     const inside = getTableInterior(drawn)

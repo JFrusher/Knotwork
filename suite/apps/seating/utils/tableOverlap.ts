@@ -5,7 +5,7 @@ import { DEFAULT_PPU, SEAT_RADIUS, getTableGeometry, outline, ovalAt } from './s
  * Whether two tables, with their chairs, take up the same floor.
  *
  * Each table is its real shape — a circle as a circle, a rectangle turned by
- * its rotation, a half-circle as its arc — plus a circle for every chair, in
+ * its rotation, a half-circle as its arc, a curved table as slices of one — plus a circle for every chair, in
  * the room's own pixels. Two tables overlap when any piece of one meets any
  * piece of the other. Touching is not overlapping.
  */
@@ -26,19 +26,24 @@ function footprint(table: PlacedTable, ppu: number, chairR: number): Piece[] {
   const sin = Math.sin(turn)
   const place = (p: Pt): Pt => ({ x: table.x + p.x * cos - p.y * sin, y: table.y + p.x * sin + p.y * cos })
 
-  let body: Piece
+  let body: Piece[]
   if (g.shape === 'circle') {
-    body = { kind: 'circle', c: place({ x: 0, y: 0 }), r: g.radius }
+    body = [{ kind: 'circle', c: place({ x: 0, y: 0 }), r: g.radius }]
   } else if (g.shape === 'oval') {
-    body = { kind: 'poly', pts: Array.from({ length: 32 }, (_, i) => place(ovalAt(g.width / 2, g.height / 2, (i / 32) * 2 * Math.PI))) }
-  } else if (g.shape === 'half-circle' || g.shape === 'arc') {
-    body = { kind: 'poly', pts: outline(g).map(place) }
+    body = [{ kind: 'poly', pts: Array.from({ length: 32 }, (_, i) => place(ovalAt(g.width / 2, g.height / 2, (i / 32) * 2 * Math.PI))) }]
+  } else if (g.shape === 'half-circle') {
+    body = [{ kind: 'poly', pts: outline(g).map(place) }]
+  } else if (g.shape === 'arc') {
+    // A curve is hollow, and the meeting test takes convex shapes only: slice it across.
+    const pts = outline(g).map(place)
+    const last = pts.length - 1
+    body = Array.from({ length: last / 2 }, (_, i) => ({ kind: 'poly', pts: [pts[i], pts[i + 1], pts[last - i - 1], pts[last - i]] }))
   } else {
     const w = g.width / 2
     const h = g.height / 2
-    body = { kind: 'poly', pts: [{ x: -w, y: -h }, { x: w, y: -h }, { x: w, y: h }, { x: -w, y: h }].map(place) }
+    body = [{ kind: 'poly', pts: [{ x: -w, y: -h }, { x: w, y: -h }, { x: w, y: h }, { x: -w, y: h }].map(place) }]
   }
-  return [body, ...g.seats.map((s): Piece => ({ kind: 'circle', c: place(s), r: chairR }))]
+  return [...body, ...g.seats.map((s): Piece => ({ kind: 'circle', c: place(s), r: chairR }))]
 }
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)

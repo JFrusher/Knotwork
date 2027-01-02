@@ -53,7 +53,7 @@ const minRowHAt = (fontPx: number) => Math.ceil(fontPx * LINE_H) + 2 * BOX_PAD_Y
 /**
  * The largest axis-aligned rectangle that fits inside a table shape, inset by a
  * small margin, plus a vertical offset from the shape centre (non-zero only for
- * half-circles, whose fillable area hugs the flat bottom edge).
+ * half-circles, whose fillable area hugs the flat bottom edge, and curved tables).
  */
 export function getTableInterior(geom: TableGeometry | null | undefined): { width: number; height: number; offsetY: number } {
   if (!geom) return { width: 0, height: 0, offsetY: 0 }
