@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRINGS, SETUP_ITEM_KINDS } from "@/lib/model/types";
 
 /**
  * A venue's page: what anyone with its link sees. The venue's own words and
@@ -83,6 +84,28 @@ const layoutSchema = z.object({
   settings: z.object({ pixelsPerUnit: n.positive() }).partial().optional(),
 });
 
+// How a table is laid, and none of which tables. Colours are hex or the kind's own: anything else is drawn into the page as written.
+const tint = z.union([z.literal(""), z.string().regex(/^#[0-9a-fA-F]{3,8}$/)]);
+const cm = z.number().min(-500).max(500);
+const thing = z.object({
+  kind: z.enum(SETUP_ITEM_KINDS),
+  name: label,
+  x: cm,
+  y: cm,
+  width: z.number().min(0).max(500),
+  height: z.number().min(0).max(500),
+  turn: z.number().min(-360).max(360),
+  colour: tint,
+  brings: z.enum(BRINGS),
+});
+const setupSchema = z.object({
+  name: z.string().trim().min(1, "Give each table setup a name.").max(120),
+  cloth: tint.optional(),
+  place: z.array(thing).max(40, "A place can hold 40 things at most."),
+  middle: z.array(thing).max(60, "The middle of a table can hold 60 things at most."),
+});
+export type VenueSetup = z.infer<typeof setupSchema>;
+
 /** A venue's way in. The callback marks an account a venue's only when it arrives by exactly this address. */
 export const MAKE_VENUE_PAGE = `/login?next=${encodeURIComponent("/your-venue?from=venues")}`;
 
@@ -106,6 +129,7 @@ export const venuePageSchema = z.strictObject({
   layouts: z
     .array(z.strictObject({ name: z.string().trim().min(1, "Give each layout a name.").max(120), room: layoutSchema }))
     .max(6, "Six layouts is the most a page holds."),
+  setups: z.array(setupSchema).max(6, "Six table setups is the most a page holds.").optional(),
 });
 
 export type VenuePage = z.infer<typeof venuePageSchema>;

@@ -17,13 +17,19 @@ import { dining } from "@/lib/rsvp/dining";
 
 const record = (value: unknown) => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
 
-/** A couple taking a venue's layout, or only its table numbers, into their wedding. */
-export function UseVenue({ token, index, name }: { token: string; index: number | null; name?: string }) {
-  const { page, problem } = useVenuePage(token);
+/** Whether the wedding this page would change is here yet. */
+export function useMyWedding() {
   // Until this device has the account's wedding, "nobody is seated" may only mean "not here yet".
   const waiting = useKnotworkStore((state) => state.status !== "ready" || (state.weddingId === null && (state.cloudStatus === "syncing" || state.cloudStatus === "choosing")));
   // The account did not answer, and nothing is here: there may be a wedding this page cannot see.
   const unreachable = useKnotworkStore((state) => state.weddingId === null && state.cloudUnstarted && !hasContent(summarise(state.raw)));
+  return { waiting, unreachable };
+}
+
+/** A couple taking a venue's layout, or only its table numbers, into their wedding. */
+export function UseVenue({ token, index, name }: { token: string; index: number | null; name?: string }) {
+  const { page, problem } = useVenuePage(token);
+  const { waiting, unreachable } = useMyWedding();
   const doc = useKnotworkStore((state) => state.doc);
   const [done, setDone] = useState(false);
   // Null until they choose: ticked for them only where it would replace nothing.

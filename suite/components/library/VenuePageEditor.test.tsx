@@ -102,3 +102,21 @@ test("what is typed is still there after leaving to draw the room", async () => 
   open();
   expect(((await screen.findByLabelText("Venue name")) as HTMLInputElement).value).toBe("The Barn");
 });
+
+test("a table setup laid in this wedding goes on the page, without the tables it was laid on", async () => {
+  const plate = { id: "i", kind: "plate", name: "Plate", x: 0, y: 14.5, width: 25, height: 25, turn: 0, colour: "", brings: "venue" };
+  useKnotworkStore.setState({ raw: { tableSetups: { setups: [{ id: "s", name: "Guest tables", place: [plate], middle: [], tableIds: ["t1"] }] } } });
+  let sent: unknown;
+  vi.stubGlobal("fetch", (_: string, init?: RequestInit) => {
+    if (init) sent = JSON.parse(String(init.body));
+    return Promise.resolve(answer(init ? { token: "t" } : { page: null }));
+  });
+  open();
+  fireEvent.change(await screen.findByLabelText("Venue name"), { target: { value: "The Barn" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add the table setup “Guest tables”" }));
+  expect(screen.queryByRole("button", { name: "Add the table setup “Guest tables”" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Publish the page" }));
+  await screen.findByRole("status");
+  const { id: _id, ...bare } = plate;
+  expect((sent as { setups: unknown }).setups).toEqual([{ name: "Guest tables", place: [bare], middle: [] }]);
+});
