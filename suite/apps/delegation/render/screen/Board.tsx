@@ -27,6 +27,14 @@ export function Board() {
   const [wholeDay, setWholeDay] = useState(false);
   const wedding = useKnotworkStore((state) => state.doc);
 
+  // The button goes once pressed, so the keyboard moves to the job it made.
+  const made = useRef<string | null>(null);
+  useEffect(() => {
+    if (!made.current) return;
+    document.querySelector<HTMLElement>(`[data-charis="job:${made.current}"] button`)?.focus();
+    made.current = null;
+  });
+
   const blocks = useMemo(
     () => [...(doc.day?.blocks ?? [])].sort((a, b) => a.startMin - b.startMin || a.lane.localeCompare(b.lane)),
     [doc.day],
@@ -70,13 +78,6 @@ export function Board() {
   const tables = readSeating(wedding).tables;
   const setups = hiddenToolIds(wedding).has("tables") ? [] : readTableSetups(wedding).setups.filter((setup) => setup.tableIds.some((id) => tables[id]));
   const unasked = setups.length > 0 && !doc.jobs.some((job) => job.links?.with.some((ref) => ref.kind === "setup" && setups.some((setup) => setup.id === ref.ref)));
-  // The button goes once pressed, so the keyboard moves to the job it made.
-  const made = useRef<string | null>(null);
-  useEffect(() => {
-    if (!made.current) return;
-    document.querySelector<HTMLElement>(`[data-charis="job:${made.current}"] button`)?.focus();
-    made.current = null;
-  });
   const setTheTables = () => {
     setWholeDay(true);
     // The first part of the day, for want of knowing better: the job's own panel moves it.

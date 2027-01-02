@@ -59,3 +59,15 @@ test("offers a job to set the tables, once, with how they are laid", () => {
   });
   expect(screen.queryByRole("button", { name: "Add “Set the tables”" })).not.toBeNull();
 });
+
+// A signed-in wedding arrives after the first paint, so the board meets "no day" and then the day.
+test("keeps working when the day arrives after the board is drawn", () => {
+  const bare = { ...emptyKnotwork(), crew: crewSlice(sampleDoc()) } as Record<string, unknown>;
+  useKnotworkStore.setState({ status: "ready", raw: bare, doc: migrate(bare), past: [], future: [] });
+  render(<Board />);
+  act(() => {
+    const raw = { ...bare, day: sampleDay } as Record<string, unknown>;
+    useKnotworkStore.setState({ raw, doc: migrate(raw) });
+  });
+  expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
+});
