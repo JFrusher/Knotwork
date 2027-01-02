@@ -7,6 +7,7 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 ## Unreleased
 
 - With Tables added, tablecloths and napkins start in your colours from Our style, and you can choose a tablecloth colour.
+- With Tables added, a job can point at a table setup, so a helper’s page says how each table is laid, and Delegation offers a “Set the tables” job.
 - With Tables added, Boxes can make a box of what you are bringing to the tables, counted across every table.
 - Couples and planners can write a note for one supplier, shown on that supplier's sheet only.
 - The Privacy page now says we record whether an account is a venue's, a supplier's or a planner's.

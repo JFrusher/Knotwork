@@ -1,9 +1,10 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { coming, resolveMembers } from "@/lib/cast/resolve";
 import { formatClock } from "@/lib/minutes";
-import { cached, dayPlaces, guestName, personName, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots } from "./slices";
+import { needs } from "@/lib/tables/needs";
+import { cached, dayPlaces, guestName, personName, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTableSetups } from "./slices";
 import { readSeats } from "./seats";
-import { LINK_KINDS, type JobLinks, type LinkRef } from "./types";
+import { LINK_KINDS, type JobLinks, type LinkRef, type SetupItem, type TableSetup } from "./types";
 
 /**
  * What a job's links say, read live from the tools that own each thing, so a
@@ -23,6 +24,7 @@ export type LinkGroup =
   | "Things in boxes"
   | "Tables"
   | "Chairs"
+  | "Table setups"
   | "Areas"
   | "Guests"
   | "Helpers"
@@ -43,7 +45,7 @@ export const SLOT_LABELS: Record<Slot, string> = { with: "With", at: "At", nextT
 
 /** What each slot lists first. Everything else follows: nothing is kept out of any slot. */
 export const SLOT_FIRST: Record<Slot, readonly LinkGroup[]> = {
-  with: ["Boxes", "Things in boxes"],
+  with: ["Boxes", "Things in boxes", "Table setups"],
   at: ["Tables", "Areas", "Parts of the day"],
   nextTo: ["Chairs", "Tables", "Areas"],
   also: ["Guests", "Helpers", "Suppliers and teams", "Parts of the day", "Parts of the ceremony", "Group photos"],
@@ -52,6 +54,19 @@ export const SLOT_FIRST: Record<Slot, readonly LinkGroup[]> = {
 export const isWebAddress = (text: string) => /^https?:\/\/\S+$/i.test(text);
 
 const item = (quantity: number, label: string) => (quantity > 1 ? `${label} × ${quantity}` : label);
+
+/** How one table of a setup is laid, in words, and which tables are laid so. */
+function laid(setup: TableSetup, tables: Record<string, { label: string }>): string {
+  const words = (items: SetupItem[]) => needs({ ...setup, place: items.map((thing) => ({ ...thing, brings: "venue" as const })), middle: [] }, [1]).map((need) => item(need.total, need.name)).join(", ");
+  const labels = setup.tableIds.flatMap((id) => (tables[id] ? [tables[id].label] : [])).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return [
+    setup.place.length && `Each place: ${words(setup.place)}`,
+    setup.middle.length && `In the middle: ${words(setup.middle)}`,
+    labels.length && `Lays ${labels.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join(". ");
+}
 
 /** Everything a job can point at, in the order the picker lists it. */
 export function linkOptions(doc: Knotwork): LinkOption[] {
@@ -109,6 +124,13 @@ function everyOption(doc: Knotwork): LinkOption[] {
           spot: { tableId, table, seat },
         };
       }),
+    ...readTableSetups(doc).setups.map((setup): LinkOption => ({
+      group: "Table setups",
+      ref: { kind: "setup", ref: setup.id },
+      label: setup.name || "Unnamed setup",
+      detail: laid(setup, seating.tables),
+      spot: null,
+    })),
     ...Object.values(seating.zones).map((zone): LinkOption => ({
       group: "Areas",
       ref: { kind: "zone", ref: zone.id },
