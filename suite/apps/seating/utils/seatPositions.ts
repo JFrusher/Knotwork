@@ -1,5 +1,5 @@
 import type { PerSideSeats, SizeUnits, Table } from '../store/types'
-import { getTableType, type TableShape, type TableTypeDef } from './tableTypes'
+import { getTableType, seatCountFromPerSide, type TableShape, type TableTypeDef } from './tableTypes'
 
 export interface Seat {
   x: number
@@ -31,6 +31,29 @@ export interface NeighbourBox {
   cy: number
   hw: number
   hh: number
+}
+
+/** The box a table covers on the floor, turned as it is drawn. */
+export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>, ppu: number) {
+  const { shape, radius, cy = 0, width, height } = getTableGeometry(table, ppu)
+  if (shape === 'circle') return { cx: table.x, cy: table.y, hw: radius, hh: radius }
+  const turn = ((table.rotation || 0) * Math.PI) / 180
+  if (shape === 'half-circle') {
+    // Along the curve, so the empty corners of the turned box are in nobody's way.
+    const points = Array.from({ length: 17 }, (_, i) => {
+      const a = Math.PI + (i / 16) * Math.PI
+      const x = radius * Math.cos(a)
+      const y = cy + radius * Math.sin(a)
+      return { x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn) }
+    })
+    const across = points.map((p) => p.x)
+    const down = points.map((p) => p.y)
+    const [left, right, top, bottom] = [Math.min(...across), Math.max(...across), Math.min(...down), Math.max(...down)]
+    return { cx: table.x + (left + right) / 2, cy: table.y + (top + bottom) / 2, hw: (right - left) / 2, hh: (bottom - top) / 2 }
+  }
+  const cos = Math.abs(Math.cos(turn))
+  const sin = Math.abs(Math.sin(turn))
+  return { cx: table.x, cy: table.y, hw: (width * cos + height * sin) / 2, hh: (width * sin + height * cos) / 2 }
 }
 
 export interface AdaptedSeats {
@@ -229,6 +252,13 @@ export function remapSeatsForSides(
   return overflow.length ? [...out, ...overflow] : out
 }
 
+/** `remapSeatsForSides`, with the guests whose chairs went sitting in the chairs that appeared. */
+export function reseat(guestIds: Array<string | null> | undefined, oldSides: PerSideSeats, newSides: PerSideSeats) {
+  const out = remapSeatsForSides(guestIds, oldSides, newSides)
+  const spill = out.splice(seatCountFromPerSide(newSides))
+  return [...out.map((id) => id ?? spill.shift() ?? null), ...spill]
+}
+
 /**
  * Place seats on the edges of a rect of the given px size, in the order
  * top → bottom → left → right (matching assignedGuestIds indices).
@@ -348,31 +378,38 @@ const CHAIR_BUFFER = SEAT_OFFSET * 2 + 8
  *           { perSideSeats } for rects, { seatArcRange } for circles.
  */
 export function getAdaptedSeatsForDrag(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>,
   ppu: number,
   neighbourBoxes: NeighbourBox[] | null | undefined
 ): AdaptedSeats | null {
   if (!neighbourBoxes?.length) return null
   const p = ppu || DEFAULT_PPU
   const geom = getTableGeometry(table, p)
-  if (geom.shape === 'rect') return _adaptRect(table, geom, neighbourBoxes)
+  if (geom.shape === 'rect') return _adaptRect(table, geom, neighbourBoxes, p)
   if (geom.shape === 'circle') return _adaptCircle(table, geom, neighbourBoxes)
   return null
 }
 
 function _adaptRect(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>,
   geom: TableGeometry,
-  neighbours: NeighbourBox[]
+  neighbours: NeighbourBox[],
+  ppu: number
 ): AdaptedSeats | null {
-  const ax = table.x, ay = table.y
-  const aw = geom.width / 2, ah = geom.height / 2
+  // Sides are only sides of the room at a quarter turn; at any other angle the chairs stay as set.
+  if ((table.rotation || 0) % 90) return null
+  const { cx: ax, cy: ay, hw: aw, hh: ah } = tableBox(table, ppu)
   const blocked: Record<Side, boolean> = { top: false, bottom: false, left: false, right: false }
 
   for (const n of neighbours) {
     // Use <= / >= so exactly-touching edges (gap === 0) count as overlapping.
-    const xOverlap = ax - aw <= n.cx + n.hw && ax + aw >= n.cx - n.hw
-    const yOverlap = ay - ah <= n.cy + n.hh && ay + ah >= n.cy - n.hh
+    const xTouch = ax - aw <= n.cx + n.hw && ax + aw >= n.cx - n.hw
+    const yTouch = ay - ah <= n.cy + n.hh && ay + ah >= n.cy - n.hh
+    // A table flush against one side is on that side only, not also round the corner on the next.
+    const alongX = ax - aw < n.cx + n.hw - 1 && ax + aw > n.cx - n.hw + 1
+    const alongY = ay - ah < n.cy + n.hh - 1 && ay + ah > n.cy - n.hh + 1
+    const xOverlap = xTouch && (alongX || !alongY)
+    const yOverlap = yTouch && (alongY || !alongX)
 
     // Directionality is enforced by centre comparison (n.cy < ay means neighbour
     // is above this table), so the gap check no longer needs >= 0.  Removing
@@ -390,6 +427,11 @@ function _adaptRect(
 
   if (!blocked.top && !blocked.bottom && !blocked.left && !blocked.right) return null
 
+  // `blocked` is by side of the room; a turned table's top faces another way.
+  const clockwise = ['top', 'right', 'bottom', 'left'] as const
+  const turns = (((table.rotation || 0) / 90) % 4 + 4) % 4
+  const facing = (side: Side) => clockwise[(clockwise.indexOf(side) + turns) % 4]
+
   const def = getTableType(table.type)
   const cap = Math.max(1, table.capacity || def.defaultCapacity)
   const origSides = table.perSideSeats || sidesFromLayout(cap, def)
@@ -398,7 +440,7 @@ function _adaptRect(
   let displaced = 0
 
   for (const side of SIDE_ORDER) {
-    if (blocked[side]) {
+    if (blocked[facing(side)]) {
       displaced += adapted[side]
       adapted[side] = 0
     } else {
@@ -419,7 +461,7 @@ function _adaptRect(
 }
 
 function _adaptCircle(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>,
   geom: TableGeometry,
   neighbours: NeighbourBox[]
 ): AdaptedSeats | null {
@@ -440,7 +482,8 @@ function _adaptCircle(
     if (gap < CHAIR_BUFFER) {
       const perpHalf = n.hw * Math.abs(Math.sin(θ)) + n.hh * Math.abs(Math.cos(θ))
       const halfAngle = Math.atan2(perpHalf + SEAT_OFFSET + SEAT_RADIUS, Math.max(dist - r, 1))
-      blocks.push({ center: θ, half: halfAngle })
+      // The arc is the table's own, which is drawn turned with it.
+      blocks.push({ center: θ - ((table.rotation || 0) * Math.PI) / 180, half: halfAngle })
     }
   }
 

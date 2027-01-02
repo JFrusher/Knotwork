@@ -147,3 +147,19 @@ test("with Tables added, a table in Seating takes a hire size by name, and not o
   await expect(sizes.getByRole("button", { name: "5 ft" })).toHaveAttribute("aria-pressed", "true");
   expect((await new AxeBuilder({ page }).include("[aria-label='Standard sizes']").analyze()).violations).toEqual([]);
 });
+
+test("with Tables added, a ready-made layout is laid from the keyboard and undone as one", async ({ page }) => {
+  await seedExampleWedding(page, ["seating", "tables"]);
+  await page.goto("/seating");
+  const tables = page.getByRole("button", { name: /seats taken$/ });
+  await expect(tables.first()).toBeVisible();
+  const before = await tables.count();
+  await page.getByRole("button", { name: "Table layouts" }).press("Enter");
+  await expect(page.getByRole("button", { name: "U shape" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "U shape" }).press("Enter");
+  await expect(tables).toHaveCount(before + 7);
+  await page.screenshot({ path: "test-results/u-shape.png" });
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(tables).toHaveCount(before);
+});

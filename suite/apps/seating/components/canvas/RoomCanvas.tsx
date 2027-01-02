@@ -9,6 +9,7 @@ import TableNode from './TableNode'
 import ZoneLabel from './ZoneLabel'
 import AlignmentGuides from './AlignmentGuides'
 import RoomExtras from '../toolbar/RoomExtras'
+import TableLayouts from '../toolbar/TableLayouts'
 import IconButton from '../ui/IconButton'
 import Icon from '../ui/Icon'
 import styles from './RoomCanvas.module.css'
@@ -419,6 +420,7 @@ export default function RoomCanvas() {
 
       <div className={styles.extras}>
         <RoomExtras />
+        <TableLayouts />
       </div>
 
       <CanvasControls zoomIn={zoomIn} zoomOut={zoomOut} fitToScreen={fitToScreen} />

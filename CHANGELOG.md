@@ -6,6 +6,8 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 
 ## Unreleased
 
+- Dragging a table, or changing its seats per side, no longer leaves a guest holding an old seat number that stopped the next change saving.
+- A turned table keeps its chairs on the right sides when you drag another table past it.
 - The app no longer stays on loading in a browser that had a last change waiting to be saved.
 - A venue page now shows the doors and openings drawn in Seating, and Seating adds a dance floor, bar or DJ booth in one press.
 - Every venue page now has a way to make your own, and a room drawn in Seating goes on your venue page in one press.
