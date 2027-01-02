@@ -2,7 +2,7 @@
  * What a counted page view says about the page: its route, and nothing else.
  *
  * The hosted instance counts page views with Vercel Web Analytics, which
- * records the address it is given. Eleven pages carry something in their path
+ * records the address it is given. Twelve pages carry something in their path
  * that is nobody else's business — a guest link, a supplier's link, a
  * helper's link, an RSVP link, a wedding website's link, an invitation, a quote's link, a venue's page, a wedding's id and a bill's id, and a supplier's or venue's own view of a booking — and any page can carry a
  * query. So the

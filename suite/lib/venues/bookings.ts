@@ -12,7 +12,7 @@ const tablesIn = (room: CallSheet["room"]): Tables => (Array.isArray(room?.table
 /** The first sitting and any further ones: the same tables are laid again, so each is looked at alone. */
 function sittingsOf(sheet: CallSheet): Array<{ name: string | null; tables: Tables }> {
   const further = Array.isArray(sheet.sittings) ? sheet.sittings : [];
-  return [{ name: null, tables: tablesIn(sheet.room) }, ...further.map((sitting) => ({ name: String(sitting?.name ?? ""), tables: tablesIn(sitting?.room) }))];
+  return [{ name: null, tables: tablesIn(sheet.room) }, ...further.map((sitting) => ({ name: typeof sitting?.name === "string" && sitting.name ? sitting.name : "Another sitting", tables: tablesIn(sitting?.room) }))];
 }
 
 const at = (name: string | null) => (name ? `At ${name}, ` : "");

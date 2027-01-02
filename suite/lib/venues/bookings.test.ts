@@ -24,7 +24,7 @@ test("each sitting is checked on its own, so tables laid twice are not counted t
 });
 
 test("a sheet that is not the shape it says warns of nothing rather than breaking the list", () => {
-  const odd = sheet({ room: { tables: "many" }, sittings: [null], numbers: { coming: "lots" } } as unknown as Partial<CallSheet>);
+  const odd = sheet({ room: { tables: "many" }, sittings: [null, { name: { toString: 1, valueOf: 1 } }], numbers: { coming: "lots" } } as unknown as Partial<CallSheet>);
   expect(stockWarnings(odd, page)).toEqual([]);
   expect(tablesLaid(odd)).toEqual([]);
 });
