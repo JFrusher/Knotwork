@@ -35,6 +35,8 @@ export const boxesSchema = z.looseObject({}).default(() => ({}));
 export const barSchema = z.looseObject({}).default(() => ({}));
 /** How each table is laid: what goes at every place and on the table, and which tables use it. Tables' own. */
 export const tableSetupsSchema = z.looseObject({}).default(() => ({}));
+/** Further sittings of the same guests, such as dinner in another room: each with its own room and tables. The first sitting is `seating`. Seating's own. */
+export const sittingsSchema = z.looseObject({}).default(() => ({}));
 /** What the couple asked Charis, the suite's assistant, to remember. The suite's own. */
 export const charisSchema = z.looseObject({}).default(() => ({}));
 /** Messages waiting for the couple to send: drafted by them, Charis or Claude, never sent without them. The suite's own. */
@@ -77,6 +79,7 @@ export type CeremonySlice = z.infer<typeof ceremonySchema>;
 export type BoxesSlice = z.infer<typeof boxesSchema>;
 export type TableSetupsSlice = z.infer<typeof tableSetupsSchema>;
 export type BarSlice = z.infer<typeof barSchema>;
+export type SittingsSlice = z.infer<typeof sittingsSchema>;
 export type CharisSlice = z.infer<typeof charisSchema>;
 export type OutboxSlice = z.infer<typeof outboxSchema>;
 export type SeatingBriefSlice = z.infer<typeof seatingBriefSchema>;

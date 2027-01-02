@@ -50,6 +50,8 @@ const MAY_EDIT: Record<SliceName, boolean> = {
   // Figures copied off a supplier's own paper: read, never rewritten.
   quotes: false,
   tableSetups: true,
+  // Claude is not told about them yet.
+  sittings: false,
 };
 const EDITABLE = SLICE_NAMES.filter((slice) => MAY_EDIT[slice]) as [string, ...string[]];
 
