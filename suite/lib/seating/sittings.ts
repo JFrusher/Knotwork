@@ -16,6 +16,25 @@ export interface Sitting {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** Those still on the guest list and coming. */
+export function stillComing(doc: Knotwork): (id: unknown) => boolean {
+  const guests = readGuests(doc);
+  return (id) => typeof id === "string" && guests[id] !== undefined && isComing(guests[id]);
+}
+
+/** Tables as stored, with anyone `here` turns down out of their chair. */
+export function withOnly(tables: unknown, here: (id: unknown) => boolean): Sitting["tables"] {
+  return Object.fromEntries(
+    Object.entries(isRecord(tables) ? tables : {}).flatMap(([id, table]) => {
+      if (!isRecord(table)) return [];
+      const seats = Array.isArray(table["assignedGuestIds"]) ? table["assignedGuestIds"] : [];
+      // A seat-mode table's places are the seat numbers, so an emptied one stays.
+      const assignedGuestIds = table["seatMode"] === "seat" ? seats.map((g) => (here(g) ? g : null)) : seats.filter(here);
+      return [[id, { ...table, assignedGuestIds }] as const];
+    }),
+  );
+}
+
 /**
  * The wedding's further sittings. Anyone removed or not coming is out of their
  * chair here, whoever changed the guest list: an older copy of the app does not
@@ -23,18 +42,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  */
 export function readSittings(doc: Knotwork): Sitting[] {
   const list = (doc.sittings as Record<string, unknown>)["sittings"];
-  const guests = readGuests(doc);
-  const here = (id: unknown) => typeof id === "string" && guests[id] !== undefined && isComing(guests[id]);
+  const here = stillComing(doc);
   return (Array.isArray(list) ? list : []).flatMap((sitting) => {
     if (!isRecord(sitting) || typeof sitting["id"] !== "string") return [];
-    const tables = Object.entries(isRecord(sitting["tables"]) ? sitting["tables"] : {}).flatMap(([id, table]) => {
-      if (!isRecord(table)) return [];
-      const seats = Array.isArray(table["assignedGuestIds"]) ? table["assignedGuestIds"] : [];
-      // A seat-mode table's places are the seat numbers, so an emptied one stays.
-      const assignedGuestIds = table["seatMode"] === "seat" ? seats.map((g) => (here(g) ? g : null)) : seats.filter(here);
-      return [[id, { ...table, assignedGuestIds }] as const];
-    });
     const name = typeof sitting["name"] === "string" ? sitting["name"] : "Another sitting";
-    return [{ ...sitting, id: sitting["id"], name, tables: Object.fromEntries(tables) }];
+    return [{ ...sitting, id: sitting["id"], name, tables: withOnly(sitting["tables"], here) }];
   });
 }

@@ -324,3 +324,31 @@ test("Share my plan leaves guests' names off until they are chosen", async ({ pa
   await page.getByRole("radio", { name: /Full names/ }).check();
   expect(await svg()).toMatch(/[A-Z][a-z]+ [A-Z][a-z]+/);
 });
+
+test("dinner keeps its own seats, and the first sitting keeps its own, after a reload", async ({ page }) => {
+  const seated = async () => {
+    const doc = await storedDocument(page);
+    const count = (tables: Record<string, { assignedGuestIds: Array<string | null> }>) =>
+      Object.values(tables).flatMap((table) => table.assignedGuestIds.filter(Boolean)).length;
+    const sittings = (doc.sittings?.sittings ?? []) as Array<{ tables: Parameters<typeof count>[0] }>;
+    return [count(doc.seating.tables as Parameters<typeof count>[0]), ...sittings.map((sitting) => count(sitting.tables))];
+  };
+  const [before] = await seated();
+
+  await page.getByRole("button", { name: "Add a sitting" }).click();
+  await expect(page.getByLabel("Sitting", { exact: true })).toHaveValue(/sitting/);
+  await page.getByLabel("Sitting name").fill("Dinner");
+  await page.getByLabel("Sitting name").press("Enter");
+  await expect(page.getByRole("option", { name: "Dinner" })).toBeAttached();
+
+  await tables(page).first().press("Enter");
+  await page.keyboard.press("Delete");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+
+  await expect.poll(async () => (await seated())[1]).toBeLessThan(before!);
+  expect((await seated())[0]).toBe(before);
+  await page.reload();
+  await openSeating(page);
+  await page.getByLabel("Sitting", { exact: true }).selectOption({ label: "Dinner" });
+  expect((await seated())[0]).toBe(before);
+});
