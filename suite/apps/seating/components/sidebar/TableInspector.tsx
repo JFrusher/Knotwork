@@ -190,7 +190,7 @@ export default function TableInspector({ tableId }: { tableId: string }) {
             />
           </div>
         )}
-        <SizeChips table={table} size={sizeUnits} ppu={ppu} onPick={(size) => resizeTable(tableId, size)} />
+        <SizeChips table={table} size={sizeUnits} onPick={(size) => resizeTable(tableId, size)} />
       </div>
 
       <div className={f.group}>

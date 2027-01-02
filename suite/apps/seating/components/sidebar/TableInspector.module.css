@@ -116,3 +116,9 @@
 .sizeChip:disabled {
   opacity: 0.4;
 }
+
+.sizeNote {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
