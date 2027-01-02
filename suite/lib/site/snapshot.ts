@@ -10,6 +10,19 @@ import { siteView } from "./view";
 /** A web address, and nothing a click could run. */
 const href = z.string().regex(/^https?:\/\//);
 
+const sectionSchema = z.object({
+  id: z.enum(SECTION_IDS),
+  heading: z.string(),
+  text: z.string(),
+  button: z.object({ label: z.string(), href }).nullable(),
+  items: z.array(z.object({ time: z.string(), title: z.string(), text: z.string(), link: href.nullable() })),
+  empty: z.boolean(),
+});
+
+/** A guest's tab may be older than the couple's: a section it cannot draw is left out, not a page that fails to open. */
+const knownSections = (sections: unknown) =>
+  Array.isArray(sections) ? sections.filter((section) => !(typeof section?.id === "string" && !(SECTION_IDS as readonly string[]).includes(section.id))) : sections;
+
 /**
  * What a website's link opens: the page as guests read it, sealed under the
  * link's key. The guest's browser parses what it opens; a sealed value is
@@ -24,16 +37,7 @@ export const siteSchema = z.object({
   names: z.string(),
   date: z.string(),
   venue: z.string(),
-  sections: z.array(
-    z.object({
-      id: z.enum(SECTION_IDS),
-      heading: z.string(),
-      text: z.string(),
-      button: z.object({ label: z.string(), href }).nullable(),
-      items: z.array(z.object({ time: z.string(), title: z.string(), text: z.string(), link: href.nullable() })),
-      empty: z.boolean(),
-    }),
-  ),
+  sections: z.preprocess(knownSections, z.array(sectionSchema)),
   /** The RSVP link whose form is drawn in the page, or null for no form. */
   reply: z.object({ token: z.string().regex(/^[0-9a-f]{32}$/), key: z.string() }).nullable(),
   /** The seat link searched in the page. Absent on every site published before it could be. */
