@@ -12,7 +12,7 @@ const TRESTLES = [[4, 122], [6, 183], [8, 244]] as const
 export default function SizeChips({ table, size, onPick }: { table: Table; size: SizeUnits; onPick: (size: SizeUnits) => void }) {
   const shown = useSource((s) => !hiddenToolIds(s.doc).has('tables'))
   // A half-round or a sweetheart is not hired by these names.
-  if (!shown || size.shape === 'half-circle' || size.shape === 'oval' || table.type === 'sweetheart' || table.type === 'square') return null
+  if (!shown || size.shape === 'half-circle' || size.shape === 'oval' || size.shape === 'arc' || table.type === 'sweetheart' || table.type === 'square') return null
   const choices: Array<[number, SizeUnits]> =
     size.shape === 'rect'
       ? TRESTLES.map(([ft, width]) => [ft, { shape: 'rect', width, height: 76 }])

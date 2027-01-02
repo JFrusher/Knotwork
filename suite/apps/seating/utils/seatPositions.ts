@@ -1,4 +1,5 @@
 import type { PerSideSeats, SizeUnits, Table } from '../store/types'
+import { ARC, arcPoints } from '@/lib/tables/shapes'
 import { getTableType, seatCountFromPerSide, type TableShape, type TableTypeDef } from './tableTypes'
 
 export interface Seat {
@@ -11,8 +12,10 @@ export interface TableGeometry {
   width: number
   height: number
   radius: number
-  /** A half-circle's centre, below its top edge. */
+  /** The centre a half-circle or curved table is drawn round, below the middle. */
   cy?: number
+  /** A curved table's inside edge. */
+  inner?: number
   rounded?: boolean
   seats: Seat[]
 }
@@ -33,19 +36,23 @@ export interface NeighbourBox {
   hh: number
 }
 
+/** The edge of a curved shape as points, about the table's own centre. */
+export function outline({ shape, radius, inner = 0, cy = 0 }: TableGeometry): Seat[] {
+  if (shape === 'arc') return [...arcPoints(radius, cy), ...arcPoints(inner, cy).reverse()]
+  return Array.from({ length: 17 }, (_, i) => {
+    const a = Math.PI + (i / 16) * Math.PI
+    return { x: radius * Math.cos(a), y: cy + radius * Math.sin(a) }
+  })
+}
+
 /** The box a table covers on the floor, turned as it is drawn. */
 export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>, ppu: number) {
-  const { shape, radius, cy = 0, width, height } = getTableGeometry(table, ppu)
+  const { shape, radius, width, height } = getTableGeometry(table, ppu)
   if (shape === 'circle') return { cx: table.x, cy: table.y, hw: radius, hh: radius }
   const turn = ((table.rotation || 0) * Math.PI) / 180
-  if (shape === 'half-circle') {
+  if (shape === 'half-circle' || shape === 'arc') {
     // Along the curve, so the empty corners of the turned box are in nobody's way.
-    const points = Array.from({ length: 17 }, (_, i) => {
-      const a = Math.PI + (i / 16) * Math.PI
-      const x = radius * Math.cos(a)
-      const y = cy + radius * Math.sin(a)
-      return { x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn) }
-    })
+    const points = outline(getTableGeometry(table, ppu)).map(({ x, y }) => ({ x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn) }))
     const across = points.map((p) => p.x)
     const down = points.map((p) => p.y)
     const [left, right, top, bottom] = [Math.min(...across), Math.max(...across), Math.min(...down), Math.max(...down)]
@@ -96,6 +103,10 @@ export const SEAT_RADIUS = 14 // seat slot radius (px)
 export const DEFAULT_PPU = 0.7
 // Standard banquet chair footprint diameter (cm), used for always-on chair nubs.
 export const DEFAULT_CHAIR_CM = 45
+
+// A quarter ring as hired: 274 cm across the full circle it would make.
+const CURVED_DIAMETER_CM = 274
+const CURVED_DEPTH_CM = 76
 
 // ── seat-count distribution for rectangles ──────────────────────────────────
 
@@ -365,6 +376,20 @@ export function getTableGeometry(table: TableShapeSource, pixelsPerUnit = DEFAUL
     }
   }
 
+  if (shape === 'arc') {
+    // 76 cm deep, a trestle's depth, whatever the curve. Chairs go round the outside only.
+    const depth = CURVED_DEPTH_CM * ppu
+    const radius = Math.max(((diameter ?? CURVED_DIAMETER_CM) * ppu) / 2, (cap * SEAT_PITCH) / ARC.sweep - SEAT_OFFSET, depth)
+    const inner = radius - depth
+    const end = Math.SQRT1_2
+    const cy = (radius + inner * end) / 2
+    const seats = Array.from({ length: cap }, (_, i) => {
+      const a = ARC.from + ((i + 0.5) / cap) * ARC.sweep
+      return { x: Math.cos(a) * (radius + SEAT_OFFSET), y: cy + Math.sin(a) * (radius + SEAT_OFFSET) }
+    })
+    return { shape: 'arc', width: radius * Math.SQRT2, height: radius - inner * end, radius, inner, cy, seats }
+  }
+
   if (shape === 'oval') {
     const size = seatFitOval(cap, box ? box.width * ppu : def.width!, box ? box.height * ppu : def.height!)
     return { shape: 'oval', ...size, radius: 0, seats: ovalSeatsAt(cap, size.width / 2, size.height / 2) }
@@ -397,7 +422,7 @@ export function deriveSizeUnits(table: TableShapeSource, pixelsPerUnit = DEFAULT
   const ppu = pixelsPerUnit || DEFAULT_PPU
   const g = getTableGeometry({ ...table, sizeUnits: undefined, perSideSeats: null }, ppu)
   const r2 = (n: number) => Math.round((n / ppu) * 100) / 100
-  if (g.shape === 'circle' || g.shape === 'half-circle') {
+  if (g.shape === 'circle' || g.shape === 'half-circle' || g.shape === 'arc') {
     return { shape: g.shape, diameter: r2(g.radius * 2) }
   }
   return { shape: g.shape, width: r2(g.width), height: r2(g.height) }

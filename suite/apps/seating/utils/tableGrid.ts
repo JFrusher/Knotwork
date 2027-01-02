@@ -53,7 +53,7 @@ const minRowHAt = (fontPx: number) => Math.ceil(fontPx * LINE_H) + 2 * BOX_PAD_Y
 /**
  * The largest axis-aligned rectangle that fits inside a table shape, inset by a
  * small margin, plus a vertical offset from the shape centre (non-zero only for
- * half-circles, whose fillable area hugs the flat bottom edge).
+ * half-circles, whose fillable area hugs the flat bottom edge, and curved tables).
  */
 export function getTableInterior(geom: TableGeometry | null | undefined): { width: number; height: number; offsetY: number } {
   if (!geom) return { width: 0, height: 0, offsetY: 0 }
@@ -65,6 +65,14 @@ export function getTableInterior(geom: TableGeometry | null | undefined): { widt
   if (geom.shape === 'oval') {
     // The largest rectangle in an ellipse: each side √2 of its half-axis.
     return { width: Math.max(0, geom.width / Math.SQRT2 - 2 * MARGIN), height: Math.max(0, geom.height / Math.SQRT2 - 2 * MARGIN), offsetY: 0 }
+  }
+  if (geom.shape === 'arc') {
+    // A box across the middle of the band: its top corners under the outer edge.
+    const inner = geom.inner ?? 0
+    const height = (geom.radius - inner) * 0.6
+    const low = inner + (geom.radius - inner - height) / 2
+    const width = 2 * Math.sqrt(Math.max(0, geom.radius ** 2 - (low + height) ** 2)) - 2 * MARGIN
+    return { width: Math.max(0, width), height, offsetY: (geom.cy ?? 0) - low - height / 2 }
   }
   if (geom.shape === 'half-circle') {
     // Max rectangle in a semicircle (flat side down): w = r·√2, h = r/√2,

@@ -1,5 +1,6 @@
 import type { Guest, Join, Pillar, Plan, Space, Table, WallElement } from '../store/types'
 import { ovalFoot } from '@/lib/tables/places'
+import { tablePath } from '@/lib/tables/shapes'
 import { getTableGeometry, DEFAULT_PPU, type Seat, type TableGeometry } from './seatPositions'
 
 /** What the plan is drawn from: Seating's plan, or as much of it as there is. */
@@ -47,7 +48,7 @@ export function seatNormal(seat: Seat, geom: TableGeometry): Point {
     const out = Math.hypot(seat.x - foot.x, seat.y - foot.y)
     return { x: (seat.x - foot.x) / out, y: (seat.y - foot.y) / out }
   }
-  const cy = geom.shape === 'half-circle' ? (geom.cy ?? 0) : 0
+  const cy = geom.shape === 'half-circle' || geom.shape === 'arc' ? (geom.cy ?? 0) : 0
   const len = Math.hypot(seat.x, seat.y - cy)
   return len < 1e-6 ? { x: 0, y: 1 } : { x: seat.x / len, y: (seat.y - cy) / len }
 }
@@ -183,6 +184,9 @@ export function tableOutline(g: TableGeometry): { pathD: string; view: { x: numb
   if (g.shape === 'oval') {
     const a = g.width / 2, b = g.height / 2
     return { pathD: `M ${-a} 0 A ${a} ${b} 0 1 0 ${a} 0 A ${a} ${b} 0 1 0 ${-a} 0 Z`, view: { x: -a, y: -b, w: g.width, h: g.height } }
+  }
+  if (g.shape === 'arc') {
+    return { pathD: tablePath(g), view: { x: -g.width / 2, y: -g.height / 2, w: g.width, h: g.height } }
   }
   if (g.shape === 'half-circle') {
     const cy = g.cy ?? r / 2

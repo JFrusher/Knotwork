@@ -298,8 +298,9 @@ function roomPlan({ room, tables }: VenueSheet, { sheet, box }: { sheet: Sheet; 
   for (const one of tables) drawTable(sheet, within(frame, one.x, one.y, one.turn), one.shape, null, 0.35);
   // Names last, so that no chair of the next table covers one.
   for (const one of tables) {
-    const { shape, radius, cy = 0, width } = one.shape;
-    const at = within(within(frame, one.x, one.y, one.turn), 0, shape === "half-circle" ? cy - radius / 2 : 0);
+    const { shape, radius, inner = 0, cy = 0, width } = one.shape;
+    // A curve's label sits on the table, not in the middle of the box round it.
+    const at = within(within(frame, one.x, one.y, one.turn), 0, shape === "half-circle" || shape === "arc" ? cy - (radius + inner) / 2 : 0);
     centred(sheet, truncate(one.label, bold, 7, Math.max(width, 120) * frame.mmPerCm), at.xMm, at.yMm, bold, 7);
     centred(sheet, count(placesAt(one), "place"), at.xMm, at.yMm + 2.8, regular, 6, MUTED);
   }
