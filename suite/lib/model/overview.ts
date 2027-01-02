@@ -5,7 +5,7 @@ import { money } from "@/lib/money/money";
 import { todayIso } from "@/lib/dates";
 import { checklist } from "@/lib/checklist/checklist";
 import { stationeryPieces } from "./readiness";
-import { dayPlaces, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, resolvedDay } from "./slices";
+import { dayPlaces, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTableSetups, resolvedDay } from "./slices";
 import { neededAt, packingOf } from "@/lib/boxes/view";
 import { hiddenToolIds } from "./toolbox";
 import { lengthOf } from "@/lib/ceremony/checks";
@@ -35,7 +35,8 @@ export type AreaId =
   | "website"
   | "ceremony"
   | "boxes"
-  | "bar";
+  | "bar"
+  | "tables";
 
 export interface Area {
   id: AreaId;
@@ -229,6 +230,19 @@ function boxes(doc: Knotwork): Area {
   };
 }
 
+function tableSetups(doc: Knotwork): Area {
+  const { setups } = readTableSetups(doc);
+  if (setups.length === 0) return { id: "tables", summary: "No tables laid yet", detail: "", progress: null };
+  const tables = Object.keys(readSeating(doc).tables);
+  const laid = tables.filter((id) => setups.some((setup) => setup.tableIds.includes(id))).length;
+  return {
+    id: "tables",
+    summary: tables.length > 0 ? `${laid} of ${tables.length} laid` : plural(setups.length, "table setup", "table setups"),
+    detail: setups.map((setup) => setup.name || "Unnamed").join(" · "),
+    progress: tables.length > 0 ? laid / tables.length : null,
+  };
+}
+
 function bar(doc: Knotwork): Area {
   const cash = cashIn(doc.event);
   const { heads, spend, unpriced } = barSum(doc);
@@ -245,7 +259,7 @@ function bar(doc: Knotwork): Area {
 /** Every area, less those of the tools the wedding has removed. */
 export function overview(doc: Knotwork, raw: unknown, today: string = todayIso()): Area[] {
   const hidden = hiddenToolIds(doc);
-  return [guests(doc), costs(doc), tasks(doc, today), seating(doc), placeCards(doc, raw), timeline(doc), delegation(doc), groupShots(doc), website(doc), ceremony(doc), boxes(doc), bar(doc)].filter(
+  return [guests(doc), costs(doc), tasks(doc, today), seating(doc), placeCards(doc, raw), timeline(doc), delegation(doc), groupShots(doc), website(doc), ceremony(doc), boxes(doc), tableSetups(doc), bar(doc)].filter(
     (area) => !hidden.has(area.id),
   );
 }

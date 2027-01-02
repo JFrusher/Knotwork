@@ -37,6 +37,14 @@ describe("what is left to do", () => {
     expect(ids({})).toEqual(["no-guests"]);
   });
 
+  it("says a table added after the others were laid is not laid, and nothing before any is", () => {
+    const seating = { tables: { t1: { id: "t1", label: "Table 1" }, t2: { id: "t2", label: "Kids" } } };
+    const laid = (tableIds: string[]) => wedding({ ...STARTED, guests: GUESTS, seating, tableSetups: { setups: [{ id: "s", name: "Simple", tableIds }] } });
+    expect(laid(["t1"]).find((item) => item.id === "tables-unlaid")?.message).toBe("Kids is not laid any way yet.");
+    expect(laid([]).map((item) => item.id)).not.toContain("tables-unlaid");
+    expect(laid(["t1", "t2"]).map((item) => item.id)).not.toContain("tables-unlaid");
+  });
+
   it("stays quiet on a wedding with nothing wrong", () => {
     expect(ids({ guests: GUESTS, ...TABLES, ...STARTED })).toEqual([]);
   });

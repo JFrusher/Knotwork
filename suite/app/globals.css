@@ -192,6 +192,23 @@
   }
 }
 
+/* A table laying itself: each thing is set down in its turn. */
+@keyframes put-down {
+  from {
+    opacity: 0;
+    transform: translateY(-9px) scale(1.25);
+  }
+}
+.put-down {
+  animation: put-down 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 260ms + 300ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .put-down {
+    animation: none;
+  }
+}
+
 /* The last week: the days to go breathe a little gold. Shadow only, so the text colour is untouched. */
 @keyframes glow {
   50% {

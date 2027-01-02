@@ -31,7 +31,7 @@ security report or a question by email. Open the bug form with:
 2. **What happened.** Include the exact error text if there was one.
 3. **What you expected.**
 4. **Where.** The hosted site or your own copy, and your browser.
-5. **A screenshot**, with names blurred, if it is visual.
+5. **A screenshot** if it is visual, with names blurred.
 
 "Not sure how to reproduce it; it happened while I was moving tables" is still
 a useful report. Leave the rest blank if you don't know it.
