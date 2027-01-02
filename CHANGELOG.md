@@ -16,6 +16,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
 - A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
 
+## 0.91.0
+
+- Importing a guest list now shows the first rows before anything changes, reads more column names (Bridebook, Party, Table, Child), seats people from a Table column and flags names that appear twice.
+
 ## 0.90.0
 
 - Free seating plan templates to print: a round table plan, a table by table list and a guest list.

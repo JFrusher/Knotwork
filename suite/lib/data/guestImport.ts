@@ -3,7 +3,7 @@ import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 import { newGuest } from "@/lib/model/factories";
 import { dietaryText, normaliseDietary } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
-import { changeGuests, dropGuests, makePlace, placeGuests, type GuestSlices } from "@/lib/guests/edit";
+import { changeGuests, dropGuests, makePlace, placeGuests, seatByTableName, type GuestSlices } from "@/lib/guests/edit";
 import type { PlaceKind } from "@/lib/guests/places";
 import { householdId } from "@/lib/guests/households";
 import { coerceGuests } from "@/lib/model/slices";
@@ -45,6 +45,8 @@ export interface FieldMapping {
   family: string | null;
   /** "Uni friends", or "Uni friends · Flatmates" with a subgroup, as the guest list downloads it. */
   group: string | null;
+  table: string | null;
+  child: string | null;
 }
 
 export const MAPPABLE_FIELDS: Array<{ key: keyof FieldMapping; label: string }> = [
@@ -61,6 +63,8 @@ export const MAPPABLE_FIELDS: Array<{ key: keyof FieldMapping; label: string }> 
   { key: "knownAs", label: "Known as" },
   { key: "family", label: "Household" },
   { key: "group", label: "Group" },
+  { key: "table", label: "Table" },
+  { key: "child", label: "Child" },
   { key: "tags", label: "Tags" },
 ];
 
@@ -71,21 +75,23 @@ const PATTERNS: Array<[keyof FieldMapping, RegExp]> = [
   ["firstName", /^(guest)?(first|firstname|forename|givenname|given|fname)$/],
   ["lastName", /^(guest)?(last|lastname|surname|familyname|lname)$/],
   ["fullName", /^(name|fullname|guest|guestname|displayname)$/],
-  ["email", /^(email|e-?mail|mail|emailaddress)$/],
-  ["address", /^(address|postaladdress|mailingaddress|homeaddress)$/],
+  ["email", /^(email|e-?mail|mail|emailaddress(es)?)$/],
+  ["address", /^(address|postaladdress(es)?|mailingaddress|homeaddress)$/],
   ["rsvp", /^(rsvp|reply|replied|attending|attend|coming|response|status|rsvpstatus)$/],
   [
     "dietary",
     /^(dietary|diet|dietaryneeds|dietaryrequirements?|dietaryrestrictions?|requirements|allergies|allergy|allergens|restrictions)$/,
   ],
-  ["entree", /^(entree|entrée|main|maincourse|mealchoice|course)$/],
-  // Not "party": Joy's Party column is the household invited together, and
-  // reading it as a side filed every guest under nobody's.
+  ["entree", /^(entree|entrée|main|maincourse|meal|mealchoice|course)$/],
   ["side", /^(side|guestof|relation)$/],
   ["notes", /^(notes?|comment|comments|remark|remarks)$/],
   ["knownAs", /^(knownas|nickname)$/],
-  ["family", /^(family|household)$/],
-  ["group", /^groups?$/],
+  // "Party" is the household invited together (Joy, The Knot), never a side.
+  ["family", /^(family|household|party|partyname|partyhousehold)$/],
+  // "Guest Group" is Bridebook's.
+  ["group", /^(guest)?groups?$/],
+  ["table", /^(table|tablename|tablenumber|tableno)$/],
+  ["child", /^(child|ischild|agegroup|agegroupchild)$/],
   ["tags", /^tags?$/],
 ];
 
@@ -107,6 +113,8 @@ export function guessMapping(headers: string[]): FieldMapping {
     tags: null,
     family: null,
     group: null,
+    table: null,
+    child: null,
   };
 
   for (const header of headers) {
@@ -120,7 +128,7 @@ export function guessMapping(headers: string[]): FieldMapping {
   }
 
   // "First, Family" is a name in two halves. Beside a last name or a whole name, Family is the household.
-  if (guesses.firstName && !guesses.lastName && !guesses.fullName) {
+  if (guesses.firstName && !guesses.lastName && !guesses.fullName && normalise(guesses.family ?? "") === "family") {
     guesses.lastName = guesses.family;
     guesses.family = null;
   }
@@ -238,6 +246,8 @@ interface ImportPlan {
   unchanged: number;
   /** Already on the list, and not in this file. Kept unless the couple says otherwise. */
   missing: Guest[];
+  /** Who "replace my list" removes: `missing`, less anyone who shares a name with a row nobody could place. */
+  replaceable: Guest[];
   /**
    * Rows whose name is shared by more than one guest already on the list, with
    * no email to say which. Not in `guests`: guessing would edit the wrong Sarah
@@ -248,13 +258,21 @@ interface ImportPlan {
   /** Who the file puts in a family or group. Only guests who are in none: the couple's own sorting stands. */
   /** Guest id to the address a row gave them that they did not already have. */
   addresses: Map<string, string>;
-  places: Array<{ guestId: string; family: string; group: string }>;
+  places: Array<{ guestId: string; family: string; group: string; table: string }>;
+  /** Names that more than one new row carries: perhaps one person twice. */
+  repeated: string[];
   /** Rows with no name at all. */
   skipped: number;
 }
 
 /** The fields an import may change on someone already on the list. */
-const UPDATABLE = ["email", "postalAddress", "rsvpStatus", "dietary", "dietaryRaw", "entree", "notes", "side", "knownAs", "tags"] as const;
+const UPDATABLE = ["email", "postalAddress", "rsvpStatus", "dietary", "dietaryRaw", "entree", "notes", "side", "knownAs", "tags", "child"] as const;
+
+/** Yes or no from a "Child" or "Age group" column; anything else says nothing. */
+function childFrom(value: string): boolean | undefined {
+  if (/^(y|yes|true|1|child|children|kid|infant|baby)$/i.test(value)) return true;
+  return /^(n|no|false|0|adult)$/i.test(value) ? false : undefined;
+}
 
 /**
  * What importing this file would do, without doing it.
@@ -322,6 +340,9 @@ export function planImport(
     const tags = tagsIn(cell(row, mapping.tags));
     const family = cell(row, mapping.family);
     const group = cell(row, mapping.group);
+    const named = cell(row, mapping.table);
+    const table = /^(unassigned|tbc|tbd|none|n\/a|-)$/i.test(named) ? "" : named;
+    const child = childFrom(cell(row, mapping.child));
 
     const byMail = email && !shared.has(email.toLowerCase()) ? byEmail.get(email.toLowerCase()) : undefined;
     const sameName = (byName.get(nameKey(firstName, lastName)) ?? []).filter(
@@ -349,10 +370,19 @@ export function planImport(
         side: meanings.side[side] || match.side,
         knownAs: cell(row, mapping.knownAs) || match.knownAs,
         tags: newTags.length ? [...match.tags, ...newTags] : match.tags,
+        ...(child === undefined || child === (match.child ?? false) ? {} : { child }),
       };
       guests[match.id] = next;
-      const placed = (family || group) !== "" && !match.familyId && !match.groupId;
-      if (placed) places.push({ guestId: match.id, family, group });
+      // The couple's own sorting and seating stand: a file only fills what is empty.
+      const unsorted = !match.familyId && !match.groupId;
+      const place = {
+        guestId: match.id,
+        family: unsorted ? family : "",
+        group: unsorted ? group : "",
+        table: match.assignedTableId || next.rsvpStatus === "declined" ? "" : table,
+      };
+      const placed = (place.family || place.group || place.table) !== "";
+      if (placed) places.push(place);
       if (placed || UPDATABLE.some((field) => next[field] !== match[field])) updated.push(next);
       else unchanged++;
       continue;
@@ -371,8 +401,10 @@ export function planImport(
       side: side ? (meanings.side[side] ?? "") : "",
       knownAs: cell(row, mapping.knownAs),
       tags,
+      ...(child ? { child } : {}),
     });
-    if (family || group) places.push({ guestId: guest.id, family, group });
+    const seat = guest.rsvpStatus === "declined" ? "" : table;
+    if (family || group || seat) places.push({ guestId: guest.id, family, group, table: seat });
     if (address) addresses.set(guest.id, address);
     if (sameName.length > 1) {
       ambiguous.push(guest);
@@ -383,7 +415,16 @@ export function planImport(
   }
 
   const missing = Object.values(existing).filter((guest) => !used.has(guest.id));
-  return { guests, added, updated, unchanged, missing, ambiguous, places, addresses, skipped };
+  const unsure = new Set(ambiguous.map((guest) => nameKey(guest.firstName, guest.lastName)));
+  const replaceable = missing.filter((guest) => !unsure.has(nameKey(guest.firstName, guest.lastName)));
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const guest of added) {
+    const key = nameKey(guest.firstName, guest.lastName);
+    if (seen.has(key)) repeated.add(`${guest.firstName} ${guest.lastName}`.trim());
+    seen.add(key);
+  }
+  return { guests, added, updated, unchanged, missing, replaceable, ambiguous, places, addresses, skipped, repeated: [...repeated] };
 }
 
 function nameKey(firstName: string, lastName: string): string {
@@ -394,8 +435,8 @@ function nameKey(firstName: string, lastName: string): string {
  * The import as it is written: the planned list, plus whichever held-back rows
  * the couple chose to add, minus whoever they chose to remove — who also leave
  * every table, group, family and seating rule they were in. Whoever the file
- * says is not coming leaves their chair, and families and groups it names are
- * joined, or made. `seating` is null when none of that touched the room, so
+ * says is not coming leaves their chair, and families, groups and tables it
+ * names are joined, or made. `seating` is null when none of that touched the room, so
  * such an import writes the guest list and nothing else.
  */
 export function applyImport(
@@ -414,6 +455,11 @@ export function applyImport(
   for (const place of [...plan.places].sort((a, b) => Number(a.group === "") - Number(b.group === ""))) {
     if (place.guestId in next.guests) next = joinPlace(next, place);
   }
+  const atTable = new Map<string, string[]>();
+  for (const { guestId, table } of plan.places) {
+    if (table && guestId in next.guests) atTable.set(table, [...(atTable.get(table) ?? []), guestId]);
+  }
+  next = seatByTableName(next, atTable);
   // A new address is the whole household's, except anyone the file gave their own.
   const people = coerceGuests(next.guests);
   for (const [guestId, postalAddress] of plan.addresses) {
