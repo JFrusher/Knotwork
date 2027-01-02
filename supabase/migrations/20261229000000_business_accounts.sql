@@ -1,6 +1,7 @@
 -- Which accounts are a business's, and of what kind. Until now this was worked
 -- out each time from what the account had published, or from a flag the account
--- could write itself. An account can be more than one kind.
+-- could write itself. An account can be more than one kind. Any account can
+-- give itself a kind, so it must never decide who may read or write anything.
 create table if not exists public.business_accounts (
   user_id uuid not null references auth.users (id) on delete cascade,
   kind    text not null check (kind in ('venue', 'supplier', 'planner')),

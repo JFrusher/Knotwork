@@ -93,6 +93,24 @@ describe("startsAWedding", () => {
     expect(firstSignInHandler).not.toHaveBeenCalled();
   });
 
+  it("claims the kind again for an account already flagged, in case the first try failed", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: { supplier: true } } } });
+    rpc.mockClear();
+    updateUser.mockClear();
+    await GET(new Request(`${origin}/auth/callback?next=%2Fsupplier%2Fcard`));
+    expect(rpc).toHaveBeenCalledWith("claim_business_kind", { p_kind: "supplier" });
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("does not mark an account that another site sent here", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", user_metadata: {} } } });
+    rpc.mockClear();
+    updateUser.mockClear();
+    await GET(new Request(`${origin}/auth/callback?next=%2Fsupplier%2Fcard`, { headers: { "sec-fetch-site": "cross-site" } }));
+    expect(rpc).not.toHaveBeenCalledWith("claim_business_kind", expect.anything());
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
   it("does not for a business arriving at its bookings", () => {
     expect(startsAWedding("/booked")).toBe(false);
   });
