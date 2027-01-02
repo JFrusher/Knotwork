@@ -4,7 +4,10 @@ import { SignInPrompt } from "@/components/business/SignInPrompt";
 import { businessKinds, type BusinessKind } from "@/lib/business/access";
 
 const SCREENS: Record<BusinessKind, [href: string, label: string][]> = {
-  venue: [["/your-venue", "Your venue"]],
+  venue: [
+    ["/business/venue", "Venue bookings"],
+    ["/business/venue/page", "Your venue page"],
+  ],
   supplier: [
     ["/business/supplier", "Your bookings"],
     ["/supplier/card", "Your card"],

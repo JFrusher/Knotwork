@@ -1,16 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button, Empty } from "@/components/ui/controls";
 import { longDate } from "@/lib/dates";
 import { reportError } from "@/lib/sentry/report";
+import type { CallSheet } from "@/lib/suppliers/callSheet";
 import { loadBookings, type Booking } from "@/lib/suppliers/kept";
 
 type State = { status: "loading" } | { status: "ready"; bookings: Booking[] } | { status: "signed-out" } | { status: "failed"; message: string };
 
-/** The weddings a business has kept. `business`: shown on the business side, where a wedding opens in its frame. */
-export function Booked({ business = false }: { business?: boolean }) {
+/**
+ * The weddings a business has kept. `at`: on the business side, the address a
+ * wedding opens under in its frame. A venue adds what needs them (`above`) and
+ * a line about each wedding (`detail`).
+ */
+export function Booked({
+  at,
+  empty = "Nothing kept yet. Open the link a couple sent you and press Keep this wedding.",
+  above,
+  detail,
+}: {
+  at?: string;
+  empty?: string;
+  above?: (bookings: Booking[]) => ReactNode;
+  detail?: (sheet: CallSheet) => ReactNode;
+}) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
@@ -54,36 +69,40 @@ export function Booked({ business = false }: { business?: boolean }) {
         </div>
       ) : state.bookings.length === 0 ? (
         <div className="mt-8">
-          <Empty>Nothing kept yet. Open the link a couple sent you and press Keep this wedding.</Empty>
+          <Empty>{empty}</Empty>
         </div>
       ) : (
-        <ul className="mt-6 divide-y divide-charcoal/10">
-          {state.bookings.map(({ token, key, sheet, changed }) => {
-            const name = sheet ? sheet.wedding.names || "The wedding" : "A link that will not open";
-            return (
-              <li key={token} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <span>
-                  {sheet ? (
-                    <a href={business ? `/business/supplier/weddings/${token}` : `/supplier/${token}#k=${key}`} className="font-display text-xl text-charcoal underline">
-                      {name}
-                    </a>
-                  ) : (
-                    <span className="font-display text-xl text-charcoal">{name}</span>
-                  )}
-                  {sheet ? (
-                    <span className="block text-sm text-slate">
-                      {[sheet.wedding.date ? longDate(sheet.wedding.date) : "", sheet.wedding.venue, `as ${sheet.supplier}`].filter(Boolean).join(" · ")}
-                    </span>
-                  ) : null}
-                  {changed ? <span className="block text-sm text-charcoal">Changed since you confirmed it.</span> : null}
-                </span>
-                <Button onClick={() => void remove(token)}>
-                  Remove<span className="sr-only"> {name} from your bookings</span>
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {above?.(state.bookings)}
+          <ul className="mt-6 divide-y divide-charcoal/10">
+            {state.bookings.map(({ token, key, sheet, changed }) => {
+              const name = sheet ? sheet.wedding.names || "The wedding" : "A link that will not open";
+              return (
+                <li key={token} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <span>
+                    {sheet ? (
+                      <a href={at ? `${at}/${token}` : `/supplier/${token}#k=${key}`} className="font-display text-xl text-charcoal underline">
+                        {name}
+                      </a>
+                    ) : (
+                      <span className="font-display text-xl text-charcoal">{name}</span>
+                    )}
+                    {sheet ? (
+                      <span className="block text-sm text-slate">
+                        {[sheet.wedding.date ? longDate(sheet.wedding.date) : "", sheet.wedding.venue, `as ${sheet.supplier}`].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
+                    {sheet && detail ? <span className="block text-sm text-charcoal">{detail(sheet)}</span> : null}
+                    {changed ? <span className="block text-sm text-charcoal">Changed since you confirmed it.</span> : null}
+                  </span>
+                  <Button onClick={() => void remove(token)}>
+                    Remove<span className="sr-only"> {name} from your bookings</span>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );

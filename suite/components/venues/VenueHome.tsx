@@ -9,7 +9,7 @@ import type { LibraryListing } from "@/lib/library/store";
 type Rooms = { status: "loading" } | { status: "ready"; rooms: LibraryListing[]; tables: LibraryListing[] } | { status: "signed-out" } | { status: "failed"; message: string };
 
 /** A venue's own screen: its page, and the way to draw and keep the layouts on it. */
-export function VenueHome() {
+export function VenueHome({ onBusiness = false }: { onBusiness?: boolean }) {
   const [state, setState] = useState<Rooms>({ status: "loading" });
 
   useEffect(() => {
@@ -46,7 +46,7 @@ export function VenueHome() {
           </Empty>
         </div>
       ) : (
-        <VenuePageEditor rooms={state.rooms} tables={state.tables} />
+        <VenuePageEditor rooms={state.rooms} tables={state.tables} onBusiness={onBusiness} />
       )}
     </div>
   );

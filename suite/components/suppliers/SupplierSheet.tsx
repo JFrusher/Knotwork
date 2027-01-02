@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { PlannedBy } from "@/components/brand/PlannedBy";
 import { GuestRoom } from "@/components/share/GuestRoom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { StayConnected } from "./StayConnected";
 import { CalendarPlus, Check } from "lucide-react";
 import { calendarFile, slug, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
@@ -51,9 +51,9 @@ function Parts({ parts, mine }: { parts: CalendarEvent[]; mine?: Set<string> }) 
  *
  * The same sheet is the business side's day view, opened with the key the
  * supplier's account keeps (`shareKey`): no fragment, and none of the page's
- * invitations to join.
+ * invitations to join. `above` is what that side adds about this wedding.
  */
-export function SupplierSheet({ token, charis, shareKey }: { token: string; charis: boolean; shareKey?: string }) {
+export function SupplierSheet({ token, charis, shareKey, above }: { token: string; charis: boolean; shareKey?: string; above?: (sheet: CallSheet) => ReactNode }) {
   const onBusiness = shareKey !== undefined;
   // The business layout already has the page's one `main`.
   const Frame = onBusiness ? "div" : "main";
@@ -163,6 +163,8 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
           {[sheet.wedding.venue, sheet.wedding.date ? longDate(sheet.wedding.date) : ""].filter(Boolean).join(" · ")}
         </p>
       </header>
+
+      {above?.(sheet)}
 
       <section aria-labelledby="arrive" className="mb-6">
         <h2 id="arrive" className="text-lg text-charcoal">

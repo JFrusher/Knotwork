@@ -6,5 +6,5 @@ import { isBusiness } from "@/lib/business/access";
 export const metadata: Metadata = { title: "Your bookings" };
 
 export default async function SupplierBookings() {
-  return (await isBusiness("supplier")) ? <Booked business /> : <SignInPrompt />;
+  return (await isBusiness("supplier")) ? <Booked at="/business/supplier/weddings" /> : <SignInPrompt />;
 }
