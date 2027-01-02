@@ -25,10 +25,10 @@ export const dynamic = "force-dynamic";
  * a partner being on one wedding at a time — and except for a planner
  * arriving at their weddings, who has clients rather than a wedding of their
  * own, a venue arriving from the venues page, which has a page instead, and a
- * supplier arriving to make their card or at their bookings.
+ * supplier arriving to make their card or at their bookings, or anyone on the business side.
  */
 export function startsAWedding(destination: string): boolean {
-  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue") && destination !== "/supplier/card" && destination !== "/booked";
+  return !destination.startsWith("/invite/") && !destination.startsWith("/weddings") && !destination.startsWith("/your-venue") && destination !== "/supplier/card" && destination !== "/booked" && !destination.startsWith("/business");
 }
 
 async function hasWedding(client: NonNullable<Awaited<ReturnType<typeof serverClient>>>, userId: string): Promise<boolean> {

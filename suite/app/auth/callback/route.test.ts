@@ -113,6 +113,7 @@ describe("startsAWedding", () => {
 
   it("does not for a business arriving at its bookings", () => {
     expect(startsAWedding("/booked")).toBe(false);
+    expect(startsAWedding("/business")).toBe(false);
   });
 
   it("does not for a supplier a couple shared a link with by email", async () => {

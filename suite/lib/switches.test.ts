@@ -18,6 +18,13 @@ describe("switchedOn", () => {
     expect(evaluate).not.toHaveBeenCalled();
   });
 
+  it("is on away from Vercel when SWITCHES_ON names it, which is how tests reach new screens", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("SWITCHES_ON", "business,tables");
+    expect(await switchedOn("business", null)).toBe(true);
+    expect(await switchedOn("switch-check", null)).toBe(false);
+  });
+
   it("asks for the signed-in email and answers with the switch", async () => {
     vi.stubEnv("VERCEL", "1");
     evaluate.mockResolvedValue({ value: true });
