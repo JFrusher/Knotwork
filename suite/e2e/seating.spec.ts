@@ -343,6 +343,7 @@ test("dinner keeps its own seats, and the first sitting keeps its own, after a r
   await expect(page.getByRole("option", { name: "Dinner" })).toBeAttached();
   expect((await new AxeBuilder({ page }).include("header, .seating-scope").analyze()).violations).toEqual([]);
 
+  const laid = await tables(page).count();
   await tables(page).first().press("Enter");
   await page.keyboard.press("Delete");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
@@ -353,6 +354,7 @@ test("dinner keeps its own seats, and the first sitting keeps its own, after a r
   await page.reload();
   await openSeating(page);
   await page.getByLabel("Sitting", { exact: true }).selectOption({ label: "Dinner" });
+  await expect(tables(page)).toHaveCount(laid - 1);
   expect(await seated()).toEqual([before, dinner]);
 
   // Printing from a sitting makes that sitting's piece.
