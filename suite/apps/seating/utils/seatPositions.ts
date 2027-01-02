@@ -35,7 +35,8 @@ export interface NeighbourBox {
 
 /** The box a table covers on the floor, turned as it is drawn. */
 export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>, ppu: number) {
-  const { width, height } = getTableGeometry(table, ppu)
+  const { shape, radius, width, height } = getTableGeometry(table, ppu)
+  if (shape === 'circle') return { cx: table.x, cy: table.y, hw: radius, hh: radius }
   const turn = ((table.rotation || 0) * Math.PI) / 180
   const cos = Math.abs(Math.cos(turn))
   const sin = Math.abs(Math.sin(turn))
@@ -381,9 +382,9 @@ function _adaptRect(
   const blocked: Record<Side, boolean> = { top: false, bottom: false, left: false, right: false }
 
   for (const n of neighbours) {
-    // Use <= / >= so exactly-touching edges (gap === 0) count as overlapping.
-    const xOverlap = ax - aw <= n.cx + n.hw && ax + aw >= n.cx - n.hw
-    const yOverlap = ay - ah <= n.cy + n.hh && ay + ah >= n.cy - n.hh
+    // Alongside by more than a pixel: a table that only meets a corner is in nobody's way.
+    const xOverlap = ax - aw < n.cx + n.hw - 1 && ax + aw > n.cx - n.hw + 1
+    const yOverlap = ay - ah < n.cy + n.hh - 1 && ay + ah > n.cy - n.hh + 1
 
     // Directionality is enforced by centre comparison (n.cy < ay means neighbour
     // is above this table), so the gap check no longer needs >= 0.  Removing

@@ -65,3 +65,32 @@ describe.each(LAYOUTS.filter((name) => name !== 'Herringbone'))('%s', (name) => 
     expect(joined.size).toBe(boxes.length)
   })
 })
+
+// Review findings: checks that fail before their fix.
+describe.each(LAYOUTS)('%s', (name) => {
+  it.each([0.25, 0.31, 0.5])('keeps its chairs on a plan at %s px a cm', (ppu) => {
+    const tables = lay(name, ppu)
+    const moved = tables.filter((table) => getAdaptedSeatsForDrag(table, ppu, tables.filter((other) => other.id !== table.id).map((other) => tableBox(other, ppu))) !== null)
+    expect(moved.map((table) => table.label)).toEqual([])
+  })
+
+  it('is centred where it is laid', () => {
+    const boxes = lay(name).map((table) => tableBox(table, 0.7))
+    const mid = (low: number[], high: number[]) => (Math.min(...low) + Math.max(...high)) / 2
+    expect(Math.abs(mid(boxes.map((b) => b.cx - b.hw), boxes.map((b) => b.cx + b.hw)) - 600)).toBeLessThanOrEqual(2)
+    expect(Math.abs(mid(boxes.map((b) => b.cy - b.hh), boxes.map((b) => b.cy + b.hh)) - 400)).toBeLessThanOrEqual(2)
+  })
+})
+
+it('a turned round table covers the same floor', () => {
+  const round = { type: 'round', capacity: 8, x: 0, y: 0 }
+  expect(tableBox({ ...round, rotation: 45 }, 0.7)).toEqual(tableBox({ ...round, rotation: 0 }, 0.7))
+})
+
+it('Herringbone keeps the biggest chairs out of each other’s way', () => {
+  for (const pixelsPerUnit of [0.4, 0.7, 1.3, 3]) {
+    openPlan({ settings: { pixelsPerUnit, chairSizeUnits: 90 } as never })
+    useStore.getState().addLayout('Herringbone', 600, 400)
+    expect(overlappingTables(Object.values(useStore.getState().tables), { pixelsPerUnit, chairSizeUnits: 90 })).toEqual([])
+  }
+})

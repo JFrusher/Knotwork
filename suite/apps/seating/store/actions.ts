@@ -13,7 +13,7 @@
 import type { SeatMode } from '@/lib/model/types'
 import { makeId, seatId } from '../utils/ids'
 import { getTableType, clampCapacity, clampPerSide, seatCountFromPerSide } from '../utils/tableTypes'
-import { deriveSizeUnits, getTableGeometry, DEFAULT_PPU, sidesFromLayout, remapSeatsForSides } from '../utils/seatPositions'
+import { deriveSizeUnits, getTableGeometry, DEFAULT_PPU, DEFAULT_CHAIR_CM, sidesFromLayout, remapSeatsForSides } from '../utils/seatPositions'
 import { layoutPieces, type LayoutName } from '../utils/tableLayouts'
 import { applyPatch } from './patch'
 import {
@@ -246,7 +246,7 @@ const addLayout =
     const even = (n: number) => 2 * Math.ceil(n / 2)
     const depth = even(drawn.height)
     const tables: Record<string, Table> = {}
-    for (const piece of layoutPieces(name, even(drawn.width), depth)) {
+    for (const piece of layoutPieces(name, even(drawn.width), depth, (plan.settings?.chairSizeUnits || DEFAULT_CHAIR_CM) * ppu)) {
       const id = makeId('tbl')
       tables[id] = {
         id,
