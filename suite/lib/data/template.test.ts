@@ -1,3 +1,4 @@
+import { emptyKnotwork } from "@jfrusher/knotwork";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { migrate } from "@jfrusher/knotwork";
@@ -79,4 +80,10 @@ describe("toTemplate", () => {
     expect(Object.keys(readSeating(after).tables)).toEqual(Object.keys(readSeating(before).tables));
     expect(readCrew(after).jobs.length).toBe(readCrew(before).jobs.length);
   });
+});
+
+it("keeps a second sitting's room and tables, with nobody at them", () => {
+  const sittings = { sittings: [{ id: "s1", name: "Dinner", tables: { a: { id: "a", seatMode: "seat", assignedGuestIds: ["ada"] } } }] };
+  const template = toTemplate({ ...emptyKnotwork(), guests: { ada: { id: "ada" } }, sittings });
+  expect(template.sittings).toEqual({ sittings: [{ id: "s1", name: "Dinner", tables: { a: { id: "a", seatMode: "seat", assignedGuestIds: [null] } } }] });
 });

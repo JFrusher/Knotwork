@@ -25,7 +25,7 @@ describe("emptyKnotwork", () => {
 });
 
 describe("SLICE_NAMES", () => {
-  it("lists exactly the fourteen publishable slices", () => {
+  it("lists exactly the publishable slices", () => {
     expect([...SLICE_NAMES]).toEqual([
       "event",
       "guests",
@@ -49,6 +49,7 @@ describe("SLICE_NAMES", () => {
       "style",
       "quotes",
       "tableSetups",
+      "sittings",
     ]);
   });
 

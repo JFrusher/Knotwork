@@ -39,6 +39,7 @@ const WHOLE: Record<SliceName, string> = {
   style: "Our style",
   quotes: "Supplier quotes",
   tableSetups: "Table setups",
+  sittings: "Other sittings",
 };
 
 const COLLECTION: Record<string, { one: string; many: string }> = {

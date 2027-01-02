@@ -1,11 +1,22 @@
 import { emptyKnotwork, migrate, type Knotwork, type SliceName } from "@jfrusher/knotwork";
 import { extract } from "@/lib/library/items";
+import { readSittings } from "@/lib/seating/sittings";
 import { readBar, readBoxes, readTableSetups, readCeremony, readCrew, readShots, readTimeline } from "@/lib/model/slices";
 import { readStyle } from "@/lib/style/style";
 import type { JobLinks, LinkRef, ShotMember } from "@/lib/model/types";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Tables with everyone got up from them. */
+const emptied = (tables: unknown) =>
+  Object.fromEntries(
+    Object.entries(isRecord(tables) ? tables : {}).map(([id, table]) => {
+      const t = isRecord(table) ? table : {};
+      const seats = Array.isArray(t["assignedGuestIds"]) ? t["assignedGuestIds"] : [];
+      return [id, { ...t, assignedGuestIds: seats.map(() => null) }];
+    }),
+  );
 
 /** Roles ("the bride's mother") say what a plan needs; everything else names someone. */
 const role = (member: ShotMember) => member.kind === "role";
@@ -29,7 +40,6 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
   const blank = emptyKnotwork();
 
   const seating = isRecord(doc.seating) ? doc.seating : {};
-  const tables = isRecord(seating["tables"]) ? seating["tables"] : {};
   const crew = readCrew(doc);
   const ceremony = readCeremony(doc);
   const { lanes, blocks, outputs, styles, fonts, travel, tagDetails, day } = readTimeline(doc);
@@ -56,13 +66,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
       meta: {},
       // Names the venue.
       venueStock: undefined,
-      tables: Object.fromEntries(
-        Object.entries(tables).map(([id, table]) => {
-          const t = isRecord(table) ? table : {};
-          const seats = Array.isArray(t["assignedGuestIds"]) ? t["assignedGuestIds"] : [];
-          return [id, { ...t, assignedGuestIds: seats.map(() => null) }];
-        }),
-      ),
+      tables: emptied(seating["tables"]),
       groups: {},
       subgroups: {},
       families: {},
@@ -119,6 +123,7 @@ export function toTemplate(raw: Record<string, unknown>): Knotwork {
     bar: { ...readBar(doc), people: null },
     // How a table is laid names nobody; the tables it was for are the template's own.
     tableSetups: readTableSetups(doc),
+    sittings: { sittings: readSittings(doc).map((sitting) => ({ ...sitting, tables: emptied(sitting.tables) })) },
     timeline: {
       lanes,
       blocks,
