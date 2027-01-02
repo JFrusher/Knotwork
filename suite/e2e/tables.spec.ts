@@ -99,9 +99,17 @@ test("Charis shows how a table is laid, and lays the tables she was asked to, bu
   await charis.getByRole("textbox").fill("Lay every table the garden way");
   await page.keyboard.press("Enter");
   await expect(charis.getByRole("img", { name: "Garden: the whole table" })).toBeVisible();
+  // The card fades in around the picture: axe must not read its rows and button half there.
+  const lay = charis.getByRole("button", { name: /^Lay all \d+/ });
+  await expect(lay).toBeVisible();
+  await expect.poll(() => charis.locator("li").or(lay).evaluateAll((all) =>
+    all.filter((el) => {
+      for (let e: Element | null = el; e; e = e.parentElement) if (getComputedStyle(e).opacity !== "1") return true;
+      return false;
+    }).length)).toBe(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await charis.getByRole("checkbox").first().uncheck();
-  await charis.getByRole("button", { name: /^Lay all \d+/ }).click();
+  await lay.click();
   await expect.poll(async () => (await setups(page))[0]!.tableIds.length).toBeGreaterThan(5);
 });
 
