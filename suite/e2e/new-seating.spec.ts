@@ -74,8 +74,9 @@ test("a next-to wish ends with the two on neighbouring numbered chairs", async (
                 const [a, b] = wedding.seatingBrief.laterRules[0].guestIds as string[];
                 const table = wedding.seating.tables[wedding.guests[a!].assignedTableId];
                 const chairs = table.assignedGuestIds as Array<string | null>;
-                const gap = Math.abs(chairs.indexOf(a!) - chairs.indexOf(b!));
-                resolve(table.seatMode === "seat" ? Math.min(gap, table.capacity - gap) : null);
+                const [i, j] = [chairs.indexOf(a!), chairs.indexOf(b!)];
+                const gap = Math.abs(i - j);
+                resolve(table.seatMode === "seat" && i >= 0 && j >= 0 ? Math.min(gap, table.capacity - gap) : null);
               };
             };
           }),
