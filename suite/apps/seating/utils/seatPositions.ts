@@ -1,5 +1,5 @@
 import type { PerSideSeats, SizeUnits, Table } from '../store/types'
-import { getTableType, type TableShape, type TableTypeDef } from './tableTypes'
+import { getTableType, seatCountFromPerSide, type TableShape, type TableTypeDef } from './tableTypes'
 
 export interface Seat {
   x: number
@@ -34,10 +34,23 @@ export interface NeighbourBox {
 }
 
 /** The box a table covers on the floor, turned as it is drawn. */
-export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>, ppu: number) {
-  const { shape, radius, width, height } = getTableGeometry(table, ppu)
+export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>, ppu: number) {
+  const { shape, radius, cy = 0, width, height } = getTableGeometry(table, ppu)
   if (shape === 'circle') return { cx: table.x, cy: table.y, hw: radius, hh: radius }
   const turn = ((table.rotation || 0) * Math.PI) / 180
+  if (shape === 'half-circle') {
+    // Along the curve, so the empty corners of the turned box are in nobody's way.
+    const points = Array.from({ length: 17 }, (_, i) => {
+      const a = Math.PI + (i / 16) * Math.PI
+      const x = radius * Math.cos(a)
+      const y = cy + radius * Math.sin(a)
+      return { x: x * Math.cos(turn) - y * Math.sin(turn), y: x * Math.sin(turn) + y * Math.cos(turn) }
+    })
+    const across = points.map((p) => p.x)
+    const down = points.map((p) => p.y)
+    const [left, right, top, bottom] = [Math.min(...across), Math.max(...across), Math.min(...down), Math.max(...down)]
+    return { cx: table.x + (left + right) / 2, cy: table.y + (top + bottom) / 2, hw: (right - left) / 2, hh: (bottom - top) / 2 }
+  }
   const cos = Math.abs(Math.cos(turn))
   const sin = Math.abs(Math.sin(turn))
   return { cx: table.x, cy: table.y, hw: (width * cos + height * sin) / 2, hh: (width * sin + height * cos) / 2 }
@@ -46,7 +59,7 @@ export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rota
 export interface AdaptedSeats {
   seats: Seat[]
   /** The table fields to commit on drop. */
-  patch: { perSideSeats: PerSideSeats } | { seatArcRange: { start: number; total: number } }
+  patch: { perSideSeats: PerSideSeats; assignedGuestIds?: Array<string | null> } | { seatArcRange: { start: number; total: number } }
 }
 
 type Side = keyof PerSideSeats
@@ -239,6 +252,13 @@ export function remapSeatsForSides(
   return overflow.length ? [...out, ...overflow] : out
 }
 
+/** `remapSeatsForSides`, with the guests whose chairs went sitting in the chairs that appeared. */
+function reseat(guestIds: Array<string | null> | undefined, oldSides: PerSideSeats, newSides: PerSideSeats) {
+  const out = remapSeatsForSides(guestIds, oldSides, newSides)
+  const spill = out.splice(seatCountFromPerSide(newSides))
+  return [...out.map((id) => id ?? spill.shift() ?? null), ...spill]
+}
+
 /**
  * Place seats on the edges of a rect of the given px size, in the order
  * top → bottom → left → right (matching assignedGuestIds indices).
@@ -358,7 +378,7 @@ const CHAIR_BUFFER = SEAT_OFFSET * 2 + 8
  *           { perSideSeats } for rects, { seatArcRange } for circles.
  */
 export function getAdaptedSeatsForDrag(
-  table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation' | 'seatMode' | 'assignedGuestIds'>>,
   ppu: number,
   neighbourBoxes: NeighbourBox[] | null | undefined
 ): AdaptedSeats | null {
@@ -371,7 +391,7 @@ export function getAdaptedSeatsForDrag(
 }
 
 function _adaptRect(
-  table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation' | 'seatMode' | 'assignedGuestIds'>>,
   geom: TableGeometry,
   neighbours: NeighbourBox[],
   ppu: number
@@ -382,9 +402,14 @@ function _adaptRect(
   const blocked: Record<Side, boolean> = { top: false, bottom: false, left: false, right: false }
 
   for (const n of neighbours) {
-    // Alongside by more than a pixel: a table that only meets a corner is in nobody's way.
-    const xOverlap = ax - aw < n.cx + n.hw - 1 && ax + aw > n.cx - n.hw + 1
-    const yOverlap = ay - ah < n.cy + n.hh - 1 && ay + ah > n.cy - n.hh + 1
+    // Use <= / >= so exactly-touching edges (gap === 0) count as overlapping.
+    const xTouch = ax - aw <= n.cx + n.hw && ax + aw >= n.cx - n.hw
+    const yTouch = ay - ah <= n.cy + n.hh && ay + ah >= n.cy - n.hh
+    // A table flush against one side is on that side only, not also round the corner on the next.
+    const alongX = ax - aw < n.cx + n.hw - 1 && ax + aw > n.cx - n.hw + 1
+    const alongY = ay - ah < n.cy + n.hh - 1 && ay + ah > n.cy - n.hh + 1
+    const xOverlap = xTouch && (alongX || !alongY)
+    const yOverlap = yTouch && (alongY || !alongX)
 
     // Directionality is enforced by centre comparison (n.cy < ay means neighbour
     // is above this table), so the gap check no longer needs >= 0.  Removing
@@ -431,12 +456,13 @@ function _adaptRect(
 
   return {
     seats: rectSeatsFromSides(adapted, geom.width, geom.height),
-    patch: { perSideSeats: adapted },
+    // In seat mode a guest's place is their index, so chairs that stay keep their guest.
+    patch: { perSideSeats: adapted, ...(table.seatMode === 'seat' && { assignedGuestIds: reseat(table.assignedGuestIds, origSides, adapted) }) },
   }
 }
 
 function _adaptCircle(
-  table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>,
   geom: TableGeometry,
   neighbours: NeighbourBox[]
 ): AdaptedSeats | null {
