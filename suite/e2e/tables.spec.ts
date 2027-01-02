@@ -130,3 +130,20 @@ test("the Binder says how each table is laid, and keeps what was checked on this
   await part.click();
   await expect(tables).toContainText("1 of 2 checked");
 });
+
+test("with Tables added, a table in Seating takes a hire size by name, and not one its chairs would not fit", async ({ page }) => {
+  await seedExampleWedding(page, ["seating", "tables"]);
+  await page.goto("/seating");
+  // A new round seats eight: a 3 ft top cannot hold their chairs, a 5 ft one can.
+  const tables = page.getByRole("button", { name: /seats taken$/ });
+  await expect(tables.first()).toBeVisible();
+  const before = await tables.count();
+  await page.getByRole("button", { name: "Round", exact: true }).click();
+  await expect(tables).toHaveCount(before + 1);
+  await page.getByRole("button", { name: /^Table \d+, 0 of 8 seats taken$/ }).last().press("Enter");
+  const sizes = page.getByRole("group", { name: "Standard sizes" });
+  await expect(sizes.getByRole("button", { name: "3 ft" })).toBeDisabled();
+  await sizes.getByRole("button", { name: "5 ft" }).click();
+  await expect(sizes.getByRole("button", { name: "5 ft" })).toHaveAttribute("aria-pressed", "true");
+  expect((await new AxeBuilder({ page }).include("[aria-label='Standard sizes']").analyze()).violations).toEqual([]);
+});

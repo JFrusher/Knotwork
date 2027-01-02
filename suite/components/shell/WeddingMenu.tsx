@@ -42,9 +42,10 @@ export function WeddingMenu() {
         aria-label={`${title}, Overview`}
         title="Overview"
         aria-current={pathname === "/" ? "page" : undefined}
-        className="flex max-w-48 items-center gap-1 font-display text-xl text-charcoal pointer-coarse:min-h-11"
+        className="relative flex max-w-48 items-center font-display text-xl text-charcoal pointer-coarse:min-h-11"
       >
-        <Snowflake size={15} aria-hidden className="hidden shrink-0 text-gold [[data-season=winter]_&]:block" />
+        {/* In the header's margin: winter turns on after the page is drawn, and must not push the tabs along. */}
+        <Snowflake size={15} aria-hidden className="absolute -left-4 hidden text-gold [[data-season=winter]_&]:block" />
         <span className="truncate">{title}</span>
       </Link>
 
