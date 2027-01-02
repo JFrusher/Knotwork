@@ -41,11 +41,17 @@ export function withOnly(tables: unknown, here: (id: unknown) => boolean): Sitti
  * know sittings exist, so it cannot clear them itself.
  */
 export function readSittings(doc: Knotwork): Sitting[] {
-  const list = (doc.sittings as Record<string, unknown>)["sittings"];
+  // As the other slice readers: anything that is not a slice reads as empty.
+  const list = isRecord(doc.sittings) ? doc.sittings["sittings"] : [];
   const here = stillComing(doc);
   return (Array.isArray(list) ? list : []).flatMap((sitting) => {
     if (!isRecord(sitting) || typeof sitting["id"] !== "string") return [];
     const name = typeof sitting["name"] === "string" ? sitting["name"] : "Another sitting";
     return [{ ...sitting, id: sitting["id"], name, tables: withOnly(sitting["tables"], here) }];
   });
+}
+
+/** The wedding as it stands at one sitting: its room and tables in place of the first's, for anything that reads `seating`. */
+export function atSitting(doc: Knotwork, sitting: Sitting): Knotwork {
+  return { ...doc, seating: { ...(doc.seating as Record<string, unknown>), ...sitting } };
 }

@@ -1,6 +1,6 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { cached, guestName, isComing, readGuests, readSeating } from "@/lib/model/slices";
-import { readSeats } from "@/lib/model/seats";
+import { otherSeats, readSeats } from "@/lib/model/seats";
 import { dietaryText } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
 import { householdAddress, householdId, householdNames, type HouseholdNames } from "@/lib/guests/households";
@@ -51,6 +51,7 @@ export const ROOM_COLUMNS = [
   "Table Size",
   "Seat",
   "Place",
+  "Other Sittings",
   "Dietary",
   "Main course",
   "Side",
@@ -89,6 +90,7 @@ export function roomRows(doc: Knotwork): RoomRows {
 
 function build(doc: Knotwork): RoomRows {
   const seats = readSeats(doc);
+  const others = otherSeats(doc);
   const facts = bookletFacts(doc);
   const { groups, subgroups, families } = readSeating(doc);
 
@@ -122,7 +124,9 @@ function build(doc: Knotwork): RoomRows {
       "Table Size": at ? String(at.tableSize) : "",
       Seat: at?.seat ? String(at.seat) : "",
       // Where to go, in one phrase that reads right whether or not the table numbers its seats.
-      Place: at ? (at.seat ? `${at.table}, seat ${at.seat}` : at.table) : "",
+      Place: [at ? (at.seat ? `${at.table}, seat ${at.seat}` : at.table) : "", others.get(guest.id)].filter(Boolean).join(" · "),
+      // "Dinner: Table 3", for a design that prints lunch and dinner apart.
+      "Other Sittings": others.get(guest.id) ?? "",
       // What the guest said, so the card reads "Coeliac" rather than "gluten-free".
       Dietary: dietaryText(guest),
       "Main course": guest.entree,

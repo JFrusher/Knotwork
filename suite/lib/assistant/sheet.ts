@@ -65,6 +65,7 @@ export function supplierFacts(sheet: CallSheet) {
     wholeDay: sheet.wholeDay ? parts(sheet.wholeDay) : undefined,
     numbers: sheet.numbers && { ...sheet.numbers, courses: sheet.numbers.courses.map(({ course, count }) => ({ course: hide(course), count })) },
     dietsByTable: sheet.diets?.map(({ table, counts }) => ({ table: hide(table), counts })),
+    otherSittings: sheet.sittings?.map(({ name, diets }) => ({ sitting: hide(name), dietsByTable: diets?.map(({ table, counts }) => ({ table: hide(table), counts })) })),
   });
   return { facts, names, hide };
 }

@@ -24,6 +24,8 @@ export interface SharedGuest {
   /** Labels repeat ("Table 1" on every row), so the plan finds the table by this. Absent from an older link. */
   tableId?: string | null;
   seat: number | null;
+  /** Where they sit at further sittings, such as dinner. Only where there are any. */
+  also?: string;
 }
 
 export interface SharedTable {
@@ -88,6 +90,8 @@ interface ShareOptions {
   showPlan: boolean;
   /** The guests' copy of the ceremony, when the couple chose to share it; null otherwise. */
   ceremony: GuestBlock[] | null;
+  /** `otherSeats` of the wedding. */
+  others?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -115,7 +119,8 @@ export function shareSnapshot(
     const at = seatOf.get(guest.id);
     const name = guestName(guest);
     if (!name) continue;
-    shared.push({ name, table: at?.table ?? null, tableId: at?.tableId ?? null, seat: at?.seat ?? null });
+    const also = options.others?.get(guest.id);
+    shared.push({ name, table: at?.table ?? null, tableId: at?.tableId ?? null, seat: at?.seat ?? null, ...(also ? { also } : {}) });
   }
 
   shared.sort((a, b) => a.name.localeCompare(b.name));

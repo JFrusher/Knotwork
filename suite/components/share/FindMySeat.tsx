@@ -168,6 +168,7 @@ function Match({ guest }: { guest: SharedGuest }) {
           No table yet — do ask on the day.
         </span>
       )}
+      {typeof guest.also === "string" ? <span className="mt-1 block text-sm text-charcoal">{guest.also}</span> : null}
     </li>
   );
 }
