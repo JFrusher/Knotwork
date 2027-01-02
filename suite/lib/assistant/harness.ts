@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { offerIn } from "./actions";
 import { nextIn } from "./next";
-import { BRIEF, briefProblems, briefReply, MOMENTS, momentProblems, momentsReply, JOBS, jobProblems, jobsReply, type JobsDraft, NUDGE, nudgeProblems, nudgeReply, QUOTE, quoteProblems, quoteReply, type QuoteDraft, TASKS, taskProblems, tasksReply, type BriefDraft, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
+import { briefSchema, briefProblems, briefReply, MOMENTS, momentProblems, momentsReply, JOBS, jobProblems, jobsReply, type JobsDraft, NUDGE, nudgeProblems, nudgeReply, QUOTE, quoteProblems, quoteReply, type QuoteDraft, TASKS, taskProblems, tasksReply, type BriefDraft, type Facts, type MomentsDraft, type NudgeDraft, type TasksDraft } from "./drafts";
 import { routerPrompt, systemPrompt } from "./prompt";
 import { complete, ProviderError, stream, type Ask, type Key, type Message, type Schema, type Usage } from "./provider";
 import { focus, SKILLS, skillsFor, type SkillId, type Wedding } from "./skills";
@@ -69,6 +69,8 @@ export interface Turn {
   messages: Message[];
   /** Asked by the wedding's planner or their assistant, not one of the couple. */
   planner?: boolean;
+  /** Their wedding has the new seating, so seating wishes can be of the later kinds. */
+  richer?: boolean;
   /** The skill the couple chose, if they did. */
   skill?: SkillId;
   /** Told what each call to the provider cost: `call` is the skill, or the step ("route", "money:change"). */
@@ -160,7 +162,7 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
   // The page and the time go with the question, after all that stays the same, so the provider can reuse the rest.
   const question = turn.messages.at(-1)!;
   const chat: Message[] = [
-    { role: "system", content: systemPrompt(skill, JSON.stringify(focus(turn.wedding as unknown as Wedding, skill)), turn.planner) },
+    { role: "system", content: systemPrompt(skill, JSON.stringify(focus(turn.wedding as unknown as Wedding, skill)), turn.planner, turn.richer) },
     ...turn.messages.slice(0, -1),
     { ...question, content: `[${turn.page} page · ${turn.wedding.now.date} ${turn.wedding.now.time}]\n${question.content}` },
   ];
@@ -190,9 +192,9 @@ async function run(turn: Turn, send: (event: HarnessEvent) => void) {
     send({ text: jobsReply(draft, facts) });
   } else if (spec.draft === "brief") {
     send({ step: spec.steps[1]! });
-    const draft = await drafted<BriefDraft>(turn, skill, chat, BRIEF, (d) => [...briefProblems(d, facts).values()], send);
+    const draft = await drafted<BriefDraft>(turn, skill, chat, briefSchema(turn.richer ?? false), (d) => [...briefProblems(d, facts, turn.richer).values()], send);
     send({ step: spec.steps[2]! });
-    send({ text: briefReply(draft, facts) });
+    send({ text: briefReply(draft, facts, turn.richer) });
   } else if (spec.draft === "quote") {
     send({ step: spec.steps[1]! });
     const draft = await drafted<QuoteDraft>(turn, skill, chat, QUOTE, quoteProblems, send);

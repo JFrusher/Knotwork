@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { solveAnnealed, whyNot, wishesMet, type SolveInput } from "@jfrusher/knotwork/seating";
-import { emptySeatingBrief, type Rule } from "./brief";
+import { briefWrite, emptySeatingBrief, parseSeatingBrief, type Rule } from "./brief";
 import { smallFamilies } from "./fixtures";
 
 const plan = smallFamilies();
@@ -41,5 +41,20 @@ describe("re-seating from the plan as it stands", () => {
     const moved = Object.keys(from).filter((id) => again.assignment[id] !== from[id]);
     expect(again.assignment[newcomer]).toBeDefined();
     expect(moved.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("the later kinds of wish", () => {
+  it("at least so many with somebody is met and reported", () => {
+    const [lily, ...cousins] = ids.slice(0, 4) as [string, string, string, string];
+    const input = withRules([{ kind: "atLeast", guestIds: cousins, otherIds: [lily], max: 2, weight: 10, by: "wishes" }]);
+    expect(wishesMet(input, solveAnnealed(input).assignment)).toEqual([{ index: 0, met: true }]);
+  });
+
+  it("is stored apart, so an older tab keeps it, and is read back with the rest", () => {
+    const brief = { ...emptySeatingBrief(), rules: [on(t1), { kind: "eachFamily", guestIds: [], weight: 5, by: "wishes" } as Rule] };
+    const [, stored] = briefWrite({}, brief);
+    expect((stored as { rules: unknown[] }).rules).toHaveLength(1);
+    expect(parseSeatingBrief(stored).rules).toEqual(brief.rules);
   });
 });

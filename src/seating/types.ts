@@ -53,6 +53,10 @@ export type SeatingRule = {
   | { kind: "sameTable" | "spreadOut" | "nearEachOther" | "nearTopTable" | "awayFromTopTable"; guestIds: string[]; weight: number }
   | { kind: "farApart"; guestIds: string[]; otherIds: string[]; weight: number }
   | { kind: "maxPerTable"; guestIds: string[]; max: number; weight: number }
+  /** At least `max` of the guests at the table of `otherIds`. Only the annealing engine acts on it. */
+  | { kind: "atLeast"; guestIds: string[]; otherIds: string[]; max: number; weight: number }
+  /** Each family at one table; `guestIds` are the guests this does not ask it of. Only the annealing engine acts on it. */
+  | { kind: "eachFamily"; guestIds: string[]; weight: number }
 );
 
 export interface SeatingPriorities {

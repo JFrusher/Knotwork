@@ -284,6 +284,7 @@ const WISH_WORDS: Record<string, (what: { tables: string; others: string; max: n
   awayFromTopTable: () => "away from the top table",
   farApart: ({ others }) => `far from ${others}`,
   maxPerTable: ({ max }) => `no more than ${max} to a table`,
+  atLeast: ({ others, max }) => `at least ${max} of them with ${others}`,
 };
 
 /** How much a wish matters, in words. */
@@ -297,6 +298,7 @@ export function describeRule(doc: Knotwork, rule: NewRule): { name: string; to: 
   return rule.kind === "kids" ? { name: KIDS[rule.mode], to: null }
     : rule.kind === "sides" ? { name: SIDES[rule.mode], to: null }
     : rule.kind === "topTable" ? { name: names(rule.guestIds), to: "the top table" }
+    : rule.kind === "eachFamily" ? { name: "Each family", to: `together${rule.guestIds.length ? `, except ${names(rule.guestIds)}` : ""} (${mattering(rule.weight)})` }
     : "weight" in rule ? { name: names(rule.guestIds), to: `${WISH_WORDS[rule.kind]({ tables: "tableIds" in rule ? rule.tableIds.map((id) => tables[id]?.label ?? "a table").join(", ") : "", others: "otherIds" in rule ? names(rule.otherIds) : "", max: "max" in rule ? rule.max : 0 })} (${mattering(rule.weight)})` }
     : { name: names(rule.guestIds), to: `${rule.kind === "nearZone" ? "near" : "away from"} ${zones[rule.zoneId]?.label ?? "a zone"}` };
 }

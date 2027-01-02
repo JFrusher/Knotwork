@@ -25,7 +25,9 @@ export type WeddingRule =
   | { kind: "onTables" | "notOnTables" | "nearTables"; guestIds: string[]; tableIds: string[]; weight: number }
   | { kind: "sameTable" | "spreadOut" | "nearEachOther" | "nearTopTable" | "awayFromTopTable"; guestIds: string[]; weight: number }
   | { kind: "farApart"; guestIds: string[]; otherIds: string[]; weight: number }
-  | { kind: "maxPerTable"; guestIds: string[]; max: number; weight: number };
+  | { kind: "maxPerTable"; guestIds: string[]; max: number; weight: number }
+  | { kind: "atLeast"; guestIds: string[]; otherIds: string[]; max: number; weight: number }
+  | { kind: "eachFamily"; guestIds: string[]; weight: number };
 
 export interface WeddingInput {
   guests: Map<string, WeddingGuest>;
@@ -69,6 +71,8 @@ export function wishRule(input: Pick<WeddingInput, "guests" | "tables" | "zones"
     case "nearEachOther": return { type: "gap", who, want: "near", weight, label };
     case "farApart": return { type: "gap", who, with: { ids: known(r.otherIds) }, want: "far", weight, label };
     case "maxPerTable": return { type: "limit", who, max: r.max, weight, label };
+    case "atLeast": return { type: "limit", who, when: { ids: known(r.otherIds) }, min: r.max, weight, label };
+    case "eachFamily": return { type: "share", who: { not: who }, same: "family", weight, label };
   }
 }
 
