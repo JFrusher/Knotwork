@@ -171,6 +171,6 @@ test("what the couple brings to the tables can be packed as a box", async ({ pag
   await page.goto("/boxes");
   await page.getByRole("button", { name: "Add the table things" }).press("Enter");
   await page.getByRole("button", { name: /Things for the tables/ }).click();
-  await expect(page.getByRole("spinbutton", { name: "How many of Favour" }).or(page.getByRole("textbox", { name: "How many of Favour" }))).toHaveValue("8");
+  await expect(page.getByRole("spinbutton", { name: "How many of Favour" })).toHaveValue("8");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

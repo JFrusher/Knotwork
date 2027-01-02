@@ -334,7 +334,7 @@ function BoxInspector({
 
       <Panel title="In it">
         {barChanged && <p className="mb-2 text-sm text-slate">The Bar&rsquo;s list has changed since these were added.</p>}
-        {tablesChanged && <p className="mb-2 text-sm text-slate">Tables has changed since these were added.</p>}
+        {tablesChanged && <p className="mb-2 text-sm text-slate">This no longer matches Tables.</p>}
         <ul className="mb-2 flex flex-col gap-1">
           {box.items.map((item) => (
             <li key={item.id} className="flex items-center gap-2">

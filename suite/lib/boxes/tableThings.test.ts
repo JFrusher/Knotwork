@@ -19,6 +19,11 @@ describe("the table things as a box", () => {
     expect(withTableThings(boxes, tables)).toBe(boxes);
   });
 
+  it("does not call a name typed with a stray space a change", () => {
+    const spaced = { ...tables, setups: [{ ...setup, place: [{ ...favour, name: "Favour ", brings: "us" as const }] }] };
+    expect(tableThingsChanged(withTableThings({ boxes: [] }, spaced).boxes[0]!, spaced)).toBe(false);
+  });
+
   it("says when the tables have changed since", () => {
     expect(tableThingsChanged(boxes.boxes[0]!, tables)).toBe(false);
     expect(tableThingsChanged(boxes.boxes[0]!, { ...tables, tables: [table("a")] })).toBe(true);
