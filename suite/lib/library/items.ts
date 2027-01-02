@@ -327,7 +327,9 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
       const added: Raw[] = [];
       for (const setup of content["setups"] as Raw[]) {
         const here = [...setups, ...added];
-        if (here.some((own) => named(own).startsWith(named(setup)) && laid(own) === laid(setup))) continue;
+        // Their name, or the number an earlier use of the library gave it.
+        const same = (own: Raw) => [named(own), named(own).replace(/ \(\d+\)$/, "")].includes(named(setup));
+        if (here.some((own) => same(own) && laid(own) === laid(setup))) continue;
         let name = String(setup["name"]);
         for (let n = 2; here.some((own) => named(own) === name.trim().toLowerCase()); n++) name = `${String(setup["name"])} (${n})`;
         added.push({ id: newId("setup"), name, place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] });

@@ -345,4 +345,10 @@ describe("how tables are laid", () => {
     const [[, again]] = applyTo("tables", content, { tableSetups: next }) as [[string, { setups: unknown[] }]];
     expect(again.setups).toHaveLength(2);
   });
+
+  it("adds one whose name only begins a longer one they have", () => {
+    const annex = { tableSetups: { setups: [{ ...theirs.tableSetups.setups[0]!, name: "Garden Annex" }] } };
+    const [[, next]] = applyTo("tables", extract("tables", theirs)!, annex) as [[string, { setups: Array<{ name: string }> }]];
+    expect(next.setups.map((setup) => setup.name)).toEqual(["Garden Annex", "Garden"]);
+  });
 });
