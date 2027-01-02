@@ -58,9 +58,18 @@ async function ask<T>(mode: IDBTransactionMode, none: T, work: (store: IDBObject
   }
   return new Promise((resolve, reject) => {
     const answer = work(transaction.objectStore(STORE));
-    transaction.commit();
-    transaction.oncomplete = () => resolve(answer());
-    transaction.onabort = () => reject(transaction.error);
+    // A write must not wait on a closing page. A read committed early was heard as done with a result still missing.
+    if (mode === "readwrite") transaction.commit();
+    transaction.oncomplete = () => {
+      // Thrown from here it would be nobody's to catch, and the wedding would wait to open for ever.
+      try {
+        resolve(answer());
+      } catch (cause) {
+        reject(cause);
+      }
+    };
+    // The browser stops one without always saying why.
+    transaction.onabort = () => reject(transaction.error ?? new Error("the browser stopped the read or write"));
   });
 }
 

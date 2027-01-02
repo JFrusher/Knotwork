@@ -69,6 +69,25 @@ test("a phone is not shown the tool before its switch is on", async ({ page }) =
 const THEIRS = { event: { coupleNames: "Jo & Kit", date: "2028-06-10" } };
 const seat = (id: string, kind: string, name: string, x: number, y: number, size: number) => ({ id, kind, name, x, y, width: size, height: size, turn: 0, colour: "", brings: "venue", note: "" });
 
+test("a couple is shown the table laying itself, tries it, and is not told twice", async ({ page }) => {
+  await seedExampleWedding(page, ["seating", "tables"], THEIRS);
+  await page.goto("/");
+  const card = page.getByRole("region", { name: "New: lay your tables" });
+  await expect(card.getByRole("img")).toBeVisible();
+  await card.getByRole("button", { name: "Play again" }).click();
+  expect((await new AxeBuilder({ page }).include("section[aria-label='New: lay your tables']").analyze()).violations).toEqual([]);
+  await card.getByRole("button", { name: "Lay ours" }).click();
+  await expect(page).toHaveURL(/\/tables$/);
+  await expect(page.getByRole("heading", { name: "Lay your tables" })).toBeVisible();
+
+  await page.goto("/");
+  await card.getByRole("button", { name: "Not now" }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Where things stand" })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});
+
 test("Charis shows how a table is laid, and lays the tables she was asked to, but the one unticked", async ({ page }) => {
   const laid = [{ id: "s1", name: "Garden", place: [seat("p", "plate", "Plate", 0, 14, 27)], middle: [], tableIds: ["none"] }];
   await seedExampleWedding(page, ["seating", "tables"], { ...THEIRS, tableSetups: { setups: laid } });
@@ -80,9 +99,17 @@ test("Charis shows how a table is laid, and lays the tables she was asked to, bu
   await charis.getByRole("textbox").fill("Lay every table the garden way");
   await page.keyboard.press("Enter");
   await expect(charis.getByRole("img", { name: "Garden: the whole table" })).toBeVisible();
+  // The card fades in around the picture: axe must not read its rows and button half there.
+  const lay = charis.getByRole("button", { name: /^Lay all \d+/ });
+  await expect(lay).toBeVisible();
+  await expect.poll(() => charis.locator("li").or(lay).evaluateAll((all) =>
+    all.filter((el) => {
+      for (let e: Element | null = el; e; e = e.parentElement) if (getComputedStyle(e).opacity !== "1") return true;
+      return false;
+    }).length)).toBe(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await charis.getByRole("checkbox").first().uncheck();
-  await charis.getByRole("button", { name: /^Lay all \d+/ }).click();
+  await lay.click();
   await expect.poll(async () => (await setups(page))[0]!.tableIds.length).toBeGreaterThan(5);
 });
 

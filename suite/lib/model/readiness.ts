@@ -1,7 +1,7 @@
 import { say, wordsOf } from "@/lib/words/words";
 import type { Knotwork } from "@jfrusher/knotwork";
 import { householdAddress, householdId } from "@/lib/guests/households";
-import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTimeline } from "./slices";
+import { dayPlaces, guestName, isComing, readBoxes, readCast, readCeremony, readCrew, readGuests, readSeating, readShots, readTableSetups, readTimeline } from "./slices";
 import { neededAt, packingOf } from "@/lib/boxes/view";
 import { hiddenToolIds } from "./toolbox";
 import { TOOLS } from "@/lib/tools";
@@ -56,7 +56,8 @@ export interface Readiness {
     | "/delegation"
     | "/group-shots"
     | "/ceremony"
-    | "/boxes";
+    | "/boxes"
+    | "/tables";
   action: string;
 }
 
@@ -349,6 +350,19 @@ export function readiness(doc: Knotwork, raw: unknown, today: string = todayIso(
           : `${lost} boxes are needed for parts of the day that are no longer on the Timeline.`,
       href: "/boxes",
       action: "Say where they are needed",
+    });
+  }
+
+  // A table added in Seating after the others were laid: the venue would not be told about it.
+  const { setups } = readTableSetups(doc);
+  const unlaid = Object.values(seating.tables).filter((table) => !setups.some((setup) => setup.tableIds.includes(table.id)));
+  if (unlaid.length > 0 && unlaid.length < Object.keys(seating.tables).length) {
+    out.push({
+      id: "tables-unlaid",
+      severity: "advisory",
+      message: unlaid.length === 1 ? `${unlaid[0]!.label} is not laid any way yet.` : `${unlaid.length} tables are not laid any way yet.`,
+      href: "/tables",
+      action: "Choose how they are laid",
     });
   }
 
