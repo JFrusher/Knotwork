@@ -17,6 +17,10 @@ Versions are for the suite (`suite/package.json`, shown in the footer): patch fo
 - A font or picture your account does not take while syncing is now shown as "Not synced", and sent again.
 - A save or a guest or supplier link that does not get through is sent again a minute later, without waiting for your next change.
 
+## 0.93.0
+
+- Type your venue's UK postcode in Timeline and it fills in the latitude and longitude for sunset and golden hour.
+
 ## 0.92.1
 
 - A wedding website still opens for a guest whose browser holds an older copy of the page than the couple's, leaving out only a section it cannot draw.
