@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { tablePath } from '@/lib/tables/shapes'
 import { getTableType } from '../../utils/tableTypes'
 import { getTableGeometry, type TableShapeSource } from '../../utils/seatPositions'
 
@@ -38,6 +39,8 @@ export default function TableThumbnail({
     shape = <circle cx={0} cy={0} r={geom.radius} />
   } else if (geom.shape === 'oval') {
     shape = <ellipse cx={0} cy={0} rx={geom.width / 2} ry={geom.height / 2} />
+  } else if (geom.shape === 'arc') {
+    shape = <path d={tablePath(geom)} />
   } else if (geom.shape === 'rect') {
     shape = (
       <rect

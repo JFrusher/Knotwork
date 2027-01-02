@@ -41,7 +41,7 @@ const table = z
     rotation: n,
     seatMode: z.enum(["table", "seat"]),
     assignedGuestIds: z.array(z.unknown()).max(100),
-    sizeUnits: z.union([z.object({ shape: z.enum(["circle", "half-circle"]), diameter: n }), z.object({ shape: z.enum(["rect", "oval"]), width: n, height: n })]),
+    sizeUnits: z.union([z.object({ shape: z.enum(["circle", "half-circle", "arc"]), diameter: n }), z.object({ shape: z.enum(["rect", "oval"]), width: n, height: n })]),
     perSideSeats: z.object({ top: up(40), bottom: up(40), left: up(40), right: up(40) }).nullable(),
     seatArcRange: z.object({ start: n, total: n }).nullable(),
     designation: z.enum(["top-table", "vip", "kids", "band-bar"]).nullable(),

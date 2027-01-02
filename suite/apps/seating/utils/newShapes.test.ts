@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seatNormal, tableOutline } from './floorPlanSvg'
+import { getTableInterior } from './tableGrid'
+import { overlappingTables } from './tableOverlap'
 import { DEFAULT_PPU, SEAT_OFFSET, SEAT_RADIUS, deriveSizeUnits, getTableGeometry, tableBox } from './seatPositions'
 import { TABLE_TYPE_LIST } from './tableTypes'
 import { placesAround } from '@/lib/tables/places'
@@ -70,5 +72,60 @@ describe('square and oval tables', () => {
       expect(seat.x - out.x * SEAT_OFFSET).toBeCloseTo(places[i]!.x, 1)
       expect(seat.y - out.y * SEAT_OFFSET).toBeCloseTo(places[i]!.y, 1)
     })
+  })
+})
+
+const curved = { type: 'serpentine', capacity: 4, x: 0, y: 0 }
+
+describe('serpentine tables', () => {
+  it('are not offered yet', () => {
+    expect(TABLE_TYPE_LIST.map((def) => def.id)).not.toContain('serpentine')
+  })
+
+  it('draws a quarter of a ring, 76 cm deep, with its chairs round the outside', () => {
+    const drawn = getTableGeometry(curved)
+    expect(drawn.shape).toBe('arc')
+    expect(drawn.radius).toBeCloseTo(137 * DEFAULT_PPU)
+    expect(drawn.radius - drawn.inner!).toBeCloseTo(76 * DEFAULT_PPU)
+    expect(drawn.width).toBeCloseTo(drawn.radius * Math.SQRT2)
+    expect(drawn.seats).toHaveLength(4)
+    for (const seat of drawn.seats) expect(Math.hypot(seat.x, seat.y - drawn.cy!)).toBeCloseTo(drawn.radius + SEAT_OFFSET)
+  })
+
+  it('is drawn the same shape everywhere', () => {
+    expect(deriveSizeUnits(curved)).toEqual({ shape: 'arc', diameter: 274 })
+    const drawn = getTableGeometry(curved)
+    const { pathD, view } = tableOutline(drawn)
+    expect(pathD).toBe(tablePath(drawn))
+    expect(pathD).toContain(`A ${drawn.inner} ${drawn.inner}`)
+    expect(view).toEqual({ x: -drawn.width / 2, y: -drawn.height / 2, w: drawn.width, h: drawn.height })
+    for (const place of placesAround(drawn)) expect(Math.hypot(place.x, place.y - drawn.cy!)).toBeCloseTo(drawn.radius)
+    const box = tableBox(curved, DEFAULT_PPU)
+    expect([box.hw, box.hh]).toEqual([expect.closeTo(drawn.width / 2), expect.closeTo(drawn.height / 2)])
+  })
+
+  it('leaves the floor inside the curve free for other things', () => {
+    const drawn = getTableGeometry(curved)
+    // No chairs, so that only the table itself is in question.
+    const other = { ...curved, type: 'sweetheart', capacity: 2, rotation: 0, sizeUnits: { shape: 'circle' as const, diameter: 20 } }
+    const table = { ...curved, rotation: 0 }
+    // In the hollow under the curve, and then on the table itself.
+    expect(overlappingTables([table, { ...other, y: drawn.cy! }])).toHaveLength(0)
+    expect(overlappingTables([table, { ...other, y: drawn.cy! - (drawn.radius + drawn.inner!) / 2 }])).toHaveLength(1)
+  })
+
+  it('keeps names inside the band', () => {
+    const drawn = getTableGeometry(curved)
+    const inside = getTableInterior(drawn)
+    const far = (x: number, y: number) => Math.hypot(x, y - drawn.cy!)
+    expect(inside.width).toBeGreaterThan(0)
+    expect(far(inside.width / 2, inside.offsetY - inside.height / 2)).toBeLessThan(drawn.radius)
+    expect(far(0, inside.offsetY + inside.height / 2)).toBeGreaterThan(drawn.inner!)
+  })
+
+  it('can be published on a venue page layout', () => {
+    const tables = { t: { id: 't', type: 'serpentine', sizeUnits: { shape: 'arc', diameter: 274 } } }
+    const read = venuePageSchema.shape.layouts.parse([{ name: 'Barn', room: { tables } }])
+    expect(read[0]!.room.tables.t!.sizeUnits).toEqual({ shape: 'arc', diameter: 274 })
   })
 })
