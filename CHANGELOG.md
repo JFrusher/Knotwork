@@ -1,6 +1,9 @@
 # Changelog
+
 What changed for couples, newest first. One plain-English line per change, written like a commit message ("Clocks nobody set stay unset, everywhere").
+
 Versions are for the suite (`suite/package.json`, shown in the footer): patch for a fix, minor for something new a couple can use. The contract in `src/` has its own npm version.
+
 ## Unreleased
 
 - With Tables added, a setup taken from a venue says when the venue has changed theirs, and you choose whether to take it.
