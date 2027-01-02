@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2027-01-02",
-  digest: "1b0e4d2c73edd644",
+  digest: "b0bc8af898312710",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -125,7 +125,7 @@ export const PRIVACY: Policy = {
     {
       heading: "Venue pages, quotes and planner pages",
       paragraphs: [
-        "These are not sealed: anyone with the address can read them, and so can we. A venue's page shows its name, capacity, tables, empty layouts with labels as typed, and any email and phone it adds. Taking it down or deleting the account deletes it.",
+        "These are not sealed: anyone with the address can read them, and so can we. A venue's page shows its name, capacity, tables, empty layouts with labels as typed, any table setups with the names typed on them and their things, and any email and phone it adds. Taking it down or deleting the account deletes it.",
         "A quote link shows the quote, who it is for and the planner's name, contacts and logo. To accept, the client types their name; we keep the name, time and quote as it stood until the planner removes the quote or their account. It is a simple record of a yes, not an e-signature service. A quote nobody has accepted can be withdrawn.",
         "A planner can publish a page with their name, logo, contacts, description, services, photos and reviews they typed in. Enquiries (names, date, venue, contact details and message) go to that planner and are stored until removed, or kept in their client record if they add it.",
       ],

@@ -6,7 +6,7 @@ import { VenuePageEditor } from "@/components/library/VenuePageEditor";
 import { Empty } from "@/components/ui/controls";
 import type { LibraryListing } from "@/lib/library/store";
 
-type Rooms = { status: "loading" } | { status: "ready"; rooms: LibraryListing[] } | { status: "signed-out" } | { status: "failed"; message: string };
+type Rooms = { status: "loading" } | { status: "ready"; rooms: LibraryListing[]; tables: LibraryListing[] } | { status: "signed-out" } | { status: "failed"; message: string };
 
 /** A venue's own screen: its page, and the way to draw and keep the layouts on it. */
 export function VenueHome() {
@@ -19,7 +19,7 @@ export function VenueHome() {
       const body = (await response?.json().catch(() => null)) as { items?: LibraryListing[]; error?: string } | null | undefined;
       setState(
         response?.ok && body?.items
-          ? { status: "ready", rooms: body.items.filter((item) => item.kind === "room") }
+          ? { status: "ready", rooms: body.items.filter((item) => item.kind === "room"), tables: body.items.filter((item) => item.kind === "tables") }
           : { status: "failed", message: body?.error ?? "Your venue page could not be loaded." },
       );
     })();
@@ -46,7 +46,7 @@ export function VenueHome() {
           </Empty>
         </div>
       ) : (
-        <VenuePageEditor rooms={state.rooms} />
+        <VenuePageEditor rooms={state.rooms} tables={state.tables} />
       )}
     </div>
   );

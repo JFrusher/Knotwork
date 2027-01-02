@@ -6,6 +6,7 @@ import { GuestRoom } from "@/components/share/GuestRoom";
 import { countPartner } from "@/lib/partners/count";
 import { MAKE_VENUE_PAGE, TABLE_KIND_NAMES } from "@/lib/venues/page";
 import { drawLayout, useVenuePage } from "./useVenuePage";
+import { VenueSetups } from "./VenueSetups";
 
 /** The page a venue's link opens: what tables it has, and the layouts it suggests. */
 /** "+44 (0)1234 …" dials without the bracketed nought; words and spaces are not dialled. */
@@ -115,6 +116,8 @@ export function VenueView({ token }: { token: string }) {
           ) : null}
         </section>
       ) : null}
+
+      {page.setups?.length ? <VenueSetups token={token} setups={page.setups} /> : null}
 
       <aside className="mt-12 border-t border-charcoal/10 pt-4">
         <h2 className="text-lg text-charcoal">Do you run a venue?</h2>
