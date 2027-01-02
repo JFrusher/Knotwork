@@ -1,6 +1,9 @@
 import type { Knotwork } from "@jfrusher/knotwork";
 import { cached, isComing, readGuests } from "@/lib/model/slices";
 
+/** What of the `seating` slice each sitting has its own of. */
+export const SITTING_OWN = ["room", "tables", "zones", "wallElements", "pillars", "snapshots"] as const;
+
 /**
  * A further sitting of the same guests: its own name, room and tables, kept as
  * the `seating` slice keeps them. The first sitting is `seating` itself.
@@ -53,7 +56,8 @@ export function readSittings(doc: Knotwork): Sitting[] {
 
 /** The wedding as it stands at one sitting: its room and tables in place of the first's, for anything that reads `seating`. */
 export function atSitting(doc: Knotwork, sitting: Sitting): Knotwork {
-  return { ...doc, seating: { ...(doc.seating as Record<string, unknown>), ...sitting } };
+  const shared = Object.entries(doc.seating as Record<string, unknown>).filter(([key]) => !(SITTING_OWN as readonly string[]).includes(key));
+  return { ...doc, seating: { ...Object.fromEntries(shared), ...sitting } };
 }
 
 /**

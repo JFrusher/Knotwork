@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import { useCharis } from '@/components/charis/useCharis'
+import { useGuestImport } from '@/components/shell/guestImportPanel'
 import { makeId } from '../../utils/ids'
 import { addSitting, removeSitting, renameSitting, showSitting, useSittings, useViewed } from '../../store/sittingSource'
 import { useStore } from '../../store/useStore'
@@ -11,11 +14,18 @@ export default function SittingBar() {
   const openModal = useStore((s) => s.openModal)
   const sittings = useSittings()
   const current = sittings.find(([id]) => id === viewed)
+  // Charis and the guest import read and write the first sitting, so that is the one shown while either is open.
+  const charis = useCharis((s) => s.open)
+  const importing = useGuestImport((s) => s.open)
+  const held = charis ? 'Charis' : importing ? 'the import' : null
+  useEffect(() => {
+    if (viewed && held) showSitting(null)
+  }, [viewed, held])
 
   return (
     <div className={styles.group}>
       {sittings.length > 0 && (
-        <select aria-label="Sitting" value={viewed ?? ''} onChange={(e) => showSitting(e.target.value || null)}>
+        <select aria-label="Sitting" disabled={held !== null} value={viewed ?? ''} onChange={(e) => showSitting(e.target.value || null)}>
           <option value="">First sitting</option>
           {sittings.map(([id, name]) => (
             <option key={id} value={id}>
@@ -33,7 +43,12 @@ export default function SittingBar() {
             defaultValue={current[1]}
             size={10}
             maxLength={40}
-            onBlur={(e) => e.target.value.trim() !== current[1] && renameSitting(current[0], e.target.value.trim())}
+            onBlur={(e) => {
+              const name = e.target.value.trim()
+              // Every sheet and card calls the sitting by this, so it cannot be left empty.
+              if (!name) e.target.value = current[1]
+              else if (name !== current[1]) renameSitting(current[0], name)
+            }}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           />
           <IconButton
@@ -51,7 +66,8 @@ export default function SittingBar() {
           />
         </>
       )}
-      <Button variant="ghost" size="sm" onClick={() => addSitting(makeId('sitting'))} title="Another room and seats for the same guests, such as dinner">
+      {held && sittings.length > 0 && <span className={styles.sittingNote}>Close {held} to see other sittings</span>}
+      <Button variant="ghost" size="sm" disabled={held !== null} onClick={() => addSitting(makeId('sitting'))} title="Another room and seats for the same guests, such as dinner">
         Add a sitting
       </Button>
     </div>

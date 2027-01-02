@@ -354,6 +354,11 @@ test("dinner keeps its own seats, and the first sitting keeps its own, after a r
   await page.getByLabel("Sitting", { exact: true }).selectOption({ label: "Dinner" });
   expect((await seated())[0]).toBe(before);
 
+  // Charis works on the first sitting, so that is what shows while she is open.
+  await page.getByRole("button", { name: /^Ask Charis \(/ }).click();
+  await expect(page.getByLabel("Sitting", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Sitting", { exact: true })).toBeDisabled();
+
   // A printed piece can be made for that sitting.
   await page.goto("/stationery");
   const choice = page.getByRole("navigation", { name: "Pieces" }).getByLabel("Sitting");

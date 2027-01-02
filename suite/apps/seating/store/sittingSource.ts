@@ -2,7 +2,7 @@ import { migrate } from '@jfrusher/knotwork'
 import { create, createStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { useKnotworkStore, type KnotworkState } from '@/lib/store/useKnotworkStore'
-import { readSittings, stillComing, withOnly, type Sitting } from '@/lib/seating/sittings'
+import { readSittings, SITTING_OWN as OWN, stillComing, withOnly, type Sitting } from '@/lib/seating/sittings'
 import { seatId } from '../utils/ids'
 import { readSource, setSource, type SeatingSource } from './sliceBridge'
 
@@ -13,9 +13,6 @@ import { readSource, setSource, type SeatingSource } from './sliceBridge'
  * What is not a room or a seat (the guest list, groups, rules, settings) is
  * the same in every sitting.
  */
-
-/** What of the `seating` slice each sitting has its own of. */
-const OWN = ['room', 'tables', 'zones', 'wallElements', 'pillars', 'snapshots'] as const
 
 type Raw = Record<string, unknown>
 const record = (value: unknown): Raw => (typeof value === 'object' && value !== null ? (value as Raw) : {})
@@ -62,6 +59,7 @@ function view(wedding: KnotworkState, sitting: Sitting): SeatingSource {
     saveError: wedding.saveError,
     undo: wedding.undo,
     redo: wedding.redo,
+    ofWedding: true,
     setSlices: (entries, options) => write(sitting.id, entries, options),
   }
 }

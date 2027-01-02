@@ -48,7 +48,7 @@ const REACHES: Record<SliceName, Reaches> = {
   quotes: { charis: "Not told yet: Charis sees no quotes.", whatIsLeft: "Comparing quotes is a choice, not a task.", usage: NOT_COUNTED, example: "A couple starts with no quotes." },
   tally: { charis: APP_OWN, whatIsLeft: APP_OWN, usage: NOT_COUNTED, example: true },
   tableSetups: { charis: true, whatIsLeft: true, usage: NOT_COUNTED, example: "The tool is still behind its switch, and anybody can open the example." },
-  sittings: { charis: "Not told yet.", whatIsLeft: "Not checked yet.", usage: NOT_COUNTED, example: "Nothing can add one yet." },
+  sittings: { charis: "Not told yet: she works on the first sitting.", whatIsLeft: "Seating warns about the sitting in view.", usage: NOT_COUNTED, example: "The example keeps to one room; a sitting is added in Seating." },
   site: { charis: true, whatIsLeft: "Not checked yet.", usage: NOT_COUNTED, example: true },
 };
 

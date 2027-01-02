@@ -90,3 +90,8 @@
   border: 1.5px solid var(--surface-raised);
 }
 
+
+.sittingNote {
+  font-size: 12px;
+  color: var(--color-slate);
+}
