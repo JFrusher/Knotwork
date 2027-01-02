@@ -6,6 +6,7 @@ import { useStore } from '../../store/useStore'
 import {
   getTableGeometry,
   getAdaptedSeatsForDrag,
+  tableBox,
   fillColour,
   DEFAULT_PPU,
   SEAT_OFFSET,
@@ -75,7 +76,7 @@ function TableNodeBase({
 
   const select = useStore((s) => s.select)
   const moveTable = useStore((s) => s.moveTable)
-  const dispatch = useStore((s) => s.dispatch)
+  const moveTables = useStore((s) => s.moveTables)
   const patchEntityLive = useStore((s) => s.patchEntityLive)
   const setDragGuides = useStore((s) => s.setDragGuides)
   const setNeighbourDragAdaptations = useStore((s) => s.setNeighbourDragAdaptations)
@@ -180,16 +181,15 @@ function TableNodeBase({
     // Snapshot the static snap inputs once at drag start: this table's
     // half-extents, every other table's box, and the wall rectangles.
     const state = useStore.getState()
-    const movingGeom = getTableGeometry(orig, ppu)
+    const moving = tableBox(orig, ppu)
+    // A half circle's box is not centred on the table's own point.
+    const off = { x: moving.cx - orig.x, y: moving.cy - orig.y }
     const ctx: { hw: number; hh: number; tables: Neighbour[]; containers: Container[] } = {
-      hw: movingGeom.width / 2,
-      hh: movingGeom.height / 2,
+      hw: moving.hw,
+      hh: moving.hh,
       tables: Object.values(state.tables)
         .filter((t) => t.id !== tableId)
-        .map((t) => {
-          const g = getTableGeometry(t, ppu)
-          return { id: t.id, cx: t.x, cy: t.y, hw: g.width / 2, hh: g.height / 2, tableObj: t }
-        }),
+        .map((t) => ({ id: t.id, ...tableBox(t, ppu), tableObj: t })),
       containers: buildContainers(state.room),
     }
 
@@ -208,17 +208,17 @@ function TableNodeBase({
       if (snapAlign && !ev.altKey) {
         const zoom = useStore.getState().canvas.zoom || 1
         const res = computeSnap({
-          moving: { cx: nx, cy: ny, hw: ctx.hw, hh: ctx.hh },
+          moving: { cx: nx + off.x, cy: ny + off.y, hw: ctx.hw, hh: ctx.hh },
           tables: ctx.tables,
           containers: ctx.containers,
           threshold: 8 / zoom,
         })
         if (res.x != null) {
-          nx = res.x
+          nx = res.x - off.x
           snappedX = true
         }
         if (res.y != null) {
-          ny = res.y
+          ny = res.y - off.y
           snappedY = true
         }
         setDragGuides(res.guides)
@@ -247,7 +247,7 @@ function TableNodeBase({
         // Mirror: adapt each static table's chairs away from all interacting bodies
         // (the dragged table + every other static table), so 3+ simultaneous
         // interactions are handled correctly.
-        const draggedBox = { id: tableId, cx: nx_, cy: ny_, hw: ctx.hw, hh: ctx.hh }
+        const draggedBox = { id: tableId, cx: nx_ + off.x, cy: ny_ + off.y, hw: ctx.hw, hh: ctx.hh }
         const newNeighbourAdaptations: Record<string, Seat[]> = {}
         const newNeighbourPatches: Record<string, AdaptedSeats['patch']> = {}
         for (const entry of ctx.tables) {
@@ -283,7 +283,7 @@ function TableNodeBase({
           if (nCurrent) tablesPayload[nId] = { ...nCurrent, ...patch }
         }
 
-        dispatch({ type: 'MOVE_TABLE', label: 'Move table', payload: { tables: tablesPayload } })
+        moveTables(tablesPayload)
       } else {
         neighbourPatchesRef.current = null
         select('table', tableId)
