@@ -182,6 +182,8 @@ function TableNodeBase({
     // half-extents, every other table's box, and the wall rectangles.
     const state = useStore.getState()
     const moving = tableBox(orig, ppu)
+    // A half circle's box is not centred on the table's own point.
+    const off = { x: moving.cx - orig.x, y: moving.cy - orig.y }
     const ctx: { hw: number; hh: number; tables: Neighbour[]; containers: Container[] } = {
       hw: moving.hw,
       hh: moving.hh,
@@ -206,17 +208,17 @@ function TableNodeBase({
       if (snapAlign && !ev.altKey) {
         const zoom = useStore.getState().canvas.zoom || 1
         const res = computeSnap({
-          moving: { cx: nx, cy: ny, hw: ctx.hw, hh: ctx.hh },
+          moving: { cx: nx + off.x, cy: ny + off.y, hw: ctx.hw, hh: ctx.hh },
           tables: ctx.tables,
           containers: ctx.containers,
           threshold: 8 / zoom,
         })
         if (res.x != null) {
-          nx = res.x
+          nx = res.x - off.x
           snappedX = true
         }
         if (res.y != null) {
-          ny = res.y
+          ny = res.y - off.y
           snappedY = true
         }
         setDragGuides(res.guides)
@@ -245,7 +247,7 @@ function TableNodeBase({
         // Mirror: adapt each static table's chairs away from all interacting bodies
         // (the dragged table + every other static table), so 3+ simultaneous
         // interactions are handled correctly.
-        const draggedBox = { id: tableId, cx: nx_, cy: ny_, hw: ctx.hw, hh: ctx.hh }
+        const draggedBox = { id: tableId, cx: nx_ + off.x, cy: ny_ + off.y, hw: ctx.hw, hh: ctx.hh }
         const newNeighbourAdaptations: Record<string, Seat[]> = {}
         const newNeighbourPatches: Record<string, AdaptedSeats['patch']> = {}
         for (const entry of ctx.tables) {

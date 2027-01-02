@@ -108,3 +108,47 @@ describe('RoomCanvas, a table Charis would seat', () => {
     useCharis.setState({ preview: {} })
   })
 })
+
+describe('RoomCanvas, dropping a dragged table', () => {
+  const drag = (container: HTMLElement, label: string, midway?: () => void) => {
+    const handle = container.querySelector(`[aria-label^="${label},"]`)!
+    fireEvent.pointerDown(handle, { button: 0, clientX: 300, clientY: 300 })
+    pointer('pointermove', 320, 300)
+    if (midway) act(midway)
+    pointer('pointermove', 300, 300)
+    pointer('pointerup', 300, 300)
+  }
+  const freeDrag = { snapAlign: false, gridSnap: false }
+
+  it('keeps a guest who was seated while the drag was going on', () => {
+    const banquet = { type: 'banquet', rotation: 0, seatMode: 'seat', capacity: 6 }
+    const guest = (id: string, i: number) => [id, { id, firstName: id, lastName: '', assignedTableId: i < 0 ? null : 't', assignedSeatId: i < 0 ? null : `seat_t_${i}` }]
+    openPlan({
+      settings: freeDrag as never,
+      guests: Object.fromEntries([guest('a', 0), guest('b', 1), guest('c', 2), guest('d', 3), guest('f', 5), guest('g', -1)]),
+      tables: {
+        t: { ...banquet, id: 't', label: 'Moved', x: 200, y: 200, perSideSeats: { top: 3, bottom: 3, left: 0, right: 0 }, assignedGuestIds: ['a', 'b', 'c', 'd', null, 'f'] },
+        above: { ...banquet, id: 'above', label: 'Above', x: 200, y: 120, assignedGuestIds: [] },
+      } as never,
+    })
+    const { container } = render(<RoomCanvas />)
+    drag(container, 'Moved', () => useStore.getState().assignGuest('g', 't', 4))
+    const table = useStore.getState().tables.t
+    expect(table.perSideSeats!.top).toBe(0)
+    expect([...table.assignedGuestIds].sort()).toEqual(['a', 'b', 'c', 'd', 'f', 'g'])
+    for (const [index, id] of table.assignedGuestIds.entries()) expect(useStore.getState().guests[id!].assignedSeatId).toBe(`seat_t_${index}`)
+  })
+
+  it('moves a neighbour’s chairs away from where a dragged half circle really is', () => {
+    openPlan({
+      settings: freeDrag as never,
+      tables: {
+        half: { id: 'half', label: 'Half', type: 'cabaret', capacity: 6, x: 0, y: 0, rotation: 45, assignedGuestIds: [] },
+        rect: { id: 'rect', label: 'Rect', type: 'rect', capacity: 10, x: -180, y: 0, rotation: 0, assignedGuestIds: [] },
+      } as never,
+    })
+    const { container } = render(<RoomCanvas />)
+    drag(container, 'Half')
+    expect(useStore.getState().tables.rect.perSideSeats).toEqual({ top: 5, bottom: 4, left: 1, right: 0 })
+  })
+})

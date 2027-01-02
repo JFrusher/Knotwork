@@ -59,7 +59,7 @@ export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y'> & Part
 export interface AdaptedSeats {
   seats: Seat[]
   /** The table fields to commit on drop. */
-  patch: { perSideSeats: PerSideSeats; assignedGuestIds?: Array<string | null> } | { seatArcRange: { start: number; total: number } }
+  patch: { perSideSeats: PerSideSeats } | { seatArcRange: { start: number; total: number } }
 }
 
 type Side = keyof PerSideSeats
@@ -253,7 +253,7 @@ export function remapSeatsForSides(
 }
 
 /** `remapSeatsForSides`, with the guests whose chairs went sitting in the chairs that appeared. */
-function reseat(guestIds: Array<string | null> | undefined, oldSides: PerSideSeats, newSides: PerSideSeats) {
+export function reseat(guestIds: Array<string | null> | undefined, oldSides: PerSideSeats, newSides: PerSideSeats) {
   const out = remapSeatsForSides(guestIds, oldSides, newSides)
   const spill = out.splice(seatCountFromPerSide(newSides))
   return [...out.map((id) => id ?? spill.shift() ?? null), ...spill]
@@ -378,7 +378,7 @@ const CHAIR_BUFFER = SEAT_OFFSET * 2 + 8
  *           { perSideSeats } for rects, { seatArcRange } for circles.
  */
 export function getAdaptedSeatsForDrag(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation' | 'seatMode' | 'assignedGuestIds'>>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>,
   ppu: number,
   neighbourBoxes: NeighbourBox[] | null | undefined
 ): AdaptedSeats | null {
@@ -391,7 +391,7 @@ export function getAdaptedSeatsForDrag(
 }
 
 function _adaptRect(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation' | 'seatMode' | 'assignedGuestIds'>>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y'> & Partial<Pick<Table, 'rotation'>>,
   geom: TableGeometry,
   neighbours: NeighbourBox[],
   ppu: number
@@ -456,8 +456,7 @@ function _adaptRect(
 
   return {
     seats: rectSeatsFromSides(adapted, geom.width, geom.height),
-    // In seat mode a guest's place is their index, so chairs that stay keep their guest.
-    patch: { perSideSeats: adapted, ...(table.seatMode === 'seat' && { assignedGuestIds: reseat(table.assignedGuestIds, origSides, adapted) }) },
+    patch: { perSideSeats: adapted },
   }
 }
 

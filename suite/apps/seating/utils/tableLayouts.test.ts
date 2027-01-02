@@ -131,10 +131,13 @@ it('a cabaret table at an odd angle leaves a neighbour beyond its curve alone', 
 })
 
 it('guests on chairs that stay keep them, and the moved ones take the new chairs', () => {
-  const table = { type: 'banquet', capacity: 6, x: 0, y: 0, seatMode: 'seat' as const, perSideSeats: { top: 3, bottom: 3, left: 0, right: 0 }, assignedGuestIds: ['a', 'b', 'c', 'd', null, 'f'] }
-  const patch = getAdaptedSeatsForDrag(table, 0.7, [{ cx: 0, cy: -80, hw: 60, hh: 30 }])!.patch
+  const table = { id: 't', label: 'T', type: 'banquet', capacity: 6, x: 0, y: 0, rotation: 0, seatMode: 'seat' as const, perSideSeats: { top: 3, bottom: 3, left: 0, right: 0 }, assignedGuestIds: ['a', 'b', 'c', 'd', null, 'f'] }
+  openPlan({ tables: { t: table } } as never)
+  const { patch } = getAdaptedSeatsForDrag(table, 0.7, [{ cx: 0, cy: -80, hw: 60, hh: 30 }])!
+  const store = useStore.getState()
+  store.moveTables({ t: { ...store.tables.t, ...patch } as typeof store.tables.t })
   // top empties; bottom keeps d, -, f and gains nothing it did not need; a, b, c sit in free chairs.
-  expect(patch).toEqual({ perSideSeats: { top: 0, bottom: 4, left: 1, right: 1 }, assignedGuestIds: ['d', 'a', 'f', 'b', 'c', null] })
+  expect(useStore.getState().tables.t.assignedGuestIds).toEqual(['d', 'a', 'f', 'b', 'c', null])
 })
 
 it.each(['a drag', 'setting seats per side'])('after %s moves chairs, the next guest can still be saved', (change) => {

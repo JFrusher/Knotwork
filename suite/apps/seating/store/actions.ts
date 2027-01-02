@@ -13,7 +13,7 @@
 import type { SeatMode } from '@/lib/model/types'
 import { makeId, seatId } from '../utils/ids'
 import { getTableType, clampCapacity, clampPerSide, seatCountFromPerSide } from '../utils/tableTypes'
-import { deriveSizeUnits, getTableGeometry, DEFAULT_PPU, DEFAULT_CHAIR_CM, sidesFromLayout, remapSeatsForSides } from '../utils/seatPositions'
+import { deriveSizeUnits, getTableGeometry, DEFAULT_PPU, DEFAULT_CHAIR_CM, sidesFromLayout, remapSeatsForSides, reseat } from '../utils/seatPositions'
 import { layoutPieces, type LayoutName } from '../utils/tableLayouts'
 import { applyPatch } from './patch'
 import {
@@ -344,12 +344,20 @@ const changeTableType =
 
 /** A drag's drop: the moved table and any neighbours whose chairs moved out of its way, as one step. */
 const moveTables =
-  (tables: Record<string, Table>): Action =>
-  (plan) => ({
-    type: 'MOVE_TABLE',
-    label: 'Move table',
-    payload: { tables, guests: reseatedGuests(plan, Object.values(tables)) },
-  })
+  (dropped: Record<string, Table>): Action =>
+  (plan) => {
+    const tables = { ...dropped }
+    for (const table of Object.values(dropped)) {
+      const was = plan.tables[table.id]
+      if (table.seatMode !== 'seat' || !was || !table.perSideSeats) continue
+      // Who sits where is read now, not when the drag began: someone may have been seated since.
+      const sides = was.perSideSeats || sidesFromLayout(was.capacity, getTableType(was.type))
+      const now = table.perSideSeats
+      if ((['top', 'bottom', 'left', 'right'] as const).every((side) => sides[side] === now[side])) continue
+      tables[table.id] = { ...table, assignedGuestIds: reseat(was.assignedGuestIds, sides, now) }
+    }
+    return { type: 'MOVE_TABLE', label: 'Move table', payload: { tables, guests: reseatedGuests(plan, Object.values(tables)) } }
+  }
 
 /** In seat mode a guest's seat id is their place in the table's list, so a reordered list renames it. */
 const reseatedGuests = (plan: Plan, tables: Table[]): Record<string, Guest> => {
