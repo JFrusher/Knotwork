@@ -11,7 +11,6 @@ import { TABLE_TYPE_LIST } from "@/apps/seating/utils/tableTypes";
 import { useSeating, useStatus, useTableSetups, useWriters } from "@/lib/model/useSuite";
 import { BRINGS, type Brings, type SetupItem, type SetupItemKind, type TableSetups } from "@/lib/model/types";
 import { addItem, addSetup, removeItem, removeSetup, renameSetup, setCloth, updateItem, layTable } from "@/lib/tables/actions";
-import { inOurColours } from "@/lib/tables/colours";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { EXAMPLES } from "@/lib/tables/examples";
 import { CLOTH, KINDS, type Where } from "@/lib/tables/kinds";
@@ -19,6 +18,7 @@ import { needs } from "@/lib/tables/needs";
 import { placesAround } from "@/lib/tables/places";
 import { LayItself } from "./LayItself";
 import { Exports } from "./Exports";
+import { asDrawn, followsPrint, PRINTED_WORDS } from "./drawn";
 import { inCentimetres } from "./venueSheet";
 import { OnePlace, WholeTable, type Editing } from "./TableDrawing";
 
@@ -34,7 +34,7 @@ export function TablesBoard() {
   const status = useStatus();
   const slice = useTableSetups();
   const seating = useSeating();
-  const style = useKnotworkStore((state) => state.doc.style);
+  const wedding = useKnotworkStore((state) => state.doc);
   const { setTableSetups } = useWriters();
   const [setupId, setSetupId] = useState<string | null>(null);
   const [itemId, setItemId] = useState<string | null>(null);
@@ -80,8 +80,8 @@ export function TablesBoard() {
   const shown: TableShapeSource = shape
     ? { type: shape, capacity: TABLE_TYPE_LIST.find((type) => type.id === shape)!.defaultCapacity }
     : (mine[0] ?? { type: "round", capacity: 8 });
-  // Drawn in the couple's colours; what is written back is only what they change.
-  const drawn = inOurColours(setup, style);
+  // Drawn in the couple's colours and paper sizes; what is written back is only what they change.
+  const drawn = asDrawn(setup, wedding);
   const item = [...drawn.place, ...drawn.middle].find((candidate) => candidate.id === itemId);
 
   const editing: Editing = {
@@ -170,11 +170,15 @@ export function TablesBoard() {
                       step={field === "turn" ? 5 : 0.5}
                       className="mt-1 w-full rounded border border-charcoal/15 bg-parchment px-2 py-1 text-sm text-charcoal focus:border-gold"
                       // A size of nothing could not be drawn, so it goes back to the usual one.
-                      onCommit={(value) => patch({ [field]: field === "turn" ? (value ?? 0) : value || KINDS[item.kind][field] })}
+                      // Both sides are written, so that one typed over a printed size keeps the other.
+                      onCommit={(value) => patch(field === "turn" ? { turn: value ?? 0 } : { width: item.width, height: item.height, [field]: value || KINDS[item.kind][field] })}
                     />
                   </label>
                 ))}
               </div>
+              {followsPrint([...setup.place, ...setup.middle].find((stored) => stored.id === item.id)!, wedding.stationery) ? (
+                <p className="text-xs text-slate">The size of your {PRINTED_WORDS[item.kind]}, from <Link href="/stationery" className="underline">Stationery</Link>.</p>
+              ) : null}
               <label className="flex items-center gap-2 text-xs text-slate">
                 Colour
                 <input type="color" value={item.colour || KINDS[item.kind].colour} onChange={(e) => patch({ colour: e.target.value })} />

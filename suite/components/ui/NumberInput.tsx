@@ -38,6 +38,8 @@ export function NumberInput({
       placeholder={placeholder}
       onBlur={(event) => {
         const text = event.target.value.trim();
+        // Passed through untouched: a value off the step must not be rounded and saved.
+        if (text === String(value ?? "")) return;
         if (Number(text) < 0) {
           // Kept in the box with the reason, rather than quietly becoming 0.
           event.target.setCustomValidity("This cannot be below 0.");
