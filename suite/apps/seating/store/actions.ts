@@ -13,7 +13,8 @@
 import type { SeatMode } from '@/lib/model/types'
 import { makeId, seatId } from '../utils/ids'
 import { getTableType, clampCapacity, clampPerSide, seatCountFromPerSide } from '../utils/tableTypes'
-import { deriveSizeUnits, DEFAULT_PPU, sidesFromLayout, remapSeatsForSides } from '../utils/seatPositions'
+import { deriveSizeUnits, getTableGeometry, DEFAULT_PPU, sidesFromLayout, remapSeatsForSides } from '../utils/seatPositions'
+import { layoutPieces, type LayoutName } from '../utils/tableLayouts'
 import { applyPatch } from './patch'
 import {
   addPillar,
@@ -232,6 +233,37 @@ export const addTable =
       payload: { tables: { [table.id]: table } },
       meta: { newTableId: table.id },
     }
+  }
+
+/** A ready-made arrangement of 6 ft trestles, added and undone as one. */
+const addLayout =
+  (name: LayoutName, x: number, y: number): Action =>
+  (plan) => {
+    const ppu = plan.settings?.pixelsPerUnit || DEFAULT_PPU
+    const sizeUnits: SizeUnits = { shape: 'rect', width: 183, height: 76 }
+    const drawn = getTableGeometry({ type: 'rect', capacity: 8, sizeUnits, perSideSeats: { top: 3, bottom: 3, left: 1, right: 1 } }, ppu)
+    const even = (n: number) => 2 * Math.ceil(n / 2)
+    const tables: Record<string, Table> = {}
+    for (const piece of layoutPieces(name, even(drawn.width), even(drawn.height))) {
+      const id = makeId('tbl')
+      tables[id] = {
+        id,
+        label: nextTableLabel({ tables: { ...plan.tables, ...tables } }),
+        designation: null,
+        type: 'rect',
+        custom: true,
+        capacity: seatCountFromPerSide(piece.perSideSeats),
+        x: Math.round(x + piece.x),
+        y: Math.round(y + piece.y),
+        rotation: piece.rotation,
+        assignedGuestIds: [],
+        seatMode: plan.settings?.defaultSeatMode || 'table',
+        colour: null,
+        perSideSeats: piece.perSideSeats,
+        sizeUnits,
+      }
+    }
+    return { type: 'ADD_TABLE', label: `Add ${name.toLowerCase()}`, payload: { tables } }
   }
 
 const removeTable =
@@ -1315,6 +1347,7 @@ export const removeConstraint =
 /** Every action, by name — the store binds each one to a dispatcher. */
 export const actionCreators = {
   addTable,
+  addLayout,
   createCustomTable,
   setPerSideSeats,
   removeTable,
