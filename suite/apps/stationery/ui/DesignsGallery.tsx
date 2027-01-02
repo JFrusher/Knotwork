@@ -59,7 +59,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
   const back = useRef<HTMLButtonElement>(null);
   const items = useRef(new Map<string, HTMLButtonElement>());
   const doc = useKnotworkStore((s) => s.doc);
-  const { fonts, room, pieces, pieceId, booklet, designId } = useStationery(
+  const { fonts, room, pieces, pieceId, booklet, designId, card } = useStationery(
     useShallow((s) => ({
       fonts: s.fonts,
       room: s.room,
@@ -67,6 +67,7 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
       pieceId: s.pieceId,
       booklet: s.booklet,
       designId: s.designId,
+      card: s.card,
     })),
   );
   const { switchPiece, addFromGallery, applyGalleryTemplate } = useStationery.getState();
@@ -130,8 +131,8 @@ export function DesignsGallery({ onClose, opensOn = "cards" }: { onClose: () => 
           <button type="button" className={styles.button} aria-pressed={showing === "style"} onClick={() => setShowing("style")}>
             Our style
           </button>
-          {/* A booklet's pages are not one card, so there is no one background to give it. */}
-          {ownArtwork && !booklet && (
+          {/* A booklet's pages, and a folded card's panels, are not one picture the right way up. */}
+          {ownArtwork && !booklet && card.fold === "none" && (
             <button type="button" className={styles.button} aria-pressed={showing === "own"} onClick={() => setShowing("own")}>
               From Canva
             </button>

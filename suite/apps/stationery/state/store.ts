@@ -774,20 +774,24 @@ export const useStationery = create<StationeryState>()((set, get) => {
 
     setArtwork: (imageId) =>
       commit("the artwork", (s) => {
-        const others = s.template.elements.filter((el) => el.id !== ARTWORK_ID);
+        const backId = backOf({ id: ARTWORK_ID } as CardElement).id;
+        const bleed = s.card.bleedMm;
+        const others = s.template.elements.filter((el) => el.id !== ARTWORK_ID && el.id !== backId);
         const artwork: ImageElement = {
           id: ARTWORK_ID,
           kind: "image",
-          x: 0,
-          y: 0,
-          w: s.card.widthMm,
-          h: s.card.heightMm,
+          x: -bleed,
+          y: -bleed,
+          w: s.card.widthMm + 2 * bleed,
+          h: s.card.heightMm + 2 * bleed,
           z: Math.min(0, ...others.map((el) => el.z)) - 1,
           imageId,
           fit: "cover",
           opacity: 1,
         };
-        return { template: { ...s.template, elements: [...others, artwork] }, selectedId: null };
+        // A back copied from the front takes the new picture too.
+        const back = s.template.elements.some((el) => el.id === backId) ? [backOf(artwork)] : [];
+        return { template: { ...s.template, elements: [...others, artwork, ...back] }, selectedId: null };
       }),
 
     removeImage: (id) =>

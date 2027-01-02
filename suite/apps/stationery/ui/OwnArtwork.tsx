@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { artworkPixels, CANVA_URL, fitsCard } from "@/lib/design/canva";
+import { artworkPixels, CANVA_URL, fitsCard, sharpEnough, withBleed } from "@/lib/design/canva";
+import { uploadAsset } from "@/lib/documents/assets";
 import { reportError } from "@/lib/sentry/report";
 import { readImageFile, saveImage, toSource } from "../state/imageStore";
 import { useStationery } from "../state/store";
+import { imageAssetId } from "../state/syncAssets";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import styles from "./DesignsGallery.module.css";
 
 /** Draw the card elsewhere, drop the picture here, and the names print over it. */
@@ -12,18 +15,24 @@ export function OwnArtwork({ piece, onDone }: { piece: string; onDone: () => voi
     useShallow((s) => ({ card: s.card, addImage: s.addImage, setArtwork: s.setArtwork })),
   );
   const [error, setError] = useState<string | null>(null);
-  const size = artworkPixels(card);
+  const box = withBleed(card);
+  const size = artworkPixels(box);
 
   async function use(file: File | undefined) {
     if (!file) return;
     setError(null);
     try {
       const picture = await readImageFile(file);
-      if (!fitsCard({ w: picture.naturalW, h: picture.naturalH }, card)) {
-        setError(`That picture is ${picture.naturalW} × ${picture.naturalH} px, not the shape of this card. Make it ${size.w} × ${size.h} px.`);
+      const pixels = { w: picture.naturalW, h: picture.naturalH };
+      const wrong = !fitsCard(pixels, box) ? "not the shape of this card" : !sharpEnough(pixels, box) ? "too small to print sharply" : null;
+      if (wrong) {
+        setError(`That picture is ${pixels.w} × ${pixels.h} px, ${wrong}. Make it ${size.w} × ${size.h} px.`);
         return;
       }
       await saveImage(picture);
+      // On the account before the wedding names it, so a partner's device never looks for a picture that is not there yet.
+      const { weddingId } = useKnotworkStore.getState();
+      if (weddingId) await uploadAsset(weddingId, imageAssetId(picture.id), picture.data);
       addImage(toSource(picture), picture.name);
       setArtwork(picture.id);
       onDone();

@@ -15,6 +15,46 @@ async function png(page: Parameters<typeof storedDocument>[0], width: number, he
   return { name: "art.png", mimeType: "image/png", buffer: Buffer.from(url.split(",")[1]!, "base64") };
 }
 
+/** The Designs pop-up on its From Canva page. */
+async function fromCanva(page: Parameters<typeof storedDocument>[0]) {
+  await page.getByRole("button", { name: "Designs", exact: true }).click();
+  await page.getByRole("button", { name: "From Canva" }).click();
+  return page.getByRole("dialog", { name: "Designs" });
+}
+
+test("artwork is drawn into the bleed, on both sides once copied, and a blurry one is refused", async ({ page }) => {
+  await seedExampleWedding(page);
+  await page.goto("/stationery");
+  const elements = async () =>
+    (await storedDocument(page)).stationery.pieces[0].template.elements as { id: string; imageId?: string; x: number; w: number }[];
+  await page.getByRole("tab", { name: "Format" }).click();
+  await page.getByRole("spinbutton", { name: /^Bleed/ }).fill("3");
+  await page.getByRole("spinbutton", { name: /^Bleed/ }).press("Tab");
+
+  let dialog = await fromCanva(page);
+  await expect(dialog.getByText("1075 × 720 px")).toBeVisible();
+  await dialog.locator("input[type=file]").setInputFiles(await png(page, 91, 61));
+  await expect(dialog.getByRole("alert")).toContainText("too small to print sharply");
+  await dialog.locator("input[type=file]").setInputFiles(await png(page, 1075, 720));
+  await expect(dialog).toBeHidden();
+  await expect.poll(async () => (await elements()).find((el) => el.id === "artwork")?.x).toBe(-3);
+  expect((await elements()).find((el) => el.id === "artwork")!.w).toBe(91);
+
+  await page.getByRole("tab", { name: "Design" }).click();
+  await page.getByRole("button", { name: "Same design on the back" }).click();
+  dialog = await fromCanva(page);
+  // By keyboard: the file box is reached and opens the chooser.
+  await dialog.locator("input[type=file]").focus();
+  const chooser = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await (await chooser).setFiles(await png(page, 2150, 1440));
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(async () => new Set((await elements()).filter((el) => el.id.endsWith("artwork")).map((el) => el.imageId)).size)
+    .toBe(1);
+  expect((await elements()).filter((el) => el.id.endsWith("artwork"))).toHaveLength(2);
+});
+
 test("your own artwork goes behind the names, and a second one replaces it", async ({ page }) => {
   await seedExampleWedding(page);
   await page.goto("/stationery");
