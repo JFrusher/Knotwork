@@ -434,9 +434,12 @@ test("on the business side a kept wedding opens as my day, and goes when the cou
   const us = await couple();
   const app = await crew(us);
   const url = await makeLink(app, FLORIST);
+  await (await teamOf(app, FLORIST)).getByLabel("A note for them, shown on their sheet").fill("Use the side gate");
+  await expect(saved(app)).toBeVisible();
 
   const florist = await person("florist");
   const sheet = await open(async () => florist.context, url);
+  await eventually(sheet, () => expect(sheet.getByText("Use the side gate")).toBeVisible({ timeout: 2000 }));
   await sheet.getByRole("button", { name: "Keep this wedding" }).click();
   await expect(sheet.getByRole("link", { name: "Your bookings" })).toBeVisible();
   await sheet.goto("/business/supplier");

@@ -60,6 +60,8 @@ export interface Team {
   arrivalMin?: number | null;
   /** What their link also shows. See the wedding's `Team`. */
   shares?: string[];
+  /** What their sheet says to them. See the wedding's `Team`. */
+  sheetNote?: string;
 }
 
 export interface Person {

@@ -10,7 +10,7 @@ import { liveOrigin } from "@/lib/moved";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useDelegationDoc, useStore } from "../../state/store";
 import { useConfirm } from "@/components/ui/Confirm";
-import { Button } from "@/components/ui/fields";
+import { Button, TextArea } from "@/components/ui/fields";
 import styles from "./CrewPanel.module.css";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
@@ -69,6 +69,7 @@ export function SupplierLinkField({ teamId, name }: { teamId: string; name: stri
 
   return (
     <div className={styles.link}>
+      <TextArea label="A note for them, shown on their sheet" value={team?.sheetNote ?? ""} onChange={(sheetNote) => updateTeam(teamId, { sheetNote })} />
       <fieldset className={styles.shares}>
         <legend className={styles.linkNote}>Their link also shows</legend>
         {EXTRAS.map(({ key, label }) => (

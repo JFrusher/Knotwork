@@ -65,7 +65,8 @@ describe("toTemplate", () => {
 
   it("starts every supplier's link extras off again", () => {
     const crew = raw["crew"] as { teams: object[] };
-    const ticked = toTemplate({ ...raw, crew: { ...crew, teams: crew.teams.map((team) => ({ ...team, shares: ["numbers", "day"] })) } });
+    const ticked = toTemplate({ ...raw, crew: { ...crew, teams: crew.teams.map((team) => ({ ...team, shares: ["numbers", "day"], sheetNote: "Use the side gate" })) } });
+    expect(readCrew(ticked).teams.map((team) => team.sheetNote)).toEqual(readCrew(before).teams.map(() => ""));
     expect(readCrew(ticked).teams.map((team) => team.shares)).toEqual(readCrew(before).teams.map(() => []));
   });
 
