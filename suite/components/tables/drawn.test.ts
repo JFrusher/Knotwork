@@ -14,7 +14,7 @@ describe("paper on the table", () => {
   });
 
   it("keeps a size the couple set, and the usual one where nothing is designed", () => {
-    expect(sizes([thing("card", 7, 3), thing("menu", 10.5, 21)], null)).toEqual([[7, 3], [10.5, 21]]);
+    expect(sizes([thing("card", 7, 3), thing("menu", 10.5, 21)], {})).toEqual([[7, 3], [10.5, 21]]);
     expect(sizes([thing("card", 7, 3)])).toEqual([[7, 3]]);
   });
 });
