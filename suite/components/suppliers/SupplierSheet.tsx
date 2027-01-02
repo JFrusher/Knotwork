@@ -16,6 +16,7 @@ import type { CallSheet } from "@/lib/suppliers/callSheet";
 import type { SealedSheet } from "@/lib/suppliers/store";
 import { reportError, reportProblem } from "@/lib/sentry/report";
 import { SheetCharis } from "./SheetCharis";
+import { SheetSetups } from "./SheetSetups";
 
 const dayOf = (at: string) => longDate(localDay(new Date(at)));
 
@@ -263,6 +264,8 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
           </ul>
         </section>
       ) : null}
+
+      {sheet.setups ? <SheetSetups setups={sheet.setups} /> : null}
 
       {sheet.room ? (
         <div className="mb-6">

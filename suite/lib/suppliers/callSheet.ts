@@ -6,6 +6,11 @@ import { dietaryMeta, DIETARY_META, dietaryNeeds } from "@/lib/model/dietary";
 import { isComing, readCrew, readGuests, readSeating, readTimeline, resolvedDay } from "@/lib/model/slices";
 import { arrivalOf, withCards } from "./arrivals";
 import { sharedRoom, sharedTables, type SharedRoom, type SharedTable } from "@/lib/share/snapshot";
+import { readTableSetups } from "@/lib/model/slices";
+import { hiddenToolIds } from "@/lib/model/toolbox";
+import type { TableSetup } from "@/lib/model/types";
+import { inOurColours } from "@/lib/tables/colours";
+import { needs, type Need } from "@/lib/tables/needs";
 // oxlint-disable-next-line no-restricted-imports -- from before the rule; move into lib/ when next touched
 import { calendarDay, type CalendarDay, type CalendarEvent } from "@/apps/timeline/render/ics/calendar";
 import { dining, eveningOnly } from "@/lib/rsvp/dining";
@@ -18,7 +23,7 @@ import { dining, eveningOnly } from "@/lib/rsvp/dining";
  * the wedding's names, date and venue, the jobs that are this supplier's —
  * given to the team, or to someone in it — and the parts of the day carrying
  * their tag, for their calendar. The couple can also tick, per supplier, head
- * counts, diet counts by table, the room plan and the whole running order
+ * counts, diet counts by table, the room plan, how tables are laid and the whole running order
  * (`Team.shares`).
  */
 export interface CallSheet {
@@ -41,6 +46,8 @@ export interface CallSheet {
   diets?: Array<{ table: string; counts: Array<{ diet: string; count: number }> }>;
   /** Where ticked: the floor and its tables, never who sits where. */
   room?: { tables: SharedTable[]; room: SharedRoom };
+  /** Where ticked: each way of laying a table that some table uses, those tables, and what laying them takes. */
+  setups?: Array<{ setup: TableSetup; tables: string[]; on: { type: string; capacity: number }; needs: Need[] }>;
   /** Where ticked: every part of the day, soonest first. */
   wholeDay?: CalendarEvent[];
   /** The planner, where the wedding has one who has given their name. */
@@ -64,6 +71,7 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
     ...(shares.includes("numbers") ? { numbers: headCounts(doc) } : {}),
     ...(shares.includes("diets") ? { diets: dietsByTable(doc) } : {}),
     ...(shares.includes("room") ? floorPlan(doc) : {}),
+    ...(shares.includes("setups") ? tableSetups(doc) : {}),
     ...(shares.includes("day") ? { wholeDay: calendarDay(timeline).events } : {}),
     ...(brand ? { plannedBy: brand } : {}),
     // No key at all when empty, so no sheet already sent counts as changed.
@@ -139,4 +147,19 @@ function floorPlan(doc: Knotwork): Pick<CallSheet, "room"> {
   const room = sharedRoom(seating);
   const zones = [...room.zones].sort((a, b) => a.x - b.x || a.y - b.y || a.label.localeCompare(b.label));
   return { room: { tables, room: { ...room, zones, animate: false, markSeat: false } } };
+}
+
+/** No key when nothing is laid, or Tables has been taken away again. */
+function tableSetups(doc: Knotwork): Pick<CallSheet, "setups"> {
+  if (hiddenToolIds(doc).has("tables")) return {};
+  const tables = Object.values(readSeating(doc).tables).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.id.localeCompare(b.id));
+  const setups = readTableSetups(doc).setups.flatMap((setup) => {
+    const laid = tables.filter((table) => setup.tableIds.includes(table.id));
+    const first = laid[0];
+    if (!first) return [];
+    // The tables by their labels only: an id means nothing to whoever reads it.
+    const drawn = { ...inOurColours(setup, doc.style), tableIds: [] };
+    return [{ setup: drawn, tables: laid.map((table) => table.label), on: { type: first.type, capacity: first.capacity }, needs: needs(setup, laid.map((table) => table.capacity)) }];
+  });
+  return setups.length > 0 ? { setups } : {};
 }

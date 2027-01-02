@@ -8,6 +8,7 @@ import { Button, Check, TextField } from "@/components/ui/controls";
 import { readCrew } from "@/lib/model/slices";
 import { eventChange } from "@/lib/model/useSuite";
 import { reportError } from "@/lib/sentry/report";
+import { hiddenToolIds } from "@/lib/model/toolbox";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { useSupplierLinks } from "@/lib/suppliers/links";
 import { useVenuePage } from "./useVenuePage";
@@ -18,6 +19,9 @@ const SHARES = [
   { key: "room", label: "Your table plan, without any names" },
   { key: "diets", label: "How many of each diet at each table" },
 ];
+
+/** Offered once the wedding has Tables. */
+const SETUPS = { key: "setups", label: "How each table is laid" };
 
 /** A couple putting their wedding on a venue's bookings, with no link to send. */
 export function ConnectVenue({ token }: { token: string }) {
@@ -33,7 +37,9 @@ export function ConnectVenue({ token }: { token: string }) {
   const card = readCrew(doc).teams.find((team) => team.id === id);
   // Null until they touch a box: until then, what the venue's card already shows.
   const [chosen, setTicked] = useState<string[] | null>(null);
-  const ticked = chosen ?? SHARES.filter((share) => card?.shares?.includes(share.key)).map((share) => share.key);
+  const laysTables = useKnotworkStore((state) => !hiddenToolIds(state.doc).has("tables"));
+  const offered = laysTables ? [...SHARES, SETUPS] : SHARES;
+  const ticked = chosen ?? offered.filter((share) => card?.shares?.includes(share.key)).map((share) => share.key);
   // Null until they choose: ticked for them only where it would replace nothing.
   const [useName, setUseName] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,7 +69,7 @@ export function ConnectVenue({ token }: { token: string }) {
     if (useSupplierLinks.getState().problem) throw new Error(useSupplierLinks.getState().problem!);
     const held = readCrew(useKnotworkStore.getState().doc).teams.find((team) => team.id === id);
     // No box touched: what the card says now stands, which a partner may have changed while the links loaded.
-    const shares = held && chosen === null ? (held.shares ?? []) : [...(held?.shares ?? []).filter((share) => !SHARES.some((s) => s.key === share)), ...ticked];
+    const shares = held && chosen === null ? (held.shares ?? []) : [...(held?.shares ?? []).filter((share) => !offered.some((s) => s.key === share)), ...ticked];
     if (held) useDelegation.getState().updateTeam(id, { shares });
     else useDelegation.getState().addTeam({ id, name: page.name, shares });
     await useSupplierLinks.getState().publish(id);
@@ -126,7 +132,7 @@ export function ConnectVenue({ token }: { token: string }) {
           ) : null}
           <fieldset className="space-y-2" disabled={busy}>
             <legend className="text-charcoal">They also see</legend>
-            {SHARES.map((share) => (
+            {offered.map((share) => (
               <Check
                 key={share.key}
                 label={share.label}

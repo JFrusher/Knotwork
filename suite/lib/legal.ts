@@ -39,7 +39,7 @@ export const RETENTION_MONTHS = 24;
 export const PRIVACY: Policy = {
   title: "Privacy",
   updated: "2027-01-02",
-  digest: "b0bc8af898312710",
+  digest: "4d4387a3caa6ec2f",
   intro:
     "Knotwork keeps your wedding in your own browser unless you choose otherwise. This page says what is stored, where, for how long, and who can see it.",
   sections: [
@@ -89,7 +89,7 @@ export const PRIVACY: Policy = {
       heading: "Supplier link",
       paragraphs: [
         "The supplier's own call sheet: arrival time, their named people, their jobs and parts of the day with times, places and dates, the couple's names, date and venue, any note you write for that supplier, and your planner's name, contacts and logo. Never the guest list or another supplier's details, but anything you type into the running order, a job, a main course or a table label shows as typed, names included.",
-        "You can tick extras, all off at first: numbers of guests not declined, yet to reply, marked as children and choosing each main course; diets counted per table without names (one vegan at a small table may still be recognisable); the floor plan without who sits where; and the whole running order.",
+        "You can tick extras, all off at first: numbers of guests not declined, yet to reply, marked as children and choosing each main course; diets counted per table without names (one vegan at a small table may still be recognisable); the floor plan without who sits where; and the whole running order. If you tick Table setups, it also shows how your tables are laid, with setup and item names as you typed them.",
         "A supplier can ask Charis about their sheet. Nothing is sent until they ask. Then their question and the words on the sheet go to Groq, on the same terms as a question to Charis, with the couple's names, the supplier's and their people's swapped for codes. The planner's details and the floor plan are left out; any other name typed into a job, a table's label or the running order goes as typed. Neither the question nor the answer is kept on a server.",
         "Pressing Confirm records the date against that link, and your wedding shows it. Removing the supplier deletes the link.",
         "A business you send a link to can keep it in their account. We record which account kept which link, and they can open it until you take the link down.",

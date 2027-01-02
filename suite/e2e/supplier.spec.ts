@@ -23,6 +23,7 @@ async function aSealedSheet(page: Page, confirmedAt: string | null) {
       people: ["Maya Ivers"],
       jobs: [{ label: "Photograph the ceremony", when: "13:30–14:15", where: "Orangery", during: "Ceremony" }],
       before: [{ label: "Send the shot list back", by: "18 May 2028" }],
+      setups: [{ setup: { id: "s", name: "Guest tables", place: [{ id: "p", kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" }], middle: [], tableIds: [] }, tables: ["Table 1"], on: { type: "round", capacity: 8 }, needs: [{ name: "Plate", brings: "venue", total: 8 }] }],
       numbers: { coming: 2, toReply: 1, courses: [{ course: "Chicken", count: 2 }] },
       diets: [{ table: "Table 1", counts: [{ diet: "Vegan", count: 1 }] }],
       room: {
@@ -80,6 +81,8 @@ test("a supplier opens their link, sees their own call sheet, and confirms it", 
   await expect(main.getByRole("listitem").filter({ hasText: "Confetti" })).toContainText(/14:15–14:30.*Front steps/);
   await expect(main.getByRole("region", { name: "Numbers" })).toContainText("2 guests");
   await expect(main.getByRole("region", { name: "Diets by table" })).toContainText("1 Vegan");
+  await expect(main.getByRole("region", { name: "Table setups" })).toContainText("Plate · The venue8");
+  await expect(main.getByRole("img", { name: "Guest tables: the whole table" })).toBeVisible();
   await expect(main.getByRole("heading", { name: "The room" })).toBeVisible();
   await expect(main.getByRole("region", { name: "The whole day" })).toContainText("Cake cutting");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

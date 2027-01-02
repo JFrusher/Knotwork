@@ -159,3 +159,20 @@ it("carries the note written for that supplier alone, never the private notes, a
   const odd = migrate({ ...raw, crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, sheetNote: 1 })) } });
   expect(callSheet(odd, team("photographer"), null)).not.toHaveProperty("note");
 });
+
+describe("how tables are laid", () => {
+  const laid = { id: "s", name: "Guest tables", place: [{ id: "p", kind: "plate", name: "Plate", x: 0, y: 14, width: 27, height: 27, turn: 0, colour: "", brings: "venue" }], middle: [], tableIds: [Object.keys(raw.seating.tables)[0]!] };
+  const id = team("photographer");
+  const sheetWith = (shares: string[], extra: Raw = {}) =>
+    callSheet(migrate({ ...raw, crew: { ...raw.crew, teams: (raw.crew.teams as Raw[]).map((t) => (t.id === id ? { ...t, shares } : t)) }, tableSetups: { setups: [laid, { ...laid, id: "idle", tableIds: [] }] }, ...extra }), id, null)!;
+
+  it("travels only when ticked, for setups some table uses, by table label", () => {
+    expect(sheetWith([], { tools: { shown: ["seating", "tables"] } })).not.toHaveProperty("setups");
+    const table = raw.seating.tables[laid.tableIds[0]!];
+    expect(sheetWith(["setups"], { tools: { shown: ["seating", "tables"] } }).setups).toMatchObject([{ setup: { name: "Guest tables", tableIds: [] }, tables: [table.label], needs: [{ name: "Plate", total: table.capacity }] }]);
+  });
+
+  it("goes when Tables is taken away again", () => {
+    expect(sheetWith(["setups"], { tools: { shown: ["seating"] } })).not.toHaveProperty("setups");
+  });
+});
