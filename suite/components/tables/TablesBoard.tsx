@@ -10,7 +10,7 @@ import type { TableShapeSource } from "@/apps/seating/utils/seatPositions";
 import { TABLE_TYPE_LIST } from "@/apps/seating/utils/tableTypes";
 import { useSeating, useStatus, useTableSetups, useWriters } from "@/lib/model/useSuite";
 import { BRINGS, type Brings, type SetupItem, type SetupItemKind, type TableSetups } from "@/lib/model/types";
-import { addItem, addSetup, removeItem, removeSetup, renameSetup, setCloth, updateItem, layTable } from "@/lib/tables/actions";
+import { addItem, keepOwn, takeVenues, addSetup, removeItem, removeSetup, renameSetup, setCloth, updateItem, layTable } from "@/lib/tables/actions";
 import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { EXAMPLES } from "@/lib/tables/examples";
 import { CLOTH, KINDS, type Where } from "@/lib/tables/kinds";
@@ -18,6 +18,7 @@ import { needs } from "@/lib/tables/needs";
 import { placesAround } from "@/lib/tables/places";
 import { LayItself } from "./LayItself";
 import { Exports } from "./Exports";
+import { VenueNews } from "./VenueNews";
 import { asDrawn, followsPrint, PRINTED_WORDS } from "./drawn";
 import { inCentimetres } from "./venueSheet";
 import { OnePlace, WholeTable, type Editing } from "./TableDrawing";
@@ -137,6 +138,14 @@ export function TablesBoard() {
             </button>
           ))}
         </div>
+        {setup.from ? (
+          <VenueNews
+            key={setup.id}
+            from={setup.from}
+            onTake={(now) => write(takeVenues(slice, setup.id, now), "using the venue’s new setup")}
+            onKeep={(now) => write(keepOwn(slice, setup.id, now), "keeping your own setup")}
+          />
+        ) : null}
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-56"><Segmented value={view} onChange={setView} options={[{ value: "table", label: "Whole table" }, { value: "place", label: "One place" }]} /></div>
           {view === "table" ? (

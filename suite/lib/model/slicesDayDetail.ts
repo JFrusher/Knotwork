@@ -445,8 +445,11 @@ function coerceSetup(value: unknown): TableSetup | null {
   const id = str(value["id"]);
   if (!id) return null;
   const cloth = plainColour(value["cloth"]);
+  const from = isRecord(value["from"]) ? { token: str(value["from"]["token"]), venue: str(value["from"]["venue"]), name: str(value["from"]["name"]), taken: str(value["from"]["taken"]) } : null;
   return {
     id,
+    // The token goes into an address, so only one shaped like ours is kept.
+    ...(from && /^[0-9a-f]{32}$/.test(from.token) ? { from } : {}),
     ...(cloth ? { cloth } : {}),
     name: str(value["name"]),
     place: list(value["place"], coerceSetupItem),

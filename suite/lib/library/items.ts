@@ -332,7 +332,7 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
         if (here.some((own) => same(own) && laid(own) === laid(setup))) continue;
         let name = String(setup["name"]);
         for (let n = 2; here.some((own) => named(own) === name.trim().toLowerCase()); n++) name = `${String(setup["name"])} (${n})`;
-        added.push({ id: newId("setup"), name, ...pick(setup, ["cloth"]), place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] });
+        added.push({ id: newId("setup"), name, ...pick(setup, ["cloth", "from"]), place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] });
       }
       return [["tableSetups", { ...current, setups: [...setups, ...added] }]];
     }

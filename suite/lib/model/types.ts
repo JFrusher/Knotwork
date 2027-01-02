@@ -696,6 +696,8 @@ export interface TableSetup {
   cloth?: string;
   /** The seating plan's tables laid this way. One that has since been deleted is ignored. */
   tableIds: string[];
+  /** Taken from a venue's page: which, and what the venue's said then, to tell when it says otherwise. */
+  from?: { token: string; venue: string; name: string; taken: string };
 }
 
 /** The `tableSetups` slice. Tables' own. */

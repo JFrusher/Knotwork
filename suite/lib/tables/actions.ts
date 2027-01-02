@@ -1,4 +1,5 @@
 import { newId } from "@/lib/model/ids";
+import type { VenueSetup } from "@/lib/venues/page";
 import type { SetupItem, SetupItemKind, TableSetup, TableSetups } from "@/lib/model/types";
 import { EXAMPLES, newItem } from "./examples";
 import { KINDS, type Where } from "./kinds";
@@ -25,6 +26,17 @@ export function addSetup(slice: TableSetups, exampleId: string): { slice: TableS
 export const removeSetup = (slice: TableSetups, id: string): TableSetups => ({ ...slice, setups: slice.setups.filter((setup) => setup.id !== id) });
 
 export const renameSetup = (slice: TableSetups, id: string, name: string): TableSetups => change(slice, id, (setup) => ({ ...setup, name }));
+
+/** The venue's newer setup laid over theirs, which keeps its name and its tables. */
+export const takeVenues = (slice: TableSetups, id: string, now: VenueSetup): TableSetups =>
+  change(slice, id, ({ cloth: _before, ...setup }) => {
+    const own = (items: VenueSetup["place"]) => items.map((item) => ({ ...item, id: newId("item") }));
+    return { ...setup, ...(now.cloth ? { cloth: now.cloth } : {}), place: own(now.place), middle: own(now.middle), from: { ...setup.from!, taken: JSON.stringify(now) } };
+  });
+
+/** Theirs left as it is; the venue's newer one is not offered again. */
+export const keepOwn = (slice: TableSetups, id: string, now: VenueSetup): TableSetups =>
+  change(slice, id, (setup) => ({ ...setup, from: { ...setup.from!, taken: JSON.stringify(now) } }));
 
 /** The couple's own tablecloth, or none, which follows Our style again. */
 export const setCloth = (slice: TableSetups, id: string, cloth: string | null): TableSetups =>

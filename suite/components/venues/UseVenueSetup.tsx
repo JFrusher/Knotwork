@@ -38,7 +38,8 @@ export function UseVenueSetup({ token, index, name, offered }: { token: string; 
 
   const apply = () => {
     const state = useKnotworkStore.getState();
-    const added = changesFor("tables", { setups: [setup] }, state.raw);
+    const from = { token, venue: page.name, name: setup.name, taken: JSON.stringify(setup) };
+    const added = changesFor("tables", { setups: [{ ...setup, from }] }, state.raw);
     state.setSlices(hidden ? [...added, ["tools", withTool(state.raw, "tables", true)]] : added, { label: `using ${page.name}’s table setup` });
     setDone(true);
   };
