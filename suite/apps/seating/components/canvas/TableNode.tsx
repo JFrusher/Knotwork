@@ -6,6 +6,7 @@ import { useStore } from '../../store/useStore'
 import {
   getTableGeometry,
   getAdaptedSeatsForDrag,
+  tableBox,
   fillColour,
   DEFAULT_PPU,
   SEAT_OFFSET,
@@ -180,16 +181,13 @@ function TableNodeBase({
     // Snapshot the static snap inputs once at drag start: this table's
     // half-extents, every other table's box, and the wall rectangles.
     const state = useStore.getState()
-    const movingGeom = getTableGeometry(orig, ppu)
+    const moving = tableBox(orig, ppu)
     const ctx: { hw: number; hh: number; tables: Neighbour[]; containers: Container[] } = {
-      hw: movingGeom.width / 2,
-      hh: movingGeom.height / 2,
+      hw: moving.hw,
+      hh: moving.hh,
       tables: Object.values(state.tables)
         .filter((t) => t.id !== tableId)
-        .map((t) => {
-          const g = getTableGeometry(t, ppu)
-          return { id: t.id, cx: t.x, cy: t.y, hw: g.width / 2, hh: g.height / 2, tableObj: t }
-        }),
+        .map((t) => ({ id: t.id, ...tableBox(t, ppu), tableObj: t })),
       containers: buildContainers(state.room),
     }
 

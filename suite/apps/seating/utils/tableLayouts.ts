@@ -16,11 +16,13 @@ export interface LayoutPiece {
  * and depth as drawn, both even. A trestle turned 90 has its top to the right and its right end down.
  */
 export function layoutPieces(name: LayoutName, l: number, d: number): LayoutPiece[] {
+  // On a small-scale plan a chair at an end would draw the trestle deeper than its neighbours.
+  const end = d >= 54 ? 1 : 0
   const piece = (x: number, y: number, rotation: number, top: number, bottom: number, left = 0, right = 0): LayoutPiece => ({
     x,
     y,
     rotation,
-    perSideSeats: { top: top * 3, bottom: bottom * 3, left, right },
+    perSideSeats: { top: top * 3, bottom: bottom * 3, left: left * end, right: right * end },
   })
   /** `n` trestles end to end, centred, with a chair at each far end. */
   const row = (n: number, y: number, top: number, bottom: (i: number) => number) =>

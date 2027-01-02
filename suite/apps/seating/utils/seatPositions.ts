@@ -33,6 +33,15 @@ export interface NeighbourBox {
   hh: number
 }
 
+/** The box a table covers on the floor, turned as it is drawn. */
+export function tableBox(table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>, ppu: number) {
+  const { width, height } = getTableGeometry(table, ppu)
+  const turn = ((table.rotation || 0) * Math.PI) / 180
+  const cos = Math.abs(Math.cos(turn))
+  const sin = Math.abs(Math.sin(turn))
+  return { cx: table.x, cy: table.y, hw: (width * cos + height * sin) / 2, hh: (width * sin + height * cos) / 2 }
+}
+
 export interface AdaptedSeats {
   seats: Seat[]
   /** The table fields to commit on drop. */
@@ -348,25 +357,27 @@ const CHAIR_BUFFER = SEAT_OFFSET * 2 + 8
  *           { perSideSeats } for rects, { seatArcRange } for circles.
  */
 export function getAdaptedSeatsForDrag(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>,
   ppu: number,
   neighbourBoxes: NeighbourBox[] | null | undefined
 ): AdaptedSeats | null {
   if (!neighbourBoxes?.length) return null
   const p = ppu || DEFAULT_PPU
   const geom = getTableGeometry(table, p)
-  if (geom.shape === 'rect') return _adaptRect(table, geom, neighbourBoxes)
+  if (geom.shape === 'rect') return _adaptRect(table, geom, neighbourBoxes, p)
   if (geom.shape === 'circle') return _adaptCircle(table, geom, neighbourBoxes)
   return null
 }
 
 function _adaptRect(
-  table: TableShapeSource & Pick<Table, 'x' | 'y'>,
+  table: TableShapeSource & Pick<Table, 'x' | 'y' | 'rotation'>,
   geom: TableGeometry,
-  neighbours: NeighbourBox[]
+  neighbours: NeighbourBox[],
+  ppu: number
 ): AdaptedSeats | null {
-  const ax = table.x, ay = table.y
-  const aw = geom.width / 2, ah = geom.height / 2
+  // Sides are only sides of the room at a quarter turn; at any other angle the chairs stay as set.
+  if ((table.rotation || 0) % 90) return null
+  const { cx: ax, cy: ay, hw: aw, hh: ah } = tableBox(table, ppu)
   const blocked: Record<Side, boolean> = { top: false, bottom: false, left: false, right: false }
 
   for (const n of neighbours) {
@@ -390,6 +401,11 @@ function _adaptRect(
 
   if (!blocked.top && !blocked.bottom && !blocked.left && !blocked.right) return null
 
+  // `blocked` is by side of the room; a turned table's top faces another way.
+  const clockwise = ['top', 'right', 'bottom', 'left'] as const
+  const turns = (((table.rotation || 0) / 90) % 4 + 4) % 4
+  const facing = (side: Side) => clockwise[(clockwise.indexOf(side) + turns) % 4]
+
   const def = getTableType(table.type)
   const cap = Math.max(1, table.capacity || def.defaultCapacity)
   const origSides = table.perSideSeats || sidesFromLayout(cap, def)
@@ -398,7 +414,7 @@ function _adaptRect(
   let displaced = 0
 
   for (const side of SIDE_ORDER) {
-    if (blocked[side]) {
+    if (blocked[facing(side)]) {
       displaced += adapted[side]
       adapted[side] = 0
     } else {

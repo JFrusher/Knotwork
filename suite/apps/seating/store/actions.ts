@@ -241,16 +241,18 @@ const addLayout =
   (plan) => {
     const ppu = plan.settings?.pixelsPerUnit || DEFAULT_PPU
     const sizeUnits: SizeUnits = { shape: 'rect', width: 183, height: 76 }
-    const drawn = getTableGeometry({ type: 'rect', capacity: 8, sizeUnits, perSideSeats: { top: 3, bottom: 3, left: 1, right: 1 } }, ppu)
+    // The size as drawn with chairs down the long sides, which is what joins to its neighbour.
+    const drawn = getTableGeometry({ type: 'banquet', capacity: 6, sizeUnits, perSideSeats: { top: 3, bottom: 3, left: 0, right: 0 } }, ppu)
     const even = (n: number) => 2 * Math.ceil(n / 2)
+    const depth = even(drawn.height)
     const tables: Record<string, Table> = {}
-    for (const piece of layoutPieces(name, even(drawn.width), even(drawn.height))) {
+    for (const piece of layoutPieces(name, even(drawn.width), depth)) {
       const id = makeId('tbl')
       tables[id] = {
         id,
         label: nextTableLabel({ tables: { ...plan.tables, ...tables } }),
         designation: null,
-        type: 'rect',
+        type: 'banquet',
         custom: true,
         capacity: seatCountFromPerSide(piece.perSideSeats),
         x: Math.round(x + piece.x),
