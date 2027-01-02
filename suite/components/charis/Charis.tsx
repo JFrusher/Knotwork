@@ -15,6 +15,7 @@ import { AnswerCards, AnswerText } from "./Answer";
 import { ActionCard } from "./ActionCard";
 import { SeatingGuide } from "./SeatingGuide";
 import { wantsInterview } from "@/lib/seating/questions";
+import { useAskNewSeating, useNewSeating } from "@/lib/seating/useNewSeating";
 import { briefWrite, readSeatingBrief } from "@/lib/seating/brief";
 import { Remembered } from "./Remembered";
 import { useAllow } from "@/lib/assistant/useAllow";
@@ -65,6 +66,7 @@ import { DOCK_WIDTH, fitBox, fitDock, setFrame, SPRING, track, usePanelFrame, ty
 export function Charis() {
   const pathname = usePathname();
   useVenueAsking(pathname);
+  useAskNewSeating();
   const venue = useCharis((s) => s.venue);
   // On a phone her button sat on the corner of the sign-in button.
   return useAllow().level === "off" || pathname === "/login" ? null : <CharisPanel key={venue ? "venue" : "wedding"} />;
@@ -446,7 +448,8 @@ const SUGGESTION = "rounded-full border border-charcoal/10 bg-white/60 px-3.5 py
 function useNoticed() {
   const doc = useKnotworkStore((s) => s.doc);
   const allow = useAllow();
-  return useMemo(() => offers(doc).filter((offer) => !ON_REQUEST.has(offer.id) && mayDo(allow, offer.id)), [doc, allow]);
+  const newSeating = useNewSeating((s) => s.on);
+  return useMemo(() => offers(doc, newSeating).filter((offer) => !ON_REQUEST.has(offer.id) && mayDo(allow, offer.id)), [doc, allow, newSeating]);
 }
 
 function Orb({ onOpen, voice }: { onOpen: () => void; voice: Voice }) {

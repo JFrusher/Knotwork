@@ -38,3 +38,12 @@ describe("switchedOn", () => {
     await expect(switchedOn("switch-check", null)).rejects.toThrow("Definition not found");
   });
 });
+
+describe("a rollout by wedding", () => {
+  it("sends the wedding's id to be bucketed on, beside the email", async () => {
+    vi.stubEnv("VERCEL", "1");
+    evaluate.mockResolvedValue({ value: false });
+    await switchedOn("seating", null, "wed-1");
+    expect(evaluate).toHaveBeenCalledWith("seating", undefined, { user: {}, wedding: { id: "wed-1" } });
+  });
+});

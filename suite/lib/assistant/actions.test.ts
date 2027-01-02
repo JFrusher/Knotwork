@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyKnotwork, migrate } from "@jfrusher/knotwork";
 import { aloneAtTables, offerIn, offers, ON_REQUEST, pinsFor, planAction } from "./actions";
 import { readGuests, readSeating, readCrew } from "@/lib/model/slices";
+import { solve } from "@jfrusher/knotwork/seating";
 
 const wedding = (extra: Record<string, unknown>) => {
   const raw = { ...emptyKnotwork(), ...extra } as Record<string, unknown>;
@@ -645,4 +646,28 @@ it("does not chase a reply that is waiting to be added, and does chase a plus-on
     },
   });
   expect(planAction("chase-list", doc, { heard: new Set(["a"]) })!.steps.map((s) => s.name)).toEqual(["Cy"]);
+});
+
+describe("with the new seating on, the engine plans away from the page", () => {
+  const { doc } = wedding({ seating: { tables: TABLES }, guests: { ...GUESTS, d: { id: "d", firstName: "Dee", groupId: "work", rsvpStatus: "confirmed" } } });
+
+  it("offers a seating plan without running the engine", () => {
+    expect(offers(doc, true).find((o) => o.id === "seat-unseated")).toEqual(offers(doc, false).find((o) => o.id === "seat-unseated"));
+    expect(offers(doc, true).find((o) => o.id === "reseat-all")).toBeDefined();
+  });
+
+  it("has no plan until the engine answers, then the same plan as before", () => {
+    expect(planAction("seat-unseated", doc, { engine: () => null })).toBeNull();
+    const later = planAction("seat-unseated", doc, { engine: solve });
+    expect(later?.steps).toEqual(planAction("seat-unseated", doc)?.steps);
+  });
+
+  it("does not add to a kept plan each time it is read", () => {
+    let kept: ReturnType<typeof solve> | undefined;
+    const engine = (input: Parameters<typeof solve>[0]) => (kept ??= solve(input));
+    planAction("seat-unseated", doc, { engine });
+    const unplaced = kept!.unplaced.length;
+    planAction("seat-unseated", doc, { engine });
+    expect(kept!.unplaced).toHaveLength(unplaced);
+  });
 });
