@@ -182,6 +182,7 @@ test("Delegation offers a job to set the tables, from the keyboard", async ({ pa
   await page.goto("/delegation");
   await page.getByRole("button", { name: "Add “Set the tables”" }).press("Enter");
   await expect(page.getByRole("textbox", { name: "Job", exact: true })).toHaveValue("Set the tables");
+  await expect(page.getByRole("button", { name: /^Set the tables nobody yet/ })).toBeFocused();
   await expect(page.getByRole("button", { name: "Unlink Ours" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

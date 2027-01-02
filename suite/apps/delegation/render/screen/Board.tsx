@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { assigneeNames, type DelegationDoc, type Job } from "../../core/model/types";
 import type { Warning } from "../../core/jobs/coverage";
 import { formatClock } from "@/lib/minutes";
@@ -69,11 +69,18 @@ export function Board() {
   // The setups some table is laid with: what a job to set the tables goes by.
   const tables = readSeating(wedding).tables;
   const setups = hiddenToolIds(wedding).has("tables") ? [] : readTableSetups(wedding).setups.filter((setup) => setup.tableIds.some((id) => tables[id]));
-  const unasked = setups.length > 0 && !doc.jobs.some((job) => job.links?.with.some((ref) => ref.kind === "setup"));
+  const unasked = setups.length > 0 && !doc.jobs.some((job) => job.links?.with.some((ref) => ref.kind === "setup" && setups.some((setup) => setup.id === ref.ref)));
+  // The button goes once pressed, so the keyboard moves to the job it made.
+  const made = useRef<string | null>(null);
+  useEffect(() => {
+    if (!made.current) return;
+    document.querySelector<HTMLElement>(`[data-charis="job:${made.current}"] button`)?.focus();
+    made.current = null;
+  });
   const setTheTables = () => {
     setWholeDay(true);
     // The first part of the day, for want of knowing better: the job's own panel moves it.
-    addJob(blocks[0]!.id, { label: "Set the tables", links: { with: setups.map((setup) => ({ kind: "setup" as const, ref: setup.id })), at: [], nextTo: [], also: [] } });
+    made.current = addJob(blocks[0]!.id, { label: "Set the tables", links: { with: setups.map((setup) => ({ kind: "setup" as const, ref: setup.id })), at: [], nextTo: [], also: [] } });
   };
 
   // A narrow screen leaves out the parts with no jobs, unless that is every part or the whole day is asked for.

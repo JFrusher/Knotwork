@@ -50,4 +50,12 @@ test("offers a job to set the tables, once, with how they are laid", () => {
   expect(job).toMatchObject({ label: "Set the tables", links: { with: [{ kind: "setup", ref: "s1" }] } });
   expect(job.blockId).not.toBeNull();
   expect(screen.queryByRole("button", { name: "Add “Set the tables”" })).toBeNull();
+  expect(document.activeElement?.textContent).toContain("Set the tables");
+
+  // The setup it pointed at is replaced by another: the offer comes back.
+  act(() => {
+    const next = { ...raw, crew: useKnotworkStore.getState().raw!.crew, tableSetups: { setups: [{ id: "s2", name: "New", place: [thing], middle: [], tableIds: ["t1"] }] } };
+    useKnotworkStore.setState({ raw: next, doc: migrate(next) });
+  });
+  expect(screen.queryByRole("button", { name: "Add “Set the tables”" })).not.toBeNull();
 });

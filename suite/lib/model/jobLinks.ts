@@ -57,7 +57,7 @@ const item = (quantity: number, label: string) => (quantity > 1 ? `${label} × $
 
 /** How one table of a setup is laid, in words, and which tables are laid so. */
 function laid(setup: TableSetup, tables: Record<string, { label: string }>): string {
-  const words = (items: SetupItem[]) => needs({ ...setup, place: items, middle: [] }, [1]).map((need) => item(need.total, need.name)).join(", ");
+  const words = (items: SetupItem[]) => needs({ ...setup, place: items.map((thing) => ({ ...thing, brings: "venue" as const })), middle: [] }, [1]).map((need) => item(need.total, need.name)).join(", ");
   const labels = setup.tableIds.flatMap((id) => (tables[id] ? [tables[id].label] : [])).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   return [
     setup.place.length && `Each place: ${words(setup.place)}`,

@@ -121,7 +121,7 @@ describe("a table setup on a job", () => {
     ...emptyKnotwork(),
     seating: { tables: { t1: { id: "t1", label: "Table 1", type: "round", capacity: 8, x: 0, y: 0, rotation: 0, assignedGuestIds: [] } } },
     tableSetups: {
-      setups: [{ id: "s1", name: "Simple", place: [thing("plate", "Plate"), thing("glass", "Glass"), { ...thing("glass", "Glass"), id: "g2" }], middle: [thing("flowers", "Flowers")], tableIds: ["t1", "gone"] }],
+      setups: [{ id: "s1", name: "Simple", place: [thing("plate", "Plate"), thing("glass", "Glass"), { ...thing("glass", "Glass"), id: "g2", brings: "us" }], middle: [thing("flowers", "Flowers")], tableIds: ["t1", "gone"] }],
     },
   } as Record<string, unknown>;
 
