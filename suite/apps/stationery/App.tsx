@@ -175,7 +175,9 @@ export function App() {
     if (sitting === null) return;
     if ((useStationery.getState().sitting ?? "") !== sitting) useStationery.getState().setSitting(sitting || null);
     // Said once: a choice made here afterwards outlasts a reload.
-    window.history.replaceState(null, "", `${window.location.pathname}?piece=${wanted}`);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("sitting");
+    window.history.replaceState(null, "", url);
   }, [ready, wanted, sitting]);
 
   // Esc leaves crop mode, the way it leaves every other transient mode.

@@ -349,10 +349,11 @@ test("dinner keeps its own seats, and the first sitting keeps its own, after a r
 
   await expect.poll(async () => (await seated())[1]).toBeLessThan(before!);
   expect((await seated())[0]).toBe(before);
+  const dinner = (await seated())[1];
   await page.reload();
   await openSeating(page);
   await page.getByLabel("Sitting", { exact: true }).selectOption({ label: "Dinner" });
-  expect((await seated())[0]).toBe(before);
+  expect(await seated()).toEqual([before, dinner]);
 
   // Printing from a sitting makes that sitting's piece.
   await page.getByRole("button", { name: "Share & print" }).click();

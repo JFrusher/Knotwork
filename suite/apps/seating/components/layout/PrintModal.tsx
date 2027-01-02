@@ -30,7 +30,7 @@ export default function PrintModal() {
         {PIECES.map((p) => (
           <Link
             key={p.piece}
-            href={`/stationery?piece=${p.piece}&sitting=${sitting ?? ''}`}
+            href={`/stationery?piece=${p.piece}&sitting=${encodeURIComponent(sitting ?? '')}`}
             className={styles.option}
             onClick={closeModal}
           >
