@@ -3,7 +3,7 @@
 import { useWords } from "@/lib/words/useWords";
 import { madeWith } from "@/lib/madeWith";
 import { useMemo, useState } from "react";
-import { FileSpreadsheet, ListChecks, PackagePlus, Plus, Tag, Trash2, Wine, X } from "lucide-react";
+import { FileSpreadsheet, ListChecks, PackagePlus, Plus, Tag, Trash2, Utensils, Wine, X } from "lucide-react";
 import { formatClock } from "@/lib/minutes";
 import { Button, Empty, IconButton, NumberField, Panel, SelectField, TextArea, TextField } from "@/components/ui/controls";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -12,7 +12,9 @@ import { JobsHere } from "@/components/jobs/JobLinks";
 import { useRevealOnPhone } from "@/components/shell/LandscapeGate";
 import { addBox, addItem, moveItem, patchBox, patchItem, removeBox, removeItem, USUAL_BOXES, withUsualBoxes } from "@/lib/boxes/actions";
 import { DRINKS, drinksChanged, drinksLines, withDrinks } from "@/lib/boxes/drinks";
+import { TABLE_THINGS, tableThings, tableThingsChanged, withTableThings } from "@/lib/boxes/tableThings";
 import { find, neededAt, packing, whereBy } from "@/lib/boxes/view";
+import { venueSheet } from "@/components/tables/venueSheet";
 import { hiddenToolIds } from "@/lib/model/toolbox";
 import { boxesCsv, boxRows } from "@/lib/boxes/rows";
 import { download } from "@/lib/data/file";
@@ -48,6 +50,8 @@ export function BoxesBoard() {
   // leaves nothing open rather than putting another under the same buttons.
   const [openedId, setOpenedId] = useState<string | null>(null);
   const words = useWords();
+  // Only while the wedding has Tables, which is where "who brings it" is said.
+  const tables = useMemo(() => (hiddenToolIds(doc).has("tables") ? null : venueSheet(doc)), [doc]);
 
   if (status !== "ready") return null;
 
@@ -57,6 +61,8 @@ export function BoxesBoard() {
   const usualMissing = USUAL_BOXES.some((usual) => !have.has(usual.name.toLowerCase()));
   // Only while the wedding has a Bar with something to buy, and no drinks box yet.
   const drinksAddable = !hiddenToolIds(doc).has("bar") && !have.has(DRINKS.toLowerCase()) && drinksLines(doc).length > 0;
+
+  const tablesAddable = tables !== null && !have.has(TABLE_THINGS.toLowerCase()) && tableThings(tables).length > 0;
 
   const stem = (event.coupleNames || "wedding").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "wedding";
   const rows = () => boxRows(boxes, places, crew, guests);
@@ -103,6 +109,11 @@ export function BoxesBoard() {
           {drinksAddable && (
             <Button icon={Wine} onClick={() => setBoxes(withDrinks(boxes, doc), { label: "adding the drinks" })}>
               Add the drinks
+            </Button>
+          )}
+          {tablesAddable && (
+            <Button icon={Utensils} onClick={() => setBoxes(withTableThings(boxes, tables), { label: "adding the table things" })}>
+              Add the table things
             </Button>
           )}
         </div>
@@ -192,6 +203,7 @@ export function BoxesBoard() {
             guests={guests}
             places={places}
             barChanged={selected.name.trim().toLowerCase() === DRINKS.toLowerCase() && !hiddenToolIds(doc).has("bar") && drinksChanged(selected, doc)}
+            tablesChanged={tables !== null && selected.name.trim().toLowerCase() === TABLE_THINGS.toLowerCase() && tableThingsChanged(selected, tables)}
             onChange={setBoxes}
           />
         ) : (
@@ -211,6 +223,7 @@ function BoxInspector({
   guests,
   places,
   barChanged,
+  tablesChanged,
   onChange,
 }: {
   box: Box;
@@ -220,6 +233,8 @@ function BoxInspector({
   places: ReadonlyMap<string, Place>;
   /** A drinks box whose list the Bar no longer agrees with. */
   barChanged: boolean;
+  /** A box of table things that Tables no longer agrees with. */
+  tablesChanged: boolean;
   onChange: (next: Boxes, options: { label: string }) => void;
 }) {
   const [newItem, setNewItem] = useState("");
@@ -319,6 +334,7 @@ function BoxInspector({
 
       <Panel title="In it">
         {barChanged && <p className="mb-2 text-sm text-slate">The Bar&rsquo;s list has changed since these were added.</p>}
+        {tablesChanged && <p className="mb-2 text-sm text-slate">This no longer matches Tables.</p>}
         <ul className="mb-2 flex flex-col gap-1">
           {box.items.map((item) => (
             <li key={item.id} className="flex items-center gap-2">

@@ -163,3 +163,14 @@ test("with Tables added, a ready-made layout is laid from the keyboard and undon
   await page.keyboard.press("ControlOrMeta+z");
   await expect(tables).toHaveCount(before);
 });
+
+test("what the couple brings to the tables can be packed as a box", async ({ page }) => {
+  const place = [seat("f", "favour", "Favour", 0, 0, 5)].map((item) => ({ ...item, brings: "us" }));
+  const table = { id: "t1", label: "Table 1", type: "round", capacity: 8, x: 200, y: 200, rotation: 0, assignedGuestIds: [] };
+  await seedExampleWedding(page, ["seating", "tables", "boxes"], { seating: { tables: { t1: table } }, tableSetups: { setups: [{ id: "s1", name: "Ours", place, middle: [], tableIds: ["t1"] }] } });
+  await page.goto("/boxes");
+  await page.getByRole("button", { name: "Add the table things" }).press("Enter");
+  await page.getByRole("button", { name: /Things for the tables/ }).click();
+  await expect(page.getByRole("spinbutton", { name: "How many of Favour" })).toHaveValue("8");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
