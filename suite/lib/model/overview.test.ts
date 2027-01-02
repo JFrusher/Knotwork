@@ -10,6 +10,12 @@ const byId = (areas: ReturnType<typeof overview>) =>
   Object.fromEntries(areas.map((area) => [area.id, area])) as Record<AreaId, (typeof areas)[number]>;
 
 describe("the front page's measures", () => {
+  it("counts the tables laid, not one that has since been taken out of the room", () => {
+    const [first] = Object.keys(raw.seating.tables);
+    const doc = { ...raw, tools: { shown: ["tables"] }, tableSetups: { setups: [{ id: "s", name: "Simple", tableIds: [first, "gone"] }] } };
+    expect(byId(overview(migrate(doc), doc)).tables).toMatchObject({ summary: "1 of 14 laid", detail: "Simple" });
+  });
+
   it("says how far along each part of the example wedding is", () => {
     const areas = byId(overview(migrate(raw), raw));
 

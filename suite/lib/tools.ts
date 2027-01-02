@@ -48,6 +48,8 @@ export interface Tool extends Tab {
   wide: boolean;
   /** Still behind its switch: listed only for those it is switched on for. */
   preview?: boolean;
+  /** Marked New where tools are added. Taken off a release or two after couples get it. */
+  isNew?: boolean;
 }
 
 /**
@@ -152,6 +154,7 @@ export const TOOLS: readonly Tool[] = [
     wide: false,
     defaultOn: false,
     preview: true,
+    isNew: true,
   },
   {
     id: "bar",

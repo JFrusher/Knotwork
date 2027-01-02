@@ -5,6 +5,7 @@ import { WeddingPack } from "@/components/shell/WeddingPack";
 import { ExampleBanner } from "@/components/shell/ExampleBanner";
 import { KeepItSafe } from "@/components/shell/KeepItSafe";
 import { GuestLinkNudge } from "@/components/shell/GuestLinkNudge";
+import { NewTables } from "@/components/tables/NewTables";
 import { FrontPage } from "@/components/shell/FrontPage";
 import { WeddingBrand } from "@/components/brand/WeddingBrand";
 import { WrappedCard } from "@/components/shell/WrappedCard";
@@ -62,6 +63,7 @@ export default function Home() {
           <ExampleBanner />
           <KeepItSafe />
           <GuestLinkNudge />
+          <NewTables />
           <Countdown />
           <FortnightCard />
           <WrappedCard />

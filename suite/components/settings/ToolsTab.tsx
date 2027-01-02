@@ -43,7 +43,10 @@ export function ToolsTab({ previews }: { previews: string[] }) {
           <li key={tool.id} className={`${tool.tokens} flex items-center gap-3 rounded border border-charcoal/10 bg-stone/40 p-3`}>
             <tool.icon size={18} aria-hidden className="shrink-0 text-[var(--accent-bright)]" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-charcoal">{tool.name}</p>
+              <p className="text-sm text-charcoal">
+                {tool.name}
+                {tool.isNew && !on ? <span className="ml-2 rounded-full bg-charcoal px-2 py-0.5 text-xs text-parchment">New</span> : null}
+              </p>
               <p className="text-xs text-slate">{say(tool.tagline)}</p>
               {tool.id === "website" && live ? (
                 <p className="mt-1 text-xs text-charcoal">Guests can open your website now, and removing the tool leaves it up. To stop that, take it down on the Website page first.</p>
