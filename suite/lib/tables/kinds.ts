@@ -15,6 +15,9 @@ interface Kind {
   colour: string;
 }
 
+/** A tablecloth until there is a colour for it. */
+export const CLOTH = "#f6efe0";
+
 const CHINA = "#fffdf8";
 const METAL = "#c3c6ca";
 const CLEAR = "#e8f0f2";

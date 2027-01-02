@@ -178,7 +178,7 @@ export function extract(kind: Kind, raw: Raw): Raw | null {
       // How a table is laid, not which of this wedding's tables are.
       const { setups } = readTableSetups(migrate(raw));
       const items = (from: SetupItem[]) => from.map((item) => pick({ ...item }, SETUP_ITEM));
-      return setups.length === 0 ? null : { setups: setups.map(({ name, place, middle }) => ({ name, place: items(place), middle: items(middle) })) };
+      return setups.length === 0 ? null : { setups: setups.map((setup) => ({ name: setup.name, ...pick({ ...setup }, ["cloth"]), place: items(setup.place), middle: items(setup.middle) })) };
     }
     case "boxes": {
       const boxes = Array.isArray(record(raw["boxes"])["boxes"]) ? (record(raw["boxes"])["boxes"] as unknown[]) : [];
@@ -322,7 +322,7 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
       const current = record(raw["tableSetups"]);
       const setups = Array.isArray(current["setups"]) ? (current["setups"] as Raw[]) : [];
       const named = (setup: Raw) => String(setup["name"] ?? "").trim().toLowerCase();
-      const laid = (setup: Raw) => JSON.stringify([setup["place"], setup["middle"]].map((from) => (from as Raw[] | undefined)?.map((item) => pick(item, SETUP_ITEM))));
+      const laid = (setup: Raw) => JSON.stringify([setup["cloth"] ?? "", ...[setup["place"], setup["middle"]].map((from) => (from as Raw[] | undefined)?.map((item) => pick(item, SETUP_ITEM)))]);
       const items = (from: unknown) => (from as Raw[]).map((item) => ({ ...item, id: newId("item") }));
       const added: Raw[] = [];
       for (const setup of content["setups"] as Raw[]) {
@@ -332,7 +332,7 @@ export function applyTo(kind: Kind, content: Raw, raw: Raw): Array<[SliceName, u
         if (here.some((own) => same(own) && laid(own) === laid(setup))) continue;
         let name = String(setup["name"]);
         for (let n = 2; here.some((own) => named(own) === name.trim().toLowerCase()); n++) name = `${String(setup["name"])} (${n})`;
-        added.push({ id: newId("setup"), name, place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] });
+        added.push({ id: newId("setup"), name, ...pick(setup, ["cloth"]), place: items(setup["place"]), middle: items(setup["middle"]), tableIds: [] });
       }
       return [["tableSetups", { ...current, setups: [...setups, ...added] }]];
     }

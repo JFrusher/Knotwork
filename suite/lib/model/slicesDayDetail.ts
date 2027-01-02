@@ -416,6 +416,9 @@ export function readBar(doc: Knotwork): Bar {
 
 // table setups ----------------------------------------------------------------
 
+/** Only a plain colour: it is drawn as written. */
+const plainColour = (value: unknown): string => (/^#[0-9a-f]{6}$/i.test(str(value)) ? str(value) : "");
+
 function coerceSetupItem(value: unknown): SetupItem | null {
   if (!isRecord(value)) return null;
   const id = str(value["id"]);
@@ -432,8 +435,7 @@ function coerceSetupItem(value: unknown): SetupItem | null {
     width,
     height,
     turn: num(value["turn"], 0),
-    // Only a plain colour: it is drawn as written.
-    colour: /^#[0-9a-f]{6}$/i.test(str(value["colour"])) ? str(value["colour"]) : "",
+    colour: plainColour(value["colour"]),
     brings: BRINGS.find((known) => known === value["brings"]) ?? "venue",
   };
 }
@@ -442,8 +444,10 @@ function coerceSetup(value: unknown): TableSetup | null {
   if (!isRecord(value)) return null;
   const id = str(value["id"]);
   if (!id) return null;
+  const cloth = plainColour(value["cloth"]);
   return {
     id,
+    ...(cloth ? { cloth } : {}),
     name: str(value["name"]),
     place: list(value["place"], coerceSetupItem),
     middle: list(value["middle"], coerceSetupItem),

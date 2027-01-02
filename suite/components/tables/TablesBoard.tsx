@@ -10,9 +10,11 @@ import type { TableShapeSource } from "@/apps/seating/utils/seatPositions";
 import { TABLE_TYPE_LIST } from "@/apps/seating/utils/tableTypes";
 import { useSeating, useStatus, useTableSetups, useWriters } from "@/lib/model/useSuite";
 import { BRINGS, type Brings, type SetupItem, type SetupItemKind, type TableSetups } from "@/lib/model/types";
-import { addItem, addSetup, removeItem, removeSetup, renameSetup, updateItem, layTable } from "@/lib/tables/actions";
+import { addItem, addSetup, removeItem, removeSetup, renameSetup, setCloth, updateItem, layTable } from "@/lib/tables/actions";
+import { inOurColours } from "@/lib/tables/colours";
+import { useKnotworkStore } from "@/lib/store/useKnotworkStore";
 import { EXAMPLES } from "@/lib/tables/examples";
-import { KINDS, type Where } from "@/lib/tables/kinds";
+import { CLOTH, KINDS, type Where } from "@/lib/tables/kinds";
 import { needs } from "@/lib/tables/needs";
 import { placesAround } from "@/lib/tables/places";
 import { LayItself } from "./LayItself";
@@ -32,12 +34,14 @@ export function TablesBoard() {
   const status = useStatus();
   const slice = useTableSetups();
   const seating = useSeating();
+  const style = useKnotworkStore((state) => state.doc.style);
   const { setTableSetups } = useWriters();
   const [setupId, setSetupId] = useState<string | null>(null);
   const [itemId, setItemId] = useState<string | null>(null);
   const [view, setView] = useState<"table" | "place">("table");
   const [shape, setShape] = useState("");
   const drawing = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
 
   if (status !== "ready") return null;
 
@@ -76,7 +80,9 @@ export function TablesBoard() {
   const shown: TableShapeSource = shape
     ? { type: shape, capacity: TABLE_TYPE_LIST.find((type) => type.id === shape)!.defaultCapacity }
     : (mine[0] ?? { type: "round", capacity: 8 });
-  const item = [...setup.place, ...setup.middle].find((candidate) => candidate.id === itemId);
+  // Drawn in the couple's colours; what is written back is only what they change.
+  const drawn = inOurColours(setup, style);
+  const item = [...drawn.place, ...drawn.middle].find((candidate) => candidate.id === itemId);
 
   const editing: Editing = {
     selected: itemId,
@@ -143,7 +149,7 @@ export function TablesBoard() {
           ) : null}
         </div>
         <div ref={drawing} tabIndex={-1} className="h-[70vw] max-h-[60vh] min-h-64 rounded-lg border border-charcoal/10 bg-parchment p-2 lg:h-auto lg:max-h-none lg:flex-1">
-          {view === "table" ? <WholeTable table={inCentimetres(shown, ppu)} setup={setup} editing={editing} /> : <OnePlace setup={setup} editing={editing} />}
+          {view === "table" ? <WholeTable table={inCentimetres(shown, ppu)} setup={drawn} editing={editing} /> : <OnePlace setup={drawn} editing={editing} />}
         </div>
         <p className="text-xs text-slate">Drag anything to move it, or pick it and use the arrow keys. Moving one thing at a place moves it at every chair.</p>
       </div>
@@ -179,6 +185,16 @@ export function TablesBoard() {
         ) : null}
         <Panel title="This setup">
           <TextField label="Setup name" value={setup.name} onChange={(name) => write(renameSetup(slice, setup.id, name), "renaming a table setup")} />
+          <label className="mt-2 flex items-center gap-2 text-xs text-slate">
+            Tablecloth
+            <input ref={picker} type="color" value={drawn.cloth || CLOTH} onChange={(e) => write(setCloth(slice, setup.id, e.target.value), "changing the tablecloth")} />
+          </label>
+          {setup.cloth ? (
+            <div className="mt-2">
+              {/* The button goes once pressed, so the keyboard moves to the picker. */}
+              <Button onClick={() => { picker.current?.focus(); write(setCloth(slice, setup.id, null), "changing the tablecloth"); }}>Usual tablecloth</Button>
+            </div>
+          ) : null}
           <div className="mt-2">
             <Button icon={Trash2} tone="danger" onClick={() => { write(removeSetup(slice, setup.id), "removing a table setup"); setSetupId(null); setItemId(null); }}>
               Remove this setup

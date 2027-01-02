@@ -692,6 +692,8 @@ export interface TableSetup {
   name: string;
   place: SetupItem[];
   middle: SetupItem[];
+  /** The tablecloth's colour. Absent until the couple choose one. */
+  cloth?: string;
   /** The seating plan's tables laid this way. One that has since been deleted is ignored. */
   tableIds: string[];
 }
