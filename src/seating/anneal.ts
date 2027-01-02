@@ -8,11 +8,17 @@ import { score, type Plan } from "./score.js";
 import type { SolveInput, SolveResult } from "./solve.js";
 import { whyAt } from "./why.js";
 
-export function solveAnnealed(input: SolveInput): SolveResult {
+/** The wedding as the engine reads it. */
+export function asProblem(input: SolveInput) {
   const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   // Id order, so the order guests and tables arrive in does not change the plan.
   const plan: Plan = { ...input, guests: new Map([...input.guests].sort(([a], [b]) => (a < b ? -1 : 1))), tables: [...input.tables].sort(byId) };
-  const result = search(fromWedding({ ...plan, frozen: input.frozen }), { seed: input.seed });
+  return { plan, problem: fromWedding({ ...plan, frozen: input.frozen }) };
+}
+
+export function solveAnnealed(input: SolveInput): SolveResult {
+  const { plan, problem } = asProblem(input);
+  const result = search(problem, { seed: input.seed, ...(input.from ? { from: input.from } : {}) });
   const at = new Map<string, string[]>(plan.tables.map((t) => [t.id, []]));
   for (const id of plan.guests.keys()) {
     const table = result.assignment[id];

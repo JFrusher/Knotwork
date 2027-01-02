@@ -11,7 +11,7 @@ export interface Check {
 }
 
 /** Whether a finished plan does what one rule asks. A negative weight asks for the opposite. */
-export function check(problem: Problem, result: Result, rule: Rule): Check {
+export function check(problem: Problem, result: Pick<Result, "assignment" | "seats">, rule: Rule): Check {
   // Compiling the rule by itself picks out exactly the people and tables the engine would.
   const only = { ...problem, rules: [rule], fixed: {} };
   const model = compile(only);

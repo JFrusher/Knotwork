@@ -173,3 +173,14 @@ describe("jobs for the day", () => {
     expect(offerIn(jobsReply({ say: "Added.", jobs: [{ block: "Fireworks", job: "Light them" }] }, facts))).toBeNull();
   });
 });
+
+describe("later kinds of seating wish", () => {
+  const draft: BriefDraft = { say: "", rules: [{ kind: "eachFamily", mode: "", zone: "", guests: [], tables: [], others: [], max: 0, weight: 5 }] };
+  const facts = { today: "2027-01-02", date: "", day: [], zones: [], tables: [], codes: new Set<string>() } as unknown as Parameters<typeof briefProblems>[1];
+
+  it("are drafted only with the new seating on", () => {
+    expect(briefProblems(draft, facts).size).toBe(1);
+    expect(briefProblems(draft, facts, true).size).toBe(0);
+    expect(briefRulesFrom([["eachFamily", ":::0:5"]], {}, [], [], (t) => t)).toEqual([{ kind: "eachFamily", guestIds: [], weight: 5 }]);
+  });
+});

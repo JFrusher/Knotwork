@@ -11,9 +11,11 @@ import { useReplies } from "@/lib/rsvp/useReplies";
 import { useKnotworkStore, type HistoryEntry } from "@/lib/store/useKnotworkStore";
 import { TableGlyph } from "./Answer";
 import { BriefBox } from "./BriefBox";
+import { WishReport } from "./WishReport";
 import { PinBox } from "./PinBox";
 import { EMPHASES, readSeatingBrief } from "@/lib/seating/brief";
 import { useEngine } from "@/lib/seating/useEngine";
+import { chairsOf } from "@/apps/seating/utils/seatPositions";
 import { siteOffer, useCharis } from "./useCharis";
 import { readOutbox, withDrafts } from "@/lib/outbox/outbox";
 import { nextTask } from "@/lib/checklist/checklist";
@@ -45,7 +47,8 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const emphasis = tried === 0 ? undefined : EMPHASES[(EMPHASES.indexOf(saved) + tried) % EMPHASES.length];
   const { heard, replyLink, wait } = useReplies(doc);
   const { engine, working } = useEngine();
-  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine]);
+  const [fresh, setFresh] = useState(false);
+  const steer = useMemo<Steer>(() => ({ ...given, replyLink, heard, engine, fresh, chairs: chairsOf, ...(emphasis ? { emphasis } : {}) }), [given, emphasis, replyLink, heard, engine, fresh]);
   // The steps themselves: one the plan took in only once another was left out is in neither plan once left out too.
   const [left, setLeft] = useState<Step[]>(before?.left ?? []);
   // Every step, to tick or untick; and the plan as it stands without the unticked ones.
@@ -98,6 +101,11 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
     return planning || nothing ? (
       <p role="status" className="mt-3 rounded-2xl border border-gold/25 bg-white/60 px-4 py-3 text-sm text-charcoal">
         {planning ? "Trying seatings… You can carry on using the page." : "I can’t improve on the seating you have, so nothing needs to move."}
+        {fresh && !planning ? (
+          <button type="button" onClick={() => setFresh(false)} className="mt-1 block text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+            Keep people where they are instead
+          </button>
+        ) : null}
       </p>
     ) : null;
   }
@@ -143,7 +151,7 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
   const steps = all || whole ? rows : rows.slice(0, SHOWN);
   const more = rows.length - steps.length;
   // A wish has no destination to point at: saving it is the whole change.
-  const doable = !planning && live !== null && (live.kind === "copy" || live.id === "save-brief" || live.steps.some((step) => step.to !== null));
+  const doable = !planning && live !== null && (live.kind === "copy" || live.id === "save-brief" || live.reorders === true || live.steps.some((step) => step.to !== null));
   // Nothing to choose between with one step, or once it is done.
   const choosing = !done && plan.steps.length > 1;
   const toggle = (step: Step) => {
@@ -312,6 +320,14 @@ export function ActionCard({ id, steer: given, turn, onNext }: { id: ActionId; s
                   See it on your website first
                 </Link>
               ) : null}
+
+              {(live ?? plan).note ? <p className="mt-2 text-xs text-slate">{(live ?? plan).note}</p> : null}
+              {engine && plan.id === "reseat-all" ? (
+                <button type="button" onClick={() => setFresh(!fresh)} className="mt-1 text-xs text-slate underline underline-offset-2 hover:text-charcoal">
+                  {fresh ? "Keep people where they are instead" : "Start again instead"}
+                </button>
+              ) : null}
+              {(live ?? plan).wishes?.list.length ? <WishReport wishes={(live ?? plan).wishes!} planning={planning} /> : null}
 
               {plan.id === "seat-unseated" || plan.id === "reseat-all" ? (
                 <>
