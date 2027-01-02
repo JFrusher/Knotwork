@@ -3,7 +3,7 @@ import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
 import { newGuest } from "@/lib/model/factories";
 import { dietaryText, normaliseDietary } from "@/lib/model/dietary";
 import { sideLabel } from "@/lib/model/partners";
-import { changeGuests, dropGuests, makePlace, placeGuests, seatAtNamedTable, type GuestSlices } from "@/lib/guests/edit";
+import { changeGuests, dropGuests, makePlace, placeGuests, seatByTableName, type GuestSlices } from "@/lib/guests/edit";
 import type { PlaceKind } from "@/lib/guests/places";
 import { householdId } from "@/lib/guests/households";
 import { coerceGuests } from "@/lib/model/slices";
@@ -246,6 +246,8 @@ interface ImportPlan {
   unchanged: number;
   /** Already on the list, and not in this file. Kept unless the couple says otherwise. */
   missing: Guest[];
+  /** Who "replace my list" removes: `missing`, less anyone who shares a name with a row nobody could place. */
+  replaceable: Guest[];
   /**
    * Rows whose name is shared by more than one guest already on the list, with
    * no email to say which. Not in `guests`: guessing would edit the wrong Sarah
@@ -338,7 +340,8 @@ export function planImport(
     const tags = tagsIn(cell(row, mapping.tags));
     const family = cell(row, mapping.family);
     const group = cell(row, mapping.group);
-    const table = cell(row, mapping.table);
+    const named = cell(row, mapping.table);
+    const table = /^(unassigned|tbc|tbd|none|n\/a|-)$/i.test(named) ? "" : named;
     const child = childFrom(cell(row, mapping.child));
 
     const byMail = email && !shared.has(email.toLowerCase()) ? byEmail.get(email.toLowerCase()) : undefined;
@@ -412,6 +415,8 @@ export function planImport(
   }
 
   const missing = Object.values(existing).filter((guest) => !used.has(guest.id));
+  const unsure = new Set(ambiguous.map((guest) => nameKey(guest.firstName, guest.lastName)));
+  const replaceable = missing.filter((guest) => !unsure.has(nameKey(guest.firstName, guest.lastName)));
   const seen = new Set<string>();
   const repeated = new Set<string>();
   for (const guest of added) {
@@ -419,7 +424,7 @@ export function planImport(
     if (seen.has(key)) repeated.add(`${guest.firstName} ${guest.lastName}`.trim());
     seen.add(key);
   }
-  return { guests, added, updated, unchanged, missing, ambiguous, places, addresses, skipped, repeated: [...repeated] };
+  return { guests, added, updated, unchanged, missing, replaceable, ambiguous, places, addresses, skipped, repeated: [...repeated] };
 }
 
 function nameKey(firstName: string, lastName: string): string {
@@ -454,7 +459,7 @@ export function applyImport(
   for (const { guestId, table } of plan.places) {
     if (table && guestId in next.guests) atTable.set(table, [...(atTable.get(table) ?? []), guestId]);
   }
-  for (const [name, ids] of atTable) next = seatAtNamedTable(next, name, ids);
+  next = seatByTableName(next, atTable);
   // A new address is the whole household's, except anyone the file gave their own.
   const people = coerceGuests(next.guests);
   for (const [guestId, postalAddress] of plan.addresses) {

@@ -78,8 +78,13 @@ test("the columns step shows the first rows as read, and the file can replace th
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
 
   await importer.getByRole("button", { name: "See what will change" }).click();
-  await expect(importer.getByText("New in the room: Gazebo.")).toBeVisible();
-  await importer.getByLabel("Replace my list: remove everyone not in this file").check();
+  await expect(importer.getByText(/Not seated, because the table is full or not in your room: Gazebo/)).toBeVisible();
+  const replace = importer.getByLabel("Replace my list: remove everyone not in this file");
+  await replace.check();
+  await importer.getByRole("button", { name: "Back" }).click();
+  await importer.getByRole("button", { name: "See what will change" }).click();
+  await expect(replace).not.toBeChecked();
+  await replace.check();
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
   await importer.getByRole("button", { name: "Import", exact: true }).click();
   await expect(importer.getByText(/^Imported: 1 new, 0 updated, \d+ removed\.$/)).toBeVisible();

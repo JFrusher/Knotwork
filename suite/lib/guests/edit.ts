@@ -232,22 +232,39 @@ export function tableNamed(seating: Raw, name: string): string | null {
   return found?.[0] ?? null;
 }
 
-/** Seat them at the table a file names, making a round one below the others if the room has none of that name. */
-export function seatAtNamedTable(slices: GuestSlices, name: string, ids: readonly string[]): GuestSlices {
-  const found = tableNamed(slices.seating, name);
-  if (found) return seatGuests(slices, ids, found);
-  const tables = Object.values((slices.seating["tables"] ?? {}) as Record<string, { y?: number }>);
-  // Five to a row, spaced as setup's starting room is, under whatever is already there.
-  const at = tables.length;
-  const y = at === 0 ? 150 : Math.max(...tables.map((table) => table.y ?? 0)) + (at % 5 === 0 ? 210 : 0);
+/**
+ * Seat people at the tables a file names. A room with no tables yet gets them made; a room already
+ * laid out gets none, so nothing new lands on top of what is there. Nobody joins a full table.
+ */
+export function seatByTableName(slices: GuestSlices, byName: ReadonlyMap<string, readonly string[]>): GuestSlices {
+  const empty = Object.keys((slices.seating["tables"] ?? {}) as Raw).length === 0;
+  let next = slices;
+  for (const [name, ids] of byName) {
+    if (empty && !tableNamed(next.seating, name)) next = makeTable(next, name, ids.length);
+    const tableId = tableNamed(next.seating, name);
+    if (!tableId) continue;
+    for (const id of ids) {
+      const table = (next.seating["tables"] as Record<string, { capacity: number; seatMode?: string; assignedGuestIds?: Array<string | null> }>)[tableId]!;
+      const seats = table.assignedGuestIds ?? [];
+      if (seats.filter(Boolean).length >= table.capacity) break;
+      // A table with numbered seats is given the first free one, or Seating would close the gaps up.
+      const free = table.seatMode === "seat" ? Array.from({ length: table.capacity }, (_, i) => seats[i]).findIndex((seat) => !seat) : null;
+      next = run(next, [assignGuest(id, tableId, free)]);
+    }
+  }
+  return next;
+}
+
+/** A round table in setup's starting-room spacing, five to a row, called as the file calls it. */
+function makeTable(slices: GuestSlices, name: string, people: number): GuestSlices {
+  const at = Object.keys((slices.seating["tables"] ?? {}) as Raw).length;
+  const y = 150 + Math.floor(at / 5) * 210;
   const label = /^\d+$/.test(name) ? `Table ${name}` : name;
-  const made = run(slices, [addTable({ type: "round", x: 150 + (at % 5) * 200, y, label, capacity: Math.max(8, ids.length) })]);
-  const id = tableNamed(made.seating, name);
-  if (!id) throw new Error(`The table “${name}” was not made.`);
-  const room = made.seating["room"] as { height?: number } | undefined;
-  const height = y + 150;
-  const grown = height > (room?.height ?? 900) ? { ...made, seating: { ...made.seating, room: { width: 1200, ...room, height } } } : made;
-  return seatGuests(grown, ids, id);
+  const made = run(slices, [addTable({ type: "round", x: 150 + (at % 5) * 200, y, label, capacity: Math.max(8, people) })]);
+  const room = made.seating["room"] as { height?: number; spaces?: unknown } | undefined;
+  // shortcut: a room Seating has saved keeps its size, so past twenty tables some sit below it until dragged.
+  if (room?.spaces || y + 150 <= (room?.height ?? 900)) return made;
+  return { ...made, seating: { ...made.seating, room: { width: 1200, ...room, height: y + 150 } } };
 }
 
 /** Off the list, and out of everything that points at them. */

@@ -363,3 +363,35 @@ test("a name twice in the file is flagged", () => {
   const table = read(["Name"], ["Ann Lee"], ["ann lee"]);
   expect(planImport(table, guessMapping(table.headers), none, {}).repeated).toEqual(["ann lee"]);
 });
+
+const importInto = (table: ReturnType<typeof read>, seating: Record<string, unknown>) =>
+  applyImport(planImport(table, guessMapping(table.headers), none, {}), { add: new Set(), remove: new Set() }, seating);
+const round = (label: string, capacity: number, seats: Array<string | null>, seatMode = "table") => ({
+  tables: { t1: { id: "t1", label, type: "round", capacity, x: 0, y: 0, assignedGuestIds: seats, seatMode } },
+});
+type Tables = Record<string, { label: string; assignedGuestIds: Array<string | null> }>;
+
+test("a table that is full takes nobody else", () => {
+  const written = importInto(read(["Name", "Table"], ["Ann Lee", "Top"], ["Bo Lee", "Top"]), round("Top", 2, ["x"]));
+  expect((written.seating!["tables"] as Tables)["t1"]!.assignedGuestIds).toHaveLength(2);
+});
+
+test("at a table with numbered seats, whoever is sitting stays in their seat", () => {
+  const written = importInto(read(["Name", "Table"], ["Ann Lee", "Top"]), round("Top", 4, [null, "x", null, null], "seat"));
+  const seats = (written.seating!["tables"] as Tables)["t1"]!.assignedGuestIds;
+  expect(seats[1]).toBe("x");
+  expect(seats[0]).not.toBeNull();
+});
+
+test("a room that already has tables gets no new ones, and TBC is not a table", () => {
+  expect(importInto(read(["Name", "Table"], ["Ann Lee", "Gazebo"]), round("Top", 8, [])).seating).toBeNull();
+  expect(importInto(read(["Name", "Table"], ["Ann Lee", "TBC"]), {}).seating).toBeNull();
+});
+
+test("replacing the list never takes someone whose name is in the file twice over", () => {
+  const sarah = (id: string) => newGuest({ id, firstName: "Sarah", lastName: "Smith" });
+  const gone = newGuest({ id: "g3", firstName: "Gone", lastName: "Guest" });
+  const table = read(["Name"], ["Sarah Smith"]);
+  const plan = planImport(table, guessMapping(table.headers), none, { g1: sarah("g1"), g2: sarah("g2"), g3: gone });
+  expect(plan.replaceable.map((g) => g.id)).toEqual(["g3"]);
+});

@@ -18,7 +18,6 @@ import {
   sideAnswers,
   type FieldMapping,
 } from "@/lib/data/guestImport";
-import { tableNamed } from "@/lib/guests/edit";
 import { partnerNames } from "@/lib/model/partners";
 import { guestName } from "@/lib/model/slices";
 import type { Guest, RsvpStatus, Side } from "@/lib/model/types";
@@ -105,11 +104,15 @@ function Steps({ onClose }: { onClose: () => void }) {
     );
   }, [step, loaded, mapping, meaning, sideMeaning, target]);
 
-  const seated = plan?.places.filter((place) => place.table) ?? [];
-  const newTables = [...new Set(seated.map((place) => place.table))].filter((name) => {
-    const seating = target.read().seating;
-    return !tableNamed((seating ?? {}) as Record<string, unknown>, name);
-  });
+  // A dry run of the import itself, so the seats promised are the seats given.
+  const written = plan ? applyImport(plan, { add, remove }, target.read().seating) : null;
+  const atTables = plan?.places.filter((place) => place.table && written && place.guestId in written.guests) ?? [];
+  const unseated = atTables.filter((place) => !(written?.guests[place.guestId] as Guest | undefined)?.assignedTableId);
+  const before = (target.read().seating as { tables?: object } | undefined)?.tables ?? {};
+  const newTables = Object.entries((written?.seating?.["tables"] ?? {}) as Record<string, { label: string }>)
+    .filter(([id]) => !(id in before))
+    .map(([, table]) => table.label);
+  const seated = atTables.length - unseated.length;
   const joining = plan?.places.filter((place) => place.family || place.group).length ?? 0;
   const noDiet = plan?.added.filter((guest) => !guest.dietaryRaw).length ?? 0;
 
@@ -233,7 +236,12 @@ function Steps({ onClose }: { onClose: () => void }) {
           ) : null}
           <div className="flex gap-2">
             <Button
-              onClick={() => setStep("check")}
+              onClick={() => {
+                // Ticks made against an earlier reading of the file do not carry over.
+                setAdd(new Set());
+                setRemove(new Set());
+                setStep("check");
+              }}
               tone="primary"
               disabled={!mapping.firstName && !mapping.fullName}
             >
@@ -251,9 +259,16 @@ function Steps({ onClose }: { onClose: () => void }) {
             {plan.skipped > 0 ? `, and ${plan.skipped} ${plan.skipped === 1 ? "row" : "rows"} with no name skipped` : ""}.{" "}
             {leaving === 0 ? "Nobody is unseated." : `${leaving === 1 ? "One guest is" : `${leaving} guests are`} not coming and ${leaving === 1 ? "leaves" : "leave"} their seat.`}
             {joining > 0 ? ` ${joining === 1 ? "One guest joins" : `${joining} guests join`} the household or group in the file.` : ""}
-            {seated.length > 0 ? ` ${seated.length === 1 ? "One guest gets a seat" : `${seated.length} guests get a seat`}.` : ""}
+            {seated > 0 ? ` ${seated === 1 ? "One guest gets a seat" : `${seated} guests get a seat`}.` : ""}
             {newTables.length > 0 ? ` New in the room: ${newTables.join(", ")}.` : ""}
           </p>
+
+          {unseated.length > 0 ? (
+            <p className="text-sm text-charcoal">
+              Not seated, because the table is full or not in your room: {[...new Set(unseated.map((place) => place.table))].join(", ")} ({unseated.length}{" "}
+              {unseated.length === 1 ? "guest" : "guests"}). Seat them in Seating.
+            </p>
+          ) : null}
 
           {plan.repeated.length > 0 ? (
             <p className="text-sm text-charcoal">In the file more than once: {plan.repeated.join(", ")}. Each row is added as its own guest.</p>
@@ -277,11 +292,11 @@ function Steps({ onClose }: { onClose: () => void }) {
             />
           ) : null}
 
-          {plan.missing.length > 0 ? (
+          {plan.replaceable.length > 0 ? (
             <Check
               label="Replace my list: remove everyone not in this file"
-              checked={remove.size === plan.missing.length}
-              onChange={() => setRemove(new Set(remove.size === plan.missing.length ? [] : plan.missing.map((guest) => guest.id)))}
+              checked={plan.replaceable.length > 0 && plan.replaceable.every((guest) => remove.has(guest.id))}
+              onChange={(on) => setRemove(new Set(on ? plan.replaceable.map((guest) => guest.id) : []))}
             />
           ) : null}
 
