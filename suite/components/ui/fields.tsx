@@ -110,17 +110,20 @@ export function TextArea({
   value,
   onChange,
   rows = 3,
+  maxLength,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   rows?: number;
+  maxLength?: number;
 }) {
   return (
     <Field label={label}>
       <textarea
         className={styles.textarea}
         rows={rows}
+        maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

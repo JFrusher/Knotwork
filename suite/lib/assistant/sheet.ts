@@ -56,6 +56,7 @@ export function supplierFacts(sheet: CallSheet) {
     supplier: "S1",
     venue: hide(sheet.wedding.venue),
     date: sheet.wedding.date,
+    noteForYou: typeof sheet.note === "string" ? hide(sheet.note) : undefined,
     arrive: sheet.arrival || "not set yet",
     yourPeople: Object.keys(names).filter((code) => code.startsWith("P")),
     yourJobs: sheet.jobs.map((j) => ({ job: hide(j.label), when: j.when, where: hide(j.where), during: hide(j.during) })),

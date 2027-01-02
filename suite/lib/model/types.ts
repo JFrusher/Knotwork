@@ -296,6 +296,8 @@ export interface Team {
   arrivalMin?: number | null;
   /** What their link shows beyond their own times and jobs: "numbers", "diets", "room", "day". Absent for nothing. */
   shares?: string[];
+  /** Written by the couple or planner for this team alone, and shown on their sheet. Not `notes`, which stays private. */
+  sheetNote?: string;
 }
 
 export interface Person {

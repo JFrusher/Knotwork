@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readCrew } from "@/lib/model/slices";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -142,4 +143,19 @@ describe("diets and the room, where ticked", () => {
     expect(sheet.room!.tables.map((table) => table.label)).toEqual(["Table 1"]);
     expect(JSON.stringify(sheet)).not.toMatch(/Ada|epipen|typed by hand|assignedGuestIds/);
   });
+});
+
+it("carries the note written for that supplier alone, never the private notes, and no key when empty", () => {
+  const noted = migrate({
+    ...raw,
+    crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => (t.id === team("photographer") ? { ...t, notes: "private", sheetNote: "  Use the side gate " } : { ...t, sheetNote: "   " })) },
+  });
+  const sheet = callSheet(noted, team("photographer"), null)!;
+  expect(sheet.note).toBe("Use the side gate");
+  expect(JSON.stringify(sheet)).not.toContain("private");
+  const other = readCrew(noted).teams.find((t) => t.id !== team("photographer"))!;
+  expect(callSheet(noted, other.id, null)).not.toHaveProperty("note");
+  // A hand-edited or imported file can hold anything.
+  const odd = migrate({ ...raw, crew: { ...raw.crew, teams: raw.crew.teams.map((t: Raw) => ({ ...t, sheetNote: 1 })) } });
+  expect(callSheet(odd, team("photographer"), null)).not.toHaveProperty("note");
 });

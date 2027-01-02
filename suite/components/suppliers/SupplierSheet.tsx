@@ -172,6 +172,16 @@ export function SupplierSheet({ token, charis, shareKey }: { token: string; char
         {sheet.people.length > 0 ? <p className="text-sm text-slate">Named: {sheet.people.join(", ")}</p> : null}
       </section>
 
+      {/* Sealed by whoever shared it, so only text is drawn. */}
+      {typeof sheet.note === "string" ? (
+        <section aria-labelledby="note" className="mb-6">
+          <h2 id="note" className="text-lg text-charcoal">
+            A note for you
+          </h2>
+          <p className="whitespace-pre-line text-charcoal">{sheet.note}</p>
+        </section>
+      ) : null}
+
       <section aria-labelledby="day" className="mb-6">
         <h2 id="day" className="text-lg text-charcoal">
           On the day

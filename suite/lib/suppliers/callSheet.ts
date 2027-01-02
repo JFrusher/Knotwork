@@ -27,6 +27,8 @@ export interface CallSheet {
   /** "07:45", or "" where their card does not say. */
   arrival: string;
   people: string[];
+  /** What the couple or planner wrote for this supplier alone. */
+  note?: string;
   /** On the day, soonest first. */
   jobs: Array<{ label: string; when: string; where: string; during: string }>;
   /** Before the day, with the date each is wanted by. */
@@ -64,6 +66,8 @@ export function callSheet(doc: Knotwork, teamId: string, brand: Brand | null): C
     ...(shares.includes("room") ? floorPlan(doc) : {}),
     ...(shares.includes("day") ? { wholeDay: calendarDay(timeline).events } : {}),
     ...(brand ? { plannedBy: brand } : {}),
+    // No key at all when empty, so no sheet already sent counts as changed.
+    ...(typeof team.sheetNote === "string" && team.sheetNote.trim() ? { note: team.sheetNote.trim() } : {}),
     wedding: { names: doc.event.coupleNames, date: doc.event.date, venue: doc.event.venueName },
     supplier: team.name,
     arrival: arrival === null ? "" : formatClock(arrival),
