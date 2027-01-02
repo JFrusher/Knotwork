@@ -1,5 +1,6 @@
 import { migrate } from '@jfrusher/knotwork'
 import { create, createStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { useKnotworkStore, type KnotworkState } from '@/lib/store/useKnotworkStore'
 import { readSittings, stillComing, withOnly, type Sitting } from '@/lib/seating/sittings'
 import { seatId } from '../utils/ids'
@@ -25,6 +26,12 @@ const without = (from: Raw, keys: readonly string[]): Raw => Object.fromEntries(
 export const useViewed = create<{ id: string | null }>(() => ({ id: null }))
 
 let unfollow = () => {}
+
+/** The wedding's further sittings, by id and name, followed by a component. */
+export function useSittings(): Array<[id: string, name: string]> {
+  const entries = useKnotworkStore(useShallow((s) => readSittings(s.doc).map((sitting) => `${sitting.id}\n${sitting.name}`)))
+  return entries.map((entry) => entry.split('\n') as [string, string])
+}
 
 /** The guest list with each at their place in `sitting`. */
 function seatedIn(guests: Raw, sitting: Sitting): Raw {

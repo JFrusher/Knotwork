@@ -1,8 +1,5 @@
-import { useShallow } from 'zustand/react/shallow'
-import { useKnotworkStore } from '@/lib/store/useKnotworkStore'
-import { readSittings } from '@/lib/seating/sittings'
 import { makeId } from '../../utils/ids'
-import { addSitting, removeSitting, renameSitting, showSitting, useViewed } from '../../store/sittingSource'
+import { addSitting, removeSitting, renameSitting, showSitting, useSittings, useViewed } from '../../store/sittingSource'
 import { useStore } from '../../store/useStore'
 import Button from '../ui/Button'
 import IconButton from '../ui/IconButton'
@@ -12,8 +9,7 @@ import styles from './Toolbar.module.css'
 export default function SittingBar() {
   const viewed = useViewed((s) => s.id)
   const openModal = useStore((s) => s.openModal)
-  const names = useKnotworkStore(useShallow((s) => readSittings(s.doc).map((sitting) => `${sitting.id}\n${sitting.name}`)))
-  const sittings = names.map((entry) => entry.split('\n') as [string, string])
+  const sittings = useSittings()
   const current = sittings.find(([id]) => id === viewed)
 
   return (

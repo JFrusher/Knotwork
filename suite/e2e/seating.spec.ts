@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { openSeating, seedExampleWedding, storedDocument, unassignedCount } from "./wedding";
 
@@ -340,6 +341,7 @@ test("dinner keeps its own seats, and the first sitting keeps its own, after a r
   await page.getByLabel("Sitting name").fill("Dinner");
   await page.getByLabel("Sitting name").press("Enter");
   await expect(page.getByRole("option", { name: "Dinner" })).toBeAttached();
+  expect((await new AxeBuilder({ page }).include("header, .seating-scope").analyze()).violations).toEqual([]);
 
   await tables(page).first().press("Enter");
   await page.keyboard.press("Delete");
